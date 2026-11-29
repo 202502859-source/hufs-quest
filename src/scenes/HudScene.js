@@ -5,12 +5,11 @@ import { WORLD } from "../data/world.js";
 import { overviewInfo, overviewTexture, placeName, trackedDestination } from "../ui/campusMap.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
 import { onDeadlinesChange, urgentCount } from "../data/deadlinesApi.js";
-import { eventBadgeCount, onEventsChange } from "../data/eventsApi.js";
 import { COLOR, addButton, addLabel, addLangButtons, drawPanel } from "../ui/widgets.js";
-import { NOTICE_SHOW_MS, demoNoticeKind, mergeNotices, rewardNoticeText, startRewardNoticeWatch } from "../data/rewardNotices.js";
+import { NOTICE_SHOW_MS, demoNoticeEnabled, mergeNotices, rewardNoticeText, startRewardNoticeWatch } from "../data/rewardNotices.js";
 import { PROGRESS_MODE, getProgress } from "../data/progressApi.js";
 import { addNoticeToast } from "../ui/noticeToast.js";
-import { DAILY_QUIZ_BONUS_EXP, EVENT_REPORT_REWARD_EXP, STAMP_RALLY_REWARD } from "../../shared/progressRules.js";
+import { DAILY_QUIZ_BONUS_EXP, MAP_REPORT_REWARD_EXP, STAMP_RALLY_REWARD } from "../../shared/progressRules.js";
 import { STAMP_RALLY_STOPS } from "../../shared/stampRally.js";
 import { STAMP_TOTAL, dailyState, nextStop, refreshDailyIfNewDay, retryRallyComplete } from "../dailyQuests.js";
 import { buildingInfo } from "../data/buildingInfo.js";
@@ -31,7 +30,7 @@ const DAILY_TOAST = { stamp: 14, complete: 16 }; // 스탬프 획득 · 완주 �
 const PAD_ALPHA = 0.55;
 const REWARD_TOAST_MS = 2500;
 const PLANNER_LINE_GAP = 4;
-// 오른쪽 아래 아이콘 버튼 줄(퀘스트 · 행사 · 마감 공지). PC는 아이콘 아래에 단축키를 쓰므로 바닥 여백이 더 큽니다.
+// 오른쪽 아래 아이콘 버튼 줄(마감 공지). PC는 아이콘 아래에 단축키를 쓰므로 바닥 여백이 더 큽니다.
 
 // 게임 화면 위에 고정으로 그리는 정보 화면입니다. 카메라 확대의 영향을 받지 않습니다.
 export class HudScene extends Phaser.Scene {
@@ -57,23 +56,16 @@ export class HudScene extends Phaser.Scene {
     onDeadlinesChange(() => {
       this.dirty = true;
     });
-    // 행사 목록이 새로 계산되면 행사 버튼의 배지를 다시 그립니다.
-    const offEvents = onEventsChange(() => {
-      this.dirty = true;
-    });
-    this.events.once("shutdown", offEvents);
-    // 행사 제보 보상 알림(팀 확인 → 경험치): 재학생이면 캠퍼스에 들어오자마자 한 번(접속 안 했을 때 확인된 것),
+    // 지도 신고 보상 알림(팀 확인 → 경험치): 재학생이면 캠퍼스에 들어오자마자 한 번(접속 안 했을 때 확인된 것),
     // 그 뒤에는 접속 중 주기적으로 확인합니다(src/data/rewardNotices.js). 로그아웃하면 멈춥니다.
     this.notice = null;
     if (session.mode === "student") {
-      const stopNotices = startRewardNoticeWatch((notice) => this.queueEventNotice(notice));
+      const stopNotices = startRewardNoticeWatch((notice) => this.queueRewardNotice(notice));
       this.events.once("shutdown", stopNotices);
     }
-    // 화면 확인용 예시 알림(?demoNotice=1 행사 · ?demoNotice=map 지도, 서버 안 부름)
-    const demoKind = demoNoticeKind();
-    if (demoKind) {
-      const kinds = { event: demoKind === "event" ? 1 : 0, map: demoKind === "map" ? 1 : 0 };
-      this.time.delayedCall(1200, () => this.queueEventNotice({ count: 1, exp: EVENT_REPORT_REWARD_EXP, kinds }, { demo: true }));
+    // 화면 확인용 예시 알림(?demoNotice=map, 서버 안 부름)
+    if (demoNoticeEnabled()) {
+      this.time.delayedCall(1200, () => this.queueRewardNotice({ count: 1, exp: MAP_REPORT_REWARD_EXP }, { demo: true }));
     }
     // 화면이 회전하거나 크기가 바뀌면 터치 버튼 크기를 다시 계산합니다.
     this.scale.on("resize", () => {
@@ -248,12 +240,12 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  // 행사 제보 보상 알림을 받습니다. 이미 떠 있는 알림이 있으면 건수 · 경험치를 합쳐 다시 2초 띄웁니다.
+  // 지도 신고 보상 알림을 받습니다. 이미 떠 있는 알림이 있으면 건수 · 경험치를 합쳐 다시 2초 띄웁니다.
   // 진짜 진행 저장이면 서버의 새 경험치를 받아 상태창을 고칩니다(레벨이 오르면 기존 "레벨 업!" 알림도 뜸).
-  queueEventNotice(notice, { demo = false } = {}) {
+  queueRewardNotice(notice, { demo = false } = {}) {
     const active = this.notice && this.notice.until > this.time.now ? this.notice : null;
     this.notice = { ...mergeNotices(active, notice), until: this.time.now + NOTICE_SHOW_MS };
-    this.drawEventNotice();
+    this.drawRewardNotice();
     if (!demo && session.mode === "student" && PROGRESS_MODE === "real") {
       getProgress()
         .then(({ progress }) => {
@@ -265,7 +257,7 @@ export class HudScene extends Phaser.Scene {
   }
 
   // 화면 아래 가운데에 작은 알림("+20 EXP" 칩 + 문구, 시설 소개 말풍선과 같은 모양)을 그립니다. render 뒤에도 남은 시간만큼 다시 그립니다.
-  drawEventNotice() {
+  drawRewardNotice() {
     this.noticeToast?.destroy();
     this.noticeToast = null;
     if (!this.notice || this.notice.until <= this.time.now) return;
@@ -622,7 +614,7 @@ export class HudScene extends Phaser.Scene {
     this.renderPlannerButton();
     this.restoreToasts();
     this.showRewardToast();
-    this.drawEventNotice();
+    this.drawRewardNotice();
     if (this.pendingConfetti) {
       // 랠리 완주 축하: 화면 위쪽 가운데에서 작은 색종이
       this.pendingConfetti = false;
@@ -630,12 +622,11 @@ export class HudScene extends Phaser.Scene {
     }
   }
 
-  // 오른쪽 아래 아이콘 버튼 줄: [행사 V] [마감 공지 N]. 배지: 행사 = 오늘 · 진행 중 수, 마감 공지 = D-3 이하 수.
+  // 오른쪽 아래 아이콘 버튼 줄: [마감 공지 N]. 배지: D-3 이하 수. 11/28: 행사 버튼(V)은 행사 기능 삭제로 뺐습니다.
   // 11/27: 퀘스트 버튼은 일일 퀘스트 창(오른쪽 위 미니맵 아래)으로 대체했습니다. Q 키는 일일 퀘스트 상세 창을 엽니다.
   hudButtons() {
     const campus = this.scene.get("Campus");
     return [
-      { key: "V", icon: "event-icon", tip: "eventTooltip", badge: eventBadgeCount(), open: () => campus.openEvents() },
       { key: "N", icon: "alert-box", tip: "deadlineTooltip", badge: urgentCount(), blink: true, open: () => campus.openDeadlines() },
     ].filter(Boolean);
   }

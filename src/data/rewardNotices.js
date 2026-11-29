@@ -1,10 +1,11 @@
 /*
- * 행사 제보 보상 알림 — 팀이 제보한 행사를 확인(confirmed)하면 DB가 경험치를 주고 알림을 남깁니다(supabase/009).
- * 게임은 이 파일로 그 알림을 가져와 HUD(src/scenes/HudScene.js)에 "제보한 행사가 확인되어 경험치가 올랐어요"를 띄웁니다.
+ * 지도 신고 보상 알림 — 팀이 신고를 받아들이면(accepted) DB가 경험치를 주고 알림을 남깁니다(supabase/010).
+ * 게임은 이 파일로 그 알림을 가져와 HUD(src/scenes/HudScene.js)에 "신고한 지도 정보가 고쳐져서 경험치가 올랐어요"를 띄웁니다.
+ * 11/28 행사 기능 삭제(PM 결정: 이종헌)로 행사 제보 알림 종류는 뺐습니다(서버가 지도 신고 알림만 돌려줌).
  *   - 접속 중: 캠퍼스에 있는 동안 NOTICE_POLL_MS마다(탭이 보일 때만) 확인 → 거의 실시간
  *   - 접속 안 했을 때 확인됨: 다음에 로그인해 캠퍼스에 들어오는 순간 바로 확인
  * 진짜 로그인(AUTH_MODE real)일 때만 서버를 부릅니다. 가짜 로그인 · 게스트는 부르지 않습니다.
- * 화면 확인용: 주소에 ?demoNotice=1을 붙이면 서버 없이 예시 알림을 한 번 띄웁니다(src/scenes/HudScene.js).
+ * 화면 확인용: 주소에 ?demoNotice=map(또는 1)을 붙이면 서버 없이 예시 알림을 한 번 띄웁니다(src/scenes/HudScene.js).
  */
 import { AUTH_MODE, getAccessToken } from "./auth.js";
 
@@ -13,35 +14,18 @@ const TIMEOUT_MS = 8_000;
 export const NOTICE_POLL_MS = 15_000;
 export const NOTICE_SHOW_MS = 2_000; // 알림이 떠 있는 시간(그 뒤 0.4초 동안 사라짐)
 
-// 종류별 건수({ event, map }). 서버가 kinds를 주지 않으면(010 실행 전) 모두 행사 제보로 봅니다.
-const kindsOf = (notice) => {
-  const event = Math.max(0, Number(notice?.kinds?.event) || 0);
-  const map = Math.max(0, Number(notice?.kinds?.map) || 0);
-  return event + map > 0 ? { event, map } : { event: Math.max(0, Number(notice?.count) || 0), map: 0 };
-};
-
 // 알림 문구. chip은 "+20 EXP".
-//   행사 제보만: "제보한 행사가 확인되어 경험치가 올랐어요" / 여러 건이면 "제보한 행사 N건이 …"
-//   지도 신고만: "신고한 지도 정보가 고쳐져서 경험치가 올랐어요" / 여러 건이면 "신고한 지도 정보 N건이 …"
-//   둘 다: "제보·신고 N건이 반영되어 경험치가 올랐어요"
+//   "신고한 지도 정보가 고쳐져서 경험치가 올랐어요" / 여러 건이면 "신고한 지도 정보 N건이 …"
 export function rewardNoticeText(notice) {
   const n = Math.max(1, Number(notice?.count) || 1);
-  const kinds = kindsOf(notice);
   const chip = `+${Math.max(0, Number(notice?.exp) || 0)} EXP`;
-  if (kinds.event > 0 && kinds.map > 0) return { key: "rewardNoticeMixed", vars: { count: n }, chip };
-  if (kinds.map > 0) return { key: n > 1 ? "mapRewardNoticeMany" : "mapRewardNotice", vars: { count: n }, chip };
-  return { key: n > 1 ? "eventRewardNoticeMany" : "eventRewardNotice", vars: { count: n }, chip };
+  return { key: n > 1 ? "mapRewardNoticeMany" : "mapRewardNotice", vars: { count: n }, chip };
 }
 
-// 쌓인 알림을 하나로 합칩니다(HUD가 그리기 전에 여러 번 와도 한 번에). 종류별 건수도 더합니다.
-export const mergeNotices = (a, b) => {
-  const kb = kindsOf(b);
-  if (!a) return { count: b.count, exp: b.exp, kinds: kb };
-  const ka = kindsOf(a);
-  return { count: a.count + b.count, exp: a.exp + b.exp, kinds: { event: ka.event + kb.event, map: ka.map + kb.map } };
-};
+// 쌓인 알림을 하나로 합칩니다(HUD가 그리기 전에 여러 번 와도 한 번에).
+export const mergeNotices = (a, b) => (a ? { count: a.count + b.count, exp: a.exp + b.exp } : { count: b.count, exp: b.exp });
 
-// 아직 안 본 알림을 가져갑니다(가져가면 서버에서 본 것으로 바뀜). → { count, exp, kinds } · 토큰 없음 · 실패면 null
+// 아직 안 본 알림을 가져갑니다(가져가면 서버에서 본 것으로 바뀜). → { count, exp } · 토큰 없음 · 실패면 null
 export async function takeRewardNotices({ fetchImpl = fetch, token } = {}) {
   const accessToken = token === undefined ? await getAccessToken().catch(() => null) : token;
   if (!accessToken) return null;
@@ -55,7 +39,7 @@ export async function takeRewardNotices({ fetchImpl = fetch, token } = {}) {
     const body = await response.json();
     const count = Number(body?.count);
     const exp = Number(body?.exp);
-    return Number.isInteger(count) && count >= 0 && Number.isFinite(exp) ? { count, exp, kinds: kindsOf({ count, kinds: body?.kinds }) } : null;
+    return Number.isInteger(count) && count >= 0 && Number.isFinite(exp) ? { count, exp } : null;
   } catch {
     return null;
   }
@@ -114,8 +98,8 @@ export function startRewardNoticeWatch(onNotice, { authMode = AUTH_MODE } = {}) 
 }
 
 export const demoNoticeEnabled = (search = typeof location === "undefined" ? "" : location.search) => demoNoticeKind(search) !== null;
-// ?demoNotice=1 → 행사 제보 예시, ?demoNotice=map → 지도 신고 예시, 그 밖 → null
+// ?demoNotice=map(또는 예전 주소 ?demoNotice=1) → 지도 신고 예시, 그 밖 → null
 export function demoNoticeKind(search = typeof location === "undefined" ? "" : location.search) {
   const value = new URLSearchParams(search).get("demoNotice");
-  return value === "1" ? "event" : value === "map" ? "map" : null;
+  return value === "1" || value === "map" ? "map" : null;
 }

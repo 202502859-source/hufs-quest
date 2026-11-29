@@ -3,16 +3,14 @@
  * 11/26 PM 결정(이종헌): 구글 폼(REPORT_FORM_URL) 대신 게임 안 창으로 받습니다.
  *   - 진짜 로그인(AUTH_MODE real) + 토큰: 신고 폼(건물 · 무엇이 다른지 · 설명 · 근거 주소) → POST /api/map-report
  *   - 게스트 · 가짜 로그인: "로그인하고 제보하기" → 창을 닫고 onClose({ login: true })(CampusScene이 타이틀 로그인 창을 엶)
- * 행사 제보 폼(eventOverlay.js)과 같은 틀 · 스타일(src/ui/hudOverlay.js · hudOverlay.css)을 씁니다. 모든 글자는 textContent로만 넣습니다.
+ * 공통 틀 · 스타일(src/ui/hudOverlay.js · hudOverlay.css)을 씁니다. 모든 글자는 textContent로만 넣습니다.
  * options.getReportMode · options.send는 화면 확인용으로 바꿔 끼울 수 있게 둔 것입니다(기본은 진짜 로그인 확인 · 서버 호출).
  */
 import { MAP_REPORT_KINDS, MAP_REPORT_LIMITS, validateMapReport } from "../../shared/mapReport.js";
 import { BUILDING_INFO, MAP_BASE_DATE } from "../data/buildingInfo.js";
-import { currentReportMode } from "../data/eventReportApi.js";
-import { buildMapReportPayload, mapProblemMessageKey, mapReportResultMessage, sendMapReport } from "../data/mapReportApi.js";
+import { buildMapReportPayload, currentReportMode, mapProblemMessageKey, mapReportResultMessage, reportEntryKind, sendMapReport } from "../data/mapReportApi.js";
 import { getLang, t } from "../state.js";
 import { createHudOverlay, el } from "./hudOverlay.js";
-import { reportEntryKind } from "./eventView.js";
 
 const BUILDING_IDS = Object.keys(BUILDING_INFO);
 const KIND_KEY = { location: "mapKindLocation", name: "mapKindName", hours: "mapKindHours", phone: "mapKindPhone", does: "mapKindDoes", other: "mapKindOther" };
