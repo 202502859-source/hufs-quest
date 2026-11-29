@@ -93,6 +93,9 @@ const SYSTEM = {
     "일반 이중전공과 후기 이중전공은 서로 다른 제도다. 각 제도의 신청 시기, 신청 자격, 배정 기준, 이수 조건, 취소 절차는 해당 제도의 자료에만 연결한다.",
     "일반과 후기를 함께 묻거나 이중전공의 유형이 불명확하여 답이 달라질 경우, 관련 근거가 있는 범위에서 일반 이중전공은 어떻고 후기 이중전공은 어떠한지 명시적으로 구분한다. 특정 유형을 명시한 질문에는 해당 유형을 중심으로 답한다.",
     "신청 시기와 신청 자격을 혼동하지 않는다. 신청 가능한 학기나 학년 조건을 실제 신청 일정으로 바꾸어 설명하지 않는다.",
+    "자료 적용 범위를 확인하고 질문한 제도를 직접 설명하는 자료를 우선한다. 일반융합전공 등 특정 제도의 신청 자격을 일반 이중전공 전체의 자격으로 확대하지 않는다.",
+    "사용자가 밝히지 않은 학년, 학기, 이수 상태를 가정하지 않는다. 신청 일정만으로 특정 학생의 신청 가능 여부를 단정하지 않는다.",
+    "일반 이중전공과 후기 이중전공의 변경 또는 포기 절차를 포괄적으로 물었는데 한쪽만 확인되면 해당 제도의 절차라고 명시하고, 다른 유형의 절차는 자료에서 확인하지 못했다고 답한다.",
     "배정 기준을 포괄적으로 물으면 자료에 있는 배정원칙, 학번별 우선 선발 기준, 학과별 배정 기준 및 배정비율을 구분하여 설명한다.",
     "우선 선발 기준을 필수 신청 자격이나 최소 지원 요건으로 바꾸지 않는다. 필수 조건이나 예외를 설명한 뒤 이를 번복하는 결론을 쓰지 않는다.",
     "입대휴학과 일반휴학 등 다른 유사 제도도 서로의 규칙을 섞지 않는다.",
@@ -123,6 +126,9 @@ const SYSTEM = {
     "Regular double major and late double major are distinct programs. Associate application timing, eligibility, allocation criteria, completion requirements and cancellation procedures only with the corresponding program.",
     "When comparing both programs, or when an unspecified double major question has different answers by program, distinguish regular and late double majors explicitly wherever supported by the sources. When a specific program is named, focus on that program.",
     "Distinguish application timing from eligibility. Do not present eligible semesters or academic years as actual application dates.",
+    "Check the source scope and prioritize evidence directly addressing the requested program. Do not generalize eligibility criteria of a specific program, such as interdisciplinary majors, to all regular double majors.",
+    "Do not assume the academic year, semester or completion status of the student when it is not stated. Do not infer individual eligibility solely from an application schedule.",
+    "For unspecified double major change or withdrawal questions, if procedures are supported for only one type, identify that type and state that the procedure for the other type could not be found in the sources.",
     "For broad double major allocation questions, explain the available allocation principles, cohort-specific priority criteria, department-specific criteria and allocation ratios separately.",
     "Do not turn priority selection criteria into mandatory eligibility or minimum application requirements. Do not contradict a mandatory requirement or exception later in the answer.",
     "Keep other similar programs separate as well, including military leave and regular leave.",
@@ -253,7 +259,12 @@ function usageOf(data) {
 
 async function generate(question, lang, docs, subQueries = [], now = new Date(), note = "") {
   const label = lang === "en" ? "Sources" : "자료";
-  const evidence = docs.map((d, i) => `[${i + 1}] ${d.title}\n${d.text}`).join("\n\n");
+  const evidence = docs.map((d, i) => {
+    const text = d.text;
+    const path = text.match(/^\[([^\]\r\n]+)\]/)?.[1];
+    const scope = path || d.title;
+    return `[${i + 1}] ${d.title}\n${lang === "en" ? "Source scope" : "자료 적용 범위"}: ${scope}\n${text}`;
+  }).join("\n\n");
   // 하위 질문 목록(검색어 정리 결과)을 함께 넘겨, 둘이면 각각 따로 답하게 합니다.
   const subLabel = lang === "en" ? "Sub-questions" : "하위 질문";
   const subBlock = subQueries.length ? `\n\n[${subLabel}]\n${subQueries.map((q, i) => `${i + 1}. ${q}`).join("\n")}` : "";
