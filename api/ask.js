@@ -256,7 +256,7 @@ async function generate(question, lang, docs, subQueries = [], now = new Date(),
   const data = await postJson(
     CHAT_URL,
     { Authorization: `Bearer ${process.env.CLOVA_API_KEY}` },
-    { messages, maxTokens: ANSWER_MAX_TOKENS, temperature: 0, topP: 0.8, repetitionPenalty: 1.1 },
+    { messages, maxTokens: ANSWER_MAX_TOKENS, temperature: 0, topP: 0.8, repetitionPenalty: 1.1, seed: 42 },
   );
   const usage = usageOf(data);
   const raw = contentText(data?.result?.message?.content)
