@@ -128,8 +128,8 @@ export function buildIssue(newPosts, today) {
   const body = [
     `새 공지 ${newPosts.length}건을 목록 페이지에서 찾았어요. 마감 · 행사 후보 ${candidates.length}건.`,
     "",
-    "**할 일:** 후보를 **목록 페이지에서 클릭해** 열고(주소 직접 입력은 막힐 수 있음), 본문을 `.local/notices/글번호.txt`에 붙여 넣은 뒤",
-    "`npm.cmd run notice:draft -- .local/notices/글번호.txt <원문 주소>`. 마감이 아닌 글은 \"해당 없음\"으로 체크해 주세요.",
+    "**할 일:** PC에서 `npm.cmd run notice:next` → 후보 번호 고르기 → 열린 목록에서 글 클릭 → 제목부터 본문 끝까지 복사 → Enter. 초안 Draft PR이 만들어지면 이 줄이 자동으로 체크됩니다. 마감이 아닌 글은 `n`(해당 없음).",
+    "명령이 안 될 때: 본문을 `.local/notices/글번호.txt`에 붙여 넣고 `npm.cmd run notice:draft -- .local/notices/글번호.txt <원문 주소> --published-at <게시일>`.",
     "",
     candidates.length ? "### 마감 · 행사 후보" : "### 마감 · 행사 후보 없음",
     ...candidates.map(line),
@@ -142,4 +142,42 @@ export function buildIssue(newPosts, today) {
     ...newPosts.map((p) => markerFor(p.id)),
   ].join("\n");
   return { title: `[공지 알림] ${today} 새 공지 ${newPosts.length}건 (후보 ${candidates.length}건)`, body };
+}
+
+/*
+ * 경로 B(11/29, notice:next): 알림 이슈 본문 → 후보 목록. buildIssue의 후보 줄 형식을 그대로 거꾸로 읽습니다.
+ *   [{ checked, candidate, title, date, boardName, tags, listUrl, postId, articleUrl, raw }]
+ *   - 접힌 "그 밖의 새 글"(<details> 안) 줄은 candidate: false
+ *   - date: 목록에 적힌 게시일(YYYY-MM-DD), 형식이 아니면 null
+ *   - 제목에 괄호 · 쉼표가 있어도 됩니다(게시일 "(YYYY-MM-DD, "의 마지막 위치로 자름). 게시판 이름에도 괄호가 있을 수 있습니다.
+ */
+const CANDIDATE_LINE =
+  /^- \[( |x|X)\] (.*) \((\d{4}-\d{2}-\d{2}), (.*?)\) — \[목록에서 열기\]\(([^)\s]+)\) · 글 (\d+) · \[원문 주소\]\(([^)\s]+)\)(.*)$/;
+const TAGS_TAIL = /, ((?:마감 후보|행사 후보)(?: · (?:마감 후보|행사 후보))?)$/;
+
+export function parseIssueCandidates(body) {
+  const out = [];
+  let folded = false;
+  for (const rawLine of String(body ?? "").split("\n")) {
+    const line = rawLine.replace(/\r$/, "");
+    if (/^<details>/.test(line)) folded = true;
+    if (/^<\/details>/.test(line)) folded = false;
+    const m = CANDIDATE_LINE.exec(line);
+    if (!m) continue;
+    const [, mark, title, date, inner, listUrl, postId, articleUrl] = m;
+    const tail = TAGS_TAIL.exec(inner);
+    out.push({
+      checked: mark !== " ",
+      candidate: !folded,
+      title,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) ? date : null,
+      boardName: tail ? inner.slice(0, tail.index) : inner,
+      tags: tail ? tail[1].split(" · ") : [],
+      listUrl,
+      postId,
+      articleUrl,
+      raw: line,
+    });
+  }
+  return out;
 }
