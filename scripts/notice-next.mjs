@@ -62,6 +62,13 @@ function openListPage(url) {
   spawn(cmd, args, { stdio: "ignore", detached: true }).unref();
 }
 
+// 저장한 본문 파일을 메모장으로 엽니다(닫을 때까지 기다림). 파일은 .local/notices/ 안에만 있습니다.
+function openInEditor(file) {
+  if (process.platform !== "win32") return console.log(`편집기로 ${file}을 고친 뒤 Enter를 누르세요.`);
+  console.log(`메모장에서 ${file}을 고치고 저장(Ctrl+S)한 뒤 메모장을 닫으세요.`);
+  spawnSync("notepad", [file], { stdio: "ignore" });
+}
+
 async function readClipboard() {
   if (clipboardFile) return readFile(clipboardFile, "utf8");
   if (process.platform !== "win32") throw new Error("클립보드 읽기는 Windows PowerShell에서만 합니다(시험은 --clipboard-file).");
@@ -97,7 +104,7 @@ function runDraft(file, candidate, publishedAt) {
 async function copyBody(candidate) {
   for (;;) {
     if (!clipboardFile) {
-      const key = (await ask("\n복사했으면 Enter (건너뛰기 s · 해당 없음 n · 끝내기 q): ")).toLowerCase();
+      const key = (await ask("\n복사했으면 Enter만 누르세요(이 창에 붙여 넣지 마세요. 클립보드를 직접 읽어요) · 건너뛰기 s · 해당 없음 n · 끝내기 q: ")).toLowerCase();
       if (["s", "n", "q"].includes(key)) return { action: key };
     }
     const raw = await readClipboard();
@@ -120,7 +127,8 @@ async function copyBody(candidate) {
 async function handle(candidate, issue) {
   console.log(`\n▶ ${cleanTitle(candidate.title)} (${candidate.date ?? "게시일 모름"}, ${candidate.boardName})`);
   openListPage(candidate.listUrl);
-  console.log(`목록에서 '${cleanTitle(candidate.title)}' 글을 클릭 → 제목부터 본문 끝까지 드래그해 복사(Ctrl+C) → 이 창에서 Enter.`);
+  console.log(`목록에서 '${cleanTitle(candidate.title)}' 글을 클릭 → 제목부터 본문 끝까지 드래그해 복사(Ctrl+C) → 이 창에서 Enter만(붙여 넣기 X).`);
+  console.log("본문이 포스터 이미지뿐인 글은 복사할 글자가 없어요 → s로 건너뛰고 손으로 넣어 주세요.");
   console.log("건너뛰기 s · 해당 없음 n · 끝내기 q");
 
   for (;;) {
@@ -141,7 +149,26 @@ async function handle(candidate, issue) {
     let publishedAt = candidate.date;
     while (!/^\d{4}-\d{2}-\d{2}$/.test(publishedAt ?? "")) publishedAt = await ask("게시일(YYYY-MM-DD)을 입력하세요: ");
 
-    const { status, output } = runDraft(file, candidate, publishedAt);
+    let { status, output } = runDraft(file, candidate, publishedAt);
+    // 개인정보 의심으로 버려지면: 메모장에서 담당자 이름 · 연락처 줄을 사람이 지운 뒤 같은 파일로 다시 실행(지시서 11/30-1의 5번)
+    while (status !== 0 && !clipboardFile && /개인정보 의심/.test(output)) {
+      const key = (await ask("\n개인정보 의심 표현이 있어요. 메모장에서 담당자 이름 · 연락처 줄을 지우고 다시 실행 e · 그만 Enter: ")).toLowerCase();
+      if (key !== "e") break;
+      openInEditor(file);
+      ({ status, output } = runDraft(file, candidate, publishedAt));
+    }
+    // 그 밖의 이유로 버려져도 같은 파일을 메모장에서 고쳐 다시 실행할 수 있게 합니다(고친 내용은 PR에 적기).
+    while (status !== 0 && !clipboardFile) {
+      const key = (await ask("\n초안이 버려졌어요. 메모장에서 고쳐 다시 실행 e · 다시 복사 r · 해당 없음으로 체크 n · 그냥 두기 Enter: ")).toLowerCase();
+      if (key === "e") {
+        openInEditor(file);
+        ({ status, output } = runDraft(file, candidate, publishedAt));
+        continue;
+      }
+      if (key === "r") break;
+      if (key === "n") await tickIssue(issue, candidate.postId, " (해당 없음)");
+      return "done";
+    }
     if (status === 0) {
       const pr = /Draft PR: (\S+)/.exec(output)?.[1];
       if (pr && touchIssues) gh("issue", "comment", String(issue.number), "--body", `글 ${candidate.postId} → ${pr}`);
@@ -150,10 +177,7 @@ async function handle(candidate, issue) {
       return "done";
     }
     if (clipboardFile) return "fail";
-    const key = (await ask("\n초안이 버려졌어요. 다시 복사 r · 해당 없음으로 체크 n · 그냥 두기 Enter: ")).toLowerCase();
-    if (key === "r") continue;
-    if (key === "n") await tickIssue(issue, candidate.postId, " (해당 없음)");
-    return "done";
+    // 위에서 r(다시 복사)을 고른 경우: 처음부터 다시 복사
   }
 }
 
