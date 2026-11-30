@@ -3,14 +3,39 @@
 > 작성: 2026-11-26 · 임현규 (작업지시서 11/26 작업 1) · 규칙의 원본은 [OPERATIONS.md 7장](OPERATIONS.md#7-학교-협의-기록)
 > 학교 답신(11/25): 공지 **본문 자동 접근 불가**, robots.txt 허용 범위에서만 자동 이용. 그래서 기계는 **목록 페이지만** 보고, 본문은 사람이 엽니다.
 
+## 마감 임박 공지의 두 경로 (11/29, 작업지시서 11/28~11/30)
+
+| 경로 | 대상 | 기계가 하는 일 | 사람(현규)이 하는 일 |
+| --- | --- | --- | --- |
+| **A. 자동 수집 허용** | 학사일정 페이지(`/hufs/11360/subview.do`) 수집본 `shared/academicCalendar.js` | 30일 안 "학생이 하는 일"을 알림 이슈의 "학사일정 마감 후보" 구획에 넣고, PC 명령 `notice:calendar`가 초안 Draft PR을 만듦 | 학사일정 페이지와 대조해 고치고 `checked` 채우기 |
+| **B. 자동 수집 금지** | 공지 게시판 본문(`/bbs/…`) | 목록 페이지에서 새 글의 제목 · 게시일 · 게시판만 알림(아래 "한눈에 보기") | 글을 직접 열어 본문 복사 → HCX-007 초안 → 원문 대조 → `checked` 채우기 |
+
+두 경로 모두 마지막에는 사람이 원문과 대조한 항목만 화면에 나옵니다(`checked` 없으면 테스트 실패 · `/api/deadlines` 제외).
+
+### 경로 A 사용법 (`npm.cmd run notice:calendar`)
+
+```powershell
+npm.cmd run notice:calendar -- --dry-run   # 후보 표만(파일 안 고침)
+npm.cmd run notice:calendar -- --no-git    # shared/deadlines.js만 고침
+npm.cmd run notice:calendar                # 브랜치 data/calendar-deadlines-YYYYMMDD · 커밋 · push · Draft PR
+```
+
+- 먼저 학사일정 수집본이 원문 조각(`data/chunks.json`)과 같은지 `npm run calendar -- --check`와 같은 검증을 합니다. 저장소 안 파일만 비교하고 **어떤 주소도 열지 않습니다**. 다르면 "학사일정이 바뀜. 먼저 `npm.cmd run calendar -- --update`"를 출력하고 멈춥니다.
+- 후보: 마감일(끝 날짜, 없으면 시작 날짜)이 오늘 ~ 90일(`--days N`) 안이고, 이름에 신청 · 등록 · 접수 · 변경 · 취소 · 정정 · 포기 · 제출이 있는 행. "성적입력"(교원 업무)은 뺍니다. 이미 `cal-` id가 있으면 뺍니다(`scripts/lib/calendarDeadlines.mjs`).
+- 항목: id `cal-<행 id>`, 제목은 이름 원문(학기 · 학년도가 없으면 "2027학년도 제1학기 " 같은 표시를 앞에 붙임), 분류 academic, 기간이면 `startsAt` 00:00, 마감 23:59.
+- 비교표("학사일정 원문 줄 ↔ 입력값")와 확인할 것은 화면과 `.local/calendar-deadlines-<오늘>.md`에 남습니다.
+- 알림 이슈는 같은 후보를 다시 알리지 않게 `<!-- calendar-seen: 11360-04-04 -->` 표시를 숨겨 둡니다(`notice-seen` 표시와 따로). 새 공지가 없어도 새 학사일정 후보가 있으면 이슈를 만듭니다. Actions는 이슈만 만들고, `shared/deadlines.js` · PR은 사람 PC에서만 다룹니다(워크플로 권한 · Secret 그대로).
+
+**한계:** 학사일정에는 부서와 시각이 없습니다. 부서는 "학사일정"(Academic Calendar)으로 두고, 시각은 23:59로 둡니다(지어내지 않음). 대조할 때 같은 일정의 공지가 있으면 그 공지의 마감 시각 · 부서로 고치고, 공지 항목과 겹치면("중복 의심" 메모) 학사일정 항목을 지웁니다. 11/28 기준 가까운 신청 일정이 12/28 이후라 12/9 발표일 화면 건수는 거의 늘지 않습니다.
+
 ## 한눈에 보기
 
 | 순서 | 누가 | 무엇을 | 어디서 |
 | --- | --- | --- | --- |
 | 1 | GitHub Actions(자동) | 목록 페이지 4곳에서 제목 · 게시일 · 글 번호만 읽기, 새 글 비교 | `.github/workflows/notice-watch.yml` → `scripts/notice-watch.mjs` |
 | 2 | 자동 | 새 글이 있으면 이슈 1개(담당 임현규, 마감 · 행사 후보 체크리스트) | GitHub 이슈 `[공지 알림] …` |
-| 3 | **현규** | 목록 페이지에서 글을 클릭해 열고 본문 전체 복사 → `.local/notices/글번호.txt` | 브라우저 · 메모장 |
-| 4 | 현규 PC | `npm.cmd run notice:draft -- <파일> <원문 주소>` → AI 초안 · 근거 검사 · `shared/deadlines.js`에 추가(checked 없음) · Draft PR | `scripts/notice-draft.mjs` |
+| 3 | **현규** | PC에서 `npm.cmd run notice:next` → 후보 번호 고르기 → 열린 목록 페이지에서 글 클릭 → 제목부터 본문 끝까지 드래그 복사 → Enter | 브라우저 · PowerShell(`scripts/notice-next.mjs`) |
+| 4 | 현규 PC(자동) | 복사한 본문을 `.local/notices/글번호.txt`에 저장 → `notice-draft`(HCX-007 초안 · 근거 검사 · `shared/deadlines.js`에 추가, checked 없음 · Draft PR) → 이슈 줄 체크 · 댓글 | `scripts/notice-next.mjs` → `scripts/notice-draft.mjs` |
 | 5 | **현규** | 비교표를 보고 원문과 한 칸씩 대조, 영문 칸 · `checked: { on, by: "임현규" }` 채우기 | Draft PR 브랜치 |
 | 6 | 중혁 → 종헌 | 교차 검수 → Merge | PR |
 
@@ -38,21 +63,30 @@ robots.txt(www · student 같은 규칙)는 `/bbs/*`, `/bbs/*/*/*/artclView.do`,
 
 ## 현규가 할 일 (알림이 왔을 때)
 
-1. GitHub 앱 알림 → 이슈를 엽니다. 후보 줄의 **[목록에서 열기]**로 목록 페이지에 간 뒤 글을 클릭해 엽니다(원문 주소를 직접 입력하면 막힐 수 있음).
-2. 본문 전체를 복사해 `C:\dev\hufs-quest\.local\notices\글번호.txt`에 붙여 넣습니다(UTF-8). `.local/`은 저장소에 올라가지 않습니다.
-3. 실행 전에 `git status`가 깨끗한지 확인합니다(커밋 안 한 변경이 있으면 `notice:draft`가 새 브랜치를 만들지 않고 멈춤). 그다음 PowerShell(저장소 폴더):
+11/29부터 사람 단계는 **"목록에서 글 클릭 → 본문 복사 → Enter"**뿐입니다(예전: 글 열기 → 복사 → 파일 저장 → 주소 · 게시일 넣어 명령 실행의 4단계).
+
+1. GitHub 앱 알림을 받으면, PC PowerShell(저장소 폴더)에서 작업 폴더가 깨끗한지 확인하고 실행합니다.
    ```powershell
    git status --short   # 아무것도 안 나오면 깨끗함
+   npm.cmd run notice:next
    ```
-   ```powershell
-   npm.cmd run notice:draft -- .local/notices/272350.txt https://www.hufs.ac.kr/bbs/hufs/2181/272350/artclView.do
-   ```
-   - `.env`의 `CLOVA_API_KEY`를 node가 읽기만 합니다(값을 출력하지 않음). 비용은 NCP 크레딧, 여러 번 돌려 비교해도 됩니다.
-   - 새 브랜치 `data/notice-글번호`(origin/main 기준) → `shared/deadlines.js` 끝에 항목(checked 없음) → 커밋 · push → `gh`가 있으면 Draft PR, 없으면 PR 만들기 주소 출력.
-   - 비교표는 화면과 `.local/notice-draft-글번호.md`에 남습니다.
-   - 시험만 할 때: `--dry-run`(파일 안 고침), `--no-git`(파일만 고침).
-4. 원문을 다시 보며 비교표의 칸을 하나씩 대조합니다. 틀린 값은 고치고, 영문 제목 · 부서를 채우고, 주석 줄을 `checked: { on: "YYYY-MM-DD", by: "임현규" },`로 바꿉니다. 커밋 · push 후 Draft를 Ready로 바꿉니다.
-5. 이슈 체크박스를 챙깁니다. 마감이 아닌 글은 "해당 없음"으로 체크하고, 다 보면 이슈를 닫습니다.
+2. 열린 `[공지 알림]` 이슈의 체크 안 된 후보가 **마감 후보 → 마감 추정이 가까운 순 → 게시일 최신순**으로 번호와 함께 나옵니다(제목 · 게시일 · 게시판 · 마감 추정). 번호를 고르세요(Enter = 1번).
+3. 기본 브라우저에 그 게시판의 **목록 페이지**가 열립니다(본문 주소는 열지 않음, `isAllowedListUrl`을 통과한 주소만). 목록에서 글을 클릭하고 **제목부터 본문 끝까지 드래그해 복사(Ctrl+C)** → PowerShell에서 Enter.
+   - 페이지 전체 선택(Ctrl+A)은 메뉴와 바닥글의 전화번호까지 들어가 개인정보 차단에 걸릴 수 있습니다.
+   - 200자 미만이면 다시 복사하라고 하고, 제목이 안 보이면 "다른 글일 수 있음"을 알리고 다시 복사 · 그대로 진행을 묻습니다.
+   - 건너뛰기 `s` · 해당 없음 `n`(AI를 부르지 않고 이슈 줄만 체크) · 끝내기 `q`
+4. 본문은 `.local/notices/글번호.txt`에 저장되고(화면에는 글자 수와 첫 줄만), `notice-draft`가 게시일(목록의 날짜)을 넣어 HCX-007 초안 → 근거 검사 → 새 브랜치 `data/notice-글번호` → Draft PR까지 만듭니다. 성공하면 이슈에 "글 번호 → PR 주소" 댓글을 달고 그 줄을 `- [x] … → Draft PR #번호`로 체크합니다(숨은 표시는 그대로).
+   - 초안이 버려지면 이유를 보여 주고 "다시 복사 r / 해당 없음으로 체크 n / 그냥 두기 Enter"를 묻습니다.
+5. 다음 후보로 가기 전에 작업 폴더가 깨끗한지 확인하고 "다음 후보로 갈까요?"를 묻습니다. 끝나면 Draft PR마다 원문을 다시 보며 비교표의 칸을 하나씩 대조하고, 영문 제목 · 부서와 `checked: { on: "YYYY-MM-DD", by: "임현규" }`를 채운 뒤 Ready로 바꿉니다.
+
+시험: `npm.cmd run notice:next -- --dry-run`(파일 · git · 이슈를 고치지 않음). 파일로만 시험할 때는 `--issue-file FILE --clipboard-file FILE --pick N --dry-run --from-output FILE`(학교 사이트 · AI · gh 없음).
+
+### 명령이 안 될 때 (예전 방법)
+
+1. 이슈 후보 줄의 **[목록에서 열기]**로 목록 페이지에 간 뒤 글을 클릭해 열고, 본문을 복사해 `.local/notices/글번호.txt`에 붙여 넣습니다(UTF-8). `.local/`은 저장소에 올라가지 않습니다.
+2. `npm.cmd run notice:draft -- .local/notices/글번호.txt <원문 주소> --published-at <게시일>`
+   - `.env`의 `CLOVA_API_KEY`를 node가 읽기만 합니다(값을 출력하지 않음). `--dry-run`(파일 안 고침) · `--no-git`(파일만 고침)
+3. 대조 · `checked` 채우기 · Ready는 위 5번과 같습니다. 이슈 체크박스는 직접 챙기고(마감이 아니면 "해당 없음"), 다 보면 이슈를 닫습니다.
 
 ## 안전장치
 
@@ -169,3 +203,26 @@ npm.cmd run notice:draft -- .local/notices/272350.txt https://www.hufs.ac.kr/bbs
 
 검증 결과와 모델별 비교 수치는
 [NCP_USAGE.md](NCP_USAGE.md)를 참고합니다.
+
+## 12/4 · 12/9 기준 공지 수(11/30 확인)
+
+시연 공지(`demo-*`)는 빼고 셉니다. "7일 안"은 기준 날짜부터 7일 뒤까지 마감인 공지입니다.
+
+| 마감 | 공지 | 12/4 기준 | 12/9 기준 | 상태 |
+| --- | --- | --- | --- | --- |
+| 12/4 16:00 | HUFS Dream 장학금(서울) | D-0 | — | main |
+| 12/10 23:59 | 『글로벌문화예술』 논문 투고 | D-6 | D-1 | main |
+| 12/11 23:59 | 한국고등교육재단 문우림 장학 | D-7 | D-2 | main |
+| 12/13 23:59 | 강남장학회 장학생 선발 | — | D-4 | PR #127 (Merge 전) |
+| 12/16 23:59 | 교육만족도 조사 | — | D-7 | main |
+
+| 기준 날짜 | 7일 안 마감 | 그중 D-3 이하 |
+| --- | --- | --- |
+| 12/4 | 3건 | 1건 |
+| 12/9 | 3건 (#127 Merge 뒤 4건) | 2건 |
+
+- 12/5~12/9 사이에 마감하는 공지는 0건입니다. 새 공지가 오면 경로 B로 채웁니다.
+- 국가근로(글 273910, PR #126)는 12/2 마감이라 두 기준 모두에 들지 않습니다.
+- 학사일정 후보(경로 A, PR #128) 중 12/14 "심사보고서 제출 마감"은 학부생 대상인지 확인한 뒤 넣을지 정합니다.
+- 실제 학교 공지로 Draft PR을 만드는 검증은 11/30에 했습니다(PR #126). 숫자는 [NCP_USAGE.md](NCP_USAGE.md) 8장에 있습니다.
+

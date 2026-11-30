@@ -6,16 +6,19 @@
  * - 응답: 200 { result: "received" } · 400 { error: "invalid_report", problems } · 429 { error: "report_limited", reason, limit }.
  *   user_id · 다른 사람 신고는 넣지 않습니다.
  * - 로그: api · result · ms만. 신고 내용 · 이메일 · user_id는 남기지 않습니다.
- * env는 api/event-report.js와 같게 VERCEL_ENV === "production"이면 production, 나머지는 preview.
+ * env는 VERCEL_ENV === "production"이면 production, 나머지는 preview.
  */
 import { BUILDING_INFO } from "../src/data/buildingInfo.js";
 import { validateMapReport } from "../shared/mapReport.js";
 import { authenticateStudent, logServerError, readJsonBody } from "./_lib/progressServer.js";
-import { reportEnv } from "./event-report.js";
 
 export const MAP_REPORT_DAILY_LIMIT = 5; // 계정당 한국 날짜 하루 신고 수
 export const MAP_REPORT_GLOBAL_DAILY_LIMIT = 300; // env 전체 한국 날짜 하루 신고 수
 const BUILDING_IDS = Object.keys(BUILDING_INFO);
+
+export function reportEnv(vercelEnv = process.env.VERCEL_ENV) {
+  return vercelEnv === "production" ? "production" : "preview";
+}
 
 function logReport(result, startedAt) {
   console.log(JSON.stringify({ api: "map-report", result, ms: Date.now() - startedAt }));

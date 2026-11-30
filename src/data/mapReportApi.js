@@ -1,15 +1,31 @@
 /*
  * 게임 안 지도 신고("실제와 달라요") — 서버 호출 · 응답 문구. 화면은 src/ui/mapReportOverlay.js, 서버는 api/map-report.js.
- * 로그인 분기는 행사 제보와 같습니다(src/data/eventReportApi.js reportMode · currentReportMode):
+ * 로그인 분기(reportMode · currentReportMode · reportEntryKind, 11/28 행사 기능 삭제 때 eventReportApi.js · eventView.js에서 옮김):
  * 진짜 로그인(AUTH_MODE real) + 토큰이면 폼, 게스트 · 가짜 로그인이면 "로그인하고 제보하기".
  * 개인정보: 신고 내용 · 토큰을 콘솔 · 저장소에 남기지 않습니다.
  */
-import { getAccessToken } from "./auth.js";
+import { AUTH_MODE, getAccessToken } from "./auth.js";
 
 const ENDPOINT = "/api/map-report";
 const TIMEOUT_MS = 10_000;
 
-// 검사 코드(shared/mapReport.js) → 칸 옆 문구 키(행사 제보 폼과 같은 문구를 씁니다)
+/*
+ * 신고 창을 어떻게 보여 줄지.
+ *   "app"  : 진짜 로그인(AUTH_MODE real) + 로그인 토큰 있음 → 신고 폼
+ *   "link" : 로그인 안 함 · 가짜(mock) 로그인 → "로그인하고 제보하기"
+ */
+export const reportMode = ({ authMode, token }) => (authMode === "real" && typeof token === "string" && token ? "app" : "link");
+
+export async function currentReportMode() {
+  if (AUTH_MODE !== "real") return "link";
+  const token = await getAccessToken().catch(() => null);
+  return reportMode({ authMode: AUTH_MODE, token });
+}
+
+// 진짜 로그인("app")이면 "form"(창 안 폼), 게스트 · 가짜 로그인이면 "login"("로그인하고 제보하기" 버튼)
+export const reportEntryKind = (mode) => (mode === "app" ? "form" : "login");
+
+// 검사 코드(shared/mapReport.js) → 칸 옆 문구 키(키 이름의 event는 옛 행사 제보 폼과 같이 쓰던 흔적입니다)
 const PROBLEM_KEY = {
   required: "eventFormErrRequired",
   type: "eventFormErrRequired",

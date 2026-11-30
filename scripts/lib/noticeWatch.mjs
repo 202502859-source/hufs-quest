@@ -107,18 +107,39 @@ export function seenIdsFromText(text) {
   return [...String(text ?? "").matchAll(MARKER)].map((m) => m[1]);
 }
 
+// 경로 A(11/29): 학사일정 마감 후보도 같은 방식으로 숨은 표시를 남겨 같은 후보를 다시 알리지 않습니다.
+// notice-seen 표시 · 정규식과는 따로 둡니다(서로 섞이지 않게).
+const CALENDAR_MARKER = /<!-- calendar-seen: (\d+-\d+-\d+) -->/g;
+export const calendarMarkerFor = (id) => `<!-- calendar-seen: ${id} -->`;
+
+export function calendarSeenIdsFromText(text) {
+  return [...String(text ?? "").matchAll(CALENDAR_MARKER)].map((m) => m[1]);
+}
+
+// 학사일정 후보 중 이미 알린 것(calendar-seen)을 뺍니다.
+export function findNewCalendarCandidates(candidates, seenIds) {
+  const seen = new Set(seenIds);
+  return (candidates ?? []).filter((c) => !seen.has(c.id));
+}
+
+const calendarLine = (c) => {
+  const period = c.endDate ? `${c.startDate}~${c.endDate}` : c.startDate;
+  return `- [ ] ${c.name} (${period}) — PC에서 npm.cmd run notice:calendar`;
+};
+
 const articleUrl = (p) => {
   const host = p.site === "student" ? "student.hufs.ac.kr" : "www.hufs.ac.kr";
   return `https://${host}/bbs/${p.site}/${p.boardNo}/${p.postId}/artclView.do`;
 };
 
 /**
- * 새 글 목록 → GitHub 이슈 { title, body }. 새 글이 하나도 없으면 null.
+ * 새 글 목록 → GitHub 이슈 { title, body }. 새 글도 학사일정 후보도 없으면 null.
+ * calendarCandidates(선택): 학사일정 마감 후보(scripts/lib/calendarDeadlines.mjs pickCandidates 결과, 이미 알린 것은 뺀 것).
  * 마감 · 행사 후보만 체크리스트로 보이고, 나머지 새 글은 접어 두되 "이미 본 글" 표시는 모두 남깁니다.
  * newPosts의 각 글에는 boardName · listUrl이 붙어 있어야 합니다(notice-watch.mjs가 붙임).
  */
-export function buildIssue(newPosts, today) {
-  if (!newPosts.length) return null;
+export function buildIssue(newPosts, today, { calendarCandidates = [] } = {}) {
+  if (!newPosts.length && !calendarCandidates.length) return null;
   const candidates = newPosts.filter((p) => p.deadlineCandidate || p.eventCandidate);
   const others = newPosts.filter((p) => !p.deadlineCandidate && !p.eventCandidate);
   const line = (p) => {
@@ -128,8 +149,8 @@ export function buildIssue(newPosts, today) {
   const body = [
     `새 공지 ${newPosts.length}건을 목록 페이지에서 찾았어요. 마감 · 행사 후보 ${candidates.length}건.`,
     "",
-    "**할 일:** 후보를 **목록 페이지에서 클릭해** 열고(주소 직접 입력은 막힐 수 있음), 본문을 `.local/notices/글번호.txt`에 붙여 넣은 뒤",
-    "`npm.cmd run notice:draft -- .local/notices/글번호.txt <원문 주소>`. 마감이 아닌 글은 \"해당 없음\"으로 체크해 주세요.",
+    "**할 일:** PC에서 `npm.cmd run notice:next` → 후보 번호 고르기 → 열린 목록에서 글 클릭 → 제목부터 본문 끝까지 복사 → Enter. 초안 Draft PR이 만들어지면 이 줄이 자동으로 체크됩니다. 마감이 아닌 글은 `n`(해당 없음).",
+    "명령이 안 될 때: 본문을 `.local/notices/글번호.txt`에 붙여 넣고 `npm.cmd run notice:draft -- .local/notices/글번호.txt <원문 주소> --published-at <게시일>`.",
     "",
     candidates.length ? "### 마감 · 행사 후보" : "### 마감 · 행사 후보 없음",
     ...candidates.map(line),
@@ -137,9 +158,57 @@ export function buildIssue(newPosts, today) {
     ...(others.length
       ? ["<details><summary>그 밖의 새 글 " + others.length + "건</summary>", "", ...others.map(line), "", "</details>", ""]
       : []),
+    ...(calendarCandidates.length
+      ? [
+          "### 학사일정 마감 후보",
+          "학사일정 페이지(자동 수집 허용)에서 30일 안에 끝나는 \"학생이 하는 일\"입니다. PC에서 `npm.cmd run notice:calendar`로 초안 Draft PR을 만들고 학사일정 페이지와 대조해 주세요.",
+          ...calendarCandidates.map(calendarLine),
+          "",
+        ]
+      : []),
     "_자동 확인: 목록 페이지만 읽고 공지 본문은 열지 않습니다(docs/NOTICE_FLOW.md). 작성자 칸은 기록하지 않습니다._",
     "",
     ...newPosts.map((p) => markerFor(p.id)),
+    ...calendarCandidates.map((c) => calendarMarkerFor(c.id)),
   ].join("\n");
-  return { title: `[공지 알림] ${today} 새 공지 ${newPosts.length}건 (후보 ${candidates.length}건)`, body };
+  const calendarTitle = calendarCandidates.length ? ` · 학사일정 후보 ${calendarCandidates.length}건` : "";
+  return { title: `[공지 알림] ${today} 새 공지 ${newPosts.length}건 (후보 ${candidates.length}건)${calendarTitle}`, body };
+}
+
+/*
+ * 경로 B(11/29, notice:next): 알림 이슈 본문 → 후보 목록. buildIssue의 후보 줄 형식을 그대로 거꾸로 읽습니다.
+ *   [{ checked, candidate, title, date, boardName, tags, listUrl, postId, articleUrl, raw }]
+ *   - 접힌 "그 밖의 새 글"(<details> 안) 줄은 candidate: false
+ *   - date: 목록에 적힌 게시일(YYYY-MM-DD), 형식이 아니면 null
+ *   - 제목에 괄호 · 쉼표가 있어도 됩니다(게시일 "(YYYY-MM-DD, "의 마지막 위치로 자름). 게시판 이름에도 괄호가 있을 수 있습니다.
+ */
+const CANDIDATE_LINE =
+  /^- \[( |x|X)\] (.*) \((\d{4}-\d{2}-\d{2}), (.*?)\) — \[목록에서 열기\]\(([^)\s]+)\) · 글 (\d+) · \[원문 주소\]\(([^)\s]+)\)(.*)$/;
+const TAGS_TAIL = /, ((?:마감 후보|행사 후보)(?: · (?:마감 후보|행사 후보))?)$/;
+
+export function parseIssueCandidates(body) {
+  const out = [];
+  let folded = false;
+  for (const rawLine of String(body ?? "").split("\n")) {
+    const line = rawLine.replace(/\r$/, "");
+    if (/^<details>/.test(line)) folded = true;
+    if (/^<\/details>/.test(line)) folded = false;
+    const m = CANDIDATE_LINE.exec(line);
+    if (!m) continue;
+    const [, mark, title, date, inner, listUrl, postId, articleUrl] = m;
+    const tail = TAGS_TAIL.exec(inner);
+    out.push({
+      checked: mark !== " ",
+      candidate: !folded,
+      title,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) ? date : null,
+      boardName: tail ? inner.slice(0, tail.index) : inner,
+      tags: tail ? tail[1].split(" · ") : [],
+      listUrl,
+      postId,
+      articleUrl,
+      raw: line,
+    });
+  }
+  return out;
 }

@@ -344,16 +344,6 @@ const createQuestIconCanvas = () =>
     [5, 7, 9].forEach((y) => px("#3d6098", 6, y, 4, 1));
   });
 
-// 학교 행사: 초록 상자에 달력 그림
-const createEventIconCanvas = () =>
-  createHudIconCanvas("#3e8b4f", "#7cc38a", "#2a6338", (px) => {
-    px("#ffffff", 3, 4, 10, 9);
-    px("#d93f3f", 3, 4, 10, 3);
-    px("#10182a", 5, 3, 1, 2);
-    px("#10182a", 10, 3, 1, 2);
-    [[5, 8], [8, 8], [11, 8], [5, 10], [8, 10]].forEach(([x, y]) => px("#3e8b4f", x - 1, y, 2, 1));
-  });
-
 function createAlertBoxCanvas() {
   const canvas = document.createElement("canvas");
   canvas.width = 16;
@@ -390,7 +380,6 @@ export function registerTextures(scene) {
   scene.textures.addCanvas("quiz-box", createQuizBoxCanvas());
   scene.textures.addCanvas("alert-box", createAlertBoxCanvas());
   scene.textures.addCanvas("quest-icon", createQuestIconCanvas());
-  scene.textures.addCanvas("event-icon", createEventIconCanvas());
   addCharacterTexture(scene, "player", PLAYER_LOOK);
   NPC_LOOKS.forEach((look, i) => addCharacterTexture(scene, `npc-${i}`, look));
 
