@@ -3,6 +3,31 @@
 > 작성: 2026-11-26 · 임현규 (작업지시서 11/26 작업 1) · 규칙의 원본은 [OPERATIONS.md 7장](OPERATIONS.md#7-학교-협의-기록)
 > 학교 답신(11/25): 공지 **본문 자동 접근 불가**, robots.txt 허용 범위에서만 자동 이용. 그래서 기계는 **목록 페이지만** 보고, 본문은 사람이 엽니다.
 
+## 마감 임박 공지의 두 경로 (11/29, 작업지시서 11/28~11/30)
+
+| 경로 | 대상 | 기계가 하는 일 | 사람(현규)이 하는 일 |
+| --- | --- | --- | --- |
+| **A. 자동 수집 허용** | 학사일정 페이지(`/hufs/11360/subview.do`) 수집본 `shared/academicCalendar.js` | 30일 안 "학생이 하는 일"을 알림 이슈의 "학사일정 마감 후보" 구획에 넣고, PC 명령 `notice:calendar`가 초안 Draft PR을 만듦 | 학사일정 페이지와 대조해 고치고 `checked` 채우기 |
+| **B. 자동 수집 금지** | 공지 게시판 본문(`/bbs/…`) | 목록 페이지에서 새 글의 제목 · 게시일 · 게시판만 알림(아래 "한눈에 보기") | 글을 직접 열어 본문 복사 → HCX-007 초안 → 원문 대조 → `checked` 채우기 |
+
+두 경로 모두 마지막에는 사람이 원문과 대조한 항목만 화면에 나옵니다(`checked` 없으면 테스트 실패 · `/api/deadlines` 제외).
+
+### 경로 A 사용법 (`npm.cmd run notice:calendar`)
+
+```powershell
+npm.cmd run notice:calendar -- --dry-run   # 후보 표만(파일 안 고침)
+npm.cmd run notice:calendar -- --no-git    # shared/deadlines.js만 고침
+npm.cmd run notice:calendar                # 브랜치 data/calendar-deadlines-YYYYMMDD · 커밋 · push · Draft PR
+```
+
+- 먼저 학사일정 수집본이 원문 조각(`data/chunks.json`)과 같은지 `npm run calendar -- --check`와 같은 검증을 합니다. 저장소 안 파일만 비교하고 **어떤 주소도 열지 않습니다**. 다르면 "학사일정이 바뀜. 먼저 `npm.cmd run calendar -- --update`"를 출력하고 멈춥니다.
+- 후보: 마감일(끝 날짜, 없으면 시작 날짜)이 오늘 ~ 90일(`--days N`) 안이고, 이름에 신청 · 등록 · 접수 · 변경 · 취소 · 정정 · 포기 · 제출이 있는 행. "성적입력"(교원 업무)은 뺍니다. 이미 `cal-` id가 있으면 뺍니다(`scripts/lib/calendarDeadlines.mjs`).
+- 항목: id `cal-<행 id>`, 제목은 이름 원문(학기 · 학년도가 없으면 "2027학년도 제1학기 " 같은 표시를 앞에 붙임), 분류 academic, 기간이면 `startsAt` 00:00, 마감 23:59.
+- 비교표("학사일정 원문 줄 ↔ 입력값")와 확인할 것은 화면과 `.local/calendar-deadlines-<오늘>.md`에 남습니다.
+- 알림 이슈는 같은 후보를 다시 알리지 않게 `<!-- calendar-seen: 11360-04-04 -->` 표시를 숨겨 둡니다(`notice-seen` 표시와 따로). 새 공지가 없어도 새 학사일정 후보가 있으면 이슈를 만듭니다. Actions는 이슈만 만들고, `shared/deadlines.js` · PR은 사람 PC에서만 다룹니다(워크플로 권한 · Secret 그대로).
+
+**한계:** 학사일정에는 부서와 시각이 없습니다. 부서는 "학사일정"(Academic Calendar)으로 두고, 시각은 23:59로 둡니다(지어내지 않음). 대조할 때 같은 일정의 공지가 있으면 그 공지의 마감 시각 · 부서로 고치고, 공지 항목과 겹치면("중복 의심" 메모) 학사일정 항목을 지웁니다. 11/28 기준 가까운 신청 일정이 12/28 이후라 12/9 발표일 화면 건수는 거의 늘지 않습니다.
+
 ## 한눈에 보기
 
 | 순서 | 누가 | 무엇을 | 어디서 |

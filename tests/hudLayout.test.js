@@ -128,7 +128,7 @@ test("오른쪽 HUD가 질문창 · KO/EN 버튼 · 상태창과 안 겹침", ()
   }
 });
 
-test("펼친 · 접힌 일일 퀘스트 창이 오른쪽 아래 V · N 버튼 줄과 안 겹침(학생 · 게스트, 8px 여유)", () => {
+test("펼친 · 접힌 일일 퀘스트 창이 오른쪽 아래 N 버튼 줄과 안 겹침(학생 · 게스트, 8px 여유)", () => {
   for (const sc of SCREENS) {
     const row = hudButtonRowRect(sc);
     for (const c of CASES) {

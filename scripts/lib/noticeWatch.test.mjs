@@ -88,3 +88,43 @@ test("이슈: 새 글 없으면 null, 있으면 후보 체크리스트 + 모든 
   assert.equal(seenIdsFromText(markerFor("student/2431/5")).at(0), "student/2431/5");
   assert.doesNotMatch(issue.body, /\d{2,4}-\d{3,4}-\d{4}/); // 전화번호 없음
 });
+
+// ───────── 경로 A(11/29): 학사일정 마감 후보 구획 ─────────
+import {
+  calendarMarkerFor,
+  calendarSeenIdsFromText,
+  findNewCalendarCandidates,
+} from "./noticeWatch.mjs";
+import { pickCandidates } from "./calendarDeadlines.mjs";
+import { ACADEMIC_CALENDAR } from "../../shared/academicCalendar.js";
+
+const calendar30 = pickCandidates(ACADEMIC_CALENDAR.items, { today: "2026-12-05", days: 30 });
+
+test("학사일정 후보: 새 공지가 없어도 이슈를 만들고, 구획 · calendar-seen 표시를 남김", () => {
+  assert.ok(calendar30.length >= 1);
+  const issue = buildIssue([], "2026-12-05", { calendarCandidates: calendar30 });
+  assert.match(issue.title, /^\[공지 알림\] 2026-12-05 새 공지 0건 \(후보 0건\) · 학사일정 후보 \d+건$/);
+  assert.match(issue.body, /### 학사일정 마감 후보/);
+  assert.match(issue.body, /- \[ \] 제2학기 성적 열람 및 정정 \(2026-12-28~2027-01-04\) — PC에서 npm\.cmd run notice:calendar/);
+  assert.deepEqual(calendarSeenIdsFromText(issue.body).sort(), calendar30.map((c) => c.id).sort());
+  assert.deepEqual(seenIdsFromText(issue.body), []); // notice-seen과 섞이지 않음
+  assert.equal(calendarSeenIdsFromText(calendarMarkerFor("11360-04-04")).at(0), "11360-04-04");
+  assert.equal(buildIssue([], "2026-12-05", { calendarCandidates: [] }), null);
+  assert.equal(buildIssue([], "2026-12-05"), null);
+});
+
+test("학사일정 후보: 두 번째 실행에서는 이미 알린 후보가 빠지고, 기존 notice-seen 동작은 그대로", () => {
+  const first = buildIssue([], "2026-12-05", { calendarCandidates: calendar30 });
+  const again = findNewCalendarCandidates(calendar30, calendarSeenIdsFromText(first.body));
+  assert.deepEqual(again, []);
+  assert.equal(buildIssue([], "2026-12-06", { calendarCandidates: again }), null);
+
+  const posts = [{ id: "hufs/2182/9", site: "hufs", boardNo: "2182", postId: "9", title: "장학생 모집", date: "2026-12-05" }];
+  const fresh = findNewPosts(posts, []).map((p) => ({ ...p, boardName: "장학", listUrl: BOARDS[2].url }));
+  const both = buildIssue(fresh, "2026-12-05", { calendarCandidates: calendar30 });
+  assert.deepEqual(seenIdsFromText(both.body), ["hufs/2182/9"]);
+  assert.equal(calendarSeenIdsFromText(both.body).length, calendar30.length);
+  const plain = buildIssue(fresh, "2026-12-05");
+  assert.doesNotMatch(plain.body, /학사일정|calendar-seen/); // 후보를 안 넘기면 예전과 같은 본문
+  assert.match(plain.title, /^\[공지 알림\] 2026-12-05 새 공지 1건 \(후보 1건\)$/);
+});
