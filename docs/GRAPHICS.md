@@ -436,12 +436,12 @@ HUFS MAP 건물 좌표(기준점 37.5975, 127.0585에서 잰 미터, E=동쪽+, 
 ## 11. 도구
 
 **유료 그래픽 도구 (11/26 결정, 금액 · 재원은 [BUDGET.md](BUDGET.md) 4-5):**
-- **11/26부터 PixelLab은 캐릭터 · NPC 스프라이트 초안에만 쓰고, Aseprite로 24색 팔레트에 맞춰 다듬은 것만 넣는다. 생성물 사용 조건(공개 저장소 · 대회 출품)은 각 도구 약관 확인 후 기록**합니다(아래 12장 "확인 필요"에 기록 칸).
+- **팔레트 규칙(PM 결정 11/30, 11/26 규칙 대체): 주인공은 PixelLab 원본 색을 유지하고, 오류만 고친다.** (11/26에는 "Aseprite로 24색 팔레트에 맞춰 다듬은 것만 넣는다"였음.) PixelLab은 캐릭터 · NPC 스프라이트에만 쓰고, 고친 내용은 스크립트로 남긴다(예: `scripts/sprites/fix-west-skin.lua`). 생성물 사용 조건(공개 저장소 · 대회 출품)은 각 도구 약관 확인 후 기록**합니다(아래 12장 "확인 필요"에 기록 칸).
 - Retro Diffusion은 조건부(11/30까지 PixelLab 스프라이트 품질이 부족할 때만)이며, 상업용 타일 에셋팩은 쓰지 않습니다(화풍 · 라이선스).
 - 맵 타일 · 건물은 지금처럼 코드(`textures.js`)와 직접 찍은 도트로 만듭니다.
 - **도구 계획(11/27, 결제 전):** PixelLab 체험 → 필요하면 Apprentice 요금제, Aseprite. 금액은 [BUDGET.md](BUDGET.md) 2장 "예정(결제 전)" 표.
 - **11/30 Aseprite(Steam) · PixelLab Tier 2 결제.** Aseprite는 Steam판 1.3.18.6, PixelLab은 Tier 2(Pixel Artisan, 한 달 생성 5,000회 · 12/30 갱신).
-- **주인공 시트(11/30, 크기 비교 단계):** PixelLab 캐릭터(32×32 · 8방향 · low top-down, 과잠 차림)에 템플릿 `walking-6-frames`로 south · north · east · west 걷기 6장씩 생성(생성 4회 사용, 5000 → 4996). 원본 프레임은 `.local/pixellab/`(커밋 안 함), Aseprite 명령줄(`-b --oneframe … --sheet --data --format json-hash --sheet-type packed --sheet-width 224 --sheet-height 128 --filename-format {title}`)로 7칸 × 4줄 시트 `public/sprites/player/player.png` + `player.json`을 만듦(`--oneframe`이 없으면 번호 붙은 파일을 연속 프레임으로 묶어 프레임 이름이 겹침). 프레임 이름은 `down|up|left|right` + `-idle` · `-walk-0~5`(down = south, up = north, left = west, right = east). 게임 연결은 `src/gfx/playerSprite.js`: 기본은 새 그림 2/3 배율(카메라 3배 × 2/3 = 원본 1px가 화면 2px), `?charScale=1`이면 32px 그대로, `?char=v1`이면 옛 16×16 코드 그림. 발 상자 10×7은 그대로이고 그림 발바닥(위에서 30px)이 상자 아래 끝에 오도록 origin · offset만 맞춤(`tests/playerSprite.test.js`). 서 있는 그림은 걷기 첫 장(`*-walk-0`)을 씀 — 회전 원본(`*-idle`)은 걷기 프레임보다 2px 커서 멈출 때 크기가 튐. **아직 24색 팔레트로 다듬지 않은 PixelLab 원본이고, 크기(2/3 · 32px)는 캡처를 보고 종헌이 정함.**
+- **주인공 시트(11/30, 크기 확정: 2/3 배율):** PixelLab 캐릭터(32×32 · 8방향 · low top-down, 과잠 차림)에 템플릿 `walking-6-frames`로 south · north · east · west 걷기 6장씩 생성(생성 4회 사용, 5000 → 4996). 원본 프레임은 `.local/pixellab/`(커밋 안 함), Aseprite 명령줄(`-b --oneframe … --sheet --data --format json-hash --sheet-type packed --sheet-width 224 --sheet-height 128 --filename-format {title}`)로 7칸 × 4줄 시트 `public/sprites/player/player.png` + `player.json`을 만듦(`--oneframe`이 없으면 번호 붙은 파일을 연속 프레임으로 묶어 프레임 이름이 겹침). 프레임 이름은 `down|up|left|right` + `-idle` · `-walk-0~5`(down = south, up = north, left = west, right = east). 게임 연결은 `src/gfx/playerSprite.js`: 기본은 새 그림 2/3 배율(카메라 3배 × 2/3 = 원본 1px가 화면 2px), `?charScale=1`이면 32px 그대로, `?char=v1`이면 옛 16×16 코드 그림. 발 상자 10×7은 그대로이고 그림 발바닥(위에서 30px)이 상자 아래 끝에 오도록 origin · offset만 맞춤(`tests/playerSprite.test.js`). 서 있는 그림은 걷기 첫 장(`*-walk-0`)을 씀 — 회전 원본(`*-idle`)은 걷기 프레임보다 2px 커서 멈출 때 크기가 튐. **크기는 2/3 배율로 확정(11/30 종헌, 캡처 비교). `?charScale=1` · `?char=v1`은 비교 · 되돌리기용으로 남김.** 오류 수정 1건(11/30): west 걷기 6장의 얼굴이 붉게 나와 `scripts/sprites/fix-west-skin.lua`(Aseprite `--script`)로 얼굴 줄(위에서 8~15px)의 붉은 · 분홍 피부색 10가지 73픽셀을 south 걷기 프레임의 피부색으로 바꿈. 고친 프레임은 `.local/pixellab/frames-fixed/`, 시트는 west 걷기만 고친 프레임으로 다시 묶음.
 
 **무료 도구:**
 
@@ -467,10 +467,10 @@ HUFS MAP 건물 좌표(기준점 37.5975, 127.0585에서 잰 미터, E=동쪽+, 
 
 ## 13. 동결(12/3)까지 그래픽 계획 (11/27)
 
-**방향:** 지금보다 선명하고 입체감 있게, 실제 외대 서울캠퍼스처럼 보이는 그림체. 캐릭터 16×16 유지, 걷기 프레임 늘리기.
+**방향:** 지금보다 선명하고 입체감 있게, 실제 외대 서울캠퍼스처럼 보이는 그림체. 주인공 32×32(PixelLab, 화면 2/3 배율, 4방향 × 걷기 6장)(11/30 확정, 이전 계획: 16×16 유지 · 걷기 프레임 늘리기).
 
 **우선순위(동결 12/3까지):**
-1. 캐릭터(16×16, 걷기 프레임 늘리기)
+1. 주인공 32×32(PixelLab, 화면 2/3 배율, 4방향 × 걷기 6장) — 11/30 넣음(11장)
 2. 타이틀 화면
 3. 첫 화면 주변 건물 외관(정문 · 사이버관 · 랠리 4곳)
 4. 바닥 · 나무
@@ -485,6 +485,8 @@ HUFS MAP 건물 좌표(기준점 37.5975, 127.0585에서 잰 미터, E=동쪽+, 
 - 미니맵 · 전체 지도의 퀴즈 상자 표시를 작은 샛노란 원으로(#113)
 - 미니맵 · 전체 지도의 내 위치 표시를 흰색 네모로(#113)
 
+**동결 뒤 과제:** 캠퍼스 1.5배 + 카메라 2배로 픽셀 크기 통일(지금은 캐릭터 2px · 맵 3px 혼재)
+
 ## 변경 이력
 
 | 날짜 | 내용 | 작성 |
@@ -496,3 +498,4 @@ HUFS MAP 건물 좌표(기준점 37.5975, 127.0585에서 잰 미터, E=동쪽+, 
 | 2026-11-27 | 정문 기둥 · 현수막(코드 그림): 광장 아래 끝 거울 대칭 자리, 받침 6m×2m만 판정에서 막음, 따로 세운 그림 · 받침 기준 깊이, 비대칭 기둥(진입로 쪽 최고 · 바깥으로 낮아지는 경사 받침), 5×7 도트 글꼴 현수막, 새 색 4개 · 반투명 그림자 줄(0-4), SPAWN 서쪽 6m(미니맵 · HUD 피함), 정문안내실 이름표 위로, "정문 & 진입광장" 이름표 광장 왼쪽 위로, 퀴즈 후보 제외(0-2 · 0-3 · 10장) | 이종헌 |
 | 2026-11-27 | 13장 추가: 동결(12/3)까지 우선순위(캐릭터 → 타이틀 → 첫 화면 주변 건물 외관 → 바닥 · 나무 → UI), 그림 방향, 11/27에 바뀐 그림 요소(팻말 · 부스 80%, 출입문 1.5배, 가로수 정리, 미니맵 퀴즈 점 · 내 위치 흰색). 11장에 도구 계획(PixelLab 체험 → 필요하면 Apprentice, Aseprite, 결제 전) | 이종헌(Claude 작성) |
 | 2026-11-30 | 11장: 11/30 Aseprite(Steam) · PixelLab Tier 2 결제, 주인공 시트(PixelLab 32×32 걷기 4방향 × 6장 → Aseprite 명령줄 시트, `public/sprites/player/`, `?char=v1` · `?charScale=1`, 크기는 미정). 12장: PixelLab 생성물 약관 확인(11/30) | 이종헌(Claude 작성) |
+| 2026-11-30 | 주인공 크기 2/3 배율 확정, 팔레트 규칙 변경(PM 결정: 주인공은 PixelLab 원본 색 유지 · 오류만 고침), west 걷기 얼굴 붉은색 수정(`scripts/sprites/fix-west-skin.lua`), 13장 캐릭터 문구 · 동결 뒤 과제(픽셀 크기 통일) | 이종헌(Claude 작성) |
