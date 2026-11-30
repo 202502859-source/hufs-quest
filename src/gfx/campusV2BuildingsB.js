@@ -126,7 +126,93 @@ export const B_BUILDINGS = {
   },
   // A 구역: 정문안내실 — 낮은 단층, 회색 석재 벽 + 넓은 창, 흰 평지붕 슬래브(사진 03-gatehouse-front-corner)
   gatehouse: { h: 13, facade: grid({ ...GRAY, floorH: 9, period: 8, w0: 1, w1: 6, win: "podium", winLight: "podiumLight", winSide: "podiumDark", capShade: "eaveShade" }), roof: ROOF.white },
+
+  // B 구역: 본관 — 밝은 석재. 북쪽 동 · 12층 탑 · 남쪽 동. 탑의 넓은 면(동쪽 정면) 아래에 열주(기둥 + 삼각 박공)(사진 05-main-front-roundabout)
+  main: {
+    facade: grid({ ...STONE, floorH: 6, period: 6, w0: 2, w1: 3 }),
+    parts: [
+      { h: 34, roof: ROOF.gray },
+      { h: 76, tower: true, roof: ROOF.white, facade: grid({ ...STONE, floorH: 6, period: 6, w0: 2, w1: 3, extra: mainPortico }) },
+      { h: 34, roof: ROOF.gray },
+    ],
+  },
+  // 역사관 — 흰색 4층, 넓은 창 칸. 화면에 보이는 벽의 맨 아래 한 단은 미네르바 컴플렉스 입구(어두운 유리)(사진 99-history-hall-minerva-road)
+  history: {
+    h: 32, roof: ROOF.white,
+    facade: grid({ ...WHITE, floorH: 7, period: 8, w0: 1, w1: 6, lower: { floors: 1, wall: "recess", side: "recess", line: "podiumCap", win: "podium", winLight: "podiumLight", winSide: "podiumDark", period: 7, w0: 1, w1: 5 } }),
+  },
+  // 미네르바 컴플렉스 — 지하 건물. 땅 위에는 유리 천창만(그리기는 campusV2PaintB.js가 따로)
+  minerva: { h: 4, facade: () => "glass", roof: ROOF.white },
+
+  // C 구역: 인문과학관 — 아래층 분홍 화강암 + 위층 베이지(사진 06-humanities-front)
+  humanities: {
+    facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(2) }),
+    parts: [{ h: 34, roof: ROOF.green }, { h: 34, roof: ROOF.teal }],
+  },
+
+  // D 구역: 법학관 — 흰색 석조풍 고층(사진 99-law-front-entrance-lawn-ref)
+  law: { h: 58, roof: ROOF.green, facade: grid({ ...WHITE, floorH: 6, period: 6, w0: 2, w1: 3 }) },
+  // 국제학사 · 학생회관 — 베이지 석재 고층, 가운데 세로로 청록 유리 탑 + 흰 격자(사진 07-dorm-union-side-law-right-ref)
+  union: {
+    roof: ROOF.white,
+    facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4, extra: unionGlass }),
+    parts: [{ h: 52 }, { h: 52 }, { h: 40 }],
+  },
+  // 사회과학관 — 흰 · 회색 띠, 층마다 가로로 긴 유리 띠 + 얇은 처마(사진 99-social-side-ref)
+  social: { h: 40, roof: ROOF.white, facade: grid({ ...WHITE, floorH: 6, ribbon: true, period: 9, win: "winBDark", winLight: "winB", line: "wallShade" }) },
+
+  // E 구역: 사이버관 — 회색 석재, 층마다 어두운 창 띠, 위쪽 세로 루버, 아래 두 층은 유리(사진 02-cyber-front)
+  cyber: {
+    roof: ROOF.gray,
+    facade: grid({ ...GRAY, floorH: 6, ribbon: true, period: 10, win: "winBDark", winLight: "winB", extra: cyberFins, lower: { floors: 2, wall: "podium", side: "podiumDark", line: "podiumLine", ribbon: true, period: 8, win: "podium", winLight: "podiumLight", winSide: "podiumDark" } }),
+    parts: [{ h: 45 }, { h: 45 }],
+  },
+  // 교수학습개발원 — 분홍 · 베이지 6층, 넓은 처마 지붕(사진 99-tlc-front-facade-stairs)
+  tlc: { h: 40, roof: ROOF.white, facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(2) }) },
+  // 외국어연수평가원(사진 99-flta-front-parking)
+  flc: { h: 28, roof: ROOF.greenDark, facade: grid({ ...BEIGE, floorH: 6, period: 7, w0: 2, w1: 4 }) },
+  // 국제관 — 흰 원통형 벽 + 분홍 아래층 + 노란 포르티코(사진 99-intl-hall-round-wall-parking)
+  intl: {
+    canopy: "portico",
+    facade: grid({ ...WHITE, floorH: 6, period: 7, w0: 2, w1: 4, lower: PINK_LOWER(1) }),
+    parts: [{ h: 28, roof: ROOF.gray }, { h: 28, roof: ROOF.white }, { h: 22, roof: ROOF.gray }],
+  },
+  // 일반대학원 — 아래층 분홍 화강암 + 위층 회색, 처마 지붕(사진 11-CHECK-field-side-building-entrance-winter)
+  grad: { h: 28, roof: ROOF.green, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(1) }) },
+  // 사진이 없는 건물: 공통 무늬(지붕 색은 항공사진 기준)
+  club: { h: 28, roof: ROOF.green, facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4 }) },
+  faculty: { h: 28, roof: ROOF.gray, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4 }) },
+  press: { h: 16, roof: ROOF.gray, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4 }) },
 };
+
+// 본관 정면 열주: 문(탑의 넓은 면 가운데) 좌우 26px에 기둥 줄(어두운 현관 앞 밝은 기둥) + 그 위 띠 + 삼각 박공
+function mainPortico({ x, v, face, door }) {
+  if (face !== "front" || !door) return null;
+  const dx = x - door.x;
+  if (Math.abs(dx) > 27) return null;
+  if (v <= 20) return ((dx + 28) % 8) < 2 ? "stoneWallLight" : v >= 19 ? "recess" : "topGlass";
+  if (v <= 23) return v === 23 ? "stoneWall" : "stoneWallLight";
+  if (v <= 33) {
+    const hw = (34 - v) * 2.9;
+    if (Math.abs(dx) > hw) return null;
+    return Math.abs(dx) > hw - 2 || v === 24 ? "stoneWallLight" : "stoneWallLine";
+  }
+  return null;
+}
+// 국제학사 · 학생회관: 넓은 면 가운데 세로로 청록 유리 탑(흰 격자)
+function unionGlass({ x, v, H, face, box }) {
+  if (face !== "front" || v < 3 || v > H - 4) return null;
+  const cx = Math.round((box.x0 + box.x1) / 2);
+  const dx = x - cx;
+  if (Math.abs(dx) > 7) return null;
+  if (Math.abs(dx) === 7 || dx === 0 || v % 6 === 0) return "glassBand";
+  return (v + dx) % 5 === 0 ? "podiumLight" : "podium";
+}
+// 사이버관: 맨 위 두 층은 세로 루버(밝은 세로 줄)
+function cyberFins({ x, v, H, face }) {
+  if (face !== "front" || v < H - 15 || v > H - 4) return null;
+  return x % 3 === 0 ? "grayFin" : "winBDark";
+}
 
 export const wallColor = (spec, part, ctx) => (part.facade ?? spec.facade)(ctx);
 export { LIB_H, ROOF, WHITE, BEIGE, STONE, GRAY, PINK_LOWER, grid };
