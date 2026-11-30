@@ -251,13 +251,15 @@ export function sampleLayer() {
         const px = Math.round(cx + dx), py = Math.round(cy + dy);
         if (!ok(px, py)) { whole = false; continue; }
         const c = cls[at(px, py)];
-        if (c === CLS.none || c === CLS.building) whole = false; else any = true;
+        // 새 그림체로 그리는 건물에 조금 걸친 나무는 새 그림체로 그립니다(건물 위에는 칠하지 않음). 구역 밖 · 기존 그림 건물에 걸치면 기존 그림 유지
+        if (c === CLS.none) whole = false; else if (c !== CLS.building) any = true;
         foot.push(at(px, py));
       }
     }
     if (!any) continue;
     if (!whole) { for (const j of foot) keepOld[j] = 1; continue; }
     const base = at(Math.round(cx), Math.round(cy));
+    if (cls[base] === CLS.building) continue; // 밑동이 건물 자리면 그리지 않음
     if (zoneOf[base] >= 0) continue; // 계단 · 스탠드 · 경사로 구역 위에 선 가로수는 새 그림체에서 뺌
     treesB.push({ cx, cy, R: R * 0.8, kind: areaOf[base] - 1 === AVENUE_PAVE ? "ginkgo" : "tree" });
   }
