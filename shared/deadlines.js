@@ -288,4 +288,17 @@ export const DEADLINES = [
     url: "https://www.hufs.ac.kr/bbs/hufs/2180/274939/artclView.do",
     checked: { on: "2026-11-30", by: "임현규" },
   },
+  {
+    id: "2027-01-young-farmer-scholarship",
+    title: {
+      ko: "[공통][교외]2027년 1학기 농림축산식품부 청년창업농장학금 선발(~1/5)",
+      en: "[Common][Off-Campus] Spring 2027 MAFRA Young Farmer Startup Scholarship Selection (~1/5)",
+    },
+    dept: { ko: "장학팀", en: "Scholarship Team" },
+    category: "scholarship",
+    startsAt: "2026-12-01T00:00:00+09:00",
+    deadline: "2027-01-05T17:00:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2182/273911/artclView.do",
+    checked: { on: "2026-11-30", by: "임현규" },
+  },
 ];
