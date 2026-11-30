@@ -1,0 +1,59 @@
+// 캠퍼스 맵 새 그림체(B방식)의 색. 쓰는 곳: campusV2PaintB.js(바닥 · 소품) · campusV2BuildingsB.js(건물 외관). 기준: docs/GRAPHICS.md 14장.
+// 색은 참고 사진(2026.09)을 보고 고른 값이며, 기존 베이지 길과 만나도 튀지 않게 따뜻한 회색을 바탕으로 했습니다.
+export const B_PALETTE = {
+  // 보행로(회색 블록 포장) · 진회색 띠 · 차도 · 주차장 선
+  pave: "#cdc8b9", paveAlt: "#c5c0b1", paveLight: "#d6d1c3", paveJoint: "#b9b4a5",
+  band: "#9c9d98", bandJoint: "#8e8f8a",
+  road: "#bcb7a9", roadAlt: "#b4afa1", roadJoint: "#a8a395", parkingLine: "#eeeade", yellowLine: "#d9b94e",
+  // 정문 광장(따뜻한 분홍빛 블록)
+  plaza: "#d9c4b2", plazaAlt: "#d0baa7", plazaLight: "#e3d0bf", plazaJoint: "#c2ab98",
+  // 바깥 도로(아스팔트)
+  asphalt: "#8f9291", asphaltDark: "#878a89", asphaltDash: "#dcdcd4",
+  // 경사로(계단 아님): 높은 쪽이 밝고 낮은 쪽이 어두운 또렷한 3단계(섞지 않음) + 단계마다 줄눈. roadRamp는 차도 위 경사로
+  ramp0: "#dad6ca", ramp1: "#cdc8b9", ramp2: "#bdb8a9", rampJoint0: "#c6c1b3", rampJoint1: "#b9b4a5", rampJoint2: "#a9a495",
+  roadRamp0: "#cbc6b8", roadRamp1: "#bcb7a9", roadRamp2: "#aca799", roadRampJoint0: "#b7b2a4", roadRampJoint1: "#a8a395", roadRampJoint2: "#989385",
+  // 화강석: 경계석 · 계단 · 스탠드 · 턱
+  curb: "#e6e3da", curbFace: "#aeaba0",
+  granite: "#d7d4ca", graniteLight: "#ebe8df", graniteMid: "#b9b6ab", graniteDark: "#8f8d85",
+  // 잔디(초록) · 잔디 경사면 · 숲 바닥
+  lawn: "#7ab356", lawnDark: "#6ca64c", lawnLight: "#8bc263", lawnPatch: "#80b95a", tuft: "#57913f", shade: "#72aa50",
+  slope: "#62994a", slopeDark: "#53893f", slopeLight: "#97cc6e",
+  forestFloor: "#5c9646", forestPatch: "#64a04b",
+  // 판석 징검다리 · 흙길
+  stone: "#8b9094", stoneDark: "#7b8186", stoneLight: "#9da3a5",
+  sand: "#d2c5a3", sandDark: "#c5b792",
+  // 운동장 · 트랙 · 코트 · 물
+  turf: "#3f9153", turfDark: "#38844a", fieldLine: "#f2f0e6", track: "#b85c44", trackDark: "#aa523c", court: "#d9c59b", courtDark: "#cdb98e",
+  water: "#62aed6", waterLight: "#a4d6ee", waterDark: "#4f97c2",
+  // 나무 · 은행나무(진입로) · 화분 · 긴 의자
+  canopy: "#3f8346", canopyMid: "#5a9e4e", canopyLight: "#7dbb5e", canopyDark: "#2f6a3a",
+  ginkgo: "#8aae3c", ginkgoMid: "#a8c44c", ginkgoLight: "#c9db66", ginkgoDark: "#6c8f30",
+  pot: "#b5674a", potLight: "#cf8563", potDark: "#8a4a35",
+  bench: "#a9794c", benchLight: "#c79763", benchDark: "#7f5836",
+  // 건물 공통: 처마 · 지붕 · 유리창 · 문
+  eave: "#f4f6f3", eaveFace: "#dde3e0", eaveShade: "#3c5565",
+  roofBase: "#cfd6d2", roofSpeck: "#c6cdc9", roofRim: "#e4e9e5", roofShade: "#b3bcb8", roofEdge: "#3c4a52",
+  roofGray: "#aab3b0", roofGrayRim: "#c5cdca", roofGrayShade: "#96a09d",
+  roofGreen: "#5f9a78", roofGreenRim: "#86b79a", roofGreenShade: "#4d8465",
+  roofGreenDark: "#437a5e", roofGreenDarkRim: "#659a80", roofGreenDarkShade: "#356650",
+  roofTeal: "#5f97a3", roofTealRim: "#86b6bf", roofTealShade: "#4d818c",
+  solar: "#3f627a", solarLine: "#8fb3c6", unit: "#9ba7a4",
+  winB: "#557d94", winBLight: "#8db3c6", winBDark: "#3e6074",
+  doorGlass: "#2f4a57", doorGap: "#1f3440", canopyTop: "#a9b3b0", canopyFace: "#7f8b88", portico: "#e3b93f",
+  plinth: "#56656c",
+  // 벽 재질: 흰 벽 · 베이지 석재 · 분홍 화강암 · 회색 석재
+  wallWhite: "#ebe8df", wallShade: "#cfcbc0", wallLine: "#dad6cb",
+  beige: "#e6dcc4", beigeShade: "#cbbfa5", beigeLine: "#d6cbb2",
+  stoneWall: "#e2dccd", stoneWallShade: "#c6bfae", stoneWallLine: "#d1cabb", stoneWallLight: "#f3efe4",
+  pinkStone: "#d7ab9c", pinkShade: "#bb9082", pinkLine: "#c79b8c",
+  grayStone: "#c3c8c7", grayShade: "#a4abaa", grayLine: "#b3b9b8", grayFin: "#dfe3e1",
+  // 도서관: 유리 커튼월(하늘색 3단계 + 흰 멀리온 · 층 띠) · 받침층(진한 청록) · 석재 코어
+  glass: "#6fb0d2", glassLight: "#93c9e2", glassDark: "#5596bd", glassShine: "#c6e6f2", glassBand: "#f1f5f3", mullion: "#cfe4ec",
+  topGlass: "#3d7391", recess: "#2b4656",
+  podium: "#2f7884", podiumLight: "#4a98a2", podiumDark: "#245f6b", podiumLine: "#9fcfd2", podiumCap: "#dfe8e6",
+  terrace: "#d5dbd8", rail: "#8ea2a8", brace: "#e9eeec",
+  core: "#bcc2c1", coreShade: "#99a1a0",
+  // 소품
+  lampPole: "#dfe2e0", lampDark: "#4a5258",
+  letter: "#f6f4ec", letterShade: "#5f6166", heart: "#d9443f", heartLight: "#ee7a70",
+};

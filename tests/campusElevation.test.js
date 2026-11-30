@@ -4,9 +4,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BUILDINGS, BUILDING_BASE, GRID_H, GRID_W, MAT, SPAWN, WORLD_H, WORLD_W, doorOf, matAt, pointInPolygon, rasterize, toWorld, walkGrid } from "../src/data/campusV2.js";
-import { ELEVATION_LINE_M, MAP_B_SAMPLE_M, STAIR_ZONES_M } from "../src/data/campusV2Data.js";
+import { ELEVATION_LINE_M, MAP_B_ZONES_M, STAIR_ZONES_M } from "../src/data/campusV2Data.js";
 import { paintRegion } from "../src/gfx/campusV2Paint.js";
-import { B_PALETTE, LEDGE_PX, WALL_B_PX, inSample, paintRegionB, pickPaintRegion, readMapStyle, sampleLayer, toMeters } from "../src/gfx/campusV2PaintB.js";
+import { B_BUILDING_IDS, B_PALETTE, LEDGE_PX, WALL_MAX_RATIO, inZones, paintRegionB, pickPaintRegion, readMapStyle, sampleLayer, toMeters, wallHeightOf } from "../src/gfx/campusV2PaintB.js";
+import { B_BUILDINGS } from "../src/gfx/campusV2BuildingsB.js";
 
 const fnv = (a) => {
   let h = 2166136261;
@@ -98,7 +99,7 @@ test("높이 데이터는 걷기 판정에 연결되지 않음: 판정 격자 ·
   assert.deepEqual([door.x, door.y, door.face], [618, 1002, "right"]);
   // 걷기 · 재질을 계산하는 파일은 높이 데이터를 아예 가져오지 않습니다.
   const src = readFileSync(new URL("../src/data/campusV2.js", import.meta.url), "utf8");
-  for (const name of ["ELEVATION_LINE_M", "STAIR_ZONES_M", "MAP_B_SAMPLE_M", "campusV2PaintB"]) assert.ok(!src.includes(name), `campusV2.js가 ${name}을 씀`);
+  for (const name of ["ELEVATION_LINE_M", "STAIR_ZONES_M", "MAP_B_SAMPLE_M", "MAP_B_ZONES_M", "campusV2PaintB", "campusV2BuildingsB"]) assert.ok(!src.includes(name), `campusV2.js가 ${name}을 씀`);
 });
 
 test("새 그림체를 칠해도 판정 격자 · 재질 격자는 그대로(그림만 바꿈)", () => {
@@ -124,39 +125,62 @@ test("?mapStyle 이 없으면 기존 색칠 함수 그대로, ?mapStyle=b 일 �
   assert.deepEqual(paintRegion(600, 700, 96, 96), pickPaintRegion("")(600, 700, 96, 96));
 });
 
-test("?mapStyle=b: 표본 구역 사각형 밖과 다른 건물은 기존 그림과 픽셀 하나 다르지 않고, 안쪽은 바뀜", () => {
+test("?mapStyle=b: 새 그림체 구역 밖과 외관을 정하지 않은 건물은 기존 그림과 픽셀 하나 다르지 않고, 구역 안은 바뀜", () => {
   const { mat, W } = rasterize();
   const before = paintRegion(0, 0, WORLD_W, WORLD_H);
   const after = paintRegionB(0, 0, WORLD_W, WORLD_H);
-  const sampleIds = new Set(MAP_B_SAMPLE_M.buildings.map((id) => BUILDING_BASE + BUILDINGS.find((b) => b.id === id).index));
-  let outsideDiff = 0, otherBuildingDiff = 0, insideDiff = 0, insideAll = 0, libraryDiff = 0, libraryAll = 0;
+  const bIds = new Set(B_BUILDING_IDS.map((id) => BUILDING_BASE + BUILDINGS.find((q) => q.id === id).index));
+  // 구역 경계 픽셀은 가운데 점 계산이 1px 어긋날 수 있어, 자신 또는 이웃 픽셀 가운데가 구역 안이면 "안"으로 봅니다.
+  const near = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => inZones(...toMeters(x + dx + 0.5, y + dy + 0.5)));
+  let outsideDiff = 0, otherBuildingDiff = 0, insideDiff = 0, insideAll = 0, styledDiff = 0, styledAll = 0;
   for (let y = 0; y < WORLD_H; y++) {
     for (let x = 0; x < WORLD_W; x++) {
       const o = (y * WORLD_W + x) * 4;
       const diff = before[o] !== after[o] || before[o + 1] !== after[o + 1] || before[o + 2] !== after[o + 2];
       const m = mat[y * W + x];
-      const inside = inSample(...toMeters(x + 0.5, y + 0.5));
-      if (!inside) { if (diff) outsideDiff += 1; continue; }
+      if (m >= BUILDING_BASE && !bIds.has(m) && diff) otherBuildingDiff += 1;
+      if (bIds.has(m)) { styledAll += 1; if (diff) styledDiff += 1; }
+      if (!inZones(...toMeters(x + 0.5, y + 0.5))) { if (diff && !near(x, y)) outsideDiff += 1; continue; }
       insideAll += 1;
       if (diff) insideDiff += 1;
-      if (m >= BUILDING_BASE && !sampleIds.has(m) && diff) otherBuildingDiff += 1;
-      if (sampleIds.has(m)) { libraryAll += 1; if (diff) libraryDiff += 1; }
     }
   }
-  assert.equal(outsideDiff, 0, `사각형 밖에서 바뀐 픽셀 ${outsideDiff}`);
-  assert.equal(otherBuildingDiff, 0, `도서관이 아닌 건물에서 바뀐 픽셀 ${otherBuildingDiff}`);
-  assert.ok(insideDiff / insideAll > 0.6, `사각형 안에서 바뀐 픽셀 ${insideDiff}/${insideAll}`);
-  assert.ok(libraryDiff / libraryAll > 0.9, `도서관에서 바뀐 픽셀 ${libraryDiff}/${libraryAll}`);
+  assert.equal(outsideDiff, 0, `구역 밖에서 바뀐 픽셀 ${outsideDiff}`);
+  assert.equal(otherBuildingDiff, 0, `외관을 정하지 않은 건물에서 바뀐 픽셀 ${otherBuildingDiff}`);
+  assert.ok(insideDiff / insideAll > 0.6, `구역 안에서 바뀐 픽셀 ${insideDiff}/${insideAll}`);
+  assert.ok(styledDiff / styledAll > 0.9, `새 그림체 건물에서 바뀐 픽셀 ${styledDiff}/${styledAll}`);
   assert.equal(after[3], 255);
 });
 
-test("높이 표현 크기: 턱은 6px 이하(2m의 완만한 단차), 도서관 벽은 건물 화면 높이의 45% 이하", () => {
+test("구역 목록: 표본 구역(잔디광장 + 도서관)이 첫 구역이고, 구역의 건물은 맵에 있는 건물", () => {
+  assert.equal(MAP_B_ZONES_M[0].id, "sample");
+  assert.ok(MAP_B_ZONES_M[0].buildings.includes("library"));
+  assert.equal(new Set(MAP_B_ZONES_M.map((z) => z.id)).size, MAP_B_ZONES_M.length, "구역 id가 겹치지 않음");
+  for (const z of MAP_B_ZONES_M) {
+    assert.ok(z.polys.length > 0 && z.polys.every((p) => p.length >= 3), `${z.id}: 다각형`);
+    for (const id of z.buildings ?? []) assert.ok(BUILDINGS.some((q) => q.id === id), `${z.id}: 없는 건물 ${id}`);
+  }
+  for (const id of B_BUILDING_IDS) assert.ok(B_BUILDINGS[id], `${id}: 외관 없음`);
+  assert.ok(inZones(-5, -118) && inZones(20, -180), "잔디광장 · 도서관 자리는 새 그림체 구역");
+});
+
+test("높이 표현 크기: 턱은 6px 이하(2m의 완만한 단차), 새 그림체 건물의 벽은 덩어리 화면 높이의 45% 이하", () => {
   assert.ok(LEDGE_PX >= 4 && LEDGE_PX <= 6);
   const { ledge } = sampleLayer();
-  assert.ok(ledge.length > 0, "표본 구역에 턱이 한 군데도 없음");
+  assert.ok(ledge.length > 0, "턱이 한 군데도 없음");
   for (const [x, top, bottom] of ledge) assert.ok(bottom - top + 1 <= 6, `x ${x}: 턱 높이 ${bottom - top + 1}px`);
-  const library = BUILDINGS.find((b) => b.id === "library");
-  assert.ok(WALL_B_PX / (library.box.y1 - library.box.y0) <= 0.45, `벽 ${WALL_B_PX}px / 건물 ${Math.round(library.box.y1 - library.box.y0)}px`);
+  assert.equal(WALL_MAX_RATIO, 0.45);
+  for (const id of B_BUILDING_IDS) {
+    const building = BUILDINGS.find((q) => q.id === id);
+    if (building.underground) continue;
+    building.polysPx.forEach((poly, part) => {
+      const ys = poly.map((p) => p[1]);
+      const screenH = Math.max(...ys) - Math.min(...ys);
+      const h = wallHeightOf(building, part);
+      assert.ok(h >= 4 && h <= screenH * WALL_MAX_RATIO + 1e-9, `${id} 덩어리 ${part}: 벽 ${h}px / 화면 높이 ${Math.round(screenH)}px`);
+    });
+  }
+  assert.equal(wallHeightOf(BUILDINGS.find((q) => q.id === "library"), 0), 51, "도서관 벽 51px(6층)");
 });
 
 test("미터 ↔ 월드 픽셀 변환이 서로 역함수, 새 그림체 색은 모두 #rrggbb", () => {

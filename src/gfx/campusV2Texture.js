@@ -1,6 +1,6 @@
 import { GRID_H, GRID_W, WORLD_H, WORLD_W } from "../data/campusV2.js";
 import { paintOverview } from "./campusV2Paint.js";
-import { pickPaintRegion, readMapStyle } from "./campusV2PaintB.js";
+import { pickPaintRegion, readMapStyle, releaseLayer } from "./campusV2PaintB.js";
 
 // 주소에 ?mapStyle=b 가 있을 때만 새 그림체(B방식, 12/1 표본 구역: 잔디광장 + 도서관). 없으면 기존 색칠 함수 그대로입니다.
 const search = typeof location !== "undefined" ? location.search : "";
@@ -36,6 +36,7 @@ export function addCampusV2Ground(scene) {
         stats.chunks.push([w, h]);
       }
     }
+    releaseLayer(); // 새 그림체의 덧칠 그림(맵 전체 크기)은 텍스처를 만든 뒤 내려놓습니다
     stats.paintMs = Math.round(performance.now() - t0);
     stats.textureBytes = WORLD_W * WORLD_H * 4;
     // 성능 실측용(개발 서버 · Preview 콘솔에서 확인)

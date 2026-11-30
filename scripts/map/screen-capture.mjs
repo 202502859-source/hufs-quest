@@ -1,6 +1,7 @@
 // 개발 서버(npm run dev)의 실제 게임 화면을 PNG로 저장합니다. 새 패키지 없이, 설치된 Edge/Chrome을 창 없이 띄워 DevTools 프로토콜로 찍습니다.
-// 사용: node scripts/map/screen-capture.mjs [저장 폴더] [기본 주소]
+// 사용: node scripts/map/screen-capture.mjs [저장 폴더] [기본 주소] [start]
 //   예) node scripts/map/screen-capture.mjs .local/captures "http://localhost:5173/?mapStyle=b"
+//   끝에 start를 붙이면 캐릭터를 옮기지 않고 첫 화면(시작 위치)을 PC 크기로 한 장만 찍습니다: map-b-zone-A-start.png
 // 게스트로 들어가 캐릭터를 잔디광장(미터 좌표 SPOT_M)에 세우고 PC · 휴대폰 화면을 찍습니다. 개발 서버에서만 됩니다(window.__game).
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -9,8 +10,9 @@ import { join } from "node:path";
 
 const dir = process.argv[2] ?? ".local/captures";
 const base = process.argv[3] ?? "http://localhost:5173/?mapStyle=b";
+const START_ONLY = process.argv[4] === "start";
 const SPOT_M = [-8, -113]; // 잔디광장 안, 스탠드 · 판석 길 · 글자 조형물이 함께 보이는 자리
-const SHOTS = [
+const SHOTS = START_ONLY ? [{ name: "map-b-zone-A-start.png", width: 1920, height: 1080, scale: 1, touch: false }] : [
   { name: "map-b-sample-pc.png", width: 1920, height: 1080, scale: 1, touch: false },
   // 휴대폰 세로(390×844): 터치 기기의 세로 화면은 "가로로 돌려 주세요" 안내만 뜨므로, 게임이 보이도록 터치 없이 같은 크기로 찍습니다.
   { name: "map-b-sample-phone.png", width: 390, height: 844, scale: 3, touch: false },
@@ -72,10 +74,9 @@ try {
     await until("window.__campusStats?.paintMs > 0 && window.__game.scene.getScene('Campus').sys.isActive()", "캠퍼스 장면");
     const info = await evaluate(`(async () => {
       const { toWorld } = await import('/src/data/campusV2.js');
-      const [x, y] = toWorld(${JSON.stringify(SPOT_M)}).map((v) => Math.floor(v / 4) * 4 + 2);
       const scene = window.__game.scene.getScene('Campus');
-      scene.player.setPosition(x, y);
-      scene.player.body?.reset?.(x, y);
+      const [x, y] = ${START_ONLY} ? [scene.player.x, scene.player.y] : toWorld(${JSON.stringify(SPOT_M)}).map((v) => Math.floor(v / 4) * 4 + 2);
+      if (!${START_ONLY}) { scene.player.setPosition(x, y); scene.player.body?.reset?.(x, y); }
       return { x, y, game: [window.__game.scale.width, window.__game.scale.height], style: window.__campusStats.mapStyle };
     })()`);
     await sleep(900);

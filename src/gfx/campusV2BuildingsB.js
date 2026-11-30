@@ -1,0 +1,132 @@
+/*
+ * 캠퍼스 맵 새 그림체(B방식)의 건물 외관. 그리기는 campusV2PaintB.js가 하고, 여기는 "어느 건물을 몇 px 높이로, 벽 · 지붕을 어떤 무늬로"만 정합니다.
+ * 기준: docs/GRAPHICS.md 14장. 참고 사진은 보기만 하고 새로 그렸습니다. 사진이 없는 건물(교수회관 · 교수연구동 · 출판부)은 공통 무늬입니다.
+ *
+ * B_BUILDINGS[건물 id] = { h(벽 높이 px) 또는 parts[{ h, tower, facade, roof }](다각형마다), facade(벽 무늬), roof(지붕 색), canopy(문 처마 색) }
+ *   - 벽 높이는 그리는 쪽에서 그 덩어리 화면 높이의 45%로 자릅니다(campusV2PaintB.js wallHeightOf).
+ *   - tower: 다른 덩어리보다 솟은 탑(본관 탑). 겹치는 자리를 먼저 차지하고, 탑 자신의 바닥 모양만으로 벽을 계산합니다.
+ * 벽 무늬 함수는 색 이름(campusV2PaletteB.js B_PALETTE의 키)을 돌려줍니다.
+ *   ctx = { x(월드 px), v(바닥에서 위로 px), H(벽 높이), face("front" 넓게 보이는 면 | "side" 좁게 보이는 면), cornerX(덩어리 맨 아래 꼭짓점 x), door, hash }
+ */
+
+// 창문 격자 벽: 아래부터 받침 → 층(floorH px)마다 [창 줄 + 층 선] → 처마 그늘 · 처마.
+// lower: 아래 몇 개 층을 다른 재질(분홍 화강암 · 유리)로. ribbon: 창이 가로로 이어지는 띠창(기둥만 period마다).
+function grid(o) {
+  const plinthH = o.plinthH ?? 1;
+  const fh = o.floorH ?? 6;
+  return (ctx) => {
+    const { x, v, H, face } = ctx;
+    const side = face === "side";
+    if (v >= H - 1) return o.cap ?? "eave";
+    if (v === H - 2) return o.capFace ?? "eaveFace";
+    if (v < plinthH) return o.plinth ?? "plinth";
+    const extra = o.extra?.(ctx);
+    if (extra) return extra;
+    if (v === H - 3) return o.capShade ?? (side ? o.side : o.line ?? o.side);
+    const k = v - plinthH;
+    const floor = Math.floor(k / fh), fv = k % fh;
+    const low = o.lower && floor < o.lower.floors ? o.lower : null;
+    const wall = side ? low?.side ?? o.side : low?.wall ?? o.wall;
+    if (fv === fh - 1) return low?.line ?? o.line ?? wall;
+    if (fv < (o.winFrom ?? 1) || fv > fh - 3) return wall;
+    const per = low?.period ?? o.period ?? 6, w0 = low?.w0 ?? o.w0 ?? 2, w1 = low?.w1 ?? o.w1 ?? 4;
+    const xm = ((x % per) + per) % per;
+    const isWin = (low ? low.ribbon : o.ribbon) ? xm !== 0 : xm >= w0 && xm <= w1;
+    if (!isWin) return wall;
+    if (side) return low?.winSide ?? o.winSide ?? "winBDark";
+    return fv === fh - 3 ? low?.winLight ?? o.winLight ?? "winBLight" : low?.win ?? o.win ?? "winB";
+  };
+}
+
+// ── 도서관(대표 사진 04-library-glass-facade-corner-ref): 처마 → 들어간 최상층 → 유리 커튼월 3개 층 → 테라스 난간 → 받침층 2개 층 → 받침
+// core · gap: 모서리 쪽 석재 코어 폭 · 코어와 유리 사이 틈(사선 지지대) 폭
+const LIB = { plinth: 2, podium: 16, terrace: 3, floor: 7, floors: 3, top: 6, core: 10, gap: 6 };
+const LIB_H = LIB.plinth + LIB.podium + LIB.terrace + LIB.floor * LIB.floors + LIB.top + 3; // 51px = 6층
+const LV = (() => {
+  const podium0 = LIB.plinth, terrace0 = podium0 + LIB.podium, body0 = terrace0 + LIB.terrace;
+  const top0 = body0 + LIB.floors * LIB.floor, shade = top0 + LIB.top, eave0 = shade + 1;
+  return { podium0, terrace0, body0, top0, shade, eave0 };
+})();
+function libraryWall({ x, v, H, cornerX, hash }) {
+  const V = LV;
+  if (x === cornerX) return v >= V.eave0 ? "eaveFace" : "coreShade";
+  if (x > cornerX) {
+    // 넓게 보이는 면
+    const u = x - cornerX; // 모서리에서 오른쪽으로 몇 px
+    if (v < V.podium0) return "plinth";
+    if (v >= V.eave0) return v === H - 1 ? "eave" : "eaveFace";
+    if (v === V.shade) return "eaveShade";
+    // 모서리 쪽 끝: 회색 석재 세로 덩어리(계단 코어)
+    if (u <= LIB.core) {
+      if (u === LIB.core) return "coreShade";
+      if (v === V.shade - 1) return "eave";
+      const k = v - V.podium0;
+      if ((u === 4 || u === 5) && v >= V.body0 + 4 && v < V.top0 + 3) return "recess"; // 코어의 세로로 긴 어두운 틈(사진의 계단실 창)
+      return k % 9 === 8 || (u === 7 && Math.floor(k / 9) % 2 === 1) ? "coreShade" : "core";
+    }
+    const gap = u <= LIB.core + LIB.gap;
+    if (v < V.terrace0) {
+      // 받침층(포디움): 더 진한 청록 유리, 멀리온 간격은 넓게
+      if (v === V.terrace0 - 1) return "podiumCap";
+      if (u % 10 === 0 || v - V.podium0 === 8) return "podiumLine";
+      return hash(Math.floor(u / 10), Math.floor((v - V.podium0) / 8) + 40) > 0.62 ? "podiumLight" : (u + v) % 10 === 9 ? "podiumDark" : "podium";
+    }
+    if (v < V.body0) return v === V.body0 - 1 ? (u % 4 === 0 ? "eave" : "rail") : "terrace"; // 받침층 윗면(테라스) + 가는 난간선
+    if (gap) {
+      // 석재 코어와 유리 몸통 사이: 어두운 틈 + 사선 지지대 한 줄(두 줄이면 흰 X자로 보임)
+      const k = v - V.body0, g = u - LIB.core - 1;
+      return k < 12 && g === Math.floor(k / 2) ? "brace" : "recess";
+    }
+    if (v >= V.top0) return u % 15 <= 1 ? "eaveFace" : v === V.top0 ? "glassBand" : v >= V.shade - 2 ? "recess" : "topGlass"; // 안쪽으로 들어간 최상층
+    // 몸통: 전면 유리 커튼월
+    const k = v - V.body0, fv = k % LIB.floor, floor = Math.floor(k / LIB.floor);
+    if (fv === LIB.floor - 1) return "glassBand";
+    const vent = (fv === 2 || fv === 3) && ((floor === 2 && ((u >= 58 && u <= 69) || (u >= 104 && u <= 115))) || (floor === 1 && u >= 82 && u <= 93));
+    if (vent) return "recess"; // 가로로 긴 어두운 환기창
+    if (u % 5 === 0) return "mullion";
+    const s = u - k * 1.3;
+    if ((s >= 44 && s < 46) || (s >= 86 && s < 88) || (s >= 124 && s < 125.4)) return "glassShine"; // 가는 대각선 반사
+    // 위층일수록 밝게(하늘색 3단계): 아래층은 어두운 유리 바탕, 맨 위층은 밝은 칸이 많음
+    if (fv === LIB.floor - 2) return floor === 0 ? "topGlass" : "glassDark";
+    return hash(Math.floor(u / 5), floor + 7) > (floor === 2 ? 0.5 : 0.85) ? "glassLight" : floor === 0 ? "glassDark" : "glass";
+  }
+  // 좁게 보이는 면: 흰 벽 + 세로로 긴 창 줄 + 처마 밑 가로 띠창
+  const xw = (cornerX - x) % 8;
+  if (v < V.podium0) return "plinth";
+  if (v >= V.eave0) return v === H - 1 ? "eave" : "eaveFace";
+  if (v === V.shade) return "eaveShade";
+  if (v >= V.top0 + 1 && v <= V.shade - 2) return xw === 0 ? "wallWhite" : "topGlass";
+  const k = v - 8;
+  const win = (xw === 3 || xw === 4) && k >= 0 && v < V.top0 - 2 && k % LIB.floor < LIB.floor - 1;
+  if (win) return k % LIB.floor === LIB.floor - 2 ? "glassLight" : "glassDark";
+  return xw === 0 || v === V.top0 ? "wallShade" : "wallWhite";
+}
+
+// ── 지붕 색
+const ROOF = {
+  white: { base: "roofBase", rim: "roofRim", shade: "roofShade", speck: "roofSpeck", eave: "eave" },
+  gray: { base: "roofGray", rim: "roofGrayRim", shade: "roofGrayShade", speck: "roofGrayShade", eave: "eave" },
+  green: { base: "roofGreen", rim: "roofGreenRim", shade: "roofGreenShade", speck: "roofGreenShade", eave: "roofGreenRim" },
+  greenDark: { base: "roofGreenDark", rim: "roofGreenDarkRim", shade: "roofGreenDarkShade", speck: "roofGreenDarkShade", eave: "roofGreenDarkRim" },
+  teal: { base: "roofTeal", rim: "roofTealRim", shade: "roofTealShade", speck: "roofTealShade", eave: "roofTealRim" },
+};
+
+// ── 벽 무늬(공통 재질)
+const WHITE = { wall: "wallWhite", side: "wallShade", line: "wallLine" };
+const BEIGE = { wall: "beige", side: "beigeShade", line: "beigeLine" };
+const STONE = { wall: "stoneWall", side: "stoneWallShade", line: "stoneWallLine", cap: "stoneWallLight", capFace: "stoneWall" };
+const GRAY = { wall: "grayStone", side: "grayShade", line: "grayLine" };
+const PINK_LOWER = (floors) => ({ floors, wall: "pinkStone", side: "pinkShade", line: "pinkLine" });
+
+export const B_BUILDINGS = {
+  // 표본 구역
+  library: {
+    h: LIB_H, facade: libraryWall,
+    roof: { ...ROOF.white, features: { panels: [[-6, 1, -164, -160], [4, 11, -164, -160], [14, 21, -164, -160], [24, 31, -164, -160]], units: [[30, 36, -177, -172], [4, 9, -184, -180]] } },
+  },
+  // A 구역: 정문안내실 — 낮은 단층, 회색 석재 벽 + 넓은 창, 흰 평지붕 슬래브(사진 03-gatehouse-front-corner)
+  gatehouse: { h: 13, facade: grid({ ...GRAY, floorH: 9, period: 8, w0: 1, w1: 6, win: "podium", winLight: "podiumLight", winSide: "podiumDark", capShade: "eaveShade" }), roof: ROOF.white },
+};
+
+export const wallColor = (spec, part, ctx) => (part.facade ?? spec.facade)(ctx);
+export { LIB_H, ROOF, WHITE, BEIGE, STONE, GRAY, PINK_LOWER, grid };
