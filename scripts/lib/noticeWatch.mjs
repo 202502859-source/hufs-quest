@@ -107,18 +107,39 @@ export function seenIdsFromText(text) {
   return [...String(text ?? "").matchAll(MARKER)].map((m) => m[1]);
 }
 
+// 경로 A(11/29): 학사일정 마감 후보도 같은 방식으로 숨은 표시를 남겨 같은 후보를 다시 알리지 않습니다.
+// notice-seen 표시 · 정규식과는 따로 둡니다(서로 섞이지 않게).
+const CALENDAR_MARKER = /<!-- calendar-seen: (\d+-\d+-\d+) -->/g;
+export const calendarMarkerFor = (id) => `<!-- calendar-seen: ${id} -->`;
+
+export function calendarSeenIdsFromText(text) {
+  return [...String(text ?? "").matchAll(CALENDAR_MARKER)].map((m) => m[1]);
+}
+
+// 학사일정 후보 중 이미 알린 것(calendar-seen)을 뺍니다.
+export function findNewCalendarCandidates(candidates, seenIds) {
+  const seen = new Set(seenIds);
+  return (candidates ?? []).filter((c) => !seen.has(c.id));
+}
+
+const calendarLine = (c) => {
+  const period = c.endDate ? `${c.startDate}~${c.endDate}` : c.startDate;
+  return `- [ ] ${c.name} (${period}) — PC에서 npm.cmd run notice:calendar`;
+};
+
 const articleUrl = (p) => {
   const host = p.site === "student" ? "student.hufs.ac.kr" : "www.hufs.ac.kr";
   return `https://${host}/bbs/${p.site}/${p.boardNo}/${p.postId}/artclView.do`;
 };
 
 /**
- * 새 글 목록 → GitHub 이슈 { title, body }. 새 글이 하나도 없으면 null.
+ * 새 글 목록 → GitHub 이슈 { title, body }. 새 글도 학사일정 후보도 없으면 null.
+ * calendarCandidates(선택): 학사일정 마감 후보(scripts/lib/calendarDeadlines.mjs pickCandidates 결과, 이미 알린 것은 뺀 것).
  * 마감 · 행사 후보만 체크리스트로 보이고, 나머지 새 글은 접어 두되 "이미 본 글" 표시는 모두 남깁니다.
  * newPosts의 각 글에는 boardName · listUrl이 붙어 있어야 합니다(notice-watch.mjs가 붙임).
  */
-export function buildIssue(newPosts, today) {
-  if (!newPosts.length) return null;
+export function buildIssue(newPosts, today, { calendarCandidates = [] } = {}) {
+  if (!newPosts.length && !calendarCandidates.length) return null;
   const candidates = newPosts.filter((p) => p.deadlineCandidate || p.eventCandidate);
   const others = newPosts.filter((p) => !p.deadlineCandidate && !p.eventCandidate);
   const line = (p) => {
@@ -137,9 +158,19 @@ export function buildIssue(newPosts, today) {
     ...(others.length
       ? ["<details><summary>그 밖의 새 글 " + others.length + "건</summary>", "", ...others.map(line), "", "</details>", ""]
       : []),
+    ...(calendarCandidates.length
+      ? [
+          "### 학사일정 마감 후보",
+          "학사일정 페이지(자동 수집 허용)에서 30일 안에 끝나는 \"학생이 하는 일\"입니다. PC에서 `npm.cmd run notice:calendar`로 초안 Draft PR을 만들고 학사일정 페이지와 대조해 주세요.",
+          ...calendarCandidates.map(calendarLine),
+          "",
+        ]
+      : []),
     "_자동 확인: 목록 페이지만 읽고 공지 본문은 열지 않습니다(docs/NOTICE_FLOW.md). 작성자 칸은 기록하지 않습니다._",
     "",
     ...newPosts.map((p) => markerFor(p.id)),
+    ...calendarCandidates.map((c) => calendarMarkerFor(c.id)),
   ].join("\n");
-  return { title: `[공지 알림] ${today} 새 공지 ${newPosts.length}건 (후보 ${candidates.length}건)`, body };
+  const calendarTitle = calendarCandidates.length ? ` · 학사일정 후보 ${calendarCandidates.length}건` : "";
+  return { title: `[공지 알림] ${today} 새 공지 ${newPosts.length}건 (후보 ${candidates.length}건)${calendarTitle}`, body };
 }
