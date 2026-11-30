@@ -471,6 +471,15 @@ export default async function handler(req, res) {
   const evalDebug = evalMode
     ? {
         debug: {
+          rewriteSuccess: rewritten,
+          rewriteFormat,
+          retrievalMethod: retrieval,
+          retrievalMethods: perQuery.map((r) => r.retrieval),
+          rpc,
+          generationStatus: "skipped",
+          fallbackReason: null,
+          finishReason: null,
+          fallbackIds: [],
           retrieved: docs.map((doc) => ({
             id: doc.id ?? null,
             score: Number.isFinite(doc.similarity) ? doc.similarity : null,
@@ -481,6 +490,9 @@ export default async function handler(req, res) {
     : {};
 
   if (!docs.length) {
+    if (evalMode) {
+      evalDebug.debug.fallbackReason = "no_documents";
+    }
     console.log(JSON.stringify({ mode: "none", cacheHit: false, retrieval, rewritten, ...searchLog, ...limitLog, ...calendarLog, ...rewriteLog, ms: Date.now() - started }));
     return res.status(200).json({ mode: "none", answer: null, sources: [], ...calendarExtra, ...evalDebug });
   }
@@ -490,7 +502,14 @@ export default async function handler(req, res) {
   let usage = {};
   try {
     // 학사일정 바로 찾기를 한 질문에만 "[1]의 그 학기 날짜로 답하라"는 한 줄을 덧붙입니다(다른 질문의 지시문은 그대로).
+    if (evalMode) {
+      evalDebug.debug.generationStatus = "started";
+    }
     const result = await generate(question, lang, docs, queries || [], new Date(), calendarNote(calendarRoute, lang));
+    if (evalMode) {
+      evalDebug.debug.generationStatus = "success";
+      evalDebug.debug.finishReason = result.usage.finishReason;
+    }
     // droppedCitations: 넘긴 자료 수를 넘어 지운 인용 번호 개수(모든 로그에 함께 남김)
     // truncated: 출력 토큰 상한에 걸려 끝난 문장까지만 남겼는지(모든 로그에 함께 남김)
     usage = { maxTokens: ANSWER_MAX_TOKENS, ...result.usage, chars: result.answer.length, droppedCitations: result.droppedCitations, truncated: result.truncated };
@@ -503,6 +522,9 @@ export default async function handler(req, res) {
     // 근거 번호 없이 "자료에 없다"고만 하는 답은 내보내지 않습니다. 이런 답에 근거에 없는 부서 · 앱 이름이 섞여도(11/26 셔틀버스)
     // 사용자는 "찾지 못함"만 보게 됩니다. 숫자 검사보다 먼저 보고, 답 내용은 로그에 남기지 않으며 답변 캐시에도 저장하지 않습니다.
     if (isRefusalAnswer(answer)) {
+      if (evalMode) {
+        evalDebug.debug.fallbackReason = "refusal";
+      }
       console.log(JSON.stringify({ mode: "none", reason: "refusal", cacheHit: false, retrieval, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
       return res.status(200).json({ mode: "none", answer: null, sources: [], ...calendarExtra, ...evalDebug });
     }
@@ -511,6 +533,9 @@ export default async function handler(req, res) {
     const ungrounded = ungroundedDates(answer, docs);
     if (ungrounded.length) {
       const reason = ungrounded.some((x) => x.includes("-")) ? "ungrounded-date" : "ungrounded-year";
+      if (evalMode) {
+        evalDebug.debug.fallbackReason = reason;
+      }
       console.log(JSON.stringify({ mode: "guard", cacheHit: false, reason, retrieval, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
       return res.status(200).json({ mode: "none", answer: null, sources: [], ...calendarExtra, ...evalDebug });
     }
@@ -532,6 +557,24 @@ export default async function handler(req, res) {
     return res.status(200).json({ mode: "ai", answer, sources, ...calendarExtra, ...evalDebug });
   } catch (err) {
     console.error("generation failed:", err.message);
+    if (evalMode) {
+      const debug = evalDebug.debug;
+      if (debug.generationStatus === "started") {
+        debug.generationStatus = "failed";
+      }
+      debug.finishReason = err.usage?.finishReason ?? debug.finishReason;
+      debug.fallbackReason = err.calendarMismatch
+        ? "calendar_mismatch"
+        : err.unsupportedContact
+          ? "unsupported_contact"
+          : err.unsupported
+            ? "unsupported_number_or_time"
+            : debug.generationStatus === "success"
+              ? "post_generation_error"
+              : err.truncated
+                ? "truncated_answer"
+                : "generation_error";
+    }
     if (err.usage) usage = { maxTokens: ANSWER_MAX_TOKENS, ...err.usage };
     if (usage.maxTokens) usage.truncated = Boolean(err.truncated ?? usage.truncated);
     // 숫자 근거 검사에 걸렸으면 근거에 없던 숫자 토큰만(최대 5개) 남깁니다. 질문 · 답변 문장은 남기지 않습니다.
@@ -555,6 +598,9 @@ export default async function handler(req, res) {
     const searched = evidenceDocs(perQuery.map((r) => r.docs), docs, 2);
     // 바로 찾기 날짜와 다르게 답했으면(calendar_mismatch) 헷갈리는 다른 학기 자료는 빼고 그 일정 줄만 보여 줍니다.
     const top = calendarRoute ? [calendarRoute.doc, ...searched].slice(0, err.calendarMismatch ? 1 : 2) : searched;
+    if (evalMode) {
+      evalDebug.debug.fallbackIds = top.map((doc) => doc.id ?? null);
+    }
     const collectedDates = await fetchCollectedDates(top, rpc);
     console.log(JSON.stringify({ mode: "evidence", cacheHit: false, retrieval, docs: docs.length, ...searchLog, ...unsupportedLog, ...contactLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
     return res.status(200).json({
