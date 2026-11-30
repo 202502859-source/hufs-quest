@@ -34,7 +34,8 @@
  * - hours: 운영시간 { ko, en }. 없으면 null(화면에 "안내 없음")
  * - details: 주요 기능 · 지원 사업 { ko: [], en: [] }. 최대 5줄, 줄마다 40자 안팎. 없으면 null
  * - extraSrc: 기존 줄에 phone · hours · details를 덧붙였거나, 그 칸의 근거가 src와 다를 때 그 칸의 근거.
- *   문자열(덧붙인 칸 모두 같은 근거) 또는 { phone, hours, details, room, floor, does } 칸별 SOURCES 키
+ *   문자열(덧붙인 칸 모두 같은 근거) 또는 { phone, hours, details, room, floor, does } 칸별 SOURCES 키.
+ *   한 칸의 근거가 두 곳이면 키 배열(11/30: 일반자료실 층 = 도서관 층별안내 + 길라잡이)
  * - checkedAt: 새로 넣거나 덧붙인 줄을 확인한 날("YYYY-MM-DD"). 건물의 checkedAt과 따로 둡니다
  *
  * 규칙
@@ -91,12 +92,17 @@ export const SOURCES = {
   team1125: { title: "팀 확인(이종헌, 2026-11-25)", url: null },
   campus3d: { title: "HUFS 3D 복셀 캠퍼스(서울캠퍼스)", url: "https://www.hufs.ac.kr/sites/hufs/campus3d/index.html?campus=seoul" },
   ois: { title: "정보처 > 정보시스템팀", url: "https://ois.hufs.ac.kr/ois/index.do" },
+  // 11/30 추가(랠리 4곳 시설 보강, 종헌 승인). 인문과학관 대강당의 근거는 나무위키(외부 참고)에서 access로 바꿨습니다.
+  rental: { title: "시설이용 > 시설대관", url: "https://www.hufs.ac.kr/hufs/11321/subview.do" },
+  software: { title: "S/W > 소프트웨어 이용안내", url: "https://www.hufs.ac.kr/hufs/11338/subview.do" },
+  access: { title: "장애학생지원 > 주요시설 및 설비", url: "https://www.hufs.ac.kr/hufs/11308/subview.do" },
+  // 11/30 영어 이름의 근거: 학과 · 기관 공식 홈페이지 첫 화면의 영문 이름(학교 영문 사이트 hufsenglish는 학과 · 기관 페이지 본문이 비어 있음)
+  deutschSite: { title: "독일어과 홈페이지 첫 화면(영문 학과명 DEPARTMENT OF GERMAN)", url: "https://deutsch.hufs.ac.kr/deutsch/index.do" },
+  chufs1Site: { title: "중국언어문화학부 홈페이지 첫 화면(영문 학부명)", url: "https://chufs1.hufs.ac.kr/chufs/index.do" },
+  chufs2Site: { title: "중국외교통상학부 홈페이지 첫 화면(영문 학부명)", url: "https://chufs2.hufs.ac.kr/chufs2/index.do" },
+  hufsjp1Site: { title: "일본언어문화학부 홈페이지 첫 화면(영문 학부명, 대소문자만 맞춤)", url: "https://hufsjp1.hufs.ac.kr/hufsjp/index.do" },
+  examSite: { title: "공공인재개발원 홈페이지 첫 화면(영문 기관명)", url: "https://exam.hufs.ac.kr/exam/index.do" },
   // 외부 참고: 종헌이 직접 준 주소만(학교 공식 사이트가 아님)
-  namuwiki: {
-    title: "나무위키(외부 참고) > 한국외국어대학교/서울캠퍼스 > 인문과학관",
-    url: "https://namu.wiki/w/%ED%95%9C%EA%B5%AD%EC%99%B8%EA%B5%AD%EC%96%B4%EB%8C%80%ED%95%99%EA%B5%90/%EC%84%9C%EC%9A%B8%EC%BA%A0%ED%8D%BC%EC%8A%A4#s-4.2",
-    kind: "external",
-  },
   oliveyoung: { title: "올리브영(외부 참고) > 매장 안내", url: "https://www.oliveyoung.co.kr/store/store/store-detail.do?strNo=B205", kind: "external" },
   naverArtisee: { title: "네이버 지도(외부 참고) > 아티제", url: "https://map.naver.com/p/entry/place/33860204", kind: "external" },
   naverBread: { title: "네이버 지도(외부 참고) > 빵명장", url: "https://map.naver.com/p/entry/place/1149726279", kind: "external" },
@@ -152,6 +158,7 @@ const OFFICE = { category: "office" };
 const AMENITY = { category: "amenity" };
 const L = (ko, en) => ({ ko, en }); // hours · details 한/영 묶음
 const ADDED = "2026-11-24"; // lifeguide2026 · team1124로 새로 넣거나 덧붙인 날
+const ADDED_1130 = "2026-11-30"; // 랠리 4곳 시설 보강(길라잡이 · 시설대관 · S/W · 도서관 층별안내)으로 넣거나 고친 날
 const ADDED_1125 = "2026-11-25"; // #71 피드백(AED 삭제 · 88p 전화 · 동아리방 · 학과사무실 · 외부 참고)으로 넣거나 고친 날
 
 // ── 동아리방(lifeguide2026 76~77p 서울캠퍼스 동아리 현황, 표 그대로) ──
@@ -324,8 +331,18 @@ const DEPTS = [
 ];
 export const DEPT_COUNT = DEPTS.length;
 const DEPT_BUILDING = { 대학본부: "main", 사회과학관: "social", 사이버관: "cyber" };
+// 학과 영어 이름: 부스 문제에 쓰이는 곳만(11/30). 없으면 화면에 한국어 이름.
+// 근거: 독일어과 deutschSite · 중국언어문화학부 chufs1Site · 중국외교통상학부 chufs2Site · 일본언어문화학부 hufsjp1Site.
+// 스페인어과는 학과 홈페이지(첫 화면 · 학과소개)에서 영문 학과명을 찾지 못해 번역(공식 영문 미확인).
+const DEPT_EN = {
+  독일어과: "Department of German",
+  스페인어과: "Department of Spanish",
+  중국언어문화학부: "Division of Chinese Language, Literature and Culture",
+  중국외교통상학부: "Division of Chinese Foreign Affairs and Commerce",
+  일본언어문화학부: "Department of Japanese Language, Literature and Culture",
+};
 const dept = ([, name, , room, tel]) =>
-  o(name, null, null, `${room}호`, "학과(부) 사무실", "Department office", "lifeguide2026", {
+  o(name, DEPT_EN[name] ?? null, null, `${room}호`, "학과(부) 사무실", "Department office", "lifeguide2026", {
     ...OFFICE,
     phone: [`02-2173-${tel}`],
     details: L(["해당 학과의 행정 업무 처리 및 학과 운영 지원"], ["Administrative work and support for the department"]),
@@ -351,6 +368,8 @@ function deptOffices(buildingId) {
     })
     .sort((a, b) => byRoom(a.children[0], b.children[0]));
 }
+// 도서관 6층 공공인재개발원 연구실(고시반) 한 줄. 전화 · 운영시간은 넣지 않습니다(11/30 규칙).
+const lab = (ko, room, doesKo, doesEn, en = null) => o(ko, en, null, room, doesKo, doesEn, "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 });
 // 서울도서관 자료실(일반자료실 · 학술연구자료실 · 스마트플라자) 이용시간(lifeguide2026 26쪽)
 const LIB_HOURS = L(
   "학기 중 평일 09:00~21:00 · 방학 중 평일 09:00~17:00 · 토요일 09:00~17:00 · 공휴일 폐실",
@@ -400,9 +419,19 @@ export const BUILDING_INFO = {
         ),
         checkedAt: ADDED_1125,
       }),
+      // 시설대관 페이지 "장비대출실에서는 행사, 수업관련 아래 품목을 대여할 수 있습니다 … 서 울 : 본관 443호"
+      o("장비대출실", "Equipment loan room", null, "443호", "행사 · 수업용 장비 대여(프리젠터 · 마이크 · 포터블 앰프 · 케이블 등)", "Equipment loans for events and classes (presenters, microphones, portable amps, cables)", "rental", {
+        ...OFFICE,
+        checkedAt: ADDED_1130,
+      }),
+      // 길라잡이 75쪽(PDF 39쪽) FLEX센터 시험소개 셋째 칸 "iBT-영어, 중국어 시험 … 시험장소 : 서울캠퍼스 본관 116호"(11/30 종헌이 쪽 이미지로 확인)
+      o("iBT FLEX(영어·중국어) 시험장", "iBT FLEX (English, Chinese) test room", null, "116호", "iBT-영어, 중국어 시험 시험장소(본교 재적생 대상)", "Test room for the iBT English and Chinese tests (for registered HUFS students)", "lifeguide2026", {
+        ...OFFICE,
+        checkedAt: ADDED_1130,
+      }),
       ...deptOffices("main"),
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1130,
   },
   humanities: {
     ...empty,
@@ -454,9 +483,10 @@ export const BUILDING_INFO = {
         checkedAt: ADDED,
       }),
       o("주차권 발급(동원안전시스템)", "Parking passes (Dongwon Safety System)", null, "104호", "주차권 신규 발급", "New parking passes", "parking", OFFICE),
-      o("대강당", null, "2F", null, "강연·공연 및 시험 장소", "Lectures, performances and exams", "namuwiki", { ...OFFICE, checkedAt: ADDED_1125 }),
+      // 주요시설 및 설비 > 강당 "인문과학관 2층에 위치한 대강당에는 무대 앞과 뒤쪽에 장애인 전용좌석을 확보"(11/30 나무위키 → 공식 페이지)
+      o("대강당", "Auditorium", "2F", null, "강당(무대 앞 · 뒤쪽에 장애인 전용좌석)", "Auditorium (accessible seating at the front and back of the hall)", "access", { ...OFFICE, checkedAt: ADDED_1130 }),
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1130,
   },
   tlc: {
     ...empty,
@@ -704,7 +734,7 @@ export const BUILDING_INFO = {
         phone: ["02-2173-2831"],
         checkedAt: ADDED,
       }),
-      o("국제학사 운영팀", null, null, "111호", "국제학사(GlobeeDorm) 입사 문의 · 증빙서류 접수", "GlobeeDorm admission inquiries and document submission", "lifeguide2026", {
+      o("국제학사 운영팀", "GlobeeDorm Office", null, "111호", "국제학사(GlobeeDorm) 입사 문의 · 증빙서류 접수", "GlobeeDorm admission inquiries and document submission", "lifeguide2026", {
         ...OFFICE,
         phone: ["02-2173-2215~9"],
         extraSrc: { room: "team1125" },
@@ -714,9 +744,13 @@ export const BUILDING_INFO = {
         ),
         checkedAt: ADDED_1125,
       }),
+      // 길라잡이 33쪽(PDF 18쪽) "상담실 위치 : 국제학사 1층 122-1~6호"
+      o("진로취업 상담실", "Career counseling rooms", null, "122-1~6호", "1:1 진로 · 취업 상담", "One-on-one career and job counseling", "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 }),
+      // 시설대관 페이지 "스터디룸, 말하기 연습부스 등의 대여는 대관사이트에서 … 서 울 : … 국제학사 시너지플레이스(3층)"
+      o("시너지플레이스", "Synergy Place", "3F", null, "스터디룸 · 말하기 연습부스(대관사이트에서 대여)", "Study rooms and speaking practice booths (book on the facility booking site)", "rental", { ...OFFICE, checkedAt: ADDED_1130 }),
       ...clubRooms("union"),
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1130,
   },
   law: {
     ...empty,
@@ -839,8 +873,8 @@ export const BUILDING_INFO = {
     name: "도서관",
     nameEn: "Library",
     use: {
-      ko: "3층 일반자료실, 4층 학술연구자료실이 있어요.",
-      en: "General collection on 3F, research collection on 4F.",
+      ko: "2 · 3층 일반자료실, 4층 학술연구자료실이 있어요.",
+      en: "General collection on 2F and 3F, research collection on 4F.",
     },
     offices: [
       o("서울캠퍼스 도서관 안내", null, null, null, "서울캠퍼스 도서관 이용 문의", "Seoul Campus Library inquiries", "lifeguide2026", {
@@ -853,22 +887,23 @@ export const BUILDING_INFO = {
             "지상 6층, 60만 권 자료실 · 70만 권 보존서고",
             "자유열람실 5개 900석, 특수열람실 159석",
             "컨퍼런스룸 180석, 캐럴 59실, 그룹스터디룸 16실",
-            "멀티미디어실(PC 90석 · 노트북 129석), 세미나룸",
+            "스마트플라자 PC존 92석 · 노트북존 114석, 세미나룸",
             "출입: 학생증 또는 모바일ID(QR · NFC)",
           ],
           [
             "Six floors above ground; stacks for 600,000 and storage for 700,000 volumes",
             "Five reading rooms with 900 seats, special reading rooms with 159 seats",
             "Conference room for 180, 59 carrels, 16 group study rooms",
-            "Multimedia room (90 PCs, 129 laptop seats) and seminar rooms",
+            "Smart Plaza PC zone 92 seats, laptop zone 114 seats; seminar rooms",
             "Entry: student ID or mobile ID (QR or NFC)",
           ]
         ),
-        extraSrc: { hours: "team1124" },
-        checkedAt: ADDED,
+        // 좌석 수(PC존 · 노트북존)는 도서관 홈페이지 층별안내 1F 값(11/30 종헌 결정: 길라잡이 90 · 129석보다 최신)
+        extraSrc: { hours: "team1124", details: ["lifeguide2026", "libFloor"] },
+        checkedAt: ADDED_1130,
       }),
-      // 6F (서울도서관 홈페이지 층별안내)
-      o("공공인재개발원", null, "6F", null, "국가고시 준비 연구실(고시반) · 공공인재열람실 · 세미나실 · 운영팀", "National exam study rooms, public service reading room, seminar room and office", "libFloor", {
+      // 6F (서울도서관 홈페이지 층별안내). 영어 이름은 examSite(공공인재개발원 홈페이지 첫 화면, 11/30)
+      o("공공인재개발원", "Public Human Resources Development Institute", "6F", null, "국가고시 준비 연구실(고시반) · 공공인재열람실 · 세미나실 · 운영팀", "National exam study rooms, public service reading room, seminar room and office", "libFloor", {
         ...OFFICE,
         phone: ["02-2173-2235"],
         details: L(
@@ -883,6 +918,20 @@ export const BUILDING_INFO = {
         extraSrc: { phone: "lifeguide2026", details: "lifeguide2026" },
         checkedAt: ADDED,
       }),
+      // 연구실 6곳(길라잡이 66~69쪽 = PDF 35~36쪽 "서울 도서관 603호"~"608호"). 누르면 하위 목록이 열립니다.
+      // 11/30 종헌 결정: 공공인재개발원 줄은 상세 화면(전화 · 주요 기능)을 그대로 두고, 연구실은 따로 묶음 줄로 둡니다.
+      o("고시 연구실(603~608호)", "Exam study rooms (Rooms 603-608)", "6F", null, "국가고시 준비 연구실 6곳", "6 national exam study rooms", "lifeguide2026", {
+        ...OFFICE,
+        checkedAt: ADDED_1130,
+        children: [
+          lab("국립외교원시험 연구실", "603호", "외교관후보자 선발시험 준비", "Preparation for the diplomat candidate selection exam"),
+          lab("임용고시 연구실", "604호", "중등교사 임용시험 준비", "Preparation for the secondary school teacher appointment exam"),
+          lab("행정고시 연구실(사민재)", "605호", "행정고시 · 입법고시 등 고등고시 준비", "Preparation for the civil service and legislative exams"),
+          lab("CPA시험 연구실(한림정)", "606호", "공인회계사 시험 준비", "Preparation for the CPA exam", "CPA exam study room (Hallimjeong)"),
+          lab("HUFS Pre-Law School(의향재)", "607호", "로스쿨 진학 대비 고시반", "Study group preparing for law school admission"),
+          lab("언론고시 연구실(데모스)", "608호", "언론사 공개채용 준비(기자 · PD · 아나운서)", "Preparation for media company recruitment (reporters, producers, announcers)"),
+        ],
+      }),
       o("캐럴", null, "6F", null, "캐럴 51실", "51 carrels", "libFloor", {
         ...OFFICE,
         hours: L("24시간 개방(평일 · 토요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, holidays)"),
@@ -890,13 +939,13 @@ export const BUILDING_INFO = {
         checkedAt: ADDED,
       }),
       // 5F
-      o("제1자유열람실", null, "5F", null, "칸막이형 · 오픈형 열람테이블, 480석 규모", "Partitioned and open tables, about 480 seats", "libFloor", {
+      o("제1자유열람실", "Reading Room 1", "5F", null, "칸막이형 · 오픈형 열람테이블, 480석 규모", "Partitioned and open tables, about 480 seats", "libFloor", {
         ...OFFICE,
         hours: L("24시간 개방(평일 · 토요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, holidays)"),
         extraSrc: { hours: "libHours" },
         checkedAt: ADDED,
       }),
-      o("제5자유열람실", null, "5F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
+      o("제5자유열람실", "Reading Room 5", "5F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
         hours: L("24시간 개방(평일 · 토요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, holidays)"),
         extraSrc: { hours: "libHours" },
@@ -914,7 +963,7 @@ export const BUILDING_INFO = {
       }),
       o("컨퍼런스룸", null, "5F", null, "180석 규모", "About 180 seats", "libFloor", { ...OFFICE, checkedAt: ADDED }),
       // 4F
-      o("제4자유열람실", null, "4F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
+      o("제4자유열람실", "Reading Room 4", "4F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, holidays)"),
         details: L(["비고: 학교 공식 시험기간에는 24시간 개방"], ["Note: open 24 hours during official exam periods"]),
@@ -922,14 +971,14 @@ export const BUILDING_INFO = {
         checkedAt: ADDED,
       }),
       // 3F
-      o("제3자유열람실", null, "3F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
+      o("제3자유열람실", "Reading Room 3", "3F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, holidays)"),
         details: L(["비고: 학교 공식 시험기간에는 24시간 개방"], ["Note: open 24 hours during official exam periods"]),
         extraSrc: { hours: "libHours", details: "team1124" },
         checkedAt: ADDED,
       }),
-      o("학술정보팀 정보봉사파트", null, "3F", null, "자료 대출 · 반납, 이용자 정보서비스", "Book loans and returns, user information services", "libFloor", {
+      o("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "3F", null, "자료 대출 · 반납, 이용자 정보서비스", "Book loans and returns, user information services", "libFloor", {
         ...OFFICE,
         phone: ["02-2173-2471"],
         details: L(
@@ -940,7 +989,7 @@ export const BUILDING_INFO = {
         checkedAt: ADDED,
       }),
       // 2F
-      o("제2자유열람실", null, "2F", null, "칸막이형 · 오픈형 열람테이블, 80석 규모", "Partitioned and open tables, about 80 seats", "libFloor", {
+      o("제2자유열람실", "Reading Room 2", "2F", null, "칸막이형 · 오픈형 열람테이블, 80석 규모", "Partitioned and open tables, about 80 seats", "libFloor", {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, holidays)"),
         details: L(["비고: 학교 공식 시험기간에는 24시간 개방"], ["Note: open 24 hours during official exam periods"]),
@@ -955,7 +1004,7 @@ export const BUILDING_INFO = {
         extraSrc: { hours: "team1124" },
         checkedAt: ADDED,
       }),
-      o("그룹스터디룸", null, "1F", null, "16실(4 · 6 · 8 · 12인실), 예약 후 이용", "16 rooms for 4, 6, 8 or 12 people; booking required", "libFloor", {
+      o("그룹스터디룸", "Group study rooms", "1F", null, "16실(4 · 6 · 8 · 12인실), 예약 후 이용", "16 rooms for 4, 6, 8 or 12 people; booking required", "libFloor", {
         ...OFFICE,
         hours: L("학기 중 평일 09:00~20:30 · 토요일 · 공휴일 휴실", "Semester weekdays 09:00-20:30 · Closed Saturdays and holidays"),
         extraSrc: { hours: "libHours" },
@@ -967,22 +1016,25 @@ export const BUILDING_INFO = {
         extraSrc: { hours: "team1124" },
         checkedAt: ADDED,
       }),
-      o("스마트플라자", null, "1F", null, "노트북 열람실 · 그룹스터디룸 · PC", "Laptop reading room, group study rooms and PCs", "lifeguide2026", {
+      o("스마트플라자", "Smart Plaza", "1F", null, "노트북 열람실 · 그룹스터디룸 · PC", "Laptop reading room, group study rooms and PCs", "lifeguide2026", {
         ...OFFICE,
         phone: ["02-2173-2472"],
         hours: LIB_HOURS,
         details: L(
-          ["노트북 열람실(모든 테이블 전원 · 충전)", "그룹스터디룸 16실(4~16인실, 도서관 앱 예약)", "그룹스터디룸마다 모니터 · 글라스보드", "PC 이용(인터넷 · 정보검색 · 문서 작업)"],
+          ["노트북 열람실(모든 테이블 전원 · 충전)", "그룹스터디룸 16실(4~16인실, 도서관 앱 예약)", "그룹스터디룸마다 모니터 · 글라스보드", "PC 이용(인터넷 · 정보검색 · 문서 작업)", "Adobe 프로그램(Premiere Pro · Photoshop 등) 지정 좌석"],
           [
             "Laptop reading room (power and charging at every table)",
             "16 group study rooms for 4-16 people (book in the library app)",
             "Monitor and glass board in every group study room",
             "PCs for internet, searching and document work",
+            "Adobe apps (Premiere Pro, Photoshop, etc.) at designated seats",
           ]
         ),
-        checkedAt: ADDED,
+        // 다섯째 줄(Adobe)은 S/W 페이지 "Premiere PRO, Photoshop … | 도서관 스마트플라자 | 지정 좌석에서 개인사용만 가능"
+        extraSrc: { details: ["lifeguide2026", "software"] },
+        checkedAt: ADDED_1130,
       }),
-      o("휴플레이스", null, "2F", null, "리클라인 소파 · 빈백 · 평상형 소파 휴게 공간", "Lounge with recliners, beanbags and floor sofas", "lifeguide2026", {
+      o("휴플레이스", "Hyu Place (lounge)", "2F", null, "리클라인 소파 · 빈백 · 평상형 소파 휴게 공간", "Lounge with recliners, beanbags and floor sofas", "lifeguide2026", {
         ...AMENITY,
         phone: ["02-2173-2472"],
         hours: L("학기 중 평일 09:00~21:00 · 토요일 09:00~17:00 · 공휴일 휴실", "Semester weekdays 09:00-21:00 · Saturdays 09:00-17:00 · Closed on holidays"),
@@ -1006,12 +1058,15 @@ export const BUILDING_INFO = {
         extraSrc: { hours: "team1124" },
         checkedAt: ADDED,
       }),
-      o("일반자료실", "General collection", "3F", null, "정보봉사파트 자료실", "Information services collection", "phone", {
+      // 층: 도서관 층별안내 "2F 일반자료실(500-900) · 3F 일반자료실(000-400)", 길라잡이 50쪽(PDF 27쪽) "서울 | 도서관 2~3층"(11/30 종헌 결정: 3F → 2F · 3F)
+      o("일반자료실", "General collection", "2F · 3F", null, "정보봉사파트 자료실", "Information services collection", "phone", {
         ...OFFICE,
         hours: LIB_HOURS,
-        extraSrc: { hours: "libHours" },
-        checkedAt: ADDED,
+        extraSrc: { hours: "libHours", floor: ["libFloor", "lifeguide2026"] },
+        checkedAt: ADDED_1130,
       }),
+      // 길라잡이 51쪽(PDF 27쪽) "무인반납기 위치 •서울 | 도서관 로비층 및 1층 부출입구"
+      o("무인반납기", "Self-service return machine", "LF · 1F", null, "빌린 자료 직접 반납(로비층 · 1층 부출입구)", "Return borrowed items yourself (lobby floor and 1F side entrance)", "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 }),
       o("복사실", "Copy room", "3F", null, "복사", "Copying", "phone", AMENITY),
       o("무인 복사실", "Self-service copy room", "1F · 2F · 3F", null, "복사 · 프린트", "Copying and printing", "welfare", AMENITY),
       o("학술연구자료실", "Research collection", "4F", null, "정보봉사파트 자료실", "Information services collection", "phone", {
@@ -1051,7 +1106,7 @@ export const BUILDING_INFO = {
         checkedAt: ADDED_1125,
       }),
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1130,
   },
   faculty: { ...empty, name: "교수연구동", nameEn: "Faculty Research" },
   club: {
@@ -1211,7 +1266,7 @@ export const isChecked = (info) => Boolean(info.use && info.checkedAt && info.of
 // 덧붙인 칸의 근거(extraSrc)도 포함합니다.
 export const officeSourceKeys = (office) => {
   const extra = office.extraSrc;
-  const extraKeys = !extra ? [] : typeof extra === "string" ? [extra] : Object.values(extra);
+  const extraKeys = !extra ? [] : typeof extra === "string" ? [extra] : Object.values(extra).flat();
   return [...new Set([office.src, ...extraKeys])];
 };
 // 하위 줄(children)까지 펼친 모든 줄

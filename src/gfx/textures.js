@@ -1,4 +1,6 @@
-// 외부 이미지 없이 캔버스에 직접 그리는 오리지널 도트 그래픽입니다.
+// 캔버스에 직접 그리는 오리지널 도트 그래픽입니다. 주인공만 이미지 시트(public/sprites/player/)를 쓰고, ?char=v1 이면 여기 코드 그림을 씁니다.
+import { PLAYER_ATLAS, PLAYER_DIRS, WALK_FRAMES, WALK_FRAME_RATE } from "./playerSprite.js";
+
 export const TILE_SIZE = 16;
 
 export const TILE = {
@@ -380,17 +382,21 @@ export function registerTextures(scene) {
   scene.textures.addCanvas("quiz-box", createQuizBoxCanvas());
   scene.textures.addCanvas("alert-box", createAlertBoxCanvas());
   scene.textures.addCanvas("quest-icon", createQuestIconCanvas());
-  addCharacterTexture(scene, "player", PLAYER_LOOK);
+  // 주인공: TitleScene preload가 시트를 불러왔으면 그대로 쓰고, 없으면(?char=v1 · 불러오기 실패) 옛 코드 그림을 만듭니다.
+  const sheetLoaded = scene.textures.exists(PLAYER_ATLAS.key);
+  if (!sheetLoaded) addCharacterTexture(scene, PLAYER_ATLAS.key, PLAYER_LOOK);
   NPC_LOOKS.forEach((look, i) => addCharacterTexture(scene, `npc-${i}`, look));
 
-  ["down", "up", "left", "right"].forEach((dir, d) => {
+  PLAYER_DIRS.forEach((dir, d) => {
     scene.anims.create({
       key: `walk-${dir}`,
-      frames: [
-        { key: "player", frame: d * 2 },
-        { key: "player", frame: d * 2 + 1 },
-      ],
-      frameRate: 7,
+      frames: sheetLoaded
+        ? Array.from({ length: WALK_FRAMES }, (_, i) => ({ key: PLAYER_ATLAS.key, frame: `${dir}-walk-${i}` }))
+        : [
+            { key: PLAYER_ATLAS.key, frame: d * 2 },
+            { key: PLAYER_ATLAS.key, frame: d * 2 + 1 },
+          ],
+      frameRate: sheetLoaded ? WALK_FRAME_RATE : 7,
       repeat: -1,
     });
   });

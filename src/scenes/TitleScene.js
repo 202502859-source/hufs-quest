@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { registerTextures } from "../gfx/textures.js";
+import { PLAYER_ATLAS, playerOptions, scenePlayerLayout } from "../gfx/playerSprite.js";
 import { AUTH_MODE, restoreSession, signOut } from "../data/auth.js";
 import { checkIn, getProgress } from "../data/progressApi.js";
 import { applyProgress, notifyReward, onLangChange, session, t } from "../state.js";
@@ -12,6 +13,14 @@ let loginOverlay = null;
 export class TitleScene extends Phaser.Scene {
   constructor() {
     super("Title");
+  }
+
+  // 주인공 시트(PNG + json)를 불러옵니다. ?char=v1 이거나 이미 있으면(타이틀로 돌아옴) 건너뜁니다.
+  // 불러오기에 실패하면 registerTextures가 옛 코드 그림을 만듭니다.
+  preload() {
+    if (playerOptions.version === "v2" && !this.textures.exists(PLAYER_ATLAS.key)) {
+      this.load.atlas(PLAYER_ATLAS.key, PLAYER_ATLAS.png, PLAYER_ATLAS.json);
+    }
   }
 
   // data.openLogin: 캠퍼스 지도 신고 창의 "로그인하고 제보하기"에서 왔으면 true → 로그인 창을 바로 엽니다.
@@ -80,7 +89,8 @@ export class TitleScene extends Phaser.Scene {
       addLabel(this, cx, 376, t(this.statusKey), { size: 16, color: failed ? "#ff9a9a" : "#f2c94c" }).setOrigin(0.5);
     }
 
-    const hero = this.add.sprite(cx, 468, "player", 0).setScale(4);
+    const look = scenePlayerLayout(this);
+    const hero = this.add.sprite(cx, 468, "player", look.idle.down).setScale(64 / look.size); // 어떤 그림이든 화면에서 64px
     hero.anims.play("walk-down");
 
     addLangButtons(this, 948, 12);
