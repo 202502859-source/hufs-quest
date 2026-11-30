@@ -75,6 +75,27 @@ export const statusCenterX = () => MARGIN + STATUS_PANEL.w / 2;
 export const statusRect = (guest) => ({ x: 0, y: 0, w: MARGIN + STATUS_PANEL.w + STATUS_PANEL.shadow, h: MARGIN + (guest ? STATUS_PANEL.guest : STATUS_PANEL.student) + STATUS_PANEL.shadow });
 
 /*
+ * 게스트 상태창 안 오른쪽의 [로그인하기] 버튼(12/1 종헌 요청). 창 크기(STATUS_PANEL 248×58)는 바꾸지 않습니다 — 휴대폰 방향키가 창 가로 정중앙에 맞춰져 있음.
+ * - 자리: 윗줄("게스트 모드") 오른쪽. 버튼 몸통 17~39, 그림자 4px까지 43 → 아랫줄 안내 문구(44~)와 겹치지 않음. 그래서 안내 문구는 줄이거나 나누지 않음.
+ * - 크기: 로그아웃 버튼(84×26)과 같은 폭, 높이만 22(윗줄에 들어가게). 글자 12px.
+ * - 휴대폰: 보이는 버튼은 그대로 두고 누르는 칸만 창 높이 전체(58) × 버튼 왼쪽 6px ~ 창 오른쪽 끝으로 넓힘(guestLoginTouchRect).
+ *   창 높이가 58이라 휴대폰 가로 844×390(배율 0.72)에서 세로 약 42px(css)로, 최소 터치 크기 44px에 2px 모자람 — 창 크기를 못 바꿔 가능한 최대.
+ */
+export const GUEST_LOGIN = { w: 84, h: 22, padRight: 16, top: 5, font: 12, touchPadLeft: 6 };
+// 게스트 상태창의 글자 자리(HudScene.renderStatus와 같은 값)
+export const GUEST_TEXT = { x: MARGIN + 16, badgeY: MARGIN + 10, badgeSize: 16, noteY: MARGIN + 32, noteSize: 12 };
+export const guestLoginRect = () => ({ x: MARGIN + STATUS_PANEL.w - GUEST_LOGIN.padRight - GUEST_LOGIN.w, y: MARGIN + GUEST_LOGIN.top, w: GUEST_LOGIN.w, h: GUEST_LOGIN.h });
+// 휴대폰에서 누르는 칸(보이지 않음): 상태창 안에서 가능한 최대
+export const guestLoginTouchRect = () => {
+  const x = guestLoginRect().x - GUEST_LOGIN.touchPadLeft;
+  return { x, y: MARGIN, w: MARGIN + STATUS_PANEL.w - x, h: STATUS_PANEL.guest };
+};
+// 이 장면들이 떠 있으면(전체 지도 · 퀴즈 · 부스 · 퀘스트 안내 · 모의 수강신청) [로그인하기]를 눌러도 아무 일도 하지 않습니다. HTML 창 · 답변 창은 CampusScene.anyOverlayOpen()으로 봅니다.
+export const GUEST_LOGIN_BLOCKING_SCENES = ["Map", "Quiz", "Booth", "QuestInfo", "MockReg"];
+// [로그인하기]를 눌렀을 때 로그인 화면으로 가도 되는지: 게스트이고, 열린 창 · 장면이 없을 때만
+export const canGoToLogin = ({ guest, overlayOpen, activeScenes = [] }) => Boolean(guest) && !overlayOpen && !activeScenes.some((key) => GUEST_LOGIN_BLOCKING_SCENES.includes(key));
+
+/*
  * 일일 퀘스트 창의 크기와 안쪽 자리(창 왼쪽 위 기준). PC · 휴대폰 모두 낮고 넓은 모양:
  * [스탬프 랠리 / 다음: …] 옆에 도장 4칸, 아래 한 줄에 [일일 퀴즈 · 맞춘 정답]. 도장 크기만 기기별(DAILY_STAMP).
  * collapsed면 제목 탭만(가로 = tabWidth). guest면 맨 아래에 안내 한 줄이 더 붙습니다.

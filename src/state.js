@@ -166,6 +166,7 @@ const STRINGS = {
   logout: { ko: "로그아웃", en: "Log out" },
   points: { ko: "포인트", en: "Points" },
   guestBadge: { ko: "게스트 모드", en: "Guest Mode" },
+  guestLogin: { ko: "로그인하기", en: "Log in" },
   guestNote: { ko: "레벨과 포인트는 재학생 전용", en: "Levels and points: students only" },
   quests: { ko: "퀘스트", en: "Quests" },
   studentOnly: { ko: "재학생 전용", en: "Students only" },
