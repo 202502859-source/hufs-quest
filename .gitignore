@@ -8,3 +8,6 @@ dist
 
 # Local notice extraction inputs
 .local/
+
+# 참고 자료 원본 PDF(용량이 커서 커밋하지 않음). 출처는 data/manual/SOURCES.md
+data/manual/*.pdf
