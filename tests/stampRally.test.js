@@ -207,6 +207,13 @@ test("영어 보기는 시설 안내 화면과 같은 표기(영어 이름, 없�
   }
 });
 
+test("영어 문장 · 보기에 한글이 없음(11/30: 영어 이름이 비어 있던 시설은 buildingInfo.js에 영어 이름을 같이 넣음)", () => {
+  for (const { q } of allQuestions) {
+    assert.doesNotMatch(q.question.en, /[가-힣]/, `${q.id}: 영어 문장 "${q.question.en}"`);
+    q.options.forEach((option, i) => assert.doesNotMatch(option.text.en, /[가-힣]/, `${q.id}: 영어 보기 ${i + 1} "${option.text.en}"`));
+  }
+});
+
 test("외부 참고 출처 항목 · 운영시간 · 전화번호 · 이메일은 문제에 쓰이지 않음", () => {
   const externalNames = Object.values(BUILDING_INFO).flatMap((info) => allOffices(info.offices).filter(isExternal).map((x) => x.name.ko));
   assert.ok(externalNames.includes("빵명장"), "도서관 빵명장(운영시간이 네이버 지도)은 외부 참고 항목");
