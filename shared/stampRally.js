@@ -217,7 +217,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "본관에서 '학사·행정 정보시스템 운영'을 맡는 곳은?", en: "Which office in the Main Building 'runs academic and administrative information systems'?" },
       options: [opt("정보시스템팀", "Information Systems Team", "main"), opt("장학팀", "Scholarship Support Team", "union"), opt("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "library")],
       answer: 0,
-      basis: { office: "정보시스템팀", field: "name · does", src: ["ois"] },
+      basis: { office: "정보시스템팀", field: "name · does", src: ["ois", "lifeguide2026"] },
     },
     {
       // 근거: main.offices "교육혁신원"(303호) does "교육과정 개선 · 원격교육 지원" — 출처 iei · lifeguide2026

@@ -91,7 +91,8 @@ export const SOURCES = {
   // 11/25 추가(#71 피드백)
   team1125: { title: "팀 확인(이종헌, 2026-11-25)", url: null },
   campus3d: { title: "HUFS 3D 복셀 캠퍼스(서울캠퍼스)", url: "https://www.hufs.ac.kr/sites/hufs/campus3d/index.html?campus=seoul" },
-  ois: { title: "정보처 > 정보시스템팀", url: "https://ois.hufs.ac.kr/ois/index.do" },
+  // 11/30: 정보지원팀 · 정보전략팀도 이 출처를 써서 제목을 "정보처 > 정보시스템팀"에서 넓혔습니다.
+  ois: { title: "정보처(정보지원팀 · 정보전략팀 · 정보시스템팀)", url: "https://ois.hufs.ac.kr/ois/index.do" },
   // 11/30 추가(랠리 4곳 시설 보강, 종헌 승인). 인문과학관 대강당의 근거는 나무위키(외부 참고)에서 access로 바꿨습니다.
   rental: { title: "시설이용 > 시설대관", url: "https://www.hufs.ac.kr/hufs/11321/subview.do" },
   software: { title: "S/W > 소프트웨어 이용안내", url: "https://www.hufs.ac.kr/hufs/11338/subview.do" },
@@ -119,6 +120,7 @@ export const PENDING = [
   "역사관(역사기념관): 전화안내(동일 명칭 없음) 및 공식 캠퍼스맵 확인했으나 층·호수·용도 설명 미기재",
   "교수연구동: 전화안내에 '제1교수연구동 안내실'로 표기되어 있으나 맵 건물이 제1교수연구동인지 확인 근거가 없어 PENDING 이동",
   "정문 & 진입광장 영어 이름: HUFS MAP English 목록에서 같은 위도 · 경도의 항목이 'Main(Administration) Building'(본관 이름)으로 적혀 있어 오기로 보고 넣지 않음(2026-11-22 확인). 확인 전에는 화면에 한국어 이름",
+  "정보지원팀 위치: 2026 신입생 대학생활안내(guide2026)는 교수학습개발원 301호, 정보처 사이트(ois) · S/W 이용안내(11338) · 시설대관(11321)은 본관 443호 → 443호로 확정(이종헌 확인 · PM 결정, 2026-11-30). 신입생 대학생활안내는 옛 정보",
   "원스톱서비스센터 호수:원스톱 사이트(dep.hufs.ac.kr/onestop)는 118호, 증명서 페이지(학생지원 > 증명서)는 국제학사 1층 114호 → 114호로 확정(이종헌 확인, 2026-11-20). 원스톱 사이트는 옛 정보",
 ];
 
@@ -384,8 +386,8 @@ export const BUILDING_INFO = {
     name: "본관",
     nameEn: "Main Hall",
     use: {
-      ko: "1층 안내실, 교육혁신원(303호), 정보시스템팀(446호)과 여러 학과(부) 사무실이 있어요.",
-      en: "Home to the 1st-floor information desk, the Institute for Educational Innovation (Room 303), the Information Systems Team (Room 446) and many department offices.",
+      ko: "1층 안내실, 교육혁신원(303호), 정보지원팀(443호), 정보전략팀 · 정보시스템팀(446호)과 여러 학과(부) 사무실이 있어요.",
+      en: "Home to the 1st-floor information desk, the Institute for Educational Innovation (Room 303), the IT Support Team (Room 443), the Information Strategy Team and Information Systems Team (Room 446) and many department offices.",
     },
     offices: [
       o("안내실", "Information desk", "1F", null, "건물 안내", "Building information", "health", OFFICE),
@@ -411,15 +413,52 @@ export const BUILDING_INFO = {
         extraSrc: "lifeguide2026",
         checkedAt: ADDED,
       }),
-      // 하는 일은 정보처 사이트 "업무별 연락처" 목록을 요약한 문장(11/25 종헌 확인), 주요 기능은 그 목록 5줄
+      // 정보처 세 팀(정보지원팀 · 정보전략팀 · 정보시스템팀): 정보처 사이트(ois)의 서울캠퍼스 줄만 옮김(11/30 종헌). 전화는 팀 "업무총괄" 줄의 대표 번호 하나만, 업무별 내선은 넣지 않음.
+      // 11/30 종헌 확인: 정보처 사이트 · S/W 이용안내(11338) · 시설대관(11321)은 본관 443호. 2026 신입생 대학생활안내의 301호는 옛 정보로 판단(PM 결정)
+      // 원문: "정보지원팀 서울캠퍼스 본관 443호" · "업무총괄/…/행사접수등록/…" · "CCTV, CATV, 멀티미디어강의실 관리, 기타행사시설 관리"
+      //   · "행사시설관리 및 행사지원, 강의실관리 및 지원, 행사 접수 상담 및 등록, 장비대출실 운영"
+      // 주요 기능 다섯째 줄(전산기기)은 기존 lifeguide2026 줄 가운데 정보처 원문(서울 줄)과 겹치지 않는 것만 남김. "디지털 기자재 대여" · "시설 사용신청"은 원문과 겹쳐 뺌
+      o("정보지원팀", "IT Support Team", null, "443호", "강의실 기자재 · 행사시설 관리, 장비대출실 운영", "Classroom equipment and event facility management, equipment loan room", "ois", {
+        ...OFFICE,
+        phone: ["02-2173-2241"],
+        details: L(
+          ["강의실 · 멀티미디어강의실 관리", "행사시설 관리 · 행사 지원 · 행사 접수 상담", "장비대출실 운영", "CCTV · CATV 관리", "전산기기(컴퓨터 · 프린터 등) 관리"],
+          ["Classroom and multimedia classroom management", "Event facility management, event support and booking advice", "Equipment loan room", "CCTV and CATV management", "Management of computers, printers and other IT equipment"]
+        ),
+        extraSrc: { details: ["ois", "lifeguide2026"] },
+        checkedAt: ADDED_1130,
+      }),
+      // 원문: "정보전략팀 서울캠퍼스 본관 446호" · "정보 전략 및 기획, 개인정보보호, 서버관리, 서비스 운영 관리" · "정보보호,정보 인프라(서버,장비)/서비스 운영관리"
+      //   · "홈페이지 제작 / 유지보수" · "전화번호안내, 연결, 교환"
+      o("정보전략팀", "Information Strategy Team", null, "446호", "정보 전략 · 정보보호 · 서버 운영, 홈페이지 제작", "IT strategy, information security, server operations and website development", "ois", {
+        ...OFFICE,
+        phone: ["02-2173-2221"],
+        details: L(
+          ["정보 전략 · 기획, 서버 · 정보 인프라 운영", "정보보호 · 개인정보보호", "홈페이지 제작 · 유지보수", "전화번호 안내 · 교환", "무선인터넷 · 오피스365"],
+          ["IT strategy and planning, server and IT infrastructure operations", "Information security and personal data protection", "Website development and maintenance", "Telephone directory and switchboard", "Wireless internet and Office 365"]
+        ),
+        // 다섯째 줄은 길라잡이 "정보처 > 팀별 주요업무": "정보전략팀: 무선인터넷, 오피스365, 홈페이지, 국제전화서비스"(정보처 사이트와 어긋나지 않음)
+        extraSrc: { details: ["ois", "lifeguide2026"] },
+        checkedAt: ADDED_1130,
+      }),
+      // 하는 일은 정보처 사이트 "업무별 연락처" 목록을 요약한 문장(11/25 종헌 확인), 주요 기능은 그 목록을 5줄로 묶은 것
+      // 11/30: 원문의 "인사" · "입시, 회계" · "입시, 급여, 병무" · "메일, 통합메시징, 솔루션"을 더하면서 최대 5줄 규칙에 맞게 기존 줄을 합침(종헌 결정).
+      // 첫째 줄은 길라잡이 "정보처 > 팀별 주요업무": "정보시스템팀: e-Class, 종합정보시스템, 전자출결, 모바일앱, HUFS메일, 수강신청, …"(정보처 사이트와 어긋나지 않음)
       o("정보시스템팀", "Information Systems Team", null, "446호", "학사·행정 정보시스템 운영", "Runs academic and administrative information systems", "ois", {
         ...OFFICE,
         phone: ["02-2173-2228"],
         details: L(
-          ["수업 · 졸업", "성적 · 계절학기 · 강의평가", "학적 · 등록 · 전공 · 교직 · 증명", "FLEX · 전자결재", "e-Class · 모바일 · 전자출결"],
-          ["Classes and graduation", "Grades, seasonal sessions and course evaluations", "Academic records, enrollment, majors, teacher training and certificates", "FLEX and e-approval", "e-Class, mobile and e-attendance"]
+          ["수강신청 · HUFS메일 · 종합정보시스템", "수업 · 졸업 · 성적 · 계절학기 · 강의평가", "학적 · 등록 · 전공 · 교직 · 증명", "FLEX · 전자결재 · e-Class · 모바일 · 전자출결", "인사 · 입시 · 회계 · 급여 · 메일 · 통합메시징"],
+          [
+            "Course registration, HUFS Mail and the integrated information system",
+            "Classes, graduation, grades, seasonal sessions and course evaluations",
+            "Academic records, enrollment, majors, teacher training and certificates",
+            "FLEX, e-approval, e-Class, mobile and e-attendance",
+            "HR, admissions, accounting, payroll, mail and unified messaging",
+          ]
         ),
-        checkedAt: ADDED_1125,
+        extraSrc: { details: ["ois", "lifeguide2026"] },
+        checkedAt: ADDED_1130,
       }),
       // 시설대관 페이지 "장비대출실에서는 행사, 수업관련 아래 품목을 대여할 수 있습니다 … 서 울 : 본관 443호"
       o("장비대출실", "Equipment loan room", null, "443호", "행사 · 수업용 장비 대여(프리젠터 · 마이크 · 포터블 앰프 · 케이블 등)", "Equipment loans for events and classes (presenters, microphones, portable amps, cables)", "rental", {
@@ -496,19 +535,12 @@ export const BUILDING_INFO = {
     mapName: "교수학습\n개발원",
     nameEn: "Teaching Center",
     use: {
-      ko: "301호에 정보지원팀(강의실 기자재 · 교내 컴퓨터 민원)이 있고, 지하 1층에 동아리방이 있어요.",
-      en: "The IT Support Team (classroom equipment, campus computer help) is in Room 301, and there is a club room on B1.",
+      ko: "지하 1층에 동아리방이 있어요.",
+      en: "There is a club room on B1.",
     },
-    offices: [
-      o("정보지원팀", "IT Support Team", null, "301호", "강의실 기자재 관리 · 행사 장비 지원 · 교내 컴퓨터 민원", "Classroom equipment, event AV support and campus computer help", "guide2026", {
-        ...OFFICE,
-        details: L(["디지털 기자재 대여", "시설 사용신청", "전산기기(컴퓨터 · 프린터 등) 관리"], ["Digital equipment rental", "Facility use requests", "Management of computers, printers and other IT equipment"]),
-        extraSrc: "lifeguide2026",
-        checkedAt: ADDED,
-      }),
-      ...clubRooms("tlc"),
-    ],
-    checkedAt: ADDED_1125,
+    // 정보지원팀은 11/30에 본관(main) 443호로 옮겼습니다(정보처 사이트 기준, 301호는 옛 정보).
+    offices: [...clubRooms("tlc")],
+    checkedAt: ADDED_1130,
   },
   social: {
     ...empty,
