@@ -84,13 +84,20 @@ async function main() {
 
   // 1. AI 초안
   const output = fromOutput ? await readFile(fromOutput, "utf8") : runExtractor();
-  const { draft, evidence, reviewNotes } = parseExtractOutput(output);
+  const { draft, evidence, reviewNotes, extraNotes, redactedLines } = parseExtractOutput(output);
   const { entry, problems } = buildDeadlineEntry(draft, articleUrl);
 
   // 기존 확인 목록과 함께 로컬 검수 문서 및 Draft PR에 전달한다.
   problems.push(
-    ...reviewNotes.map(note => "마감 검수: " + note)
+    ...reviewNotes.map(note => "마감 검수: " + note),
+    // 부서 제안 · "부서 수동 입력 필요" · 마감 줄의 ※ 문구
+    ...extraNotes
   );
+
+  // 가린 내용은 보여 주지 않고 줄 수만 알립니다.
+  if (redactedLines > 0) {
+    console.log(`\n전화번호 · 이메일이 있는 ${redactedLines}줄을 "[연락처 가림]"으로 바꿔 AI에 보냈습니다.`);
+  }
   const table = comparisonTable(entry, evidence);
 
   console.log("\n=== 원문 근거 문장 ↔ 입력값 비교표 ===");

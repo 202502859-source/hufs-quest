@@ -32,6 +32,8 @@ export function formatHcx007Output(result) {
   }
 
   const reviewNotes = result.reviewNotes ?? [];
+  const extraNotes = result.extraNotes ?? [];
+  const redactedLines = result.redactedLines ?? 0;
 
   const extracted = {
     title: result.draft.title.ko,
@@ -41,6 +43,8 @@ export function formatHcx007Output(result) {
     deadline: result.draft.deadline,
     evidence: result.evidence,
     reviewNotes,
+    extraNotes,
+    redactedLines,
   };
 
   return [
@@ -54,6 +58,11 @@ export function formatHcx007Output(result) {
     ...(reviewNotes.length
       ? reviewNotes.map(note => "- " + note)
       : ["- 추가 검수 메모 없음"]),
+    ...extraNotes.map(note => "- " + note),
+    "",
+    "=== 연락처 가림 ===",
+    // 가린 내용은 출력하지 않고 줄 수만 알린다.
+    `- 전화번호 · 이메일이 있는 ${redactedLines}줄을 "[연락처 가림]"으로 바꿔 보냈습니다.`,
     "",
     "=== 모델 사용 정보 ===",
     JSON.stringify({

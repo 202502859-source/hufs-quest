@@ -32,22 +32,34 @@ export function parseExtractOutput(output) {
   const result = jsonAfterHeading(output, "공지 추출 JSON 초안");
   if (!draft) throw new Error("도우미 출력에서 'shared/deadlines.js 입력용 초안'을 찾지 못했습니다.");
   const reviewNotes = result?.reviewNotes ?? [];
+  // 부서 · 마감 줄의 ※ 문구처럼 날짜 보완과 상관없는 확인 메모
+  const extraNotes = result?.extraNotes ?? [];
 
-  if (
-    !Array.isArray(reviewNotes) ||
-    reviewNotes.some(note =>
-      typeof note !== "string" ||
-      !note.trim() ||
-      /[\r\n]/.test(note)
-    )
-  ) {
-    throw new Error("검수 메모 형식 오류");
+  for (const notes of [reviewNotes, extraNotes]) {
+    if (
+      !Array.isArray(notes) ||
+      notes.some(note =>
+        typeof note !== "string" ||
+        !note.trim() ||
+        /[\r\n]/.test(note)
+      )
+    ) {
+      throw new Error("검수 메모 형식 오류");
+    }
+  }
+
+  const redactedLines = result?.redactedLines ?? 0;
+
+  if (!Number.isInteger(redactedLines) || redactedLines < 0) {
+    throw new Error("연락처 가림 줄 수 형식 오류");
   }
 
   return {
     draft,
     evidence: result?.evidence ?? {},
     reviewNotes,
+    extraNotes,
+    redactedLines,
   };
 }
 
