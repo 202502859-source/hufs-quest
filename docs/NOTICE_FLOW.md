@@ -34,8 +34,8 @@ npm.cmd run notice:calendar                # 브랜치 data/calendar-deadlines-Y
 | --- | --- | --- | --- |
 | 1 | GitHub Actions(자동) | 목록 페이지 4곳에서 제목 · 게시일 · 글 번호만 읽기, 새 글 비교 | `.github/workflows/notice-watch.yml` → `scripts/notice-watch.mjs` |
 | 2 | 자동 | 새 글이 있으면 이슈 1개(담당 임현규, 마감 · 행사 후보 체크리스트) | GitHub 이슈 `[공지 알림] …` |
-| 3 | **현규** | 목록 페이지에서 글을 클릭해 열고 본문 전체 복사 → `.local/notices/글번호.txt` | 브라우저 · 메모장 |
-| 4 | 현규 PC | `npm.cmd run notice:draft -- <파일> <원문 주소>` → AI 초안 · 근거 검사 · `shared/deadlines.js`에 추가(checked 없음) · Draft PR | `scripts/notice-draft.mjs` |
+| 3 | **현규** | PC에서 `npm.cmd run notice:next` → 후보 번호 고르기 → 열린 목록 페이지에서 글 클릭 → 제목부터 본문 끝까지 드래그 복사 → Enter | 브라우저 · PowerShell(`scripts/notice-next.mjs`) |
+| 4 | 현규 PC(자동) | 복사한 본문을 `.local/notices/글번호.txt`에 저장 → `notice-draft`(HCX-007 초안 · 근거 검사 · `shared/deadlines.js`에 추가, checked 없음 · Draft PR) → 이슈 줄 체크 · 댓글 | `scripts/notice-next.mjs` → `scripts/notice-draft.mjs` |
 | 5 | **현규** | 비교표를 보고 원문과 한 칸씩 대조, 영문 칸 · `checked: { on, by: "임현규" }` 채우기 | Draft PR 브랜치 |
 | 6 | 중혁 → 종헌 | 교차 검수 → Merge | PR |
 
@@ -63,21 +63,30 @@ robots.txt(www · student 같은 규칙)는 `/bbs/*`, `/bbs/*/*/*/artclView.do`,
 
 ## 현규가 할 일 (알림이 왔을 때)
 
-1. GitHub 앱 알림 → 이슈를 엽니다. 후보 줄의 **[목록에서 열기]**로 목록 페이지에 간 뒤 글을 클릭해 엽니다(원문 주소를 직접 입력하면 막힐 수 있음).
-2. 본문 전체를 복사해 `C:\dev\hufs-quest\.local\notices\글번호.txt`에 붙여 넣습니다(UTF-8). `.local/`은 저장소에 올라가지 않습니다.
-3. 실행 전에 `git status`가 깨끗한지 확인합니다(커밋 안 한 변경이 있으면 `notice:draft`가 새 브랜치를 만들지 않고 멈춤). 그다음 PowerShell(저장소 폴더):
+11/29부터 사람 단계는 **"목록에서 글 클릭 → 본문 복사 → Enter"**뿐입니다(예전: 글 열기 → 복사 → 파일 저장 → 주소 · 게시일 넣어 명령 실행의 4단계).
+
+1. GitHub 앱 알림을 받으면, PC PowerShell(저장소 폴더)에서 작업 폴더가 깨끗한지 확인하고 실행합니다.
    ```powershell
    git status --short   # 아무것도 안 나오면 깨끗함
+   npm.cmd run notice:next
    ```
-   ```powershell
-   npm.cmd run notice:draft -- .local/notices/272350.txt https://www.hufs.ac.kr/bbs/hufs/2181/272350/artclView.do
-   ```
-   - `.env`의 `CLOVA_API_KEY`를 node가 읽기만 합니다(값을 출력하지 않음). 비용은 NCP 크레딧, 여러 번 돌려 비교해도 됩니다.
-   - 새 브랜치 `data/notice-글번호`(origin/main 기준) → `shared/deadlines.js` 끝에 항목(checked 없음) → 커밋 · push → `gh`가 있으면 Draft PR, 없으면 PR 만들기 주소 출력.
-   - 비교표는 화면과 `.local/notice-draft-글번호.md`에 남습니다.
-   - 시험만 할 때: `--dry-run`(파일 안 고침), `--no-git`(파일만 고침).
-4. 원문을 다시 보며 비교표의 칸을 하나씩 대조합니다. 틀린 값은 고치고, 영문 제목 · 부서를 채우고, 주석 줄을 `checked: { on: "YYYY-MM-DD", by: "임현규" },`로 바꿉니다. 커밋 · push 후 Draft를 Ready로 바꿉니다.
-5. 이슈 체크박스를 챙깁니다. 마감이 아닌 글은 "해당 없음"으로 체크하고, 다 보면 이슈를 닫습니다.
+2. 열린 `[공지 알림]` 이슈의 체크 안 된 후보가 **마감 후보 → 마감 추정이 가까운 순 → 게시일 최신순**으로 번호와 함께 나옵니다(제목 · 게시일 · 게시판 · 마감 추정). 번호를 고르세요(Enter = 1번).
+3. 기본 브라우저에 그 게시판의 **목록 페이지**가 열립니다(본문 주소는 열지 않음, `isAllowedListUrl`을 통과한 주소만). 목록에서 글을 클릭하고 **제목부터 본문 끝까지 드래그해 복사(Ctrl+C)** → PowerShell에서 Enter.
+   - 페이지 전체 선택(Ctrl+A)은 메뉴와 바닥글의 전화번호까지 들어가 개인정보 차단에 걸릴 수 있습니다.
+   - 200자 미만이면 다시 복사하라고 하고, 제목이 안 보이면 "다른 글일 수 있음"을 알리고 다시 복사 · 그대로 진행을 묻습니다.
+   - 건너뛰기 `s` · 해당 없음 `n`(AI를 부르지 않고 이슈 줄만 체크) · 끝내기 `q`
+4. 본문은 `.local/notices/글번호.txt`에 저장되고(화면에는 글자 수와 첫 줄만), `notice-draft`가 게시일(목록의 날짜)을 넣어 HCX-007 초안 → 근거 검사 → 새 브랜치 `data/notice-글번호` → Draft PR까지 만듭니다. 성공하면 이슈에 "글 번호 → PR 주소" 댓글을 달고 그 줄을 `- [x] … → Draft PR #번호`로 체크합니다(숨은 표시는 그대로).
+   - 초안이 버려지면 이유를 보여 주고 "다시 복사 r / 해당 없음으로 체크 n / 그냥 두기 Enter"를 묻습니다.
+5. 다음 후보로 가기 전에 작업 폴더가 깨끗한지 확인하고 "다음 후보로 갈까요?"를 묻습니다. 끝나면 Draft PR마다 원문을 다시 보며 비교표의 칸을 하나씩 대조하고, 영문 제목 · 부서와 `checked: { on: "YYYY-MM-DD", by: "임현규" }`를 채운 뒤 Ready로 바꿉니다.
+
+시험: `npm.cmd run notice:next -- --dry-run`(파일 · git · 이슈를 고치지 않음). 파일로만 시험할 때는 `--issue-file FILE --clipboard-file FILE --pick N --dry-run --from-output FILE`(학교 사이트 · AI · gh 없음).
+
+### 명령이 안 될 때 (예전 방법)
+
+1. 이슈 후보 줄의 **[목록에서 열기]**로 목록 페이지에 간 뒤 글을 클릭해 열고, 본문을 복사해 `.local/notices/글번호.txt`에 붙여 넣습니다(UTF-8). `.local/`은 저장소에 올라가지 않습니다.
+2. `npm.cmd run notice:draft -- .local/notices/글번호.txt <원문 주소> --published-at <게시일>`
+   - `.env`의 `CLOVA_API_KEY`를 node가 읽기만 합니다(값을 출력하지 않음). `--dry-run`(파일 안 고침) · `--no-git`(파일만 고침)
+3. 대조 · `checked` 채우기 · Ready는 위 5번과 같습니다. 이슈 체크박스는 직접 챙기고(마감이 아니면 "해당 없음"), 다 보면 이슈를 닫습니다.
 
 ## 안전장치
 
