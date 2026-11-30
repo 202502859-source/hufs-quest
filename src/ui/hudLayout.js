@@ -4,8 +4,8 @@
  * - 오른쪽 위: 미니맵(오른쪽 선 = 화면 폭 − MARGIN, 위쪽 = 검색창 · KO/EN 버튼 아래 끝 + 8px),
  *   그 바로 아래(사이 DAILY_GAP) 일일 퀘스트 창(오른쪽 선을 미니맵과 맞춤, 펼치면 오른쪽 선은 그대로 두고 왼쪽으로 열림).
  *   펼친 창은 제목 탭만 불투명하고 본문 바탕은 반투명(DAILY_BODY_ALPHA), 글자 · 도장은 불투명 + 어두운 테두리.
- *   PC · 휴대폰 모두 일일 퀘스트 창은 낮고 넓은 모양(도장 4칸을 글자 옆에) — 오른쪽 아래 버튼 줄(V · N)과 겹치지 않게.
- * - 오른쪽 아래: 버튼 줄(행사 V · 마감 공지 N). 휴대폰의 방향키 자리는 src/ui/firstScreen.js(첫 화면 기준)가 정합니다.
+ *   PC · 휴대폰 모두 일일 퀘스트 창은 낮고 넓은 모양(도장 4칸을 글자 옆에) — 오른쪽 아래 버튼 줄(N)과 겹치지 않게.
+ * - 오른쪽 아래: 버튼 줄(마감 공지 N, 11/28 행사 V는 행사 기능 삭제로 뺌). 휴대폰의 방향키 자리는 src/ui/firstScreen.js(첫 화면 기준)가 정합니다.
  * 검색창 숫자는 src/ui/searchBarLayout.js, 첫 화면 카메라 오프셋 · 방향키는 src/ui/firstScreen.js.
  */
 import { searchBarBottom } from "./searchBarLayout.js";
@@ -13,10 +13,11 @@ import { searchBarBottom } from "./searchBarLayout.js";
 export const MARGIN = 12;
 export const PANEL_SHADOW = 4; // drawPanel 그림자(오른쪽 · 아래로 4px)
 
-// 오른쪽 아래 아이콘 버튼 줄(행사 V · 마감 공지 N, HudScene.hudButtons). PC는 아이콘 아래 단축키 글자 때문에 바닥 여백이 더 큽니다.
+// 오른쪽 아래 아이콘 버튼 줄(마감 공지 N, HudScene.hudButtons). PC는 아이콘 아래 단축키 글자 때문에 바닥 여백이 더 큽니다.
 // keys는 HudScene.hudButtons의 버튼 순서와 같아야 합니다(tests/campusGate.test.js가 이 값으로 버튼 줄 자리를 계산).
-// 11/27: 퀘스트 버튼(Q)은 일일 퀘스트 창으로 대체해 빠졌습니다. badge: 배지가 아이콘 위로 나오는 높이.
-export const HUD_BUTTON = { size: 64, inset: 16, insetWithKey: 30, gap: 12, keys: ["V", "N"], badge: 12 };
+// 11/27: 퀘스트 버튼(Q)은 일일 퀘스트 창으로 대체해 빠졌습니다. 11/28: 행사 버튼(V)은 행사 기능 삭제로 빠졌습니다.
+// badge: 배지가 아이콘 위로 나오는 높이.
+export const HUD_BUTTON = { size: 64, inset: 16, insetWithKey: 30, gap: 12, keys: ["N"], badge: 12 };
 // 상태창(그림자 4px 별도): 재학생 248×84, 게스트 248×58
 export const STATUS_PANEL = { w: 248, student: 84, guest: 58, shadow: 4 };
 // KO/EN 버튼(src/ui/widgets.js addLangButtons): 44×32 두 개, 사이 4px, 오른쪽 위 MARGIN
