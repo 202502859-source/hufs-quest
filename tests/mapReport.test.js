@@ -9,10 +9,8 @@ import { MAP_REPORT_REWARD_EXP } from "../shared/progressRules.js";
 import { resetProgressRateLimit } from "../api/_lib/progressServer.js";
 import { MAP_REPORT_DAILY_LIMIT, createMapReportHandler } from "../api/map-report.js";
 import { createRewardNoticesHandler } from "../api/reward-notices.js";
-import { buildMapReportPayload, mapProblemMessageKey, mapReportResultMessage, sendMapReport } from "../src/data/mapReportApi.js";
-import { reportMode } from "../src/data/eventReportApi.js";
+import { buildMapReportPayload, mapProblemMessageKey, mapReportResultMessage, reportEntryKind, reportMode, sendMapReport } from "../src/data/mapReportApi.js";
 import { demoNoticeKind, mergeNotices, rewardNoticeText } from "../src/data/rewardNotices.js";
-import { reportEntryKind } from "../src/ui/eventView.js";
 import { setLang, t } from "../src/state.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -47,7 +45,7 @@ test("입력 검사: 건물 · 분류(6가지) · 설명(필수, 200자) · 근�
   assert.deepEqual(validateMapReport(null).problems, [{ field: "body", code: "type" }]);
 });
 
-test("입력 검사: 설명에 전화번호(부서 번호 포함) · 이메일 · 카카오 링크가 있으면 거절(shared/eventReport.js contactProblem 재사용)", () => {
+test("입력 검사: 설명에 전화번호(부서 번호 포함) · 이메일 · 카카오 링크가 있으면 거절(contactProblem, 11/28 shared/eventReport.js에서 옮김)", () => {
   const codes = (description) => validateMapReport(ok({ kind: "phone", description })).problems ?? [];
   for (const phone of ["02-2173-2114", "02 2173 2114", "0221732114", "010.1234.5678", "+82 2-2173-2114"]) {
     assert.deepEqual(codes(`대표번호가 ${phone}로 바뀌었어요`), [{ field: "description", code: "phone" }], phone);
@@ -247,30 +245,25 @@ test("보내기: 빈 근거 주소는 빼고 Bearer 토큰으로 POST, 토큰 �
   assert.equal(seen.length, 1);
 });
 
-test("알림 종류별 문구: 지도 신고 · 행사 제보 · 둘 다(ko · en), 알림 API가 종류별 건수를 돌려줌", async () => {
-  const map = rewardNoticeText({ count: 1, exp: 20, kinds: { event: 0, map: 1 } });
+test("알림 문구: 지도 신고(ko · en), 합치기, 알림 API는 지도 신고만 세고 남은 행사 제보 알림은 세지 않음(11/28 행사 삭제)", async () => {
+  const map = rewardNoticeText({ count: 1, exp: 20 });
   assert.deepEqual(map, { key: "mapRewardNotice", vars: { count: 1 }, chip: "+20 EXP" });
   assert.equal(t(map.key, map.vars), "신고한 지도 정보가 고쳐져서 경험치가 올랐어요");
-  const maps = rewardNoticeText({ count: 2, exp: 40, kinds: { event: 0, map: 2 } });
+  const maps = rewardNoticeText(mergeNotices({ count: 1, exp: 20 }, { count: 1, exp: 20 }));
+  assert.deepEqual(maps, { key: "mapRewardNoticeMany", vars: { count: 2 }, chip: "+40 EXP" });
   assert.equal(t(maps.key, maps.vars), "신고한 지도 정보 2건이 고쳐져서 경험치가 올랐어요");
-  const event = rewardNoticeText({ count: 1, exp: 20, kinds: { event: 1, map: 0 } });
-  assert.equal(t(event.key, event.vars), "제보한 행사가 확인되어 경험치가 올랐어요");
-  const mixed = rewardNoticeText(mergeNotices({ count: 1, exp: 20, kinds: { event: 1, map: 0 } }, { count: 1, exp: 20, kinds: { event: 0, map: 1 } }));
-  assert.deepEqual(mixed, { key: "rewardNoticeMixed", vars: { count: 2 }, chip: "+40 EXP" });
-  assert.equal(t(mixed.key, mixed.vars), "제보·신고 2건이 반영되어 경험치가 올랐어요");
   withLang("en", () => {
     assert.equal(t(map.key, map.vars), "Your map report was fixed!");
-    assert.equal(t(mixed.key, mixed.vars), "2 of your reports were accepted!");
   });
   assert.equal(demoNoticeKind("?demoNotice=map"), "map");
-  assert.equal(demoNoticeKind("?demoNotice=1"), "event");
+  assert.equal(demoNoticeKind("?demoNotice=1"), "map");
   assert.equal(demoNoticeKind(""), null);
 
   resetProgressRateLimit();
   const supabase = fakeSupabase({ notices: [{ exp: 20, kind: "event" }, { exp: 20, kind: "map" }, { exp: 20, kind: "map" }] });
   const res = createMockRes();
   await quietly(() => createRewardNoticesHandler({ supabase })({ method: "POST", headers: { authorization: "Bearer a" } }, res));
-  assert.deepEqual(res.body, { count: 3, exp: 60, kinds: { event: 1, map: 2 } });
+  assert.deepEqual(res.body, { count: 2, exp: 40 });
 });
 
 test("구글 폼은 화면에서 안 씀(상수 · 함수 · 테스트는 주석과 함께 남김), 서버 함수 수는 Hobby 한도 12 안", () => {

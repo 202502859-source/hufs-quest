@@ -21,8 +21,6 @@ import { createPlannerOverlay } from "../ui/plannerOverlay.js";
 import { SHOW_OUT_OF_SCOPE } from "../data/features.js";
 import { createDeadlineOverlay } from "../ui/deadlineOverlay.js";
 import { startDeadlineRefresh } from "../data/deadlinesApi.js";
-import { startEventRefresh } from "../data/eventsApi.js";
-import { createEventOverlay } from "../ui/eventOverlay.js";
 import { createQuestOverlay } from "../ui/questOverlay.js";
 import { createSearchBar } from "../ui/searchBar.js";
 import { createOfficeOverlay } from "../ui/officeOverlay.js";
@@ -133,9 +131,9 @@ export class CampusScene extends Phaser.Scene {
     this.mapKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M);
     this.openKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
     this.noticeKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.N);
-    // 퀘스트 Q · 학교 행사 V (E는 다른 게임에서 상호작용 키라 헷갈려 쓰지 않음). 퀘스트가 없으면 Q는 아무것도 하지 않습니다.
+    // 퀘스트 Q (E는 다른 게임에서 상호작용 키라 헷갈려 쓰지 않음). 퀘스트가 없으면 Q는 아무것도 하지 않습니다.
+    // 11/28: 학교 행사 V 키는 행사 기능 삭제(PM 결정: 이종헌)로 뺐습니다.
     this.questKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
-    this.eventKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.V);
     // 안내원 가까이에서 Enter로 사무실 · 시설 안내 창을 엽니다. 검색창 입력 중 Enter는 searchBar가 막아 여기로 오지 않습니다.
     // 매 프레임 JustDown으로 보면 아주 짧게 누른 Enter(한 프레임 안에 눌렀다 뗌)를 놓쳐서 키 이벤트로 받습니다.
     // addKey로 등록하지 않아 다른 HTML 입력칸의 Enter를 가로채지(preventDefault) 않습니다. 장면이 멈추거나 키 입력이 꺼지면 오지 않습니다.
@@ -153,7 +151,6 @@ export class CampusScene extends Phaser.Scene {
     });
     // 마감 임박 공지를 불러오고 5분마다 다시 계산합니다(HUD 아이콘의 배지·깜빡임에 씀).
     startDeadlineRefresh();
-    startEventRefresh();
     this.touchMove = { x: 0, y: 0 };
 
     this.scene.launch("Hud");
@@ -183,13 +180,12 @@ export class CampusScene extends Phaser.Scene {
     this.dialog.openAnswer(question, () => this.input.keyboard.resetKeys());
   }
 
-  // highlight: 행사 창의 "지도에서 보기"로 열면 그 건물 id를 강조합니다.
-  openMap(highlight = null) {
+  openMap() {
     // HTML 창이 열려 있으면 열지 않습니다(창 안을 누른 클릭이 뒤쪽 HUD 미니맵으로 새어 들어와도 무시).
     if (this.anyOverlayOpen()) return;
     this.stopPlayer();
     this.searchBar.setVisible(false);
-    this.scene.launch("Map", { highlight });
+    this.scene.launch("Map");
     this.scene.pause();
   }
 
@@ -277,18 +273,6 @@ export class CampusScene extends Phaser.Scene {
     this.questOverlay.show();
   }
 
-  // HUD의 행사 버튼이나 V 키로 학교 행사 창을 엽니다. "지도에서 보기"를 누르면 창을 닫고 전체 지도에서 그 건물을 강조합니다.
-  openEvents() {
-    if (this.anyOverlayOpen()) return;
-    this.pauseForOverlay();
-    this.eventOverlay ??= createEventOverlay(this.game, (result) => {
-      this.closeOverlay();
-      if (result?.showOnMap) this.openMap(result.showOnMap);
-      if (result?.login) this.goToLogin();
-    });
-    this.eventOverlay.show();
-  }
-
   // 안내원의 [Enter] 시설 소개 문구 · 안내원 클릭 · Enter로 사무실 · 시설 안내 창을 엽니다.
   openOffice(placeId) {
     if (this.anyOverlayOpen()) return;
@@ -362,14 +346,13 @@ export class CampusScene extends Phaser.Scene {
       this.dialog.isOpen ||
         this.deadlineOverlay?.isOpen() ||
         this.plannerOverlay?.isOpen() ||
-        this.eventOverlay?.isOpen() ||
         this.questOverlay?.isOpen() ||
         this.officeOverlay?.isOpen() ||
         this.mapReportOverlay?.isOpen(),
     );
   }
 
-  // HTML 창(마감 공지 · 행사 · 퀘스트 · 사무실 안내)이 열려 있는 동안 캐릭터 · 검색창 · 키 입력을 멈춥니다.
+  // HTML 창(마감 공지 · 퀘스트 · 사무실 안내 · 지도 신고)이 열려 있는 동안 캐릭터 · 검색창 · 키 입력을 멈춥니다.
   pauseForOverlay() {
     this.stopPlayer();
     this.quizPrompt.setVisible(false);
@@ -418,7 +401,7 @@ export class CampusScene extends Phaser.Scene {
     this.scene.resume();
   }
 
-  // 게스트 · 가짜 로그인이 행사창에서 "로그인하고 제보하기"를 누르면: 열린 창과 장면을 닫고 타이틀로 가서
+  // 게스트 · 가짜 로그인이 지도 신고 창에서 "로그인하고 제보하기"를 누르면: 열린 창과 장면을 닫고 타이틀로 가서
   // 타이틀의 "재학생 로그인"과 같은 로그인 창을 엽니다(TitleScene begin("student")). 로그인하면 캠퍼스로 다시 들어옵니다.
   goToLogin() {
     if (this.loggingOut) return;
@@ -439,7 +422,6 @@ export class CampusScene extends Phaser.Scene {
     this.stopPlayer();
     if (this.dialog?.isOpen) this.dialog.close();
     if (this.deadlineOverlay?.isOpen()) this.deadlineOverlay.hide();
-    if (this.eventOverlay?.isOpen()) this.eventOverlay.hide();
     if (this.questOverlay?.isOpen()) this.questOverlay.hide();
     if (this.plannerOverlay?.isOpen()) this.plannerOverlay.hide();
     if (this.officeOverlay?.isOpen()) this.officeOverlay.hide();
@@ -610,11 +592,6 @@ export class CampusScene extends Phaser.Scene {
 
     if (Phaser.Input.Keyboard.JustDown(this.questKey)) {
       this.openQuests();
-      return;
-    }
-
-    if (Phaser.Input.Keyboard.JustDown(this.eventKey)) {
-      this.openEvents();
       return;
     }
 

@@ -13,7 +13,7 @@ export const el = (tag, className, text) => {
 };
 
 /*
- * 게임 위에 띄우는 HTML 창(행사 · 퀘스트)의 공통 틀입니다. 마감 임박 공지 창(deadlineOverlay.js)과 같은 방식:
+ * 게임 위에 띄우는 HTML 창(퀘스트 · 사무실 안내 · 지도 신고)의 공통 틀입니다. 마감 임박 공지 창(deadlineOverlay.js)과 같은 방식:
  * 960x540 게임 화면 안에 맞추고, 화면 전체를 어두운 막으로 덮어 뒤쪽 게임 조작을 막고, ESC · 닫기로 닫습니다.
  * 내용은 render({ title, asOf, body, footer })가 채웁니다. 모든 글자는 textContent로만 넣습니다.
  */
