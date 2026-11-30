@@ -191,3 +191,78 @@ test("접힘 상태 기억: 첫 방문은 펼침, 저장소가 고장 나도 오
   assert.doesNotThrow(() => saveDailyCollapsed(true, broken));
   assert.equal(loadDailyCollapsed(undefined), false);
 });
+
+// ── 게스트 상태창 [로그인하기] 버튼(12/1) ─────────────────────────────
+import { GUEST_LOGIN, GUEST_LOGIN_BLOCKING_SCENES, GUEST_TEXT, MIN_TOUCH_PX, STATUS_PANEL, canGoToLogin, guestLoginRect, guestLoginTouchRect, statusCenterX } from "../src/ui/hudLayout.js";
+
+// 글자 폭 어림(Galmuri11): 한글 = 글자 크기, 그 밖 = 글자 크기의 0.65배. 실측(12/1 개발 서버): "게스트 모드" 87px · "Guest Mode" 103px(16px 글자)
+const textWidth = (text, size) => [...text].reduce((sum, ch) => sum + (/[가-힣]/.test(ch) ? size : size * 0.65), 0);
+const stateSrc = readFileSync(new URL("../src/state.js", import.meta.url), "utf8");
+const stringOf = (key) => {
+  const m = stateSrc.match(new RegExp(String.raw`\n\s*${key}: \{ ko: "([^"]*)", en: "([^"]*)" \}`));
+  assert.ok(m, `src/state.js에 ${key} 문구가 없음`);
+  return { ko: m[1], en: m[2] };
+};
+
+test("[로그인하기] 버튼: 게스트 상태창 크기 · 방향키 기준선은 그대로이고, 버튼(그림자 포함)이 창 안에 있음", () => {
+  assert.deepEqual([STATUS_PANEL.w, STATUS_PANEL.guest, STATUS_PANEL.student], [248, 58, 84], "상태창 크기를 바꾸면 휴대폰 방향키 자리가 어긋남");
+  assert.equal(statusCenterX(), MARGIN + 124);
+  assert.deepEqual(statusRect(true), { x: 0, y: 0, w: MARGIN + 248 + 4, h: MARGIN + 58 + 4 });
+  const b = guestLoginRect();
+  const panel = { x0: MARGIN + 4, y0: MARGIN + 4, x1: MARGIN + STATUS_PANEL.w - 4, y1: MARGIN + STATUS_PANEL.guest - 4 }; // 테두리 4px 안쪽
+  assert.ok(b.x >= panel.x0 && b.y >= panel.y0, `버튼 왼쪽 위 (${b.x}, ${b.y})`);
+  assert.ok(b.x + b.w + PANEL_SHADOW <= panel.x1 + 4 && b.y + b.h + PANEL_SHADOW <= panel.y1, `버튼 오른쪽 아래(그림자 포함) (${b.x + b.w + PANEL_SHADOW}, ${b.y + b.h + PANEL_SHADOW})`);
+  assert.ok(b.x + b.w <= MARGIN + STATUS_PANEL.w - 8, "창 오른쪽 안쪽 여백");
+});
+
+test("[로그인하기] 버튼: '게스트 모드' · 안내 문구와 겹치지 않음(한국어 · 영어)", () => {
+  const b = guestLoginRect();
+  const badge = stringOf("guestBadge");
+  const note = stringOf("guestNote");
+  const label = stringOf("guestLogin");
+  assert.deepEqual(label, { ko: "로그인하기", en: "Log in" });
+  for (const lang of ["ko", "en"]) {
+    // 윗줄: 배지 글자 오른쪽 끝과 버튼 왼쪽 사이 8px 이상
+    const badgeRight = GUEST_TEXT.x + textWidth(badge[lang], GUEST_TEXT.badgeSize);
+    assert.ok(b.x - badgeRight >= 8, `${lang}: 배지 "${badge[lang]}" 오른쪽 ${Math.round(badgeRight)} · 버튼 왼쪽 ${b.x}`);
+    // 버튼 글자가 버튼 안에 들어감(양쪽 6px 여유)
+    assert.ok(textWidth(label[lang], GUEST_LOGIN.font) <= b.w - 12, `${lang}: 버튼 글자 폭`);
+  }
+  // 안내 문구는 줄이거나 나누지 않고 그대로(실측 12/1: 한국어 28~187px, 영어 28~240px — 창 안쪽 256px 안)
+  assert.equal(note.en, "Levels and points: students only");
+  // 아랫줄 안내 문구는 버튼 그림자 아래에서 시작 → 가로로 겹쳐도 세로로는 안 겹침
+  assert.ok(b.y + b.h + PANEL_SHADOW <= GUEST_TEXT.noteY, `버튼 아래 끝(그림자) ${b.y + b.h + PANEL_SHADOW} · 안내 문구 위 ${GUEST_TEXT.noteY}`);
+  assert.equal(note.ko, "레벨과 포인트는 재학생 전용", "안내 문구는 바꾸지 않음");
+});
+
+test("[로그인하기] 버튼: 휴대폰에서 누르는 칸은 상태창 안에서 가능한 최대(가로는 최소 터치 크기 이상)", () => {
+  const b = guestLoginRect();
+  const touch = guestLoginTouchRect();
+  assert.ok(touch.x <= b.x && touch.y <= b.y && touch.x + touch.w >= b.x + b.w && touch.y + touch.h >= b.y + b.h, "누르는 칸이 보이는 버튼을 덮음");
+  assert.ok(touch.x >= MARGIN && touch.y >= MARGIN && touch.x + touch.w <= MARGIN + STATUS_PANEL.w && touch.y + touch.h <= MARGIN + STATUS_PANEL.guest, "누르는 칸이 상태창 밖으로 나가지 않음(방향키 · 검색창과 안 겹침)");
+  assert.equal(touch.h, STATUS_PANEL.guest, "세로는 창 높이 전체(가능한 최대)");
+  // "게스트 모드" 글자 위까지 덮지 않음(글자를 누르려다 로그인 화면으로 가지 않게)
+  assert.ok(touch.x >= GUEST_TEXT.x + textWidth(stringOf("guestBadge").en, GUEST_TEXT.badgeSize), "배지 글자와 안 겹침");
+  for (const s of SCREENS.filter((screen) => screen.touch)) {
+    const cssW = touch.w * s.displayScale, cssH = touch.h * s.displayScale;
+    assert.ok(cssW >= SEARCH_BAR.minTouchPx, `${s.name}: 가로 ${cssW.toFixed(1)}px`);
+    // 세로: 창 높이 58 × 0.72 ≈ 42px — 최소 44px(searchBarLayout)에 2px 모자람. 창 크기를 바꿀 수 없어 가능한 최대(40px 이상은 지킴)
+    assert.ok(cssH >= 40 && cssH < MIN_TOUCH_PX, `${s.name}: 세로 ${cssH.toFixed(1)}px`);
+  }
+});
+
+test("[로그인하기]: 게스트일 때만, 창(답변 · 지도 · 퀴즈 등)이 열려 있으면 눌러도 아무 일 없음", () => {
+  assert.equal(canGoToLogin({ guest: true, overlayOpen: false, activeScenes: ["Campus", "Hud", "Dialog"] }), true);
+  assert.equal(canGoToLogin({ guest: false, overlayOpen: false, activeScenes: ["Campus", "Hud", "Dialog"] }), false, "재학생에게는 없음");
+  assert.equal(canGoToLogin({ guest: true, overlayOpen: true, activeScenes: ["Campus", "Hud", "Dialog"] }), false, "답변 창 · HTML 창이 열려 있음");
+  for (const key of ["Map", "Quiz", "Booth", "QuestInfo"]) {
+    assert.ok(GUEST_LOGIN_BLOCKING_SCENES.includes(key));
+    assert.equal(canGoToLogin({ guest: true, overlayOpen: false, activeScenes: ["Hud", "Dialog", key] }), false, `${key} 장면이 떠 있음`);
+  }
+  // 화면 연결: 버튼은 게스트 상태창 안에서만 만들고, 새 로그인 흐름 없이 CampusScene.goToLogin()을 부름
+  const hud = readFileSync(new URL("../src/scenes/HudScene.js", import.meta.url), "utf8");
+  const guestBlock = hud.slice(hud.indexOf("if (isGuest()) {", hud.indexOf("renderStatus() {")), hud.indexOf("const { level, exp, expMax, points } = session;"));
+  assert.equal(hud.split('t("guestLogin")').length - 1, 1, "버튼은 한 군데서만 만듦");
+  assert.ok(guestBlock.includes('t("guestLogin")') && guestBlock.includes("campus.goToLogin()") && guestBlock.includes("canGoToLogin("), "게스트 상태창 안에서 goToLogin을 부름");
+  assert.ok(/return;\s*\}\s*$/.test(guestBlock), "게스트 창을 그린 뒤 재학생 창(로그아웃 버튼)은 그리지 않음");
+});

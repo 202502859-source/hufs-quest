@@ -13,7 +13,7 @@ import { DAILY_QUIZ_BONUS_EXP, MAP_REPORT_REWARD_EXP, STAMP_RALLY_REWARD } from 
 import { STAMP_RALLY_STOPS } from "../../shared/stampRally.js";
 import { STAMP_TOTAL, dailyState, nextStop, refreshDailyIfNewDay, retryRallyComplete } from "../dailyQuests.js";
 import { buildingInfo } from "../data/buildingInfo.js";
-import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, HUD_BUTTON, MARGIN, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
+import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, canGoToLogin, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
 import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { HERE_COLOR, drawQuizDot } from "../ui/quizDot.js";
@@ -716,8 +716,22 @@ export class HudScene extends Phaser.Scene {
     const g = this.add.graphics();
     if (isGuest()) {
       drawPanel(g, MARGIN, MARGIN, 248, 58, { border: COLOR.line });
-      addLabel(this, MARGIN + 16, MARGIN + 10, t("guestBadge"), { size: 16, color: "#f2c94c" });
-      addLabel(this, MARGIN + 16, MARGIN + 32, t("guestNote"), { size: 12, color: "#a9b6cf" });
+      addLabel(this, GUEST_TEXT.x, GUEST_TEXT.badgeY, t("guestBadge"), { size: GUEST_TEXT.badgeSize, color: "#f2c94c" });
+      addLabel(this, GUEST_TEXT.x, GUEST_TEXT.noteY, t("guestNote"), { size: GUEST_TEXT.noteSize, color: "#a9b6cf" });
+      // 창 안 오른쪽의 [로그인하기](12/1). 지도 신고 창의 "로그인하고 제보하기"와 같은 흐름(CampusScene.goToLogin → 타이틀의 재학생 로그인 창).
+      // 창(답변 · 지도 · 퀴즈 등)이 열려 있으면 아무 일도 하지 않습니다. 자리 · 크기는 src/ui/hudLayout.js.
+      const goToLogin = () => {
+        const campus = this.scene.get("Campus");
+        const activeScenes = this.scene.manager.getScenes(true).map((scene) => scene.scene.key);
+        if (canGoToLogin({ guest: isGuest(), overlayOpen: campus.anyOverlayOpen(), activeScenes })) campus.goToLogin();
+      };
+      const login = guestLoginRect();
+      addButton(this, login.x, login.y, login.w, login.h, t("guestLogin"), goToLogin, { size: GUEST_LOGIN.font, border: COLOR.line, color: "#c9d4e8" });
+      if (isTouchDevice()) {
+        // 휴대폰: 보이는 버튼보다 넓은 누르는 칸(상태창 안에서 가능한 최대)
+        const touch = guestLoginTouchRect();
+        this.add.zone(touch.x, touch.y, touch.w, touch.h).setOrigin(0).setInteractive().on("pointerdown", goToLogin);
+      }
       return;
     }
     const { level, exp, expMax, points } = session;
