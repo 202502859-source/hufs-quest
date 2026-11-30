@@ -190,6 +190,15 @@ test("인증된 eval 요청은 검색 조각 ID와 점수를 반환", async () =
 
   assert.equal(result.mode, "ai");
   assert.deepEqual(result.debug, {
+    reranker: {
+      enabled: false,
+      status: "off",
+      candidateCount: 0,
+      candidateIds: [],
+      selectedIds: [],
+      ms: 0,
+      usage: null,
+    },
     rewriteSuccess: true,
     rewriteFormat: "json",
     retrievalMethod: "vector",

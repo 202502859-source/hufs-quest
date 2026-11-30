@@ -44,6 +44,7 @@ import { buildCacheKey, canUseAnswerCache, shouldCacheAnswer, getAnswerCache, se
 import { todayContext, ungroundedDates } from "../shared/academicDate.js";
 import { unsupportedContacts } from "./_lib/contactGuard.js";
 import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs } from "./_lib/decompose.js";
+import { rerankerEnabled, rerankCandidates, rerankDocs, RERANK_CANDIDATES } from "./_lib/reranker.js";
 import { stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
@@ -185,7 +186,7 @@ async function rewriteQuery(question) {
 
 // 2단계: 하위 질문 하나의 벡터 검색. 설정이 없거나 결과가 없으면 빈 배열, 호출이 실패하면 예외를 던집니다.
 // 유사도 차이 필터는 이 하위 질문의 1등 조각 기준으로 겁니다. similarity는 mergeDocs가 남는 자리를 채울 때 씁니다.
-async function vectorSearch(text, rpc) {
+async function vectorSearch(text, rpc, expanded = false) {
   const { CLOVA_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_KEY } = process.env;
   if (!CLOVA_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_KEY) return [];
   const embedded = await postJson(EMBED_URL, { Authorization: `Bearer ${CLOVA_API_KEY}` }, { text });
@@ -194,14 +195,14 @@ async function vectorSearch(text, rpc) {
   const rows = await postJson(
     `${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/rpc/${rpc}`,
     { apikey: SUPABASE_SERVICE_KEY },
-    { query_embedding: embedding, match_count: MATCH_COUNT, min_similarity: MIN_SIMILARITY },
+    { query_embedding: embedding, match_count: expanded ? RERANK_CANDIDATES : MATCH_COUNT, min_similarity: MIN_SIMILARITY },
   );
   const list = Array.isArray(rows) ? rows : [];
   // 가장 비슷한 조각보다 많이 떨어지는 조각은 다른 주제일 가능성이 커서 뺍니다.
   const best = Math.max(0, ...list.map((row) => row.similarity || 0));
   return list
-    .filter((row) => (row.similarity || 0) >= best - SIMILARITY_GAP)
-    .slice(0, MATCH_COUNT)
+    .filter((row) => expanded || (row.similarity || 0) >= best - SIMILARITY_GAP)
+    .slice(0, expanded ? RERANK_CANDIDATES : MATCH_COUNT)
     .map((row) => ({
       id: row.id ?? null, // 조각 id(로그 subQueryIds용, 개인정보 아님)
       title: row.title || row.section || row.url,
@@ -359,6 +360,10 @@ export default async function handler(req, res) {
 
   const started = Date.now();
   const evalMode = isEvalRequest(req, process.env.ASK_EVAL_TOKEN);
+  const useReranker = rerankerEnabled({
+    evalMode,
+    override: req.headers?.["x-eval-reranker"],
+  });
   // 학사일정 바로 찾기(C03, 11/27): 날짜 질문이면 맞는 학기의 일정 줄을 찾아 둡니다(오늘 한국 날짜 기준, 네트워크 없음).
   // 일반 질문은 기존 검색을 유지하고, 미수집 학년도의 정규학기 개강·종강 질문은 별도 차단합니다.
   const today = kstToday();
@@ -367,7 +372,7 @@ export default async function handler(req, res) {
     isUnavailableCalendarTerm(question, { today });
   const useCache = !calendarRoute && !unavailableCalendarTerm &&
     canUseAnswerCache({ evalMode, question });
-  const cacheKey = useCache ? buildCacheKey(question, lang) : null;
+  const cacheKey = useCache ? buildCacheKey(question, lang, useReranker) : null;
 
   // 캐시를 쓸 수 있는 일반 질문은 1차 메모리 1분 제한만 먼저 확인하고 캐시를 조회합니다.
   // 캐시가 적중하면 DB ask_hit(하루·전체 한도)을 차감하지 않고 즉시 응답합니다.
@@ -440,7 +445,12 @@ export default async function handler(req, res) {
   const perQuery = await Promise.all(
     searchTexts.map(async (text) => {
       try {
-        return { docs: await vectorSearch(text, rpc), retrieval: "vector" };
+        const candidates = await vectorSearch(text, rpc, useReranker);
+        const best = Math.max(0, ...candidates.map((doc) => doc.similarity || 0));
+        const docs = useReranker
+          ? candidates.filter((doc) => (doc.similarity || 0) >= best - SIMILARITY_GAP).slice(0, MATCH_COUNT)
+          : candidates;
+        return { docs, candidates, retrieval: "vector" };
       } catch (err) {
         console.error("vector search failed:", err.message);
         return { docs: keywordSearch(keywordText(text), lang), retrieval: "keyword" };
@@ -456,6 +466,39 @@ export default async function handler(req, res) {
     docs = keywordSearch(rewritten ? `${question} ${searchTexts.join(" ")}` : question, lang);
   }
   // 학사일정 바로 찾기로 찾은 일정 줄을 근거 1순위로 넣습니다. 나머지 검색 결과는 그 뒤에 그대로 둡니다.
+  let rerankInfo = {
+    enabled: useReranker,
+    status: useReranker ? "skipped" : "off",
+    candidateCount: 0,
+    candidateIds: [],
+    selectedIds: [],
+    ms: 0,
+    usage: null,
+  };
+
+  // 검색 실패 또는 키워드 혼용 시 기존 근거를 유지한다.
+  if (useReranker && docs.length && retrieval === "vector") {
+    const candidates = rerankCandidates(
+      docs,
+      perQuery.map((r) => r.candidates || r.docs)
+    );
+
+    const result = await rerankDocs(question, candidates, docs);
+
+    rerankInfo = {
+      enabled: true,
+      status: result.status,
+      candidateCount: candidates.length,
+      candidateIds: candidates.map((doc) => doc.id ?? null),
+      selectedIds: result.docs.map((doc) => doc.id ?? null),
+      ms: result.ms,
+      usage: result.usage,
+    };
+
+    docs = result.docs;
+  }
+
+  // 학사일정 바로 찾기 근거는 리랭커와 무관하게 최우선 유지.
   if (calendarRoute) docs = [calendarRoute.doc, ...docs];
   // 하위 질문 개수 · 하위 질문별 근거 수 · RPC 이름만 남깁니다. 질문 · 검색어 내용은 로그에 남기지 않습니다.
   // subQueryIds: 하위 질문마다, 최종 근거(docs)에 들어간 그 하위 질문 검색 결과의 조각 id(어떤 근거가 잘렸는지 진단용).
@@ -465,12 +508,14 @@ export default async function handler(req, res) {
     subQueryDocs: perQuery.map((r) => r.docs.length),
     subQueryIds: perQuery.map((r) => r.docs.filter((d) => finalDocs.has(d)).map((d) => d.id ?? "?")),
     rpc,
+    reranker: rerankInfo,
   };
 
   // 인증된 eval 요청에만 최종 검색 근거 ID와 점수를 반환합니다.
   const evalDebug = evalMode
     ? {
         debug: {
+          reranker: rerankInfo,
           rewriteSuccess: rewritten,
           rewriteFormat,
           retrievalMethod: retrieval,
@@ -551,7 +596,7 @@ export default async function handler(req, res) {
     const collectedDates = await fetchCollectedDates(docs, rpc);
     const sources = citedSources(answer, docs, collectedDates);
     console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
-    if (useCache && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
+    if (useCache && (!useReranker || rerankInfo.status === "success") && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
       await setAnswerCache({ cacheKey, lang, answer, sources });
     }
     return res.status(200).json({ mode: "ai", answer, sources, ...calendarExtra, ...evalDebug });
