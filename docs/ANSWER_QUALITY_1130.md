@@ -130,3 +130,57 @@ URL과 닫는 괄호가 함께 제거되는 현상을 재현했다.
 - 로컬 실측: /tmp/hufs-answer-quality-results-1130.json
 - 원문 대조: /tmp/hufs-answer-quality-evidence-1130.txt
 - 자료는 로컬 기록이며 팀 공유용 증빙은 별도 보존 필요.
+
+
+## 공식 기관명 및 출처 추가 검증
+
+검증일: 2026-11-30
+
+### 공식 영문 기관명
+
+| 한국어 | 공식 영문 표기 |
+|---|---|
+| 학사종합지원센터 | Academic Support Center and Registrar |
+| 학사종합지원센터 자체 홈페이지 표기 | Academic Support Center and Registrar |
+| 학생지원팀 | Student Affairs Team |
+| 장학팀 | Scholarship Support Team |
+| 학생지원·장학팀 | Student Affairs & Scholarship Support Team |
+| 외국인유학생종합지원센터 | International Student Support Center |
+| 종합정보시스템 | Web Information System (WIS) |
+
+공식 출처:
+
+- https://www.hufs.ac.kr/hufs/11930/subview.do
+- https://haksa.hufs.ac.kr/haksa/index.do
+- https://international.hufs.ac.kr/sites/international/index.do
+- https://student.hufs.ac.kr/student/index.do
+- https://builder.hufs.ac.kr/user/indexSub.action?boardId=149586954&boardSeq=220518010&command=view&dum=dum&framePath=unknownboard&page=1&siteId=issc
+
+### 2027학년도 제1학기 개강일
+
+학교 공식 2025-2026 대학 일람의 대학력에서
+2027년 3월 2일(화) 제1학기 개강 일정을 확인했다.
+
+출처:
+https://e-book.hufs.ac.kr/src/viewer/download.php?host=main&no=1&site=20251230_132522
+
+PDF 텍스트 기준 확인이며 페이지 이미지 확인은
+파일 크기 제한으로 수행하지 못했다.
+
+학사 운영상 일정은 변경될 수 있다.
+기존 수동 QA 측정 결과는 변경하지 않는다.
+영어 학사일정 라우팅 오류도 여전히 미해결이다.
+
+### 학적 담당 연락처
+
+서울캠퍼스 생활전화 안내에서 학적 담당 내선 2112를 확인했다.
+
+출처:
+https://www.hufs.ac.kr/hufs/11159/subview.do
+
+기존 연락처 기준선 평가에서 직접 근거 11159-20이
+최종 검색 결과에 포함되지 않았던 사실과 구분하여 기록한다.
+기존 학사종합지원센터 번호 자체가 잘못됐다고 단정하지 않는다.
+
+이번 검증은 문서 보완이며 서비스 코드, DB,
+답변 프롬프트 및 기존 평가 점수를 변경하지 않는다.
