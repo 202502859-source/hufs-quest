@@ -636,7 +636,7 @@ export function sampleLayer() {
         // 벽: v = 바닥에서 위로 몇 px
         let v = 0;
         while (v < Hh && partAt(x, y + v + 1) === p) v++;
-        const c = C[wallColor(spec, ps, { x, v, H: Hh, face: faceOf(x, y + v, p), cornerX: lows[p], hash, box: b.box, door: doorOf(b), part: p }) ?? "wallWhite"];
+        const c = C[wallColor(spec, ps, { x, y, v, H: Hh, face: faceOf(x, y + v, p), cornerX: lows[p], hash, box: b.box, door: doorOf(b), part: p }) ?? "wallWhite"];
         set(j, c);
         if (v >= Hh - 2) eaves.push([x, y, c]);
       }
@@ -660,6 +660,22 @@ export function sampleLayer() {
     }
     groundShadow(b, same);
     paintDoor(b, same, spec.canopy);
+    // 정면 앞 넓은 계단(본관 · 교수학습개발원): 문 앞 땅에 화강석 단(밝은 디딤판 2px + 어두운 챌면 1px). 그림만 — 걷기 판정은 그대로
+    if (spec.frontSteps) {
+      const d = doorOf(b);
+      const { half, rows } = spec.frontSteps;
+      if (d) for (let dx = -half; dx <= half; dx++) {
+        const x = d.x + dx;
+        let yb = null;
+        for (let y = d.y + 30; y >= d.y - 30; y--) if (same(x, y) && !same(x, y + 1)) { yb = y; break; }
+        if (yb === null) continue;
+        for (let k = 1; k <= rows * 2; k++) {
+          const j = ok(x, yb + k) ? at(x, yb + k) : -1;
+          if (j < 0 || !mask[j] || keepOld[j] || !HARD.has(cls[j])) continue;
+          set(j, Math.abs(dx) >= half - 1 ? C.curb : (yb + k) % 3 === 0 ? C.graniteDark : (yb + k) % 3 === 1 ? C.graniteLight : C.granite); // 단은 화면에서 가로로 반듯하게
+        }
+      }
+    }
   }
 
   // 9) 소품 · 나무(걷기에 영향 없음, 바닥 그림에 같이 굽습니다)

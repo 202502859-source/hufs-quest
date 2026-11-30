@@ -6,7 +6,7 @@
  *   - 벽 높이는 그리는 쪽에서 그 덩어리 화면 높이의 45%로 자릅니다(campusV2PaintB.js wallHeightOf).
  *   - tower: 다른 덩어리보다 솟은 탑(본관 탑). 겹치는 자리를 먼저 차지하고, 탑 자신의 바닥 모양만으로 벽을 계산합니다.
  * 벽 무늬 함수는 색 이름(campusV2PaletteB.js B_PALETTE의 키)을 돌려줍니다.
- *   ctx = { x(월드 px), v(바닥에서 위로 px), H(벽 높이), face("front" 넓게 보이는 면 | "side" 좁게 보이는 면), cornerX(덩어리 맨 아래 꼭짓점 x), door, hash }
+ *   ctx = { x(월드 px), y(월드 px), v(바닥에서 위로 px), H(벽 높이), face("front" 넓게 보이는 면 | "side" 좁게 보이는 면), cornerX(덩어리 맨 아래 꼭짓점 x), door, hash }
  */
 
 // 창문 격자 벽: 아래부터 받침 → 층(floorH px)마다 [창 줄 + 층 선] → 처마 그늘 · 처마.
@@ -129,10 +129,12 @@ export const B_BUILDINGS = {
 
   // B 구역: 본관 — 밝은 석재. 북쪽 동 · 12층 탑 · 남쪽 동. 탑의 넓은 면(동쪽 정면) 아래에 열주(기둥 + 삼각 박공)(사진 05-main-front-roundabout)
   main: {
+    frontSteps: { half: 21, rows: 4 }, // 열주 앞 넓은 계단(그림만)
     facade: grid({ ...STONE, floorH: 6, period: 6, w0: 2, w1: 3 }),
     parts: [
       { h: 34, roof: ROOF.gray },
-      { h: 76, tower: true, roof: ROOF.white, facade: grid({ ...STONE, floorH: 6, period: 6, w0: 2, w1: 3, extra: mainPortico }) },
+      // 12층 탑: 열주보다 높고 더 밝은 석재, 가운데는 세로로 이어진 창 줄(사진 05-main-front-stairs)
+      { h: 76, tower: true, roof: ROOF.white, facade: grid({ wall: "towerWall", side: "towerShade", line: "towerLine", cap: "stoneWallLight", capFace: "stoneWall", floorH: 6, period: 7, w0: 2, w1: 4, win: "towerWin", winLight: "winBLight", extra: mainPortico }) },
       { h: 34, roof: ROOF.gray },
     ],
   },
@@ -186,19 +188,43 @@ export const B_BUILDINGS = {
   press: { h: 16, roof: ROOF.gray, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4 }) },
 };
 
-// 본관 정면 열주: 문(탑의 넓은 면 가운데) 좌우 26px에 기둥 줄(어두운 현관 앞 밝은 기둥) + 그 위 띠 + 삼각 박공
-function mainPortico({ x, v, face, door }) {
+// 본관 정면 열주(사진 05-main-colonnade-front-close · 05-main-front-stairs): 문 좌우로 흰 기둥 6개(밝은 세로 줄 + 사이 그늘) → 기둥머리 → 띠 → 삼각 박공.
+// 벽 바닥선이 화면에서 기울어 있어도 열주는 똑바로 서게, 문 바닥 높이(door.y)를 기준으로 화면 위쪽으로 잽니다.
+// 기준보다 아래에 남는 벽(문 왼쪽)은 열주 앞 넓은 계단으로 그립니다. 기둥 사이는 유리색이 아닌 따뜻한 그늘 색입니다.
+export const PORTICO = { half: 17, period: 6, colH: 26, bandH: 4, pedH: 12 };
+function mainPortico({ x, y, v, face, door }) {
   if (face !== "front" || !door) return null;
+  const P = PORTICO;
   const dx = x - door.x;
-  if (Math.abs(dx) > 27) return null;
-  if (v <= 20) return ((dx + 28) % 8) < 2 ? "stoneWallLight" : v >= 19 ? "recess" : "topGlass";
-  if (v <= 23) return v === 23 ? "stoneWall" : "stoneWallLight";
-  if (v <= 33) {
-    const hw = (34 - v) * 2.9;
-    if (Math.abs(dx) > hw) return null;
-    return Math.abs(dx) > hw - 2 || v === 24 ? "stoneWallLight" : "stoneWallLine";
+  if (Math.abs(dx) > P.half + 3) return null;
+  const u = door.y - y; // 문 바닥에서 화면 위로 몇 px
+  const band0 = P.colH, ped0 = band0 + P.bandH, top = ped0 + P.pedH;
+  if (u >= top) return null;
+  if (u < 0) {
+    // 열주 앞 넓은 계단: 2px마다 밝은 디딤판 + 어두운 챌면, 양 끝은 낮은 옆벽
+    if (Math.abs(dx) > P.half + 2) return null;
+    if (Math.abs(dx) > P.half) return "graniteLight";
+    return v === 0 ? "graniteDark" : -u % 3 === 1 ? "graniteLight" : -u % 3 === 2 ? "granite" : "graniteDark";
   }
-  return null;
+  if (u < band0) {
+    if (Math.abs(dx) > P.half) return null;
+    if (u < 2) return u === 1 ? "column" : "columnShade"; // 기단
+    const m = (((dx + P.half) % P.period) + P.period) % P.period; // 0~1 기둥(밝음), 2 기둥 그늘, 3~5 기둥 사이 그늘
+    if (u >= band0 - 2) return m <= 3 || m === 5 ? "column" : "columnShade"; // 기둥머리(양옆으로 1px 넓음)
+    if (m <= 1) return "column";
+    if (m === 2) return "columnShade";
+    return u >= band0 - 7 ? "porticoDeep" : "porticoShade";
+  }
+  if (u < ped0) {
+    if (Math.abs(dx) > P.half + 2) return null; // 띠(엔타블러처): 기둥보다 양옆으로 2px 넓음
+    return u === band0 ? "columnShade" : u === ped0 - 1 ? "column" : "pediment";
+  }
+  // 삼각 박공: 밝은 테두리 + 안쪽 한 단 어두운 면 + 가운데 둥근 문장 점
+  const hw = ((top - u) / P.pedH) * (P.half + 3);
+  if (Math.abs(dx) > hw) return null;
+  if (Math.abs(dx) > hw - 2 || u === ped0) return "column";
+  if (Math.abs(dx) <= 1 && u >= ped0 + 3 && u <= ped0 + 4) return "porticoShade";
+  return "columnShade";
 }
 // 국제학사 · 학생회관: 넓은 면 가운데 세로로 청록 유리 탑(흰 격자)
 function unionGlass({ x, v, H, face, door, part }) {
