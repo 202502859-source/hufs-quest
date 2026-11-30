@@ -103,7 +103,10 @@ export function summarizeTarget(rounds, target) {
     reruns: mine.filter((r) => r.rerun).length,
     categories,
     flaky,
-    perRound: mine.map((r) => ({ round: r.round, rerun: !!r.rerun, correct: r.rows.filter(isCorrect).length, total: r.rows.length, ...roundProblems(r.rows) })),
+    perRound: mine.map((r) => {
+      const p = roundProblems(r.rows);
+      return { round: r.round, rerun: !!r.rerun, correct: r.rows.filter(isCorrect).length, total: r.rows.length, errors: p.errors, timeouts: p.timeouts, fallbacks: p.fallbacks, problems: p.total };
+    }),
     meanMs: mean(ms),
     medianMs: median(ms),
   };
@@ -136,7 +139,7 @@ export function summaryMarkdown({ names, suite, variantRounds, startedAt, finish
   const cats = ["학사", "까다로운", "범위 밖", "core"].filter((c) => sa.categories[c] || sb.categories[c]);
   const lines = [];
   lines.push(`# 반복 평가 요약`, "");
-  lines.push(`- 대상: ${a} · ${b}`, `- suite: ${suite} · 회차: ${sa.rounds} / ${sb.rounds}(다시 돌린 회차 ${sa.reruns} / ${sb.reruns}) · 변형 회차: ${variantRounds}`);
+  lines.push(`- 대상: ${a} · ${b}`, `- suite: ${suite} · 회차: ${sa.rounds} / ${sb.rounds}(다시 돌린 회차 ${sa.reruns} / ${sb.reruns}) · 변형 회차: ${variantRoundsData.length ? `${variantRoundsData.length}(대상마다 ${variantRounds})` : "없음"}`);
   lines.push(`- 시작 ${startedAt} · 끝 ${finishedAt}`, "");
   lines.push(`## 분류별 다수결(과반 정답)`, "", `| 분류 | ${a} | ${b} | 차이 |`, "| --- | --- | --- | --- |");
   for (const c of cats) {

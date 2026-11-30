@@ -85,6 +85,9 @@ test("summarizeTarget: 분류별 다수결 · 흔들리는 문항 · 응답 시�
   assert.deepEqual(preview.categories.까다로운, { total: 1, majority: 0 });
   assert.deepEqual(preview.flaky.map((f) => f.q).sort(), ["q1", "t1"]);
   assert.equal(preview.perRound[0].correct, 3);
+  // 12/01 시험 실행에서 문항 수(total)가 문제 건수에 덮여 "76/1"로 나온 버그
+  assert.equal(preview.perRound[0].total, 4);
+  assert.equal(preview.perRound[0].problems, 0);
 });
 
 test("regressions: A에서 3/3 정답인데 B에서 2회 이상 오답인 문항만", () => {
