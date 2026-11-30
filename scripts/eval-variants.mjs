@@ -20,12 +20,19 @@ import { KINDS, buildVariantRequest, parseVariantResponse, checkVariants, summar
 
 const ROOT = new URL("../", import.meta.url);
 const CHAT_URL = "https://clovastudio.stream.ntruss.com/v3/chat-completions/HCX-007";
-const BASE = "https://hufs-quest.vercel.app"; // 변형 평가는 실서비스 기준
+const PRODUCTION = "https://hufs-quest.vercel.app";
 const VARIANTS_URL = new URL("data/eval-variants-1130.json", ROOT);
-const RESULT_URL = new URL("data/eval-variants-1130-result.json", ROOT);
 
 const [mode, ...args] = process.argv.slice(2);
 const values = (name) => args.flatMap((a, i) => (a === name ? [args[i + 1]] : []));
+// 기본은 실서비스. run에서만 --base <Preview 주소> --out <결과 파일>로 Preview에 보낼 수 있습니다
+// (scripts/eval.mjs와 같이 EVAL_TRUSTED_PREVIEW_ORIGIN에 적은 주소만 허용, 같은 변형 파일을 그대로 씀).
+const BASE = (values("--base")[0] || PRODUCTION).replace(/\/$/, "");
+const RESULT_URL = new URL(values("--out")[0] || "data/eval-variants-1130-result.json", ROOT);
+if (BASE !== PRODUCTION && !values("--out")[0]) {
+  console.error("Preview로 보낼 때는 --out으로 결과 파일을 따로 지정하세요(실서비스 결과를 덮어쓰지 않게).");
+  process.exit(1);
+}
 const fromFiles = values("--from");
 const limit = Number(values("--limit")[0] || 0);
 const resume = args.includes("--resume");
@@ -38,7 +45,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 기준 결과 파일에서 공개 문항을 읽습니다. 번호 n은 --suite all 순서(1부터).
 async function loadBase(file) {
   const data = JSON.parse(await readFile(new URL(file, ROOT), "utf8"));
-  if (data.base !== BASE) throw new Error(`${file}: 실서비스 결과가 아닙니다(${data.base}).`);
+  // 문항 목록은 실서비스 결과에서, "원래 정답" 기준은 보내는 곳과 같은 곳의 결과에서 읽습니다.
+  if (data.base !== PRODUCTION && data.base !== BASE) throw new Error(`${file}: 실서비스나 평가 대상(${BASE})의 결과가 아닙니다(${data.base}).`);
   if (data.suite !== "all") throw new Error(`${file}: --suite all 결과가 아닙니다.`);
   if (data.rows.some((r) => r.hidden)) throw new Error(`${file}: 숨긴 문항이 들어 있습니다.`);
   return data.rows.map((row, i) => ({ n: i + 1, case: { ...row, set: row.set === "base" ? undefined : row.set }, recorded: row.result }));
@@ -113,9 +121,14 @@ if (mode === "generate") {
 }
 
 // ── run: 변형 질문을 실서비스에 보내 원래 문항의 기준으로 채점
-validateEvalTarget(BASE, "");
+validateEvalTarget(BASE, process.env.EVAL_TRUSTED_PREVIEW_ORIGIN || "");
 const token = process.env.ASK_EVAL_TOKEN || "";
-const headers = { "Content-Type": "application/json", ...(token ? { "x-ask-eval-token": token } : {}) };
+const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET || ""; // Preview 배포 보호가 켜져 있을 때만 필요
+const headers = {
+  "Content-Type": "application/json",
+  ...(token ? { "x-ask-eval-token": token } : {}),
+  ...(bypass && BASE !== PRODUCTION ? { "x-vercel-protection-bypass": bypass } : {}),
+};
 console.log(`변형 질문 평가 (${BASE}) · eval 토큰 ${token ? "사용" : "없음(IP 하루 한도에 걸릴 수 있음)"}`);
 
 const variantFile = JSON.parse(await readFile(VARIANTS_URL, "utf8"));
