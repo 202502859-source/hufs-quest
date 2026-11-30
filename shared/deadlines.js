@@ -296,6 +296,7 @@ export const DEADLINES = [
     },
     dept: { ko: "장학팀", en: "Scholarship Team" },
     category: "scholarship",
+    startsAt: "2026-12-01T00:00:00+09:00",
     deadline: "2027-01-05T17:00:00+09:00",
     url: "https://www.hufs.ac.kr/bbs/hufs/2182/273911/artclView.do",
     checked: { on: "2026-11-30", by: "임현규" },
