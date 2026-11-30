@@ -275,4 +275,17 @@ export const DEADLINES = [
     url: "https://www.hufs.ac.kr/bbs/hufs/2182/274936/artclView.do",
     checked: { on: "2026-11-30", by: "임현규" },
   },
+  {
+    id: "2026-12-globeedorm-2027-1",
+    title: {
+      ko: "2027학년도 1학기 국제학사 GlobeeDorm 기숙사 입사생 모집(학부 재학생)",
+      en: "Spring 2027 GlobeeDorm Resident Recruitment (Undergraduate Students)",
+    },
+    dept: { ko: "국제학사 운영팀", en: "Dormitory Office" },
+    category: "campus",
+    startsAt: "2026-12-14T10:00:00+09:00",
+    deadline: "2026-12-27T23:59:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2180/274939/artclView.do",
+    checked: { on: "2026-11-30", by: "임현규" },
+  },
 ];
