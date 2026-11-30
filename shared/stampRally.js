@@ -3,15 +3,18 @@
 //
 // 문제 규칙(11/27 PM 결정: 이종헌) — tests/stampRally.test.js가 확인합니다.
 // - 문제 · 정답 · 오답 보기는 모두 src/data/buildingInfo.js의 시설 안내 내용에서만 가져옵니다(지어내지 않음).
+// - 교육 목적(11/30 PM 결정: 이종헌): "알고 있으면 학교생활에 실제로 도움이 되는 정보"만 묻습니다.
+//   좋은 문제: 상황 → 시설, 시설 → 서비스, 이용 규칙(대출 · 예약 · 노트북 가능 열람실 · 시험 응시 대상 등).
+//   안 되는 문제: 호실 · 층만 묻는 문제, 학과 사무실 위치 문제.
+//   그래서 정답은 시설 이름이고, 모든 문제의 basis.field에 does(하는 일) 또는 details(주요 기능)가 들어 있어야 합니다(없으면 테스트 실패).
 // - 정답은 그 건물 시설 안내 화면에 보이는 글자 그대로, 오답 보기는 "다른 건물"의 시설 안내에 실제로 있는 글자입니다.
-//   예외 1: 층 문제(kind: "floor")는 보기 3개가 모두 그 건물 시설 안내에 실제로 나오는 층 값(floor)이고, 정답은 근거 항목의 floor 그대로입니다.
-//   예외 2(11/30 결정: 이종헌): 어려움(level: "hard") 문제만 같은 건물의 헷갈리는 시설 · 호실을 오답으로 씁니다(예: 603호 · 604호 · 605호).
+//   예외(11/30 결정: 이종헌): 어려움(level: "hard") 문제만 같은 건물의 헷갈리는 시설을 오답으로 씁니다(예: 정보지원팀 · 정보전략팀 · 정보시스템팀).
 //     쉬움 · 보통 문제에 같은 건물 오답이 들어가면 테스트가 실패합니다.
 // - 난이도(level): easy(한 가지 사실) · medium(용도와 시설 묶기) · hard(같은 건물의 헷갈리는 시설 구분).
 //   건물당 쉬움 3 · 보통 3 · 어려움 2(8문제), 인문과학관만 2 · 2 · 2(6문제, 공식 출처 시설이 7곳뿐이라 같은 시설을 두 번 묻지 않음). 모두 30문제.
-// - 기존 12문제(library-1~3 · union-1~3 · main-1~3 · humanities-1~3)의 id · 내용은 바꾸지 않습니다(이미 푼 기록과 연결).
+// - id는 바꾸지 않습니다(11/30 PM 결정으로 내용은 교육 목적에 맞게 교체). id 순서가 날짜별 출제 순서입니다.
 // - 문제 속 따옴표 글귀는 근거 항목의 "하는 일"(does) 또는 "주요 기능"(details) 한 줄에 글자 그대로 있어야 합니다.
-// - 잘 안 바뀌는 정보만(사무실 이름 · 하는 일 · 층 · 호실). 운영시간 · 전화번호 · 이메일은 쓰지 않습니다.
+// - 운영시간 · 전화번호 · 이메일은 묻지 않습니다.
 // - 출처가 외부 참고(SOURCES의 kind: "external")인 항목은 문제 · 정답 · 오답 보기에 쓰지 않습니다.
 // - 각 문제의 basis: 정답이 적힌 곳(BUILDING_INFO[건물].offices의 이름 · 칸)과 그 줄의 출처 키(SOURCES).
 //   출처 링크는 buildingInfo.js SOURCES[키].url 입니다.
@@ -32,13 +35,13 @@ const opt = (ko, en, from) => ({ text: { ko, en: en ?? ko }, from });
 
 /*
  * 건물마다 3지선다 후보 8개(인문과학관 6개). answer는 options에서 정답의 번호(0부터)입니다.
- * 새 문제의 근거 원문 · 쪽수는 docs/booth-facilities-check.md에 표로 있습니다.
+ * 문제별 근거 원문은 docs/booth-facilities-check.md에 표로 있습니다.
  * 출처 링크(SOURCES): libFloor https://lib.hufs.ac.kr/service/facility/floor · phone https://www.hufs.ac.kr/hufs/11159/subview.do
  *   lifeguide2026 https://www.hufs.ac.kr/hufs/11415/subview.do · cert https://www.hufs.ac.kr/hufs/11304/subview.do
  *   counseling https://sccs.hufs.ac.kr/ · iei https://iei.hufs.ac.kr/ · ois https://ois.hufs.ac.kr/ois/index.do
- *   welfare https://www.hufs.ac.kr/hufs/11316/subview.do · parking https://www.hufs.ac.kr/hufs/11323/subview.do
+ *   welfare https://www.hufs.ac.kr/hufs/11316/subview.do · software https://www.hufs.ac.kr/hufs/11338/subview.do
  *   rental https://www.hufs.ac.kr/hufs/11321/subview.do · access https://www.hufs.ac.kr/hufs/11308/subview.do
- *   libHours https://lib.hufs.ac.kr/service/facility/hours
+ *   libHours https://lib.hufs.ac.kr/service/facility/hours · team1124 팀 확인(주소 없음)
  */
 export const STAMP_RALLY_QUESTIONS = {
   library: [
@@ -61,33 +64,31 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "그룹스터디룸", field: "name · floor · does", src: ["libFloor", "libHours"] },
     },
     {
-      // 근거: library.offices "학술연구자료실"(4F) — 출처 phone · libHours · lifeguide2026
+      // 근거: library.offices "휴플레이스"(2F) does "리클라인 소파 · 빈백 · 평상형 소파 휴게 공간" — 출처 lifeguide2026 · libHours · libFloor
       id: "library-3",
       level: "easy",
-      question: { ko: "도서관 4층에 있는 자료실은?", en: "Which collection is on the Library's 4th floor?" },
-      options: [opt("장학팀", "Scholarship Support Team", "union"), opt("정보시스템팀", "Information Systems Team", "main"), opt("학술연구자료실", "Research collection", "library")],
-      answer: 2,
-      basis: { office: "학술연구자료실", field: "name · floor", src: ["phone", "libHours", "lifeguide2026"] },
+      question: { ko: "도서관에서 '리클라인 소파 · 빈백'이 있는 휴게 공간은?", en: "Which Library lounge has 'recliners and beanbags'?" },
+      options: [opt("휴플레이스", "Hyu Place (lounge)", "library"), opt("보건실", "Health room", "union"), opt("학생 식당", "Student cafeteria", "humanities")],
+      answer: 0,
+      basis: { office: "휴플레이스", field: "name · does", src: ["lifeguide2026", "libHours", "libFloor"] },
     },
     {
-      // 근거: library.offices "휴플레이스" floor "2F"(2층에만 나옴) — 출처 lifeguide2026 · libHours · libFloor
-      // 층 문제(kind: "floor"): 보기는 도서관 시설 안내에 실제로 나오는 층 값
+      // 근거: library.offices "스마트플라자"(1F) 주요 기능 "Adobe 프로그램(Premiere Pro · Photoshop 등) 지정 좌석" — 출처 lifeguide2026 · software
       id: "library-4",
       level: "easy",
-      kind: "floor",
-      question: { ko: "휴플레이스는 도서관 몇 층에 있나요?", en: "Which floor of the Library is Hyu Place (lounge) on?" },
-      options: [opt("2층", "2F", "library"), opt("4층", "4F", "library"), opt("6층", "6F", "library")],
-      answer: 0,
-      basis: { office: "휴플레이스", field: "floor", src: ["lifeguide2026", "libHours", "libFloor"] },
+      question: { ko: "도서관에서 'Adobe 프로그램(Premiere Pro · Photoshop 등)'을 쓸 수 있는 좌석이 있는 곳은?", en: "Where in the Library are there seats with 'Adobe apps (Premiere Pro, Photoshop, etc.)'?" },
+      options: [opt("원스톱서비스센터", "One-Stop Service Center", "union"), opt("스마트플라자", "Smart Plaza", "library"), opt("문구점", "Stationery store", "humanities")],
+      answer: 1,
+      basis: { office: "스마트플라자", field: "name · details", src: ["lifeguide2026", "software"] },
     },
     {
-      // 근거: library.offices "고시 연구실(603~608호)" 하위 "CPA시험 연구실(한림정)" room "606호" — 출처 lifeguide2026
+      // 근거: library.offices "공공인재개발원"(6F) does "국가고시 준비 연구실(고시반) · 공공인재열람실 · 세미나실 · 운영팀" — 출처 libFloor · lifeguide2026
       id: "library-5",
       level: "easy",
-      question: { ko: "CPA시험 연구실(한림정)은 몇 호에 있나요?", en: "Which room is the CPA exam study room (Hallimjeong) in?" },
-      options: [opt("606호", "Room 606", "library"), opt("114호", "Room 114", "union"), opt("303호", "Room 303", "main")],
+      question: { ko: "도서관에서 '국가고시 준비 연구실(고시반)'을 운영하는 곳은?", en: "Which place in the Library runs the 'national exam study rooms'?" },
+      options: [opt("공공인재개발원", "Public Human Resources Development Institute", "library"), opt("창업인재양성센터", "Entrepreneurship Education Center", "union"), opt("교육혁신원", "Institute for Educational Innovation", "main")],
       answer: 0,
-      basis: { office: "CPA시험 연구실(한림정)", field: "room", src: ["lifeguide2026"] },
+      basis: { office: "공공인재개발원", field: "name · does", src: ["libFloor", "lifeguide2026"] },
     },
     {
       // 근거: library.offices "무인반납기"(라운지층 · 1층) does "빌린 자료 직접 반납(로비층 · 1층 부출입구)" — 출처 lifeguide2026
@@ -99,24 +100,24 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "무인반납기", field: "name · does", src: ["lifeguide2026"] },
     },
     {
-      // 근거: library.offices "고시 연구실(603~608호)" 하위 "국립외교원시험 연구실" room "603호", does "외교관후보자 선발시험 준비" — 출처 lifeguide2026
-      // 어려움: 오답은 같은 건물의 옆 연구실(604호 임용고시 · 605호 행정고시)
+      // 근거: library.offices "제4자유열람실"(4F) 주요 기능 "노트북 사용 가능" — 출처 libFloor · libHours · team1124(노트북 줄의 근거는 libHours)
+      // 어려움: 오답은 같은 건물의 다른 열람실(제2 · 제3자유열람실 = "노트북 사용 금지"). 제1자유열람실도 가능하지만 보기에 없음
       id: "library-7",
       level: "hard",
-      question: { ko: "'외교관후보자 선발시험 준비'를 하는 연구실은 몇 호인가요?", en: "Which room is the study room for 'preparation for the diplomat candidate selection exam'?" },
-      options: [opt("604호", "Room 604", "library"), opt("605호", "Room 605", "library"), opt("603호", "Room 603", "library")],
+      question: { ko: "도서관 자유열람실 중 노트북을 쓸 수 있는 곳은?", en: "Which Library reading room allows laptops?" },
+      options: [opt("제2자유열람실", "Reading Room 2", "library"), opt("제3자유열람실", "Reading Room 3", "library"), opt("제4자유열람실", "Reading Room 4", "library")],
       answer: 2,
-      basis: { office: "국립외교원시험 연구실", field: "room · does", src: ["lifeguide2026"] },
+      basis: { office: "제4자유열람실", field: "name · details", src: ["libFloor", "libHours", "team1124"] },
     },
     {
-      // 근거: library.offices "제1자유열람실" floor "5F" — 출처 libFloor · libHours
-      // 어려움: 오답은 같은 건물의 다른 층 열람실(제2 = 2층, 제4 = 4층)
+      // 근거: library.offices "학술연구자료실"(4F) 주요 기능 "참고자료(백과사전 · 연감 · 통계 등), 관외 대출 불가" — 출처 phone · libHours · lifeguide2026
+      // 어려움: 오답은 같은 건물의 다른 시설(일반자료실 · 스마트플라자)
       id: "library-8",
       level: "hard",
-      question: { ko: "도서관 5층에 있는 열람실은?", en: "Which reading room is on the Library's 5th floor?" },
-      options: [opt("제2자유열람실", "Reading Room 2", "library"), opt("제1자유열람실", "Reading Room 1", "library"), opt("제4자유열람실", "Reading Room 4", "library")],
+      question: { ko: "도서관에서 참고자료가 '관외 대출 불가'인 곳은?", en: "Where in the Library are reference materials 'not for checkout'?" },
+      options: [opt("일반자료실", "General collection", "library"), opt("학술연구자료실", "Research collection", "library"), opt("스마트플라자", "Smart Plaza", "library")],
       answer: 1,
-      basis: { office: "제1자유열람실", field: "name · floor", src: ["libFloor", "libHours"] },
+      basis: { office: "학술연구자료실", field: "name · details", src: ["phone", "libHours", "lifeguide2026"] },
     },
   ],
   union: [
@@ -130,13 +131,13 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "원스톱서비스센터", field: "name · does", src: ["cert", "lifeguide2026"] },
     },
     {
-      // 근거: union.offices "학생상담센터" room "345호" — 출처 counseling · phone · lifeguide2026
+      // 근거: union.offices "학생상담센터"(345호) 주요 기능 "재학생 무료 · 비밀 보장, HUFSAbility로 신청" · "개인상담(주 1회 50분) · 심리검사" — 출처 counseling · phone · lifeguide2026
       id: "union-2",
       level: "easy",
-      question: { ko: "학생상담센터는 몇 호에 있나요?", en: "Which room is the Student Counseling Center in?" },
-      options: [opt("345호", "Room 345", "union"), opt("303호", "Room 303", "main"), opt("104호", "Room 104", "humanities")],
+      question: { ko: "'재학생 무료 · 비밀 보장'으로 개인상담 · 심리검사를 받을 수 있는 곳은?", en: "Where can you get individual counseling and psychological tests, 'free and confidential for enrolled students'?" },
+      options: [opt("학생상담센터", "Student Counseling Center", "union"), opt("교육혁신원", "Institute for Educational Innovation", "main"), opt("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "library")],
       answer: 0,
-      basis: { office: "학생상담센터", field: "room", src: ["counseling", "phone", "lifeguide2026"] },
+      basis: { office: "학생상담센터", field: "name · details", src: ["counseling", "phone", "lifeguide2026"] },
     },
     {
       // 근거: union.offices "장학팀"(121호) does "장학금 신청 · 상담, 학자금 대출 안내" — 출처 lifeguide2026
@@ -148,24 +149,22 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "장학팀", field: "name · does", src: ["lifeguide2026"] },
     },
     {
-      // 근거: union.offices "시너지플레이스" floor "3F"(3층에만 나옴) — 출처 rental
-      // 층 문제(kind: "floor"): 보기는 국제학사 및 학생회관 시설 안내에 실제로 나오는 층 값
+      // 근거: union.offices "시너지플레이스"(3F) does "스터디룸 · 말하기 연습부스(대관사이트에서 대여)" — 출처 rental
       id: "union-4",
       level: "easy",
-      kind: "floor",
-      question: { ko: "시너지플레이스는 국제학사 및 학생회관 몇 층에 있나요?", en: "Which floor of GlobeeDorm & Student Union is Synergy Place on?" },
-      options: [opt("1층", "1F", "union"), opt("3층", "3F", "union"), opt("4층", "4F", "union")],
+      question: { ko: "'스터디룸 · 말하기 연습부스'를 빌려 쓸 수 있는 곳은?", en: "Where can you book 'study rooms and speaking practice booths'?" },
+      options: [opt("휴플레이스", "Hyu Place (lounge)", "library"), opt("시너지플레이스", "Synergy Place", "union"), opt("장비대출실", "Equipment loan room", "main")],
       answer: 1,
-      basis: { office: "시너지플레이스", field: "floor", src: ["rental"] },
+      basis: { office: "시너지플레이스", field: "name · does", src: ["rental"] },
     },
     {
-      // 근거: union.offices "창업인재양성센터" room "119호" — 출처 lifeguide2026
+      // 근거: union.offices "진로취업지원센터"(122호) 주요 기능 "AI면접실, 진로취업도서 · 면접정장 대여" — 출처 lifeguide2026
       id: "union-5",
       level: "easy",
-      question: { ko: "창업인재양성센터는 몇 호에 있나요?", en: "Which room is the Entrepreneurship Education Center in?" },
-      options: [opt("303호", "Room 303", "main"), opt("104호", "Room 104", "humanities"), opt("119호", "Room 119", "union")],
+      question: { ko: "'진로취업도서 · 면접정장 대여'를 해 주는 곳은?", en: "Which place offers 'career books and interview suit rental'?" },
+      options: [opt("장비대출실", "Equipment loan room", "main"), opt("무인반납기", "Self-service return machine", "library"), opt("진로취업지원센터", "Career Development Center", "union")],
       answer: 2,
-      basis: { office: "창업인재양성센터", field: "room", src: ["lifeguide2026"] },
+      basis: { office: "진로취업지원센터", field: "name · details", src: ["lifeguide2026"] },
     },
     {
       // 근거: union.offices "진로취업 상담실"(122-1~6호) does "1:1 진로 · 취업 상담" — 출처 lifeguide2026
@@ -177,14 +176,14 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "진로취업 상담실", field: "name · does", src: ["lifeguide2026"] },
     },
     {
-      // 근거: union.offices "인권센터" room "346호", does "인권침해 상담 · 사건 처리, 폭력예방교육" — 출처 lifeguide2026
-      // 어려움: 오답은 같은 건물의 다른 호실(345호 학생상담센터 · 101호 학생지원팀 · 장애학생지원센터)
+      // 근거: union.offices "인권센터"(346호) 주요 기능 "인권침해 피해상담 · 사건 처리(비밀 보장)" — 출처 lifeguide2026
+      // 어려움: 오답은 같은 건물의 다른 상담 · 지원 기관(학생상담센터 · 장애학생지원센터)
       id: "union-7",
       level: "hard",
-      question: { ko: "'인권침해 상담 · 사건 처리'를 맡는 곳은 몇 호인가요?", en: "Which room handles 'human rights counseling and case handling'?" },
-      options: [opt("345호", "Room 345", "union"), opt("346호", "Room 346", "union"), opt("101호", "Room 101", "union")],
+      question: { ko: "'인권침해 피해상담 · 사건 처리(비밀 보장)'를 맡는 곳은?", en: "Which place handles 'counseling and case handling for human rights violations (confidential)'?" },
+      options: [opt("학생상담센터", "Student Counseling Center", "union"), opt("인권센터", "HUFS Human Rights Center", "union"), opt("장애학생지원센터", "Disability Support Center", "union")],
       answer: 1,
-      basis: { office: "인권센터", field: "room · does", src: ["lifeguide2026"] },
+      basis: { office: "인권센터", field: "name · details", src: ["lifeguide2026"] },
     },
     {
       // 근거: union.offices "학생지원팀"(101호) does "학생자치기구 · 동아리 활동 지원, 행사 승인" — 출처 lifeguide2026 · phone
@@ -197,87 +196,85 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "학생지원팀", field: "name · does", src: ["lifeguide2026", "phone"] },
     },
   ],
+  // 본관: 학과 사무실을 빼면 시설이 8곳(안내실 2 · 교육혁신원 · 정보처 세 팀 · 장비대출실 · iBT FLEX 시험장)이라 정보지원팀 · 정보시스템팀은 서로 다른 업무로 두 번 묻습니다.
   main: [
     {
-      // 근거: main.offices "교육혁신원" room "303호" — 출처 iei · lifeguide2026
-      // 근거: main.offices "KFL학부" floor "9F"(학과(부) 사무실 2곳, 9층에만 나옴) — 출처 lifeguide2026
-      // 층 문제(kind: "floor"): 보기는 본관 시설 안내에 실제로 나오는 층 값(1F · 4F · 9F), 오답도 같은 건물의 실제 층
+      // 근거: main.offices "장비대출실"(443호) does "행사 · 수업용 장비 대여(프리젠터 · 마이크 · 포터블 앰프 · 케이블 등)" — 출처 rental
       id: "main-1",
       level: "easy",
-      kind: "floor",
-      question: { ko: "KFL학부 사무실은 본관 몇 층에 있나요?", en: "Which floor of the Main Building is the KFL Division office on?" },
-      options: [opt("1층", "1F", "main"), opt("9층", "9F", "main"), opt("4층", "4F", "main")],
+      question: { ko: "행사 · 수업에 쓸 '프리젠터 · 마이크 · 포터블 앰프'를 빌릴 수 있는 곳은?", en: "Where can you borrow 'presenters, mics and portable amps' for events and classes?" },
+      options: [opt("무인반납기", "Self-service return machine", "library"), opt("장비대출실", "Equipment loan room", "main"), opt("기념품점", "Souvenir shop", "union")],
       answer: 1,
-      basis: { office: "KFL학부", field: "floor", src: ["lifeguide2026"] },
+      basis: { office: "장비대출실", field: "name · does", src: ["rental"] },
     },
     {
-      // 근거: main.offices "정보시스템팀"(446호) does "학사·행정 정보시스템 운영" — 출처 ois
+      // 근거: main.offices "정보시스템팀"(446호) 주요 기능 "수강신청 · HUFS메일 · 종합정보시스템" — 출처 ois · lifeguide2026(이 줄의 근거는 lifeguide2026)
       id: "main-2",
       level: "medium",
-      question: { ko: "본관에서 '학사·행정 정보시스템 운영'을 맡는 곳은?", en: "Which office in the Main Building 'runs academic and administrative information systems'?" },
+      question: { ko: "'수강신청 · HUFS메일' 시스템을 맡는 곳은?", en: "Which office runs the 'course registration and HUFS Mail' systems?" },
       options: [opt("정보시스템팀", "Information Systems Team", "main"), opt("장학팀", "Scholarship Support Team", "union"), opt("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "library")],
       answer: 0,
-      basis: { office: "정보시스템팀", field: "name · does", src: ["ois", "lifeguide2026"] },
+      basis: { office: "정보시스템팀", field: "name · details", src: ["ois", "lifeguide2026"] },
     },
     {
-      // 근거: main.offices "교육혁신원"(303호) does "교육과정 개선 · 원격교육 지원" — 출처 iei · lifeguide2026
+      // 근거: main.offices "교육혁신원"(303호) 주요 기능 "전공설계지원센터: 전공 탐색 지원 · 설계 상담" — 출처 iei · lifeguide2026
       id: "main-3",
       level: "medium",
-      question: { ko: "본관에서 '교육과정 개선 · 원격교육 지원'을 맡는 곳은?", en: "Which office in the Main Building handles 'Curriculum improvement and remote-learning support'?" },
+      question: { ko: "'전공 탐색 지원 · 설계 상담'을 받을 수 있는 곳은?", en: "Where can you get 'major exploration support and planning advice'?" },
       options: [opt("진로취업지원센터", "Career Development Center", "union"), opt("공공인재개발원", "Public Human Resources Development Institute", "library"), opt("교육혁신원", "Institute for Educational Innovation", "main")],
       answer: 2,
-      basis: { office: "교육혁신원", field: "name · does", src: ["iei", "lifeguide2026"] },
+      basis: { office: "교육혁신원", field: "name · details", src: ["iei", "lifeguide2026"] },
     },
     {
-      // 근거: main.offices "장비대출실" room "443호" — 출처 rental
+      // 근거: main.offices "정보지원팀"(443호) 주요 기능 "강의실 · 멀티미디어강의실 관리" — 출처 ois · lifeguide2026(이 줄의 근거는 ois)
       id: "main-4",
       level: "easy",
-      question: { ko: "장비대출실은 몇 호에 있나요?", en: "Which room is the Equipment loan room in?" },
-      options: [opt("345호", "Room 345", "union"), opt("443호", "Room 443", "main"), opt("104호", "Room 104", "humanities")],
+      question: { ko: "'강의실 · 멀티미디어강의실 관리'를 맡는 곳은?", en: "Which office handles 'classroom and multimedia classroom management'?" },
+      options: [opt("학생지원팀", "Student Affairs Team", "union"), opt("정보지원팀", "IT Support Team", "main"), opt("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "library")],
       answer: 1,
-      basis: { office: "장비대출실", field: "room", src: ["rental"] },
+      basis: { office: "정보지원팀", field: "name · details", src: ["ois", "lifeguide2026"] },
     },
     {
-      // 근거: main.offices 서양어대학(3F) 하위 "스페인어과" room "334호" — 출처 lifeguide2026
+      // 근거: main.offices "정보시스템팀"(446호) 주요 기능 "FLEX · 전자결재 · e-Class · 모바일 · 전자출결" — 출처 ois · lifeguide2026(이 줄의 근거는 ois)
       id: "main-5",
       level: "easy",
-      question: { ko: "스페인어과 사무실은 몇 호에 있나요?", en: "Which room is the Department of Spanish office in?" },
-      options: [opt("334호", "Room 334", "main"), opt("346호", "Room 346", "union"), opt("104호", "Room 104", "humanities")],
+      question: { ko: "본관에서 'e-Class · 모바일 · 전자출결' 시스템을 맡는 곳은?", en: "Which office in the Main Building runs the 'e-Class, mobile and e-attendance' systems?" },
+      options: [opt("정보시스템팀", "Information Systems Team", "main"), opt("원스톱서비스센터", "One-Stop Service Center", "union"), opt("그룹스터디룸", "Group study rooms", "library")],
       answer: 0,
-      basis: { office: "스페인어과", field: "room", src: ["lifeguide2026"] },
+      basis: { office: "정보시스템팀", field: "name · details", src: ["ois", "lifeguide2026"] },
     },
     {
-      // 근거: main.offices "iBT FLEX(영어·중국어) 시험장" room "116호", does "iBT-영어, 중국어 시험 시험장소(본교 재적생 대상)" — 출처 lifeguide2026
+      // 근거: main.offices "iBT FLEX(영어·중국어) 시험장"(116호) does "iBT-영어, 중국어 시험 시험장소(본교 재적생 대상)" — 출처 lifeguide2026
       id: "main-6",
       level: "medium",
-      question: { ko: "본관에서 'iBT-영어, 중국어 시험'을 치르는 시험장은 몇 호인가요?", en: "Which room in the Main Building is the test room for the 'iBT English and Chinese tests'?" },
-      options: [opt("121호", "Room 121", "union"), opt("104호", "Room 104", "humanities"), opt("116호", "Room 116", "main")],
+      question: { ko: "'본교 재적생 대상'으로 iBT-영어, 중국어 시험을 치르는 곳은?", en: "Where are the iBT English and Chinese tests held 'for registered HUFS students'?" },
+      options: [opt("진로취업 상담실", "Career counseling rooms", "union"), opt("그룹스터디룸", "Group study rooms", "library"), opt("iBT FLEX(영어·중국어) 시험장", "iBT FLEX (English, Chinese) test room", "main")],
       answer: 2,
-      basis: { office: "iBT FLEX(영어·중국어) 시험장", field: "room · does", src: ["lifeguide2026"] },
+      basis: { office: "iBT FLEX(영어·중국어) 시험장", field: "name · does", src: ["lifeguide2026"] },
     },
     {
-      // 근거: main.offices 중국학대학(4F) 하위 "중국외교통상학부" room "424호"(4층) — 출처 lifeguide2026
-      // 어려움: 오답은 같은 건물 3층의 학과 사무실(중국언어문화학부 311호 · 일본언어문화학부 310호)
+      // 근거: main.offices "정보지원팀"(443호) 주요 기능 "행사시설 관리 · 행사 지원 · 행사 접수 상담" — 출처 ois · lifeguide2026(이 줄의 근거는 ois)
+      // 어려움: 오답은 같은 건물의 다른 정보처 팀(정보전략팀 · 정보시스템팀)
       id: "main-7",
       level: "hard",
-      question: { ko: "다음 중 본관 4층에 사무실이 있는 학과는?", en: "Which of these departments has its office on the 4th floor of the Main Building?" },
-      options: [opt("중국언어문화학부", "Division of Chinese Language, Literature and Culture", "main"), opt("중국외교통상학부", "Division of Chinese Foreign Affairs and Commerce", "main"), opt("일본언어문화학부", "Department of Japanese Language, Literature and Culture", "main")],
+      question: { ko: "본관에서 '행사시설 관리 · 행사 지원 · 행사 접수 상담'을 맡는 곳은?", en: "Which office in the Main Building handles 'event facility management, event support and booking advice'?" },
+      options: [opt("정보전략팀", "Information Strategy Team", "main"), opt("정보지원팀", "IT Support Team", "main"), opt("정보시스템팀", "Information Systems Team", "main")],
       answer: 1,
-      basis: { office: "중국외교통상학부", field: "name · floor", src: ["lifeguide2026"] },
+      basis: { office: "정보지원팀", field: "name · details", src: ["ois", "lifeguide2026"] },
     },
     {
-      // 근거: main.offices 서양어대학(3F) 하위 "독일어과" room "323호" — 출처 lifeguide2026
-      // 어려움: 오답은 같은 건물의 옆 학과 사무실(321호 노어과 · 325호 프랑스어학부)
+      // 근거: main.offices "정보전략팀"(446호) 주요 기능 "무선인터넷 · 오피스365" — 출처 ois · lifeguide2026(이 줄의 근거는 lifeguide2026)
+      // 어려움: 오답은 같은 건물의 다른 정보처 팀(정보지원팀 · 정보시스템팀)
       id: "main-8",
       level: "hard",
-      question: { ko: "독일어과 사무실은 몇 호인가요?", en: "Which room is the Department of German office in?" },
-      options: [opt("321호", "Room 321", "main"), opt("323호", "Room 323", "main"), opt("325호", "Room 325", "main")],
-      answer: 1,
-      basis: { office: "독일어과", field: "room", src: ["lifeguide2026"] },
+      question: { ko: "교내 '무선인터넷 · 오피스365'를 맡는 곳은?", en: "Which office handles campus 'wireless internet and Office 365'?" },
+      options: [opt("정보지원팀", "IT Support Team", "main"), opt("정보시스템팀", "Information Systems Team", "main"), opt("정보전략팀", "Information Strategy Team", "main")],
+      answer: 2,
+      basis: { office: "정보전략팀", field: "name · details", src: ["ois", "lifeguide2026"] },
     },
   ],
   // 인문과학관: 공식 출처 시설이 7곳(학생 식당 · 매점 · 우편취급국 · 문구점 · 복사실 · 주차권 발급 · 대강당)뿐이라 6문제입니다.
-  // 2층 대강당은 11/30에 출처를 공식 페이지(access)로 바꿔 문제에 씁니다.
+  // 주차권 발급은 정답이 될 이름("주차권 발급(동원안전시스템)")에 답이 그대로 들어 있어 문제로 쓰지 않습니다(11/30).
   humanities: [
     {
       // 근거: humanities.offices "우편취급국"(1F) does "우편 · 택배" — 출처 welfare · lifeguide2026
@@ -289,13 +286,13 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "우편취급국", field: "name · floor · does", src: ["welfare", "lifeguide2026"] },
     },
     {
-      // 근거: humanities.offices "주차권 발급(동원안전시스템)" room "104호", does "주차권 신규 발급" — 출처 parking
+      // 근거: humanities.offices "복사실"(1F) does "인쇄 · 복사 · 제본" — 출처 welfare
       id: "humanities-2",
       level: "easy",
-      question: { ko: "인문과학관에서 '주차권 신규 발급'을 하는 곳은 몇 호인가요?", en: "Which room in the Humanities Building issues 'New parking passes'?" },
-      options: [opt("104호", "Room 104", "humanities"), opt("114호", "Room 114", "union"), opt("303호", "Room 303", "main")],
+      question: { ko: "인문과학관에서 '인쇄 · 복사 · 제본'을 할 수 있는 곳은?", en: "Where in the Humanities Building can you do 'printing, copying and binding'?" },
+      options: [opt("복사실", "Copy room", "humanities"), opt("무인반납기", "Self-service return machine", "library"), opt("기념품점", "Souvenir shop", "union")],
       answer: 0,
-      basis: { office: "주차권 발급(동원안전시스템)", field: "room · does", src: ["parking"] },
+      basis: { office: "복사실", field: "name · does", src: ["welfare"] },
     },
     {
       // 근거: humanities.offices "문구점"(1F) does "문구류 · 컴퓨터용품 · 잡화" — 출처 welfare · lifeguide2026
@@ -307,14 +304,13 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "문구점", field: "name · floor · does", src: ["welfare", "lifeguide2026"] },
     },
     {
-      // 근거: humanities.offices "학생 식당"(1F) — 출처 welfare · lifeguide2026
-      // 인문과학관은 층이 1 · 2층뿐이라 층 문제(보기 3개)를 만들 수 없어 "어느 건물의 시설인가"로 묻습니다.
+      // 근거: humanities.offices "학생 식당"(1F) does "한식 · 양식 · 면 · 분식" — 출처 welfare · lifeguide2026
       id: "humanities-4",
       level: "easy",
-      question: { ko: "다음 중 인문과학관에 있는 시설은?", en: "Which of these is in the Humanities Building?" },
-      options: [opt("보건실", "Health room", "union"), opt("학생 식당", "Student cafeteria", "humanities"), opt("스마트플라자", "Smart Plaza", "library")],
+      question: { ko: "인문과학관에서 '한식 · 양식 · 면 · 분식'을 먹을 수 있는 곳은?", en: "Where in the Humanities Building can you eat 'Korean, Western, noodles and snacks'?" },
+      options: [opt("CU 편의점", "CU convenience store", "union"), opt("학생 식당", "Student cafeteria", "humanities"), opt("휴플레이스", "Hyu Place (lounge)", "library")],
       answer: 1,
-      basis: { office: "학생 식당", field: "name", src: ["welfare", "lifeguide2026"] },
+      basis: { office: "학생 식당", field: "name · does", src: ["welfare", "lifeguide2026"] },
     },
     {
       // 근거: humanities.offices "매점"(1F) 주요 기능 "음료 · 과자류 · 간이식품 · 생필품 판매" — 출처 welfare · lifeguide2026
@@ -327,14 +323,14 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "매점", field: "name · details", src: ["welfare", "lifeguide2026"] },
     },
     {
-      // 근거: humanities.offices "대강당" floor "2F" — 출처 access(11/30 공식 페이지로 교체)
-      // 어려움: 오답은 같은 건물 1층의 시설(우편취급국 · 학생 식당)
+      // 근거: humanities.offices "대강당"(2F) does "강당(무대 앞 · 뒤쪽에 장애인 전용좌석)" — 출처 access
+      // 어려움: 오답은 같은 건물의 다른 시설(학생 식당 · 복사실)
       id: "humanities-6",
       level: "hard",
-      question: { ko: "인문과학관 2층에 있는 시설은?", en: "Which facility is on the 2nd floor of the Humanities Building?" },
-      options: [opt("우편취급국", "Post office", "humanities"), opt("대강당", "Auditorium", "humanities"), opt("학생 식당", "Student cafeteria", "humanities")],
+      question: { ko: "인문과학관에서 '무대 앞 · 뒤쪽에 장애인 전용좌석'이 있는 곳은?", en: "Which place in the Humanities Building has 'accessible seating at the front and back of the hall'?" },
+      options: [opt("학생 식당", "Student cafeteria", "humanities"), opt("대강당", "Auditorium", "humanities"), opt("복사실", "Copy room", "humanities")],
       answer: 1,
-      basis: { office: "대강당", field: "name · floor", src: ["access"] },
+      basis: { office: "대강당", field: "name · does", src: ["access"] },
     },
   ],
 };
