@@ -38,7 +38,7 @@ export const B_PALETTE = {
   wallWhite: "#ebe8df", wallShade: "#cfcbc0", plinth: "#56656c",
   roofBase: "#cfd6d2", roofSpeck: "#c6cdc9", roofRim: "#e4e9e5", roofShade: "#b3bcb8", roofEdge: "#3c4a52",
   solar: "#3f627a", solarLine: "#8fb3c6", unit: "#9ba7a4",
-  doorGlass: "#2f4a57", doorFrame: "#eef3f1",
+  doorGlass: "#2f4a57", doorGap: "#1f3440", canopyTop: "#a9b3b0", canopyFace: "#7f8b88",
   // 소품
   lampPole: "#dfe2e0", lampDark: "#4a5258",
   letter: "#f6f4ec", letterShade: "#5f6166", heart: "#d9443f", heartLight: "#ee7a70",
@@ -96,13 +96,19 @@ const distToPolyline = (E, N, pts) => {
 
 // 바닥 종류(표본 구역 안에서만 씀)
 const CLS = { none: 0, pave: 1, road: 2, lawn: 3, grove: 4, forest: 5, stone: 6, sand: 7, terrace: 8, stairs: 9, seating: 10, ramp: 11, building: 20 };
-const GREEN = new Set([CLS.lawn, CLS.grove, CLS.forest, CLS.stone]);
+const GREEN = new Set([CLS.lawn, CLS.grove, CLS.forest]);
 const HARD = new Set([CLS.pave, CLS.road, CLS.terrace, CLS.ramp]);
-const OPEN_GROUND = new Set([CLS.pave, CLS.road, CLS.lawn, CLS.grove, CLS.stone, CLS.sand, CLS.terrace]); // 구역 · 턱 · 소품을 올릴 수 있는 바닥
+const OPEN_GROUND = new Set([CLS.pave, CLS.road, CLS.lawn, CLS.grove, CLS.sand, CLS.terrace]); // 구역 · 턱 · 소품을 올릴 수 있는 바닥
 
 // AREAS에서 특별히 다르게 칠할 다각형(첫 꼭짓점으로 찾음)
 const areaIndex = (kind, [E, N]) => AREAS.findIndex(([k, p]) => k === kind && p[0][0] === E && p[0][1] === N);
-const STONE_AREAS = new Set([areaIndex("pave", [-29.5, -70.5]), areaIndex("pave", [10.9, -72.2])]); // 잔디광장 X자 길 = 판석 징검다리
+// 잔디광장의 옛 X자 길(스탠드 쪽으로 치우친 대각선 두 줄)은 새 그림체에서 잔디로 칠하고, 돌길은 아래 LAWN_X_M 자리에 새로 놓습니다.
+const OLD_X_AREAS = new Set([areaIndex("pave", [-29.5, -70.5]), areaIndex("pave", [10.9, -72.2])]);
+// 잔디광장 X자 판석 돌길(12/1 종헌): 스탠드 안쪽 잔디 면(스탠드 ~ 큰길 · 도서관 앞 보행로)을 감싸는 사각형의 모서리에서 모서리로 두 줄.
+// 교차점 = 사각형 가운데(E -3.5, N -121) → 좌우 · 상하 대칭. 끝은 스탠드 · 경사로 · 보행로 가장자리에서 잘립니다. 그림만(걷기 판정과 무관).
+export const LAWN_X_M = { e0: -18.5, e1: 11.5, n0: -139.5, n1: -102.5 };
+const STONE_PATH_W = 12; // 돌길 폭(px): 돌 두 줄(돌 5px + 틈 1px)
+const STONE_LEN = 7; // 돌 한 칸 길이(px): 돌 6px + 틈 1px
 const SAND_AREAS = new Set([areaIndex("pave", [-73, -67.5]), areaIndex("pave", [-38.4, -66.2])]); // 서쪽 잔디 X자 길 = 흙길(사진 없음, 단순하게)
 const TERRACE_AREA = areaIndex("steps", [-72.5, -114]); // 서쪽 잔디 남쪽 계단 광장
 // 정문 진입로(보도 · 차도)는 표본 구역 모서리에 조금만 걸려, 길 한가운데에 색 경계가 생기지 않게 이번 단계에서는 기존 그림 그대로 둡니다.
@@ -212,7 +218,7 @@ export function sampleLayer() {
       const k = areaOf[j] - 1;
       if (m >= BUILDING_BASE) cls[j] = sampleIds.has(m) ? CLS.building : CLS.none;
       else if (KEEP_AREAS.has(k)) cls[j] = CLS.none;
-      else if (m === MAT.pave) cls[j] = STONE_AREAS.has(k) ? CLS.stone : SAND_AREAS.has(k) ? CLS.sand : CLS.pave;
+      else if (m === MAT.pave) cls[j] = OLD_X_AREAS.has(k) ? CLS.lawn : SAND_AREAS.has(k) ? CLS.sand : CLS.pave;
       else if (m === MAT.road) cls[j] = CLS.road;
       else if (m === MAT.dirt || m === MAT.lawn) cls[j] = CLS.lawn;
       else if (m === MAT.grove) cls[j] = CLS.grove;
@@ -267,15 +273,6 @@ export function sampleLayer() {
     if (r > 0.95) return C.lawnLight;
     return blob(x + 300, y + 500) > 0.64 ? patch : base;
   };
-  const stoneColor = (x, y) => {
-    const cy = Math.floor(y / 4);
-    const sx = x + (cy % 2) * 3;
-    const cx = Math.floor(sx / 6), lx = sx % 6, ly = y % 4;
-    const r = hash(cx * 3 + 11, cy * 5 + 7);
-    if (r < 0.1 || lx >= 4 + (r > 0.6 ? 1 : 0) || ly >= 3) return null; // 돌 사이 · 빠진 돌은 잔디
-    if ((lx === 0 && ly === 0 && r > 0.4) || (lx === 3 && ly === 2 && r < 0.7)) return null; // 모서리를 깎아 불규칙하게
-    return r > 0.78 ? C.stoneLight : r < 0.35 ? C.stoneDark : C.stone;
-  };
   const stairsColor = (j, z) => {
     const E = mE[j], N = mN[j];
     // 양옆의 낮은 화강석 옆벽: 밝은 윗면 + 안쪽 어두운 선
@@ -321,7 +318,6 @@ export function sampleLayer() {
         case CLS.lawn: set(j, lawnColor(x, y, C.lawn)); break;
         case CLS.grove: set(j, lawnColor(x, y, C.shade, C.lawn)); break;
         case CLS.forest: set(j, lawnColor(x, y, C.forestFloor, C.forestPatch)); break; // 빽빽한 숲(걷기 막힘): 짙은 잔디 바닥, 나무는 아래에서 성기게
-        case CLS.stone: set(j, stoneColor(x, y) ?? lawnColor(x, y, C.lawn)); break;
         case CLS.sand: set(j, hash(x, y) < 0.12 ? C.sandDark : C.sand); break;
         case CLS.terrace: set(j, y % 6 === 0 ? C.graniteMid : y % 6 === 1 ? C.graniteLight : C.granite); break;
         case CLS.stairs: set(j, stairsColor(j, sampleZones[zoneOf[j]])); break;
@@ -331,6 +327,38 @@ export function sampleLayer() {
       }
     }
   }
+  // 5-1) 잔디광장 X자 판석 돌길: 길 방향으로 나란한 돌 두 줄(크기 · 간격 일정, 줄끼리 반 칸 엇갈림). 잔디 위에만 놓입니다.
+  const pathMask = new Uint8Array(n); // 돌길이 지나는 자리(돌 사이 틈 포함) — 나무 · 가로등이 피함
+  {
+    const X = LAWN_X_M;
+    const lines = [[[X.e0, X.n1], [X.e1, X.n0]], [[X.e1, X.n1], [X.e0, X.n0]]].map(([p, q]) => {
+      const a = toWorld(p), b = toWorld(q), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      return { a, ux: (b[0] - a[0]) / len, uy: (b[1] - a[1]) / len, len };
+    });
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const j = at(x, y);
+        if (keepOld[j] || (cls[j] !== CLS.lawn && cls[j] !== CLS.grove)) continue;
+        for (let k = 0; k < lines.length; k++) {
+          const L = lines[k];
+          const dx = x + 0.5 - L.a[0], dy = y + 0.5 - L.a[1];
+          const along = dx * L.ux + dy * L.uy, across = dy * L.ux - dx * L.uy;
+          if (along < 0 || along > L.len || Math.abs(across) >= STONE_PATH_W / 2) continue;
+          pathMask[j] = 1;
+          const row = across < 0 ? 0 : 1;
+          const tt = Math.floor(across + STONE_PATH_W / 2) % 6; // 0~4 돌, 5 틈
+          const ss = Math.floor(along + row * 3.5);
+          const cell = Math.floor(ss / STONE_LEN), sl = ss % STONE_LEN; // 0~5 돌, 6 틈
+          if (tt === 5 || sl === STONE_LEN - 1) break;
+          const r = hash(cell * 5 + k * 31 + 3, row * 7 + 11);
+          if ((sl === 0 || sl === STONE_LEN - 2) && (tt === 0 || tt === 4) && r > 0.3) break; // 모서리를 깎아 돌 모양으로
+          set(j, r > 0.75 ? C.stoneLight : r < 0.3 ? C.stoneDark : C.stone);
+          break;
+        }
+      }
+    }
+  }
+
   // 6) 경계석: 길과 잔디 사이 밝은 화강석 1px, 잔디가 화면 아래쪽이면 그 아래 1px 옆면
   const curbs = [];
   for (let y = y0; y < y1; y++) {
@@ -422,7 +450,7 @@ export function sampleLayer() {
       if (gap) {
         // 석재 코어와 유리 몸통 사이: 어두운 틈 + 사선 지지대
         const k = v - V.body0, g = u - LIB.core - 1;
-        if (k < 12 && (g === Math.floor(k / 2) || g === LIB.gap - 1 - Math.floor(k / 2))) return C.brace;
+        if (k < 12 && g === Math.floor(k / 2)) return C.brace; // 사선 한 줄(두 줄이면 흰 X자로 보임)
         return C.recess;
       }
       if (v >= V.top0) {
@@ -511,8 +539,8 @@ export function sampleLayer() {
         [0.72, 0.8, 0.9].forEach((f, k) => { if (ok(x, y + 1 + k) && cls[at(x, y + 1 + k)] !== CLS.building) darken(at(x, y + 1 + k), f); });
       }
     }
-    // 정문: 문 자리 · 판정은 그대로(campusV2.js doorOf). 실제 정문이 화면에서 지붕 뒤쪽 면이라, 그 자리 지붕 가장자리에
-    // 작은 처마 + 유리문 덩어리를 건물 밖으로 3px 내밀어 입구로 읽히게 합니다(그림만).
+    // 정문: 문 자리 · 판정은 그대로(campusV2.js doorOf). 실제 정문이 화면에서 지붕 뒤쪽 면이라, 그 자리 지붕 가장자리에 걸친
+    // 회색 처마(가로 12px) + 그 아래 진한 유리문 덩어리 + 문 앞 밝은 포장 3px을 그려 입구로 읽히게 합니다(그림만).
     const d = doorOf(b);
     if (d) {
       const out = d.face === "left" ? -1 : 1; // 건물 바깥쪽의 화면 방향(위 · 아래 면 문은 오른쪽으로 내밂)
@@ -520,18 +548,23 @@ export function sampleLayer() {
         if (!ok(x, y) || !inRect[at(x, y)]) return;
         if (same(x, y) || (mask[at(x, y)] && !keepOld[at(x, y)] && cls[at(x, y)] !== CLS.none)) set(at(x, y), c);
       };
-      for (let k = -8; k <= 4; k++) {
+      // 문 앞 포장(건물 밖 3px): 밝은 화강석 판
+      for (let k = 4; k <= 6; k++) for (let y = d.y - 5; y <= d.y + 4; y++) { const x = d.x + out * k; if (!same(x, y)) paint(x, y, (y - d.y + 5) % 5 === 4 ? C.graniteMid : C.graniteLight); }
+      for (let k = -8; k <= 3; k++) {
         const x = d.x + out * k;
-        paint(x, d.y - 9, C.eave);
-        paint(x, d.y - 8, C.eaveFace);
-        paint(x, d.y - 7, C.eaveShade);
-        if (k === -8 || k === 4) continue;
-        for (let y = d.y - 6; y <= d.y + 3; y++) paint(x, y, k === -7 || k === 3 || k === -2 ? C.doorFrame : y === d.y - 6 ? C.glassLight : C.doorGlass);
+        // 처마: 윗면(밝은 회색) 2px + 앞면(회색) 1px + 그늘 1px
+        paint(x, d.y - 10, C.canopyTop);
+        paint(x, d.y - 9, C.canopyTop);
+        paint(x, d.y - 8, C.canopyFace);
+        if (k === -8 || k === 3) { paint(x, d.y - 7, C.canopyFace); continue; }
+        paint(x, d.y - 7, C.recess);
+        // 유리문 덩어리: 진한 유리 + 가운데 가는 문틈, 흰 테두리는 쓰지 않음(일시정지 버튼처럼 보이지 않게)
+        for (let y = d.y - 6; y <= d.y + 3; y++) paint(x, y, k === -7 || k === 2 ? C.plinth : k === -3 || k === -2 ? C.doorGap : y === d.y - 6 ? C.topGlass : C.doorGlass);
         paint(x, d.y + 4, C.plinth);
       }
-      for (let k = -6; k <= 5; k++) {
+      for (let k = -7; k <= 6; k++) {
         const x = d.x + out * k, y = d.y + 5;
-        if (ok(x, y) && !same(x, y)) darken(at(x, y), 0.8);
+        if (ok(x, y) && !same(x, y)) darken(at(x, y), 0.82);
       }
     }
   }
@@ -542,14 +575,32 @@ export function sampleLayer() {
   const footOn = (cx, cy, R, allowed) => {
     for (let dy = -R - 1; dy <= R + 3; dy++) for (let dx = -R - 1; dx <= R + 1; dx++) {
       const x = Math.round(cx + dx), y = Math.round(cy + dy);
-      if (!ok(x, y) || keepOld[at(x, y)] || !mask[at(x, y)] || !allowed.has(cls[at(x, y)])) return false;
+      if (!ok(x, y) || keepOld[at(x, y)] || !mask[at(x, y)] || !allowed.has(cls[at(x, y)]) || pathMask[at(x, y)]) return false;
     }
     return true;
   };
+  // 돌길에 걸리는 나무 · 가로등은 1~2m(4~8px) 비켜 세웁니다. 비킬 자리가 없으면 그리지 않습니다.
+  const SHIFTS = [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [8, 0], [-8, 0], [0, 8], [0, -8], [6, 6], [-6, 6], [6, -6], [-6, -6]];
+  const settle = (cx, cy, R, allowed) => {
+    for (const [dx, dy] of SHIFTS) if (footOn(cx + dx, cy + dy, R, allowed)) return [cx + dx, cy + dy];
+    return null;
+  };
+  const touchesPath = ({ cx, cy, R }) => {
+    for (let dy = -R - 1; dy <= R + 3; dy++) for (let dx = -R - 1; dx <= R + 1; dx++) {
+      const x = Math.round(cx + dx), y = Math.round(cy + dy);
+      if (ok(x, y) && pathMask[at(x, y)]) return true;
+    }
+    return false;
+  };
+  for (let i = treesB.length - 1; i >= 0; i--) {
+    if (!touchesPath(treesB[i])) continue;
+    const moved = settle(treesB[i].cx, treesB[i].cy, treesB[i].R, new Set([CLS.lawn, CLS.grove]));
+    if (moved) { treesB[i].cx = moved[0]; treesB[i].cy = moved[1]; } else treesB.splice(i, 1);
+  }
   // 잔디광장의 어린 나무(잔디 위에 온전히 설 때만)
   for (const [E, N, r] of YOUNG_TREES) {
-    const [cx, cy] = toWorld([E, N]);
-    if (footOn(cx, cy, r * PX_PER_M, new Set([CLS.lawn]))) treesB.push({ cx, cy, R: r * PX_PER_M });
+    const spot = settle(...toWorld([E, N]), r * PX_PER_M, new Set([CLS.lawn]));
+    if (spot) treesB.push({ cx: spot[0], cy: spot[1], R: r * PX_PER_M });
   }
   // 나무 사이 산책 숲 · 빽빽한 숲: 6.5m 간격으로 띄운 나무(자리 · 크기는 고정 해시). 빽빽한 숲도 울창하게 채우지 않고
   // 짙은 잔디 바닥 + 조금 큰 나무 + 그림자만 둡니다(예전의 절반 이하). 걷기 판정(막힌 칸)은 그대로입니다.
@@ -557,10 +608,12 @@ export function sampleLayer() {
     for (let E = S.e0; E < S.e1; E += 6.5) {
       const gi = Math.round(E * 2), gj = Math.round(N * 2);
       const p = [E + 1.5 + hash(gi, gj) * 3.5, N - 1.5 - hash(gi + 7, gj + 3) * 3.5];
-      const [cx, cy] = toWorld(p);
-      const dense = clsAt(Math.round(cx), Math.round(cy)) === CLS.forest;
+      const [px, py] = toWorld(p);
+      const dense = clsAt(Math.round(px), Math.round(py)) === CLS.forest;
       const R = ((dense ? 2 : 1.5) + hash(gi + 1, gj + 9) * 0.6) * PX_PER_M;
-      if (!footOn(cx, cy, R, dense ? new Set([CLS.forest, CLS.grove]) : new Set([CLS.grove]))) continue;
+      const spot = settle(px, py, R, dense ? new Set([CLS.forest, CLS.grove]) : new Set([CLS.grove]));
+      if (!spot) continue;
+      const [cx, cy] = spot;
       if (treesB.some((t) => Math.hypot(t.cx - cx, t.cy - cy) < t.R + R + 2)) continue;
       treesB.push({ cx, cy, R });
     }
@@ -576,8 +629,9 @@ export function sampleLayer() {
   }
   // 가로등
   for (const p of LAMPS) {
-    const [fx, fy] = toWorld(p).map(Math.round);
-    if (!footOn(fx, fy - 4, 5, new Set([...OPEN_GROUND]))) continue;
+    const spot = settle(...toWorld(p).map(Math.round).map((v, k) => v - k * 4), 5, new Set([...OPEN_GROUND]));
+    if (!spot) continue;
+    const [fx, fy] = [spot[0], spot[1] + 4];
     for (let dx = -1; dx <= 3; dx++) shadow(fx + dx, fy + 1);
     shadow(fx + 1, fy + 2);
     for (let k = 0; k <= 9; k++) { dot(fx, fy - k, C.lampPole); dot(fx + 1, fy - k, C.graniteDark); }
