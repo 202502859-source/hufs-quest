@@ -660,7 +660,20 @@ export function sampleLayer() {
     }
     groundShadow(b, same);
     paintDoor(b, same, spec.canopy);
-    // 정면 앞 넓은 계단(본관 · 교수학습개발원): 문 앞 땅에 화강석 단(밝은 디딤판 2px + 어두운 챌면 1px). 그림만 — 걷기 판정은 그대로
+    // 옆면 문 앞 계단(교수학습개발원): 문 바깥쪽 땅에 세로 줄무늬 화강석 단. 그림만
+    if (spec.sideSteps) {
+      const d = doorOf(b);
+      if (d && d.fixed && (d.face === "left" || d.face === "right")) {
+        const out = d.face === "left" ? -1 : 1;
+        const paint = paintOn(same);
+        for (let k = 4; k <= 13; k++) for (let y = d.y - 7; y <= d.y + 6; y++) {
+          const x = d.x + out * k;
+          if (same(x, y)) continue;
+          paint(x, y, y === d.y - 7 || y === d.y + 6 ? C.curb : k % 3 === 0 ? C.graniteDark : k % 3 === 1 ? C.graniteLight : C.granite);
+        }
+      }
+    }
+    // 정면 앞 넓은 계단(본관): 문 앞 땅에 화강석 단(밝은 디딤판 2px + 어두운 챌면 1px). 그림만 — 걷기 판정은 그대로
     if (spec.frontSteps) {
       const d = doorOf(b);
       const { half, rows } = spec.frontSteps;

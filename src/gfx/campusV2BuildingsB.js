@@ -108,6 +108,8 @@ const ROOF = {
   gray: { base: "roofGray", rim: "roofGrayRim", shade: "roofGrayShade", speck: "roofGrayShade", eave: "eave" },
   green: { base: "roofGreen", rim: "roofGreenRim", shade: "roofGreenShade", speck: "roofGreenShade", eave: "roofGreenRim" },
   greenDark: { base: "roofGreenDark", rim: "roofGreenDarkRim", shade: "roofGreenDarkShade", speck: "roofGreenDarkShade", eave: "roofGreenDarkRim" },
+  // 교수학습개발원: 벽보다 넓게 나온 어두운 처마 지붕
+  darkEave: { base: "roofGray", rim: "roofGrayRim", shade: "roofGrayShade", speck: "roofGrayShade", eave: "canopyFace" },
   teal: { base: "roofTeal", rim: "roofTealRim", shade: "roofTealShade", speck: "roofTealShade", eave: "roofTealRim" },
 };
 
@@ -154,24 +156,26 @@ export const B_BUILDINGS = {
   },
 
   // D 구역: 법학관 — 흰색 석조풍 고층(사진 99-law-front-entrance-lawn-ref)
-  law: { h: 58, roof: ROOF.green, facade: grid({ ...WHITE, floorH: 6, period: 6, w0: 2, w1: 3 }) },
+  // 대표 특징: 1층 가운데 아치 유리 입구 + 그 위 세로 유리 칸 + 맨 위 작은 삼각 박공
+  law: { h: 58, roof: ROOF.green, facade: grid({ ...WHITE, floorH: 6, period: 7, w0: 2, w1: 4, extra: lawFront }) },
   // 국제학사 · 학생회관 — 베이지 석재 고층, 가운데 세로로 청록 유리 탑 + 흰 격자(사진 07-dorm-union-side-law-right-ref)
   union: {
     roof: ROOF.white,
-    facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4, extra: unionGlass }),
+    facade: grid({ ...BEIGE, floorH: 6, period: 8, w0: 3, w1: 5, win: "winBDark", extra: unionGlass }),
     parts: [{ h: 52 }, { h: 52 }, { h: 40 }],
   },
   // 사회과학관 — 흰 · 회색 띠, 층마다 가로로 긴 유리 띠 + 얇은 처마(사진 99-social-side-ref)
-  social: { h: 40, roof: ROOF.white, facade: grid({ ...WHITE, floorH: 6, ribbon: true, period: 9, win: "winBDark", winLight: "winB", line: "wallShade" }) },
+  social: { h: 40, roof: ROOF.white, facade: socialBands },
 
   // E 구역: 사이버관 — 회색 석재, 층마다 어두운 창 띠, 위쪽 세로 루버, 아래 두 층은 유리(사진 02-cyber-front)
   cyber: {
     roof: ROOF.gray,
-    facade: grid({ ...GRAY, floorH: 6, ribbon: true, period: 10, win: "winBDark", winLight: "winB", extra: cyberFins, lower: { floors: 2, wall: "podium", side: "podiumDark", line: "podiumLine", ribbon: true, period: 8, win: "podium", winLight: "podiumLight", winSide: "podiumDark" } }),
+    facade: grid({ ...GRAY, floorH: 6, ribbon: true, period: 10, win: "winBDark", winLight: "winB", extra: cyberFront, lower: { floors: 2, wall: "podium", side: "podiumDark", line: "podiumLine", ribbon: true, period: 8, win: "podium", winLight: "podiumLight", winSide: "podiumDark" } }),
     parts: [{ h: 45 }, { h: 45 }],
   },
   // 교수학습개발원 — 분홍 · 베이지 6층, 넓은 처마 지붕(사진 99-tlc-front-facade-stairs)
-  tlc: { h: 40, roof: ROOF.white, facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(2) }) },
+  // 대표 특징: 분홍 기둥 · 베이지 띠의 격자 안에 넓은 창 + 벽보다 넓은 어두운 처마 + 문 앞 계단
+  tlc: { h: 40, roof: ROOF.darkEave, sideSteps: true, facade: grid({ wall: "pinkStone", side: "pinkShade", line: "beige", cap: "canopyTop", capFace: "canopyFace", capShade: "pinkShade", floorH: 6, period: 9, w0: 2, w1: 7, win: "winB", winLight: "glassLight" }) },
   // 외국어연수평가원(사진 99-flta-front-parking)
   flc: { h: 28, roof: ROOF.greenDark, facade: grid({ ...BEIGE, floorH: 6, period: 7, w0: 2, w1: 4 }) },
   // 국제관 — 흰 원통형 벽 + 분홍 아래층 + 노란 포르티코(사진 99-intl-hall-round-wall-parking)
@@ -226,19 +230,62 @@ function mainPortico({ x, y, v, face, door }) {
   if (Math.abs(dx) <= 1 && u >= ped0 + 3 && u <= ped0 + 4) return "porticoShade";
   return "columnShade";
 }
-// 국제학사 · 학생회관: 넓은 면 가운데 세로로 청록 유리 탑(흰 격자)
-function unionGlass({ x, v, H, face, door, part }) {
-  // 문이 있는 덩어리(동서로 긴 동의 동쪽 끝)의 넓은 면, 문 위쪽으로 세로 유리 띠
-  if (part !== 1 || face !== "front" || !door || v < 14 || v > H - 4) return null;
-  const dx = x - door.x;
-  if (Math.abs(dx) > 7) return null;
-  if (Math.abs(dx) === 7 || dx === 0 || v % 6 === 0) return "glassBand";
+// 법학관(사진 99-law-front-entrance-lawn-ref): 문 위 둥근 아치 유리 + 그 위 가운데 세로 유리 칸 + 맨 위 작은 삼각 박공
+function lawFront({ x, y, v, H, face, door }) {
+  if (face !== "front" || !door) return null;
+  const dx = x - door.x, u = door.y - y;
+  if (Math.abs(dx) > 10) return null;
+  // 맨 위 작은 삼각 박공(벽 맨 위 처마 바로 아래)
+  if (v >= H - 12 && v <= H - 3) {
+    const hw = (H - 3 - v) * 1.15;
+    if (Math.abs(dx) <= hw) return v === H - 12 ? "eaveShade" : Math.abs(dx) > hw - 1.6 ? "column" : "stoneWallShade";
+  }
+  if (u < 0) return null;
+  if (u <= 19) {
+    // 아치 입구: 양옆 흰 기둥 + 위쪽 반원 유리(흰 테두리)
+    if (Math.abs(dx) > 9) return null;
+    if (Math.abs(dx) >= 8) return u >= 11 ? null : "column";
+    if (u < 11) return dx % 4 === 0 ? "podiumLine" : "podium";
+    const r = Math.hypot(dx, u - 11);
+    if (r > 8.4) return null;
+    if (r > 6.6 || u === 11) return "column";
+    return dx === 0 ? "glassBand" : "topGlass";
+  }
+  // 가운데 세로 유리 칸(층마다 흰 띠)
+  if (Math.abs(dx) <= 6 && v < H - 14) return Math.abs(dx) === 6 ? "wallShade" : v % 6 === 0 ? "glassBand" : dx % 4 === 0 ? "mullion" : "glass";
+  return null;
+}
+// 사회과학관(사진 99-social-side-ref): 층마다 가로로 이어진 유리 띠(3px) + 흰 띠 + 얇은 처마 선. 창을 점으로 나누지 않습니다.
+function socialBands({ x, v, H, face }) {
+  const side = face === "side";
+  if (v >= H - 1) return "eave";
+  if (v === H - 2) return "eaveFace";
+  if (v < 1) return "plinth";
+  const fv = (v - 1) % 7;
+  if (fv === 6) return "eave"; // 얇은 처마 선
+  if (fv === 5) return side ? "wallShade" : "eaveShade"; // 처마 아래 그늘
+  if (fv >= 2) return side ? "winBDark" : x % 14 === 0 ? "wallWhite" : fv === 4 ? "glassLight" : "glass";
+  return side ? "wallShade" : "wallWhite";
+}
+// 국제학사 · 학생회관(사진 07-dorm-union-side-law-right-ref): 베이지 벽 가운데 세로 청록 유리 탑(흰 격자).
+// 문이 있는 덩어리는 문 위로, 다른 덩어리는 넓은 면의 모서리에서 조금 들어간 자리에 세웁니다.
+function unionGlass({ x, y, v, H, face, door, part, cornerX }) {
+  if (face !== "front" || v > H - 3) return null;
+  let dx, from;
+  if (part === 1 && door) { dx = x - door.x; from = door.y - y >= 13; }
+  else { dx = x - (cornerX + 30); from = v >= 4; }
+  if (!from || Math.abs(dx) > 9) return null;
+  if (Math.abs(dx) === 9) return "beigeShade";
+  if (Math.abs(dx) === 8 || dx === 0 || v % 6 === 0) return "glassBand";
   return (v + dx) % 5 === 0 ? "podiumLight" : "podium";
 }
-// 사이버관: 맨 위 두 층은 세로 루버(밝은 세로 줄)
-function cyberFins({ x, v, H, face }) {
-  if (face !== "front" || v < H - 15 || v > H - 4) return null;
-  return x % 3 === 0 ? "grayFin" : "winBDark";
+// 사이버관(사진 02-cyber-front): 맨 위 두 층은 세로 루버(밝은 세로 줄), 문 위로는 세로 유리 칸, 그 밖은 콘크리트 기둥 격자
+function cyberFront({ x, y, v, H, face, door }) {
+  if (face !== "front") return null;
+  if (v >= H - 15 && v <= H - 4) return x % 3 === 0 ? "grayFin" : "winBDark";
+  if (door && Math.abs(x - door.x) <= 6 && door.y - y >= 12) return Math.abs(x - door.x) === 6 ? "grayFin" : v % 6 === 0 ? "glassBand" : (x - door.x) % 3 === 0 ? "mullion" : "glass";
+  if (v >= 13 && x % 10 === 0) return "grayFin"; // 콘크리트 기둥
+  return null;
 }
 
 export const wallColor = (spec, part, ctx) => (part.facade ?? spec.facade)(ctx);
