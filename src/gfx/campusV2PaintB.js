@@ -73,11 +73,11 @@ const distToPolyline = (E, N, pts) => {
 // 바닥 종류
 const CLS = {
   none: 0, pave: 1, road: 2, lawn: 3, grove: 4, forest: 5, sand: 7, terrace: 8, stairs: 9, seating: 10, ramp: 11,
-  asphalt: 12, parking: 13, field: 14, track: 15, line: 16, court: 17, water: 18, crosswalk: 19, plaza: 20, building: 30,
+  asphalt: 12, parking: 13, field: 14, track: 15, line: 16, court: 17, water: 18, crosswalk: 19, plaza: 20, brick: 21, building: 30,
 };
 const GREEN = new Set([CLS.lawn, CLS.grove, CLS.forest]);
-const HARD = new Set([CLS.pave, CLS.road, CLS.terrace, CLS.ramp, CLS.parking, CLS.plaza, CLS.asphalt]); // 잔디와 만나는 곳에 경계석을 두는 바닥
-const OPEN_GROUND = new Set([CLS.pave, CLS.road, CLS.lawn, CLS.grove, CLS.sand, CLS.terrace, CLS.parking, CLS.plaza]); // 구역 · 턱 · 소품을 올릴 수 있는 바닥
+const HARD = new Set([CLS.pave, CLS.road, CLS.terrace, CLS.ramp, CLS.parking, CLS.plaza, CLS.brick, CLS.asphalt]); // 잔디와 만나는 곳에 경계석을 두는 바닥
+const OPEN_GROUND = new Set([CLS.pave, CLS.road, CLS.lawn, CLS.grove, CLS.sand, CLS.terrace, CLS.parking, CLS.plaza, CLS.brick]); // 구역 · 턱 · 소품을 올릴 수 있는 바닥
 const isElevCls = (c) => c >= CLS.stairs && c <= CLS.ramp;
 
 // AREAS에서 특별히 다르게 칠할 다각형(첫 꼭짓점으로 찾음)
@@ -93,6 +93,9 @@ const SAND_AREAS = new Set([areaIndex("pave", [-73, -67.5]), areaIndex("pave", [
 const LAWN_STEP_AREAS = new Set([areaIndex("steps", [-29, -91.7]), areaIndex("steps", [-29, -103.6]), areaIndex("steps", [-29, -115.5])]); // 잔디광장을 가로지르던 옛 계단 띠 → 스탠드(⑤ ⑥)가 대신함
 // 정문 광장: 따뜻한 분홍빛 블록(사진: 정문안내실 앞 모퉁이)
 const PLAZA_AREAS = new Set([areaIndex("pave", [128.8, -115.5])]);
+// 인문과학관 앞 지구본 분수: 둥근 포장(붉은 벽돌빛) 가운데 둥근 수조(사진 06-humanities-globe-fountain-plaza)
+const FOUNTAIN_PAVE = AREAS.findIndex(([k, p]) => k === "pave" && p.length > 12);
+const FOUNTAIN_WATER = AREAS.findIndex(([k]) => k === "water");
 // 정문 진입로 차도: 가장자리 노란 선 + 가운데 화분 줄
 const AVENUE_ROAD = areaIndex("road", [10.8, -48.8]);
 const AVENUE_PAVE = areaIndex("pave", [8.5, -53.8]);
@@ -204,7 +207,7 @@ export function sampleLayer() {
       const k = areaOf[j] - 1;
       let c = CLS.none;
       if (m >= BUILDING_BASE) c = bIds.has(m) ? CLS.building : CLS.none;
-      else if (m === MAT.pave) c = OLD_X_AREAS.has(k) ? CLS.lawn : SAND_AREAS.has(k) ? CLS.sand : PLAZA_AREAS.has(k) ? CLS.plaza : CLS.pave;
+      else if (m === MAT.pave) c = OLD_X_AREAS.has(k) ? CLS.lawn : SAND_AREAS.has(k) ? CLS.sand : PLAZA_AREAS.has(k) ? CLS.plaza : k === FOUNTAIN_PAVE ? CLS.brick : CLS.pave;
       else if (m === MAT.road) c = CLS.road;
       else if (m === MAT.dirt || m === MAT.lawn) c = CLS.lawn;
       else if (m === MAT.grove) c = CLS.grove;
@@ -333,6 +336,7 @@ export function sampleLayer() {
           break;
         }
         case CLS.plaza: set(j, paveColor(x, y, C.plaza, C.plazaAlt, C.plazaLight, C.plazaJoint)); break;
+        case CLS.brick: set(j, paveColor(x, y, C.brick, C.brickAlt, C.brickLight, C.brickJoint)); break;
         case CLS.road: {
           if (avenue && areaOf[j] - 1 === AVENUE_ROAD) {
             const [E, N] = metersAt(x, y);
@@ -714,6 +718,31 @@ export function sampleLayer() {
       for (let dx = -2; dx <= 2; dx++) { dot(fx + dx, fy - 2, C.potLight); dot(fx + dx, fy - 1, C.pot); if (Math.abs(dx) < 2) dot(fx + dx, fy, C.potDark); }
       [[0, -9], [-1, -8], [0, -8], [1, -8], [-1, -7], [0, -7], [1, -7], [-2, -6], [-1, -6], [0, -6], [1, -6], [2, -6], [-2, -5], [-1, -5], [0, -5], [1, -5], [2, -5], [-2, -4], [-1, -4], [0, -4], [1, -4], [2, -4], [-1, -3], [0, -3], [1, -3]]
         .forEach(([dx, dy]) => dot(fx + dx, fy + dy, dx + dy < -8 || (dx < 0 && dy < -5) ? C.canopyLight : dx > 0 ? C.canopy : C.canopyMid));
+    }
+  }
+  // 지구본 분수: 흰 수조 테두리 + 가운데 파란 받침 · 흰 기둥 · 지구본(물 칸은 원래 걸을 수 없는 자리)
+  if (FOUNTAIN_WATER >= 0) {
+    const poly = AREAS[FOUNTAIN_WATER][1];
+    const [cx, cy] = toWorld([poly.reduce((s, p) => s + p[0], 0) / poly.length, poly.reduce((s, p) => s + p[1], 0) / poly.length]).map(Math.round);
+    if (canDraw(cx, cy) && cls[at(cx, cy)] === CLS.water) {
+      // 수조 테두리: 물 가장자리 2px를 흰 돌로(아래쪽은 어두운 면)
+      const isWater = (x, y) => clsAt(x, y) === CLS.water;
+      for (let dy = -24; dy <= 24; dy++) for (let dx = -24; dx <= 24; dx++) {
+        const x = cx + dx, y = cy + dy;
+        if (!isWater(x, y)) continue;
+        const d1 = !isWater(x - 1, y) || !isWater(x + 1, y) || !isWater(x, y - 1) || !isWater(x, y + 1);
+        const d2 = !isWater(x - 2, y) || !isWater(x + 2, y) || !isWater(x, y - 2) || !isWater(x, y + 2);
+        if (d1) dot(x, y, !isWater(x, y + 1) ? C.basinShade : C.basin);
+        else if (d2) dot(x, y, !isWater(x, y + 2) ? C.basin : C.basinShade);
+      }
+      // 받침(파란 그릇) · 기둥 · 지구본
+      for (let dx = -4; dx <= 4; dx++) for (let dy = 3; dy <= 6; dy++) if (Math.abs(dx) <= 4 - Math.max(0, dy - 4)) dot(cx + dx, cy + dy, dy === 3 ? C.waterLight : dx > 1 ? C.waterDark : C.basinCup);
+      for (let dy = -6; dy <= 3; dy++) { dot(cx - 1, cy + dy, C.basin); dot(cx, cy + dy, C.basin); dot(cx + 1, cy + dy, C.basinShade); }
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        if (dx * dx + dy * dy > 18) continue;
+        const land = [[-2, -1], [-1, -1], [-1, 0], [0, 1], [1, -2], [2, -2], [2, -1], [-2, 2], [1, 2]].some(([lx, ly]) => lx === dx && ly === dy);
+        dot(cx + dx, cy - 10 + dy, land ? C.globeLand : dx + dy > 3 ? C.globeShade : C.globe);
+      }
     }
   }
   // 긴 의자(나무 좌판 + 다리 그림자)

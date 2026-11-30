@@ -146,7 +146,8 @@ export const B_BUILDINGS = {
 
   // C 구역: 인문과학관 — 아래층 분홍 화강암 + 위층 베이지(사진 06-humanities-front)
   humanities: {
-    facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(2) }),
+    // 위층은 가로로 긴 창 칸(기둥 사이 넓은 창), 아래 두 층은 분홍 화강암, 맨 위는 넓은 처마
+    facade: grid({ ...BEIGE, floorH: 6, period: 9, w0: 1, w1: 7, lower: { ...PINK_LOWER(2), period: 9, w0: 2, w1: 6 } }),
     parts: [{ h: 34, roof: ROOF.green }, { h: 34, roof: ROOF.teal }],
   },
 

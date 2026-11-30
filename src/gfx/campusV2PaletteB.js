@@ -7,6 +7,9 @@ export const B_PALETTE = {
   road: "#bcb7a9", roadAlt: "#b4afa1", roadJoint: "#a8a395", parkingLine: "#eeeade", yellowLine: "#d9b94e",
   // 정문 광장(따뜻한 분홍빛 블록)
   plaza: "#d9c4b2", plazaAlt: "#d0baa7", plazaLight: "#e3d0bf", plazaJoint: "#c2ab98",
+  // 분수 광장(붉은 벽돌빛 포장) · 분수(흰 수조 · 받침 기둥 · 지구본)
+  brick: "#b98b79", brickAlt: "#ae806f", brickLight: "#c69987", brickJoint: "#a07464",
+  basin: "#f1f3f0", basinShade: "#c3cacb", basinCup: "#3f9fd6", globe: "#e6ebee", globeShade: "#b4bec6", globeLand: "#5d6f7d",
   // 바깥 도로(아스팔트)
   asphalt: "#8f9291", asphaltDark: "#878a89", asphaltDash: "#dcdcd4",
   // 경사로(계단 아님): 높은 쪽이 밝고 낮은 쪽이 어두운 또렷한 3단계(섞지 않음) + 단계마다 줄눈. roadRamp는 차도 위 경사로
