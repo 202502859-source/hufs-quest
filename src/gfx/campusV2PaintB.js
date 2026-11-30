@@ -547,10 +547,19 @@ export function sampleLayer() {
     const heights = b.polysPx.map((_, i) => wallHeightOf(b, i));
     const lows = b.polysPx.map((poly) => Math.round(poly.reduce((p, q) => (q[1] > p[1] ? q : p))[0])); // 덩어리마다 화면 맨 아래 꼭짓점 x
     const partSpec = (i) => spec.parts?.[i] ?? spec.parts?.[0] ?? spec;
+    // 덩어리 사이의 좁은 틈(NOTCH_PX 이하) 바로 위는 벽으로 그리지 않고 지붕으로 봅니다(둥근 동과 긴 동이 만나는 자리의 작은 삼각형 벽 방지).
+    const NOTCH_PX = 12;
+    const overNotch = (x, y) => {
+      let k = 1;
+      while (k <= heights[0] + 2 && same(x, y + k)) k++; // 바닥선까지 내려감
+      for (let d = 1; d <= NOTCH_PX; d++) if (same(x, y + k + d)) return true;
+      return false;
+    };
     const roofAt = (x, y) => {
       const p = partAt(x, y);
       if (p < 0) return false;
-      return partSpec(p).tower ? partAt(x, y + heights[p]) === p : same(x, y + heights[p]);
+      if (partSpec(p).tower) return partAt(x, y + heights[p]) === p;
+      return same(x, y + heights[p]) || overNotch(x, y);
     };
     if (b.underground) {
       // 지하 건물(미네르바 컴플렉스): 땅 위에는 유리 천창만. 테두리 + 세로 유리 줄
@@ -601,6 +610,17 @@ export function sampleLayer() {
             } else {
               const unit = roof.features.units?.find(inBox);
               if (unit) c = E + 0.3 >= unit[1] || N - 0.3 < unit[2] ? C.roofEdge : C.unit;
+            }
+          }
+          if (!c && !roof.features) {
+            // 넓은 지붕이 밋밋하지 않게 작은 설비 상자를 드문드문(자리 고정)
+            const gx = Math.floor(x / 44), gy = Math.floor(y / 38);
+            if (hash(gx * 3 + b.index * 17, gy * 5 + 7) < 0.34) {
+              const ux = gx * 44 + 10 + Math.floor(hash(gx + 5, gy + b.index) * 18), uy = gy * 38 + 9 + Math.floor(hash(gx + b.index, gy + 11) * 14);
+              // 상자 전체가 지붕 안쪽(가장자리에서 9px 넘게)에 들어올 때만 그립니다(잘린 조각 방지)
+              if (x >= ux && x < ux + 8 && y >= uy && y < uy + 6 && [[13, 0], [-9, 0], [0, 12], [0, -9], [13, 12], [-9, 12], [13, -9], [-9, -9]].every(([dx, dy]) => roofAt(ux + dx, uy + dy))) {
+                c = x === ux + 7 || y === uy + 5 ? C.roofEdge : y === uy ? C.roofRim : C.unit;
+              }
             }
           }
           set(j, c ?? (hash(x, y) < 0.05 ? C[roof.speck ?? "roofSpeck"] : C[roof.base ?? "roofBase"]));

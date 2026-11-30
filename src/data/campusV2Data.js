@@ -355,4 +355,10 @@ export const MAP_B_ZONES_M = [
     ],
     buildings: ["union", "law", "social"],
   },
+  {
+    id: "E", name: "나머지 전부(사이버관 · 교수회관 · 국제관 · 대학원 · 교수학습개발원 · 외국어연수평가원 · 교수연구동 · 출판부 · 숲 · 주차장 · 바깥 도로)",
+    // 맵 전체를 덮는 사각형: 앞 구역에 들지 않은 캠퍼스 안쪽이 모두 여기에 듭니다(캠퍼스 밖 빗금은 바닥 종류가 없어 그대로)
+    polys: [rectM(-200, 260, -300, 160)],
+    buildings: ["cyber", "club", "intl", "grad", "tlc", "flc", "faculty", "press"],
+  },
 ];
