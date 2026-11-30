@@ -165,7 +165,7 @@ class explore,quiz,notice,progress,rules,userDb,login,limiter,mapInfo,newApi,vec
 5. 응답의 `progress.daily`로 HUD 일일 퀘스트 창(도장 4칸 · 맞춘 정답 n/5)을 다시 그립니다. 한국 시간 자정이 지나면 30초마다 하는 확인에서 0으로 바뀝니다.
 
 **재학생 로그인부터 캠퍼스 입장까지**
-1. 타이틀 "재학생 로그인" → `loginOverlay`에서 학교 메일 아이디(영문 대 · 소문자와 숫자, 최대 64자, 보낼 때 소문자로 변환) + 도메인 목록(`@hufs.ac.kr`)으로 이메일을 조립합니다. 아이디 · 이메일은 저장하거나 로그로 남기지 않습니다.
+1. 타이틀 "재학생 로그인" → `loginOverlay`에서 학교 메일 아이디(영문 대 · 소문자 · 숫자 · `.` `_` `-`, 최대 64자 — 12/1 특수문자 허용, 보낼 때 소문자로 변환) + 도메인 목록(`@hufs.ac.kr`)으로 이메일을 조립합니다. 아이디 · 이메일은 저장하거나 로그로 남기지 않습니다.
 2. `auth.sendCode`가 6자리 코드를 보냅니다(진짜: Supabase `signInWithOtp`, 가짜: 화면 왼쪽 아래에 개발용 코드). 같은 주소는 60초 뒤에만 다시 받을 수 있고, 코드는 10분 뒤 만료됩니다.
 3. `auth.verifyCode`가 통과하면 `getProgress` → `checkIn` → 캠퍼스 입장. 로그인은 브라우저에 남아 새로고침해도 유지되고, HUD "로그아웃"으로 지웁니다.
 4. 진행 API 요청에는 `progressApi`가 로그인 토큰(`Authorization: Bearer`)을 붙입니다. 학교 메일이 아닌 가입은 Supabase Auth Hook과 진행 API의 403이 서버에서 막습니다([AUTH_SETUP.md](AUTH_SETUP.md) 4장).
@@ -222,3 +222,4 @@ class explore,quiz,notice,progress,rules,userDb,login,limiter,mapInfo,newApi,vec
 | 2026-11-28 | 휴대폰 방향키 가로 자리를 왼쪽 위 상태창의 가로 정중앙 세로선으로(PM 결정: 이종헌). 사이버관 팻말 기준 · 정문 기둥 비킴 계산 삭제. 파일 표 HUD 줄 갱신(상자 · 연결선 변화 없음) | `fix/dpad-left` |
 | 2026-11-28 | 실시간 행사 기능 삭제(PM 결정: 이종헌): 행사 표 · 행사 제보 상자(`events` · `eventsApi` · `eventReport`)와 연결선, 파일 표의 학교 행사 · 행사 제보 · 행사 제보 보상 줄, 행사 제보 흐름 단락 삭제. 연락처 검사 · 로그인 분기는 지도 신고(`shared/mapReport.js` · `src/data/mapReportApi.js`)로 옮김, 보상 알림은 지도 신고만. Supabase 표 · SQL 파일은 그대로 | 임현규 |
 | 2026-11-30 | 랠리 4곳 시설 안내 보강(도서관 고시 연구실 603~608호 · 무인반납기, 국제학사 진로취업 상담실 · 시너지플레이스, 본관 장비대출실 · iBT FLEX 시험장, 인문과학관 대강당 출처를 공식 페이지로)과 부스 문제 12 → 30개(건물당 8 · 인문과학관 6, 난이도 3단계). 11/30 결정(이종헌): 어려움 문제만 같은 건물 오답 허용. 파일 표 일일 퀘스트 줄 · 주요 흐름 갱신(상자 · 연결선 변화 없음), 새 문서 `docs/booth-facilities-check.md`. 서버 · 화면 코드 변화 없음 | `feat/booth-facilities-1130` |
+| 2026-12-01 | 로그인 아이디 특수문자 허용(종헌 · 교수님 미팅 요청): `src/data/authRules.js` 허용 글자에 마침표 · 밑줄 · 하이픈 추가, 마침표 위치 규칙(`mailIdProblem` "dot"), `loginOverlay.js` 안내 문구, `state.js` `loginIdRule` · `loginIdDotRule`. 서버(도메인만 확인)는 그대로. 상자 · 연결선 변화 없음 | 이종헌(Claude 작성) |

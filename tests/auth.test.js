@@ -41,31 +41,58 @@ test("메일 아이디 통과: 9자리 숫자, 영문 소문자·대문자 섞�
   }
 });
 
-test("메일 아이디 거절: 65자, 빈 값, 마침표·밑줄·하이픈, 한글, 공백, +, @", () => {
+// 12/1 규칙 변경(종헌 · 교수님 미팅 요청): 마침표 · 밑줄 · 하이픈을 허용합니다. 그 전에는 "a.b" · "_" · "-"가 "chars"로 거절됐습니다.
+test("메일 아이디 통과(12/1 특수문자 허용): 마침표 · 밑줄 · 하이픈", () => {
+  for (const id of ["a.b", "hong_gildong", "kim-01", "A.B_c-1", "_", "-", "a_", "-a", "a.b.c", `${"a".repeat(31)}.${"b".repeat(32)}`]) {
+    assert.equal(isValidMailId(id), true, id);
+    assert.equal(mailIdProblem(id), null, id);
+  }
+  assert.equal(buildEmail("a.b", "hufs.ac.kr"), "a.b@hufs.ac.kr");
+  assert.equal(buildEmail("A.B_c-1", "hufs.ac.kr"), "a.b_c-1@hufs.ac.kr", "이메일은 소문자로");
+  assert.equal(buildEmail("hong_gildong", "hufs.ac.kr"), "hong_gildong@hufs.ac.kr");
+});
+
+test("메일 아이디 거절: 65자, 빈 값, 마침표 위치(맨 앞 · 맨 뒤 · 연달아), 한글, 공백, +, @", () => {
   const cases = {
     ["a".repeat(65)]: "chars",
     "": "empty",
-    ".": "chars",
-    "_": "chars",
-    "-": "chars",
-    "a.b": "chars",
+    ".": "dot",
+    ".a": "dot",
+    "a.": "dot",
+    "a..b": "dot",
+    "..": "dot",
+    "a.b.": "dot",
+    "a+b": "chars",
+    "a b": "chars",
+    "외대": "chars",
     "외대생": "chars",
     "hufs quest": "chars",
     "hufs+quest": "chars",
     "hufs@quest": "chars",
+    "a,b": "chars",
+    "a'b": "chars",
+    "a/b": "chars",
+    "a.+": "chars", // 허용하지 않는 글자가 마침표 위치보다 먼저
   };
   for (const [id, problem] of Object.entries(cases)) {
     assert.equal(isValidMailId(id), false, id);
     assert.equal(mailIdProblem(id), problem, id);
+    rejectsWith(() => buildEmail(id, "hufs.ac.kr"), "invalid");
   }
   assert.equal(isValidMailId(123456789), false); // 숫자형은 받지 않음
   assert.equal(mailIdProblem(null), "empty");
 });
 
-test("입력칸 정리: 영문·숫자가 아닌 글자는 지우고 64자까지만, 대·소문자는 친 그대로", () => {
+test("입력칸 정리: 허용 글자(영문 · 숫자 · . _ -)가 아닌 글자는 지우고 64자까지만, 대·소문자는 친 그대로", () => {
   assert.equal(normalizeMailId("HufsQuest25"), "HufsQuest25");
-  assert.equal(normalizeMailId("hufs.quest_25-x"), "hufsquest25x");
+  // 12/1: 마침표 · 밑줄 · 하이픈은 남깁니다(그 전에는 지웠음)
+  assert.equal(normalizeMailId("hufs.quest_25-x"), "hufs.quest_25-x");
   assert.equal(normalizeMailId("hufs quest+1!"), "hufsquest1");
+  // 마침표 위치는 입력 중에 지우지 않습니다("a."까지 친 상태가 지워지면 "a.b"를 칠 수 없음) — mailIdProblem이 "dot"으로 알려 줌
+  assert.equal(normalizeMailId("a."), "a.");
+  assert.equal(normalizeMailId(".a"), ".a");
+  assert.equal(normalizeMailId("a..b"), "a..b");
+  assert.equal(normalizeMailId("a+b c@d"), "abcd");
   assert.equal(normalizeMailId("외대hufs"), "hufs");
   assert.equal(normalizeMailId("a".repeat(70)), "a".repeat(64));
   assert.equal(normalizeMailId(null), "");
@@ -97,7 +124,11 @@ test("이메일은 메일 아이디 + 목록에 있는 도메인으로만 조립
   rejectsWith(() => buildEmail(ID, "hufs.ac.kr.evil.com"), "invalid");
   rejectsWith(() => buildEmail(ID, "@hufs.ac.kr"), "invalid");
   rejectsWith(() => buildEmail("evil@gmail.com#", "hufs.ac.kr"), "invalid");
-  rejectsWith(() => buildEmail("a.b", "hufs.ac.kr"), "invalid");
+  // 12/1: "a.b"는 이제 통과(특수문자 허용). 마침표 위치가 틀리거나 +가 있으면 거절
+  assert.equal(buildEmail("a.b", "hufs.ac.kr"), "a.b@hufs.ac.kr");
+  rejectsWith(() => buildEmail("a..b", "hufs.ac.kr"), "invalid");
+  rejectsWith(() => buildEmail("a.", "hufs.ac.kr"), "invalid");
+  rejectsWith(() => buildEmail("a+b", "hufs.ac.kr"), "invalid");
   rejectsWith(() => buildEmail("", "hufs.ac.kr"), "invalid");
   rejectsWith(() => buildEmail("a".repeat(65), "hufs.ac.kr"), "invalid");
 });
