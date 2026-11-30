@@ -263,4 +263,16 @@ export const DEADLINES = [
     url: "https://www.hufs.ac.kr/bbs/hufs/2182/272379/artclView.do",
     checked: { on: "2026-11-30", by: "임현규" },
   },
+  {
+    id: "notice-274937",
+    title: {
+      ko: "[서울] 2026학년도 2학기(동계방학) 국가근로 장학생 모집 안내(교내/교외)",
+      en: "",
+    },
+    dept: { ko: "장학팀", en: "" },
+    category: "scholarship",
+    deadline: "2026-12-02T15:00:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2182/274937/artclView.do",
+    // AI 초안(notice:draft). 원문 대조 뒤 아래 줄을 채우세요: checked: { on: "YYYY-MM-DD", by: "임현규" },
+  },
 ];
