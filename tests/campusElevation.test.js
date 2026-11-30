@@ -40,6 +40,23 @@ test("구역 종류(12/1 종헌 확인): ① ② ③ ⑦ 완만한 경사로, �
     if (z.kind === "seating") assert.ok(z.top.length >= 2, `구역 ${z.no} 윗단 선`);
     else assert.ok(Math.abs(Math.hypot(...z.down) - 1) < 0.01 && z.down[0] > 0, `구역 ${z.no}: 내려가는 방향은 동쪽(낮은 땅) 쪽 단위 벡터`);
   }
+  // ④는 구역 전체가 아니라 짧은 계단 한 덩어리(flight)만 계단이고, 그 덩어리는 높이 경계선이 지나는 자리에 있음
+  const stairs = STAIR_ZONES_M.find((z) => z.kind === "stairs");
+  const ts = stairs.poly.map(([E, N]) => E * stairs.down[0] + N * stairs.down[1]);
+  const [from, to] = stairs.flight;
+  assert.ok(from > 0 && to > from && to < Math.max(...ts) - Math.min(...ts), `계단 덩어리 ${stairs.flight}`);
+  assert.ok(to - from <= 10, "계단 덩어리는 10m 이하(짧은 계단)");
+  let crossings = 0;
+  for (let i = 0; i + 1 < LINE.length; i++) {
+    for (let s = 0; s <= 100; s++) {
+      const p = [LINE[i][0] + ((LINE[i + 1][0] - LINE[i][0]) * s) / 100, LINE[i][1] + ((LINE[i + 1][1] - LINE[i][1]) * s) / 100];
+      if (!pointInPolygon(p, stairs.poly)) continue;
+      crossings += 1;
+      const t = p[0] * stairs.down[0] + p[1] * stairs.down[1] - Math.min(...ts);
+      assert.ok(t >= from && t < to, `경계선이 계단 덩어리 밖을 지남(t ${t.toFixed(1)}m)`);
+    }
+  }
+  assert.ok(crossings > 0, "경계선이 ④ 구역을 지나지 않음");
 });
 
 test("계단 구역마다 높이 경계선과 만나거나 3m 안", () => {

@@ -2,7 +2,8 @@
 // 사용: node scripts/map/sample-capture.mjs [저장 폴더]   (기본 .local/captures)
 //  - map-b-sample-before.png / map-b-sample-after.png : 표본 구역을 감싸는 같은 범위
 //  - map-b-sample-edge.png : 표본 구역과 기존 그림이 만나는 가장자리(북동쪽 모서리 · 진입로 쪽)
-import { toWorld } from "../../src/data/campusV2.js";
+//  - map-b-library-closeup.png : 도서관 + 주변 10m(대표 사진과 나란히 놓고 볼 확대 그림)
+import { BUILDINGS, PX_PER_M, toWorld } from "../../src/data/campusV2.js";
 import { MAP_B_SAMPLE_M } from "../../src/data/campusV2Data.js";
 import { paintRegion } from "../../src/gfx/campusV2Paint.js";
 import { paintRegionB, sampleLayer } from "../../src/gfx/campusV2PaintB.js";
@@ -23,3 +24,7 @@ shot("map-b-sample-after.png", paintRegionB, box);
 const { e1, n1 } = MAP_B_SAMPLE_M;
 const [cx, cy] = toWorld([e1 - 22, n1 - 8]).map(Math.round);
 shot("map-b-sample-edge.png", paintRegionB, { x: cx - 160, y: cy - 110, w: 320, h: 220 });
+// 도서관 + 주변 10m
+const lib = BUILDINGS.find((b) => b.id === "library").box;
+const M = 10 * PX_PER_M;
+shot("map-b-library-closeup.png", paintRegionB, { x: Math.floor(lib.x0) - M, y: Math.floor(lib.y0) - M, w: Math.ceil(lib.x1 - lib.x0) + M * 2, h: Math.ceil(lib.y1 - lib.y0) + M * 2 });
