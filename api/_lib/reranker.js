@@ -108,7 +108,7 @@ export async function rerankDocs(
             id: `doc${i + 1}`,
             doc: `${doc.title ?? ""}\n${doc.text}`
           })),
-          maxTokens: 1024
+          maxTokens: 128
         })
       });
 
