@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { BUILDINGS, BUILDING_BASE, GRID_H, GRID_W, MAT, SPAWN, WORLD_H, WORLD_W, doorOf, matAt, pointInPolygon, rasterize, toWorld, walkGrid } from "../src/data/campusV2.js";
 import { ELEVATION_LINE_M, MAP_B_ZONES_M, STAIR_ZONES_M } from "../src/data/campusV2Data.js";
 import { paintRegion } from "../src/gfx/campusV2Paint.js";
-import { B_BUILDING_IDS, B_PALETTE, LEDGE_PX, WALL_MAX_RATIO, inZones, paintRegionB, pickPaintRegion, readMapStyle, sampleLayer, toMeters, wallHeightOf } from "../src/gfx/campusV2PaintB.js";
+import { B_BUILDING_IDS, B_PALETTE, LEDGE_PX, WALL_MAX_RATIO, inZones, paintRegionB, pickPaintRegion, readMapStyle, releaseLayer, sampleLayer, stepLayer, toMeters, wallHeightOf } from "../src/gfx/campusV2PaintB.js";
 import { B_BUILDINGS } from "../src/gfx/campusV2BuildingsB.js";
 
 const fnv = (a) => {
@@ -190,3 +190,23 @@ test("미터 ↔ 월드 픽셀 변환이 서로 역함수, 새 그림체 색은 
   }
   for (const [name, value] of Object.entries(B_PALETTE)) assert.match(value, /^#[0-9a-f]{6}$/, name);
 });
+
+test("새 그림체: 타이틀 화면에서 나눠 그려도(stepLayer) 한 번에 그린 그림과 픽셀 하나 다르지 않다", () => {
+  releaseLayer();
+  const whole = sampleLayer();
+  const rgba = whole.rgba.slice(), mask = whole.mask.slice();
+  // 끝까지 한 단계씩
+  releaseLayer();
+  let steps = 1;
+  while (!stepLayer()) steps += 1;
+  assert.ok(steps > 10, "여러 단계로 나뉨: " + steps);
+  const a = sampleLayer();
+  assert.ok(fnv(a.rgba) === fnv(rgba) && fnv(a.mask) === fnv(mask), "나눠 그린 그림이 다름");
+  // 몇 단계만 하다가 시작을 누른 경우(남은 단계를 한 번에)
+  releaseLayer();
+  for (let k = 0; k < 7; k++) stepLayer();
+  const b = sampleLayer();
+  assert.ok(fnv(b.rgba) === fnv(rgba) && fnv(b.mask) === fnv(mask), "중간에 이어 그린 그림이 다름");
+  releaseLayer();
+});
+

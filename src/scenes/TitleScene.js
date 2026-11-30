@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { registerTextures } from "../gfx/textures.js";
 import { PLAYER_ATLAS, playerOptions, scenePlayerLayout } from "../gfx/playerSprite.js";
-import { preloadMapPropsB } from "../gfx/mapPropsB.js";
+import { bakedProps, preloadMapPropsB } from "../gfx/mapPropsB.js";
+import { prepaintCampusV2 } from "../gfx/campusV2Texture.js";
+import { WORLD } from "../data/world.js";
 import { AUTH_MODE, restoreSession, signOut } from "../data/auth.js";
 import { checkIn, getProgress } from "../data/progressApi.js";
 import { applyProgress, notifyReward, onLangChange, session, t } from "../state.js";
@@ -29,6 +31,8 @@ export class TitleScene extends Phaser.Scene {
   create(data = {}) {
     // 로그아웃하고 타이틀로 돌아오면 이미 만든 그림을 다시 만들지 않습니다.
     if (!this.textures.exists("tiles")) registerTextures(this);
+    // 새 그림체(?mapStyle=b)의 맵은 그리는 데 오래 걸려, 타이틀 화면이 떠 있는 동안 조금씩 미리 그려 둡니다(기본 그림은 해당 없음)
+    if (WORLD.version === "v2") prepaintCampusV2(this, () => bakedProps(this));
     centerLayout(this);
     this.starting = false;
     this.statusKey = null; // 진행 기록을 불러오는 중이거나 실패했을 때 보여 줄 문구

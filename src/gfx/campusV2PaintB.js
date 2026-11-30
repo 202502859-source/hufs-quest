@@ -172,8 +172,7 @@ export function wallHeightOf(b, part) {
 let layer = null;
 // 맵 전체 크기의 덧칠 그림. { rgba, mask, W, H, ledge, trees } — mask가 1인 픽셀만 기존 그림을 덮어씁니다.
 // 맵 텍스처를 다 만든 뒤에는 releaseLayer()로 메모리를 돌려줍니다(다시 부르면 다시 만듭니다).
-export function sampleLayer() {
-  if (layer) return layer;
+function* buildLayer() {
   const { mat, W, H } = rasterize();
   const n = W * H;
   const rgba = new Uint8ClampedArray(n * 4);
@@ -190,11 +189,14 @@ export function sampleLayer() {
   const darken = (j, f) => { if (!mask[j]) return; for (let c = 0; c < 3; c++) rgba[j * 4 + c] = Math.round(rgba[j * 4 + c] * f); };
   const metersAt = (x, y) => toMeters(x + 0.5, y + 0.5);
 
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 1) 구역 안 픽셀: 구역 다각형을 그대로 채웁니다(픽셀 가운데 기준, rasterize와 같은 방식)
   for (const z of ZONES) for (const p of z.polys) fillPolygon(inRect, W, H, p.map(toWorld), 1);
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 2) 어느 AREAS 다각형이 칠한 자리인지(그리는 순서 = 배열 순서, rasterize와 같음)
   const areaOf = new Uint8Array(n);
   AREAS.forEach(([, poly], k) => fillPolygon(areaOf, W, H, poly.map(toWorld), k + 1));
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 3) 바닥 종류
   const bIds = new Set(B_BUILDING_IDS.map((id) => BUILDING_BASE + BUILDINGS.find((b) => b.id === id).index));
   const elevBoxes = elevZones.map((z) => {
@@ -240,6 +242,7 @@ export function sampleLayer() {
       }
     }
   }
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 4) 기존 가로수: 그림 전체가 새 그림체 바닥 위에 있으면 새 그림체로 다시 그리고, 구역 가장자리에 걸치면 기존 그림을 그대로 둡니다.
   const treesB = [];
   for (const [E, N, r] of cleanedTrees().kept) {
@@ -266,6 +269,7 @@ export function sampleLayer() {
     treesB.push({ cx, cy, R: R * 0.8, kind: areaOf[base] - 1 === AVENUE_PAVE ? "ginkgo" : "tree" });
   }
 
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 5) 바닥 색
   const paveColor = (x, y, base, alt, light, joint) => {
     const row = Math.floor(y / 4);
@@ -374,6 +378,7 @@ export function sampleLayer() {
       }
     }
   }
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 5-1) 잔디광장 X자 판석 돌길: 길 방향으로 나란한 돌 두 줄(크기 · 간격 일정, 줄끼리 반 칸 엇갈림). 잔디 위에만 놓입니다.
   const pathMask = new Uint8Array(n); // 돌길이 지나는 자리(돌 사이 틈 포함) — 나무 · 가로등이 피함
   {
@@ -409,6 +414,7 @@ export function sampleLayer() {
     }
   }
 
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 6) 경계석: 길과 잔디 · 물 사이 밝은 화강석 1px, 잔디가 화면 아래쪽이면 그 아래 1px 옆면
   const curbs = [];
   for (let y = 0; y < H; y++) {
@@ -422,6 +428,7 @@ export function sampleLayer() {
   for (const [x, y] of curbs) set(at(x, y), C.curb);
   for (const [x, y] of curbs) if (GREEN.has(clsAt(x, y + 1)) && mask[at(x, y + 1)]) set(at(x, y + 1), C.curbFace);
 
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 7) 높이 경계의 턱: 선 바로 아래(낮은 쪽 = 화면 아래)에 LEDGE_PX 높이의 면. 포장은 화강석 턱, 잔디는 잔디 경사면.
   //    계단 · 스탠드 · 경사로 구역 안, 건물 위, noLedge 구간(역사관)에는 그리지 않습니다.
   //    선이 화면에서 세로로 선 곳(면이 옆으로 보이는 곳)은 면 대신 2px 세로 선으로 그립니다.
@@ -473,6 +480,7 @@ export function sampleLayer() {
     }
   }
 
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 8) 건물(B방식): 지붕 = 바닥 모양을 위로 벽 높이만큼 올린 것과 바닥 모양이 겹치는 부분, 벽 = 나머지(화면 아래쪽 면)
   const sameMat = (id) => (x, y) => ok(x, y) && mat[at(x, y)] === id;
   const paintOn = (same) => (x, y, c) => {
@@ -538,6 +546,7 @@ export function sampleLayer() {
   };
 
   for (const id of B_BUILDING_IDS) {
+    yield; // 건물 하나마다 쉼
     const b = BUILDINGS.find((q) => q.id === id);
     const spec = B_BUILDINGS[id];
     const mid = BUILDING_BASE + b.index;
@@ -547,9 +556,11 @@ export function sampleLayer() {
     // 덩어리(다각형) 번호: 탑처럼 솟은 덩어리(tower)가 겹치는 자리를 먼저 차지
     const order = b.polysPx.map((_, i) => i).sort((p, q) => Number(Boolean(spec.parts?.[q]?.tower)) - Number(Boolean(spec.parts?.[p]?.tower)));
     const partBuf = new Int8Array(bw * (Y1 - Y0 + 1)).fill(-1);
+    // 덩어리가 하나뿐이면 어느 픽셀이든 그 덩어리입니다(다각형 판정을 건너뜀 — 결과는 같음)
+    const single = order.length === 1;
     for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
       if (!same(x, y)) continue;
-      partBuf[(y - Y0) * bw + x - X0] = order.find((i) => pointInPolygon([x + 0.5, y + 0.5], b.polysPx[i])) ?? order[0];
+      partBuf[(y - Y0) * bw + x - X0] = single ? order[0] : order.find((i) => pointInPolygon([x + 0.5, y + 0.5], b.polysPx[i])) ?? order[0];
     }
     const partAt = (x, y) => (x < X0 || y < Y0 || x > X1 || y > Y1 ? -1 : partBuf[(y - Y0) * bw + x - X0]);
     const heights = b.polysPx.map((_, i) => wallHeightOf(b, i));
@@ -563,11 +574,16 @@ export function sampleLayer() {
       for (let d = 1; d <= NOTCH_PX; d++) if (same(x, y + k + d)) return true;
       return false;
     };
+    // 지붕인지는 픽셀마다 여러 번(테두리 · 난간 판정) 묻기 때문에 한 번 계산한 답을 적어 둡니다(0 모름 · 1 아님 · 2 지붕). 계산식은 그대로
+    const roofMemo = new Uint8Array(partBuf.length);
     const roofAt = (x, y) => {
       const p = partAt(x, y);
       if (p < 0) return false;
-      if (partSpec(p).tower) return partAt(x, y + heights[p]) === p;
-      return same(x, y + heights[p]) || overNotch(x, y);
+      const k = (y - Y0) * bw + x - X0;
+      if (roofMemo[k]) return roofMemo[k] === 2;
+      const r = partSpec(p).tower ? partAt(x, y + heights[p]) === p : same(x, y + heights[p]) || overNotch(x, y);
+      roofMemo[k] = r ? 2 : 1;
+      return r;
     };
     if (b.underground) {
       // 지하 건물(미네르바 컴플렉스): 땅 위에는 유리 천창만. 테두리 + 세로 유리 줄
@@ -692,6 +708,7 @@ export function sampleLayer() {
     }
   }
 
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 9) 소품 · 나무(걷기에 영향 없음, 바닥 그림에 같이 굽습니다)
   const canDraw = (x, y) => ok(x, y) && mask[at(x, y)] && !keepOld[at(x, y)] && cls[at(x, y)] !== CLS.building && cls[at(x, y)] !== CLS.none;
   const dot = (x, y, c) => { if (canDraw(x, y)) set(at(x, y), c); };
@@ -853,12 +870,34 @@ export function sampleLayer() {
     }
   }
 
-  layer = { x0: 0, y0: 0, w: W, h: H, W, H, rgba, mask, ledge, trees: treesB.length };
+  return { x0: 0, y0: 0, w: W, h: H, W, H, rgba, mask, ledge, trees: treesB.length };
+}
+let building = null; // 나눠 그리는 중인 작업(없으면 null)
+// 덧칠 그림을 한 번에 끝까지 만듭니다. 나눠 그리던 중이면 남은 단계만 이어서 합니다.
+export function sampleLayer() {
+  if (layer) return layer;
+  building ??= buildLayer();
+  let r = building.next();
+  while (!r.done) r = building.next();
+  layer = r.value;
+  building = null;
   return layer;
+}
+// 덧칠 그림을 한 단계만 만듭니다(타이틀 화면에서 조금씩 미리 그릴 때). 다 됐으면 true.
+// 단계를 나누는 자리만 다르고 계산은 sampleLayer와 같은 코드라 결과 그림은 같습니다(tests/campusElevation.test.js).
+export function stepLayer() {
+  if (layer) return true;
+  building ??= buildLayer();
+  const r = building.next();
+  if (!r.done) return false;
+  layer = r.value;
+  building = null;
+  return true;
 }
 // 맵 텍스처를 다 만든 뒤 덧칠 그림(맵 전체 크기)을 메모리에서 내려놓습니다.
 export function releaseLayer() {
   layer = null;
+  building = null;
 }
 
 // 월드 픽셀 사각형(x0, y0, w, h)을 RGBA로: 기존 그림 위에 새 그림체 구역만 덮습니다.
