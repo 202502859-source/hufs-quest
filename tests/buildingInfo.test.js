@@ -24,9 +24,10 @@ test("근거: 학교 공식 사이트(*.hufs.ac.kr), 현장 · 팀 확인(url nu
     assert.equal(source.kind, undefined, `${key}: kind는 external만`);
     assert.match(new URL(source.url).hostname, /(^|\.)hufs\.ac\.kr$/, `${key}: ${source.url}`);
   }
-  // 외부 참고는 종헌이 준 주소 6개뿐(나무위키 · 올리브영 · 네이버 지도 4곳), 추적 값 없음
+  // 외부 참고는 종헌이 준 주소 5개뿐(올리브영 · 네이버 지도 4곳), 추적 값 없음. 나무위키는 11/30에 공식 페이지(access)로 바꿔 지웠습니다.
   const external = Object.values(SOURCES).filter((source) => source.kind === "external");
-  assert.equal(external.length, 6);
+  assert.equal(external.length, 5);
+  assert.equal(SOURCES.namuwiki, undefined);
   for (const source of external.filter((x) => x.url.includes("map.naver.com"))) assert.match(source.url, /^https:\/\/map\.naver\.com\/p\/entry\/place\/\d+$/, source.url);
   for (const source of external) assert.doesNotMatch(source.url, /utm_|[?&]c=|entry=|from=/, source.url);
 });
@@ -41,7 +42,7 @@ test("offices 줄마다 있는 src · 이름 · 하는 일(한국어 · 영어, 
     assert.ok(office.does.ko && (office.does.en || child), `${label}: 하는 일`);
     // "1F" · "LF"(라운지층) · "B1"(지하) · "OUT"(건물 밖), 여러 층이면 " · "로 잇기
     assert.ok(office.floor === null || /^(\d+F|LF|B\d|OUT)( · (\d+F|LF|B\d))*$/.test(office.floor), `${label}: floor 형식 '${office.floor}'`);
-    assert.ok(office.room === null || /^(B\d-\d+|B\d{3}|\d+(-\d+)?)호$/.test(office.room), `${label}: room 형식 '${office.room}'`);
+    assert.ok(office.room === null || /^(B\d-\d+|B\d{3}|\d+(-\d+(~\d+)?)?)호$/.test(office.room), `${label}: room 형식 '${office.room}'`);
   }
 });
 
@@ -185,7 +186,7 @@ test("동아리방(76~77p): 66개 모두, 층마다 동아리방 하나, 하위 
 });
 
 test("학과(부) 사무실(80p): 42줄, 층 → 단과대학 → 학과, 같은 단과대학이 여러 층이면 층마다 그 층 학과만", () => {
-  const colleges = offices.filter(({ office, child }) => !child && office.children && office.name.ko !== "동아리방");
+  const colleges = offices.filter(({ office, child }) => !child && office.children && !["동아리방", "고시 연구실(603~608호)"].includes(office.name.ko));
   const depts = colleges.flatMap(({ office }) => office.children);
   assert.equal(depts.length, DEPT_COUNT);
   assert.equal(DEPT_COUNT, 42);
@@ -223,6 +224,59 @@ test("11/25 결정: 여행사 없음, 대학원 카페 HUFS동문커피, 오바�
   assert.deepEqual(officeSourceKeys(obama).sort(), ["campus3d", "team1125"]);
   const hall = BUILDING_INFO.humanities.offices.find((office) => office.name.ko === "대강당");
   assert.equal(hall.floor, "2F");
-  assert.equal(SOURCES[hall.src].kind, "external");
+  // 11/30: 나무위키(외부 참고) → 공식 페이지(장애학생지원 > 주요시설 및 설비)
+  assert.equal(hall.src, "access");
+  assert.equal(SOURCES[hall.src].kind, undefined);
   assert.equal(BUILDING_INFO.union.offices.find((office) => office.name.ko === "국제학사 운영팀").room, "111호");
+});
+
+// 11/30 랠리 4곳 시설 보강(종헌 승인): 새로 넣은 줄은 학교 공식 페이지 근거만, 전화 · 운영시간 · 이메일 없음
+const NEW_1130 = {
+  library: ["고시 연구실(603~608호)", "국립외교원시험 연구실", "임용고시 연구실", "행정고시 연구실(사민재)", "CPA시험 연구실(한림정)", "HUFS Pre-Law School(의향재)", "언론고시 연구실(데모스)", "무인반납기"],
+  union: ["진로취업 상담실", "시너지플레이스"],
+  main: ["장비대출실", "iBT FLEX(영어·중국어) 시험장"],
+};
+
+test("11/30 새 시설 줄: 출처는 hufs.ac.kr 하위 도메인, 전화 · 운영시간 · 이메일 · 시각 없음, 확인일 2026-11-30, 한국어 · 영어 하는 일", () => {
+  for (const [id, names] of Object.entries(NEW_1130)) {
+    const all = allOffices(BUILDING_INFO[id].offices);
+    for (const name of names) {
+      const office = all.find((x) => x.name.ko === name);
+      assert.ok(office, `${id}: "${name}" 줄이 없음`);
+      for (const key of officeSourceKeys(office)) {
+        assert.equal(SOURCES[key].kind, undefined, `${name}: 외부 참고 출처 ${key}`);
+        assert.ok(SOURCES[key].url, `${name}: 출처 ${key}에 주소 없음(팀 확인은 새 줄의 근거로 쓰지 않음)`);
+        assert.match(new URL(SOURCES[key].url).hostname, /(^|\.)hufs\.ac\.kr$/, `${name}: ${SOURCES[key].url}`);
+      }
+      assert.equal(office.phone, null, `${name}: 새 줄에는 전화번호를 넣지 않음`);
+      assert.equal(office.hours, null, `${name}: 새 줄에는 운영시간을 넣지 않음`);
+      assert.equal(office.checkedAt, "2026-11-30", `${name}: 확인일`);
+      assert.ok(office.does.ko && office.does.en, `${name}: 하는 일 한국어 · 영어`);
+      const text = JSON.stringify({ ...office, children: undefined });
+      assert.doesNotMatch(text, /\d{3,4}-\d{4}|@|\d{1,2}:\d{2}|담당자|원$/, `${name}: 전화 · 이메일 · 시각 · 담당자`);
+    }
+  }
+});
+
+test("11/30 결정: 공공인재개발원은 상세 줄 그대로, 연구실 6곳은 '고시 연구실(603~608호)' 묶음(호실 오름차순), 일반자료실 2F · 3F, 여행사 · 학사종합지원센터는 본관 · 국제학사에 없음", () => {
+  const library = BUILDING_INFO.library.offices;
+  const center = library.find((x) => x.name.ko === "공공인재개발원");
+  assert.equal(center.children, undefined, "공공인재개발원은 묶음이 아니라 상세 화면이 열리는 줄");
+  assert.ok(center.phone?.length && center.details?.ko.length, "공공인재개발원의 전화 · 주요 기능은 그대로");
+  const labs = library.find((x) => x.name.ko === "고시 연구실(603~608호)");
+  assert.equal(labs.floor, "6F");
+  assert.deepEqual(labs.children.map((x) => x.room), ["603호", "604호", "605호", "606호", "607호", "608호"]);
+  for (const lab of labs.children) assert.equal(lab.floor, "6F", lab.name.ko);
+  const general = library.find((x) => x.name.ko === "일반자료실");
+  assert.equal(general.floor, "2F · 3F");
+  assert.deepEqual([...general.extraSrc.floor].sort(), ["libFloor", "lifeguide2026"]);
+  assert.equal(library.find((x) => x.name.ko === "무인반납기").floor, "LF · 1F");
+  // 좌석 수는 도서관 층별안내 값(PC존 92 · 노트북존 114). 길라잡이의 옛 값(90 · 129)은 남기지 않음
+  const top = JSON.stringify(library.find((x) => x.top));
+  assert.ok(top.includes("PC존 92석") && top.includes("노트북존 114석"));
+  assert.ok(!top.includes("90석") && !top.includes("129석"));
+  const names = (id) => allOffices(BUILDING_INFO[id].offices).map((x) => x.name.ko);
+  assert.ok(!names("main").includes("학사종합지원센터"), "학사종합지원센터는 사이버관 105호(기존 확정)");
+  for (const id of ["union", "main"]) assert.ok(!names(id).some((n) => n.includes("여행사")), `${id}: 여행사`);
+  assert.equal(allOffices(BUILDING_INFO.main.offices).find((x) => x.name.ko === "iBT FLEX(영어·중국어) 시험장").room, "116호");
 });
