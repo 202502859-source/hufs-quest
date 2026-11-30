@@ -201,10 +201,10 @@ function mainPortico({ x, v, face, door }) {
   return null;
 }
 // 국제학사 · 학생회관: 넓은 면 가운데 세로로 청록 유리 탑(흰 격자)
-function unionGlass({ x, v, H, face, box }) {
-  if (face !== "front" || v < 3 || v > H - 4) return null;
-  const cx = Math.round((box.x0 + box.x1) / 2);
-  const dx = x - cx;
+function unionGlass({ x, v, H, face, door, part }) {
+  // 문이 있는 덩어리(동서로 긴 동의 동쪽 끝)의 넓은 면, 문 위쪽으로 세로 유리 띠
+  if (part !== 1 || face !== "front" || !door || v < 14 || v > H - 4) return null;
+  const dx = x - door.x;
   if (Math.abs(dx) > 7) return null;
   if (Math.abs(dx) === 7 || dx === 0 || v % 6 === 0) return "glassBand";
   return (v + dx) % 5 === 0 ? "podiumLight" : "podium";
