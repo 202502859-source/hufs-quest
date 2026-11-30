@@ -77,3 +77,133 @@ export function unsupportedContacts(answer, docs = [], question = "") {
   );
   return contacts.filter(({ value }) => !evidence.includes(value));
 }
+
+
+// 서울 생활전화 안내에서 담당 업무와 내선번호의 동일 행을 확인한다.
+// 우선 검증 범위는 학적, 학생지원, 장학의 명시적인 내선 안내로 제한한다.
+const CONTACT_TASKS = ["학적", "학생지원", "장학"];
+
+function taskOf(text) {
+  const matched = CONTACT_TASKS.filter(
+    task => text.includes(task)
+  );
+
+  return matched.length === 1 ? matched[0] : null;
+}
+
+function directoryRows(docs) {
+  const rows = new Map();
+
+  for (const doc of docs) {
+    if (!/^11159-(20|21)(-[a-z])?$/.test(String(doc.id ?? ""))) {
+      continue;
+    }
+
+    if (doc.url !== "https://www.hufs.ac.kr/hufs/11159/subview.do") {
+      continue;
+    }
+
+    for (const line of String(doc.text ?? "").split("\n")) {
+      const match = line.match(
+        /^\s*(학적|학생지원|장학)\s*\|\s*(\d{4}(?:\s*,\s*\d{4})*)\s*$/
+      );
+
+      if (!match) continue;
+
+      const [, task, numbers] = match;
+
+      if (!rows.has(task)) rows.set(task, new Set());
+
+      for (const number of numbers.split(",")) {
+        rows.get(task).add(number.trim());
+      }
+    }
+  }
+
+  return rows;
+}
+
+export function unsupportedContactPairs(answer, docs = []) {
+  const rows = directoryRows(docs);
+  const mismatches = [];
+
+  const sentences = String(answer ?? "")
+    .split(/(?<=[.!?])\s+|\n+/);
+
+  for (const sentence of sentences) {
+    const task = taskOf(sentence);
+
+    if (!task || !rows.has(task)) continue;
+
+    // 글로벌 및 복합 캠퍼스 안내는 서울 내선 기준으로 판단하지 않는다.
+    if (/글로벌|Global/i.test(sentence)) continue;
+
+    const extensions = new Set();
+
+    // 명시적인 내선 안내 및 복수 내선번호를 확인한다.
+    const extensionGroups = sentence.matchAll(
+      /(?:내선\s*(?:번호\s*)?|전화번호\s*(?:는|가)?\s*)[:：]?\s*(\d{4}(?:\s*[,/·]\s*\d{4})*)(?!\d)/g
+    );
+
+    for (const match of extensionGroups) {
+      for (const number of match[1].match(/\d{4}/g) || []) {
+        extensions.add(number);
+      }
+    }
+
+    // 전체 전화번호 중 서울캠퍼스 국번만 동일 행 비교에 사용한다.
+    for (const contact of findContacts(sentence)) {
+      if (contact.kind !== "phone") continue;
+      const match = contact.value.match(/^022173(\d{4})$/);
+      if (match) extensions.add(match[1]);
+    }
+
+    for (const number of extensions) {
+      if (!rows.get(task).has(number)) {
+        mismatches.push({
+          kind: "extension",
+          task,
+          value: number
+        });
+      }
+    }
+  }
+
+  return mismatches;
+}
+
+
+// 잘못된 연락처 연결이 확인된 문장만 안전한 안내로 바꾼다.
+// 정상 문장과 기존 인용 번호는 유지하며 추가 AI 호출은 하지 않는다.
+export function sanitizeContactPairs(answer, docs = [], lang = "ko") {
+  const original = String(answer ?? "");
+
+  const replacement = lang === "en"
+    ? "Please check the source for the correct contact information."
+    : "정확한 문의처는 출처에서 확인해 주세요.";
+
+  const parts = original.split(/((?<=[.!?])\s+|\n+)/);
+
+  let replaced = 0;
+
+  const sanitized = parts.map((part, index) => {
+    if (index % 2 === 1 || !part.trim()) return part;
+
+    const mismatches = unsupportedContactPairs(part, docs);
+
+    if (!mismatches.length) return part;
+
+    replaced += 1;
+
+    const refs = [...new Set(
+      part.match(/\[\d+\]/g) || []
+    )].join("");
+
+    return refs ? `${replacement} ${refs}` : replacement;
+  }).join("");
+
+  return {
+    answer: sanitized,
+    replaced
+  };
+}

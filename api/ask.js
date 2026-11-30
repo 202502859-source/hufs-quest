@@ -42,7 +42,10 @@ import { fetchCollectedDates } from "./_lib/sourceDates.js";
 import { checkAskLimit, checkMemoryAskLimit, isEvalRequest } from "./_lib/usageLimit.js";
 import { buildCacheKey, canUseAnswerCache, shouldCacheAnswer, getAnswerCache, setAnswerCache } from "./_lib/answerCache.js";
 import { todayContext, ungroundedDates } from "../shared/academicDate.js";
-import { unsupportedContacts } from "./_lib/contactGuard.js";
+import {
+  unsupportedContacts,
+  sanitizeContactPairs
+} from "./_lib/contactGuard.js";
 import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs } from "./_lib/decompose.js";
 import { stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm } from "../shared/calendarRoute.js";
@@ -494,7 +497,7 @@ export default async function handler(req, res) {
     // droppedCitations: 넘긴 자료 수를 넘어 지운 인용 번호 개수(모든 로그에 함께 남김)
     // truncated: 출력 토큰 상한에 걸려 끝난 문장까지만 남겼는지(모든 로그에 함께 남김)
     usage = { maxTokens: ANSWER_MAX_TOKENS, ...result.usage, chars: result.answer.length, droppedCitations: result.droppedCitations, truncated: result.truncated };
-    const { answer } = result;
+    let { answer } = result;
     // 학사일정 바로 찾기를 했는데 답에 그 일정의 날짜(월 · 일)가 하나도 없으면(다른 학기 자료로 답하거나 "공개되지 않았다"고 함)
     // 숫자 검사와 똑같이 원문 보여 주기로 넘깁니다. 원문 맨 앞이 그 학기 일정 줄입니다. 로그 reason "calendar_mismatch".
     if (calendarRoute && !answerHasRouteDate(answer, calendarRoute)) {
@@ -519,14 +522,19 @@ export default async function handler(req, res) {
     if (contacts.length) {
       throw Object.assign(new Error("answer has contacts not in sources"), { unsupportedContact: contacts });
     }
+    // 기존 연락처 안전 검증 이후 담당 업무와 번호의 연결을 확인한다.
+    // 잘못된 문장만 안전 문구로 대체하며 추가 생성 API를 부르지 않는다.
+    const paired = sanitizeContactPairs(answer, docs, lang);
+    answer = paired.answer;
+
     const unsupported = unsupportedNumbers(answer, docs, question);
     if (unsupported.numbers.length || unsupported.timeWords.length) {
       throw Object.assign(new Error("answer has numbers not in sources"), { unsupported });
     }
     const collectedDates = await fetchCollectedDates(docs, rpc);
     const sources = citedSources(answer, docs, collectedDates);
-    console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
-    if (useCache && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
+    console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ...(paired.replaced ? { contactPairReplaced: paired.replaced } : {}), ms: Date.now() - started }));
+    if (useCache && paired.replaced === 0 && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
       await setAnswerCache({ cacheKey, lang, answer, sources });
     }
     return res.status(200).json({ mode: "ai", answer, sources, ...calendarExtra, ...evalDebug });
