@@ -96,6 +96,12 @@ export const SOURCES = {
   rental: { title: "시설이용 > 시설대관", url: "https://www.hufs.ac.kr/hufs/11321/subview.do" },
   software: { title: "S/W > 소프트웨어 이용안내", url: "https://www.hufs.ac.kr/hufs/11338/subview.do" },
   access: { title: "장애학생지원 > 주요시설 및 설비", url: "https://www.hufs.ac.kr/hufs/11308/subview.do" },
+  // 11/30 영어 이름의 근거: 학과 · 기관 공식 홈페이지 첫 화면의 영문 이름(학교 영문 사이트 hufsenglish는 학과 · 기관 페이지 본문이 비어 있음)
+  deutschSite: { title: "독일어과 홈페이지 첫 화면(영문 학과명 DEPARTMENT OF GERMAN)", url: "https://deutsch.hufs.ac.kr/deutsch/index.do" },
+  chufs1Site: { title: "중국언어문화학부 홈페이지 첫 화면(영문 학부명)", url: "https://chufs1.hufs.ac.kr/chufs/index.do" },
+  chufs2Site: { title: "중국외교통상학부 홈페이지 첫 화면(영문 학부명)", url: "https://chufs2.hufs.ac.kr/chufs2/index.do" },
+  hufsjp1Site: { title: "일본언어문화학부 홈페이지 첫 화면(영문 학부명, 대소문자만 맞춤)", url: "https://hufsjp1.hufs.ac.kr/hufsjp/index.do" },
+  examSite: { title: "공공인재개발원 홈페이지 첫 화면(영문 기관명)", url: "https://exam.hufs.ac.kr/exam/index.do" },
   // 외부 참고: 종헌이 직접 준 주소만(학교 공식 사이트가 아님)
   oliveyoung: { title: "올리브영(외부 참고) > 매장 안내", url: "https://www.oliveyoung.co.kr/store/store/store-detail.do?strNo=B205", kind: "external" },
   naverArtisee: { title: "네이버 지도(외부 참고) > 아티제", url: "https://map.naver.com/p/entry/place/33860204", kind: "external" },
@@ -325,13 +331,15 @@ const DEPTS = [
 ];
 export const DEPT_COUNT = DEPTS.length;
 const DEPT_BUILDING = { 대학본부: "main", 사회과학관: "social", 사이버관: "cyber" };
-// 학과 영어 이름: 부스 문제에 쓰이는 곳만(11/30, 번역 · 공식 영문 표기 미확인). 없으면 화면에 한국어 이름
+// 학과 영어 이름: 부스 문제에 쓰이는 곳만(11/30). 없으면 화면에 한국어 이름.
+// 근거: 독일어과 deutschSite · 중국언어문화학부 chufs1Site · 중국외교통상학부 chufs2Site · 일본언어문화학부 hufsjp1Site.
+// 스페인어과는 학과 홈페이지(첫 화면 · 학과소개)에서 영문 학과명을 찾지 못해 번역(공식 영문 미확인).
 const DEPT_EN = {
   독일어과: "Department of German",
   스페인어과: "Department of Spanish",
-  중국언어문화학부: "Division of Chinese Language & Culture",
-  중국외교통상학부: "Division of Chinese Diplomacy & Trade",
-  일본언어문화학부: "Division of Japanese Language & Culture",
+  중국언어문화학부: "Division of Chinese Language, Literature and Culture",
+  중국외교통상학부: "Division of Chinese Foreign Affairs and Commerce",
+  일본언어문화학부: "Department of Japanese Language, Literature and Culture",
 };
 const dept = ([, name, , room, tel]) =>
   o(name, DEPT_EN[name] ?? null, null, `${room}호`, "학과(부) 사무실", "Department office", "lifeguide2026", {
@@ -894,8 +902,8 @@ export const BUILDING_INFO = {
         extraSrc: { hours: "team1124", details: ["lifeguide2026", "libFloor"] },
         checkedAt: ADDED_1130,
       }),
-      // 6F (서울도서관 홈페이지 층별안내)
-      o("공공인재개발원", "Public Service Talent Development Institute", "6F", null, "국가고시 준비 연구실(고시반) · 공공인재열람실 · 세미나실 · 운영팀", "National exam study rooms, public service reading room, seminar room and office", "libFloor", {
+      // 6F (서울도서관 홈페이지 층별안내). 영어 이름은 examSite(공공인재개발원 홈페이지 첫 화면, 11/30)
+      o("공공인재개발원", "Public Human Resources Development Institute", "6F", null, "국가고시 준비 연구실(고시반) · 공공인재열람실 · 세미나실 · 운영팀", "National exam study rooms, public service reading room, seminar room and office", "libFloor", {
         ...OFFICE,
         phone: ["02-2173-2235"],
         details: L(
