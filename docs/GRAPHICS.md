@@ -440,6 +440,8 @@ HUFS MAP 건물 좌표(기준점 37.5975, 127.0585에서 잰 미터, E=동쪽+, 
 - Retro Diffusion은 조건부(11/30까지 PixelLab 스프라이트 품질이 부족할 때만)이며, 상업용 타일 에셋팩은 쓰지 않습니다(화풍 · 라이선스).
 - 맵 타일 · 건물은 지금처럼 코드(`textures.js`)와 직접 찍은 도트로 만듭니다.
 - **도구 계획(11/27, 결제 전):** PixelLab 체험 → 필요하면 Apprentice 요금제, Aseprite. 금액은 [BUDGET.md](BUDGET.md) 2장 "예정(결제 전)" 표.
+- **11/30 Aseprite(Steam) · PixelLab Tier 2 결제.** Aseprite는 Steam판 1.3.18.6, PixelLab은 Tier 2(Pixel Artisan, 한 달 생성 5,000회 · 12/30 갱신).
+- **주인공 시트(11/30, 크기 비교 단계):** PixelLab 캐릭터(32×32 · 8방향 · low top-down, 과잠 차림)에 템플릿 `walking-6-frames`로 south · north · east · west 걷기 6장씩 생성(생성 4회 사용, 5000 → 4996). 원본 프레임은 `.local/pixellab/`(커밋 안 함), Aseprite 명령줄(`-b --oneframe … --sheet --data --format json-hash --sheet-type packed --sheet-width 224 --sheet-height 128 --filename-format {title}`)로 7칸 × 4줄 시트 `public/sprites/player/player.png` + `player.json`을 만듦(`--oneframe`이 없으면 번호 붙은 파일을 연속 프레임으로 묶어 프레임 이름이 겹침). 프레임 이름은 `down|up|left|right` + `-idle` · `-walk-0~5`(down = south, up = north, left = west, right = east). 게임 연결은 `src/gfx/playerSprite.js`: 기본은 새 그림 2/3 배율(카메라 3배 × 2/3 = 원본 1px가 화면 2px), `?charScale=1`이면 32px 그대로, `?char=v1`이면 옛 16×16 코드 그림. 발 상자 10×7은 그대로이고 그림 발바닥(위에서 30px)이 상자 아래 끝에 오도록 origin · offset만 맞춤(`tests/playerSprite.test.js`). 서 있는 그림은 걷기 첫 장(`*-walk-0`)을 씀 — 회전 원본(`*-idle`)은 걷기 프레임보다 2px 커서 멈출 때 크기가 튐. **아직 24색 팔레트로 다듬지 않은 PixelLab 원본이고, 크기(2/3 · 32px)는 캡처를 보고 종헌이 정함.**
 
 **무료 도구:**
 
@@ -459,7 +461,7 @@ HUFS MAP 건물 좌표(기준점 37.5975, 127.0585에서 잰 미터, E=동쪽+, 
 | HUFS MAP 화면(`hufs-map.png`) · 선명한 위성 사진(`naver-satellite-2.png`)으로 회전 각도 · 통로 · 경계 다시 재기 | 2026-11-22 기준 두 파일이 `.local/campus-ref/`에서 보이지 않아 기존 위성 사진으로 잼 | 파일 위치 확인 → 다시 재서 0-1 각도 · `campusV2Data.js` 갱신(2°보다 크게 바뀌면 알림) |
 | 정문&진입광장 영어 이름 | PENDING(화면은 한국어 이름) | HUFS MAP English 항목 오기 여부 |
 | 출판부 · 교수연구동 외관 | 사진 끝에 걸려 크기 추정 | 현장 확인 또는 더 넓은 위성 사진 |
-| PixelLab · Aseprite(· Retro Diffusion을 사면) 생성물 사용 조건 | 11/26 결제, 약관 미확인 | 공개 저장소 커밋 · 대회 출품 · 대회 뒤 공개 유지가 허용되는지 각 도구 약관 확인 → 결과와 확인 날짜를 이 줄에 기록 |
+| PixelLab · Aseprite(· Retro Diffusion을 사면) 생성물 사용 조건 | **PixelLab 약관 확인(11/30, 종헌): 생성물은 상업적 사용 가능 · 소유권은 우리 · 모델 학습에 쓰는 것만 금지 → 공개 저장소에 커밋해도 됨.** 결제는 11/30(Aseprite Steam · PixelLab Tier 2) | Retro Diffusion을 사게 되면 같은 항목 확인 |
 
 정한 것(2026-11-22): 휴게공간 오디는 이번 맵에서 뺌(`onMap: false`) · 정문안내실은 밖에서 정문을 바라볼 때 오른쪽 · 잔디광장(`lawn`) · 정문&진입광장(`gate`)을 이름 붙은 공간으로 추가 · 교수연구동은 이문로25길 건너편 + 건널목 · 오바마홀은 지하 건물(천창 줄 + 포장면 + 입구 1칸).
 
@@ -493,3 +495,4 @@ HUFS MAP 건물 좌표(기준점 37.5975, 127.0585에서 잰 미터, E=동쪽+, 
 | 2026-11-26 | 11장 도구: PixelLab은 캐릭터 · NPC 스프라이트 초안에만, Aseprite로 24색 팔레트에 맞춰 다듬은 것만 넣음, 생성물 사용 조건은 약관 확인 후 기록(12장 칸 추가), Retro Diffusion 조건부 · 타일 에셋팩 안 함. v1 삭제 시점을 12/3 밤 동결 뒤로 | 이종헌 |
 | 2026-11-27 | 정문 기둥 · 현수막(코드 그림): 광장 아래 끝 거울 대칭 자리, 받침 6m×2m만 판정에서 막음, 따로 세운 그림 · 받침 기준 깊이, 비대칭 기둥(진입로 쪽 최고 · 바깥으로 낮아지는 경사 받침), 5×7 도트 글꼴 현수막, 새 색 4개 · 반투명 그림자 줄(0-4), SPAWN 서쪽 6m(미니맵 · HUD 피함), 정문안내실 이름표 위로, "정문 & 진입광장" 이름표 광장 왼쪽 위로, 퀴즈 후보 제외(0-2 · 0-3 · 10장) | 이종헌 |
 | 2026-11-27 | 13장 추가: 동결(12/3)까지 우선순위(캐릭터 → 타이틀 → 첫 화면 주변 건물 외관 → 바닥 · 나무 → UI), 그림 방향, 11/27에 바뀐 그림 요소(팻말 · 부스 80%, 출입문 1.5배, 가로수 정리, 미니맵 퀴즈 점 · 내 위치 흰색). 11장에 도구 계획(PixelLab 체험 → 필요하면 Apprentice, Aseprite, 결제 전) | 이종헌(Claude 작성) |
+| 2026-11-30 | 11장: 11/30 Aseprite(Steam) · PixelLab Tier 2 결제, 주인공 시트(PixelLab 32×32 걷기 4방향 × 6장 → Aseprite 명령줄 시트, `public/sprites/player/`, `?char=v1` · `?charScale=1`, 크기는 미정). 12장: PixelLab 생성물 약관 확인(11/30) | 이종헌(Claude 작성) |
