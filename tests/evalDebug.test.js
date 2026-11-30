@@ -10,6 +10,7 @@ const ENV = {
   CLOVA_API_KEY: "test-clova-key",
   ASK_EVAL_TOKEN: "test-eval-token",
   CHUNKS_RPC: "match_chunks",
+  RERANKER: "off",
 };
 
 const DOC = {
@@ -24,6 +25,10 @@ async function call({
   token,
   serverToken = "test-eval-token",
   scenario = "normal",
+  override,
+  trace = [],
+  customQuestion,
+  customAnswer,
 } = {}) {
   const saved = Object.fromEntries(
     Object.keys(ENV).map((key) => [key, process.env[key]])
@@ -41,12 +46,12 @@ async function call({
   console.log = () => {};
   console.error = () => {};
 
-  const question =
+  const question = customQuestion ?? (
     scenario === "empty"
       ? "zzzxxyyqq"
       : scenario === "keyword"
         ? "이중전공 신청 언제야?"
-        : "휴학은 최대 몇 년이야?";
+        : "휴학은 최대 몇 년이야?");
 
   const json = (body) => ({
     ok: true,
@@ -72,6 +77,7 @@ async function call({
     }
 
     if (u.includes("HCX-DASH-002")) {
+      trace.push({ type: "rewrite" });
       if (scenario === "rewrite_failure") {
         throw new Error("mock rewrite failure");
       }
@@ -85,6 +91,7 @@ async function call({
     }
 
     if (u.includes("/embedding/v2")) {
+      trace.push({ type: "embedding" });
       if (scenario === "keyword") {
         throw new Error("mock embedding failure");
       }
@@ -95,7 +102,47 @@ async function call({
     }
 
     if (u.endsWith("/rpc/match_chunks")) {
+      const body = JSON.parse(init.body);
+      trace.push({
+        type: "vector",
+        count: body.match_count,
+      });
+
+      if (scenario.startsWith("rerank_")) {
+        const docs = Array.from({ length: 12 }, (_, i) => ({
+          ...DOC,
+          id: `fixture-${i + 1}`,
+          text: `${DOC.text} 시험용 근거 ${i + 1}`,
+          similarity: 0.9 - i * 0.015,
+        }));
+
+        return json(docs.slice(0, body.match_count));
+      }
+
       return json(scenario === "empty" ? [] : [DOC]);
+    }
+
+    if (u.includes("/api-tools/reranker")) {
+      const body = JSON.parse(init.body);
+
+      trace.push({
+        type: "reranker",
+        count: body.documents.length,
+      });
+
+      if (scenario === "rerank_failure") {
+        return { ok: false, status: 503 };
+      }
+
+      return json({
+        status: { code: "20000" },
+        result: {
+          citedDocuments: [
+            { id: body.documents.at(-1).id }
+          ],
+          usage: { totalTokens: 100 }
+        }
+      });
     }
 
     if (new URL(u).pathname === "/rest/v1/chunks") {
@@ -108,6 +155,7 @@ async function call({
     }
 
     if (u.includes("HCX-005")) {
+      trace.push({ type: "generation" });
       if (scenario === "failure") {
         throw new Error("mock generation failure");
       }
@@ -124,7 +172,7 @@ async function call({
 
       return json({
         result: {
-          message: { content: answer },
+          message: { content: customAnswer ?? answer },
           finishReason: "stop"
         }
       });
@@ -141,6 +189,10 @@ async function call({
 
     if (token !== undefined) {
       headers["x-ask-eval-token"] = token;
+    }
+
+    if (override !== undefined) {
+      headers["x-eval-reranker"] = override;
     }
 
     const res = {
@@ -335,4 +387,138 @@ test("벡터 실패 후 키워드 검색을 기록", async () => {
   });
   assert.equal(result.debug.retrievalMethod, "keyword");
   assert.deepEqual(result.debug.retrievalMethods, ["keyword"]);
+});
+
+
+test("OFF는 기존 벡터 후보 6개와 최종 근거 4개 유지", async () => {
+  const trace = [];
+
+  const result = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "rerank_success",
+    override: "off",
+    trace
+  });
+
+  assert.equal(result.mode, "ai");
+  assert.equal(result.debug.reranker.status, "off");
+  assert.equal(result.debug.retrieved.length, 4);
+  assert.equal(trace.find(x => x.type === "vector").count, 6);
+  assert.equal(trace.filter(x => x.type === "reranker").length, 0);
+});
+
+test("ON은 후보 12개를 검색하고 선택 근거를 우선 배치", async () => {
+  const trace = [];
+
+  const result = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "rerank_success",
+    override: "on",
+    trace
+  });
+
+  assert.equal(result.mode, "ai");
+  assert.equal(result.debug.reranker.status, "success");
+  assert.equal(result.debug.reranker.candidateCount, 12);
+  assert.equal(result.debug.retrieved.length, 6);
+  assert.equal(result.debug.retrieved[0].id, "fixture-12");
+  assert.equal(trace.find(x => x.type === "vector").count, 12);
+  assert.equal(trace.filter(x => x.type === "reranker").length, 1);
+  assert.equal(trace.find(x => x.type === "reranker").count, 12);
+});
+
+test("리랭커 API 실패 시 기존 OFF 근거와 동일", async () => {
+  const off = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "rerank_success",
+    override: "off"
+  });
+
+  const on = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "rerank_failure",
+    override: "on"
+  });
+
+  assert.equal(on.mode, off.mode);
+  assert.equal(on.answer, off.answer);
+  assert.equal(on.debug.reranker.status, "request_error");
+  assert.deepEqual(on.debug.retrieved, off.debug.retrieved);
+});
+
+test("미인증 요청은 리랭커 ON 헤더 무시", async () => {
+  const trace = [];
+
+  const result = await call({
+    token: "wrong-token",
+    scenario: "rerank_success",
+    override: "on",
+    trace
+  });
+
+  assert.equal(result.mode, "ai");
+  assert.equal(Object.hasOwn(result, "debug"), false);
+  assert.equal(trace.find(x => x.type === "vector").count, 6);
+  assert.equal(trace.filter(x => x.type === "reranker").length, 0);
+});
+
+test("키워드 대체 검색에서는 리랭커 호출 생략", async () => {
+  const trace = [];
+
+  const result = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "keyword",
+    override: "on",
+    trace
+  });
+
+  assert.equal(result.debug.retrievalMethod, "keyword");
+  assert.equal(result.debug.reranker.status, "skipped");
+  assert.equal(trace.filter(x => x.type === "reranker").length, 0);
+});
+
+test("리랭커 ON에서도 학사일정 우선 근거 보존", async () => {
+  const options = {
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "rerank_success",
+    customQuestion: "2027년 1학기 개강일이 언제야?",
+    customAnswer: "2027년 3월 2일입니다. [1]"
+  };
+
+  const off = await call({
+    ...options,
+    override: "off"
+  });
+
+  const on = await call({
+    ...options,
+    override: "on"
+  });
+
+  assert.equal(off.mode, "ai");
+  assert.equal(on.mode, "ai");
+  assert.equal(on.debug.reranker.status, "success");
+
+  assert.ok(off.debug.retrieved[0].id);
+  assert.ok(!off.debug.retrieved[0].id.startsWith("fixture-"));
+
+  assert.deepEqual(
+    on.debug.retrieved[0],
+    off.debug.retrieved[0]
+  );
+});
+
+test("미수집 학년도는 리랭커 ON에서도 조기 반환", async () => {
+  const trace = [];
+
+  const result = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "rerank_success",
+    customQuestion: "2099학년도 1학기 개강일이 언제야?",
+    override: "on",
+    trace
+  });
+
+  assert.equal(result.mode, "none");
+  assert.deepEqual(trace, []);
 });
