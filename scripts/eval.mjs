@@ -95,7 +95,23 @@ if (!listOnly) {
 
 const DELAY_MS = 6500;
 const EVAL_ENV = readEvalEnv(["ASK_EVAL_TOKEN", "VERCEL_AUTOMATION_BYPASS_SECRET"]);
+const evalReranker = process.env.EVAL_RERANKER || "";
+
+if (evalReranker && !["on", "off"].includes(evalReranker)) {
+  throw new Error("EVAL_RERANKER must be on or off");
+}
+
+if (!listOnly && evalReranker) {
+  if (!EVAL_ENV.ASK_EVAL_TOKEN) {
+    throw new Error("Reranker evaluation requires an eval token");
+  }
+  if (new URL(BASE).hostname === "hufs-quest.vercel.app") {
+    throw new Error("Reranker comparison requires Preview");
+  }
+}
+
 const EXTRA_HEADERS = {
+  ...(evalReranker ? { "x-eval-reranker": evalReranker } : {}),
   ...(EVAL_ENV.ASK_EVAL_TOKEN ? { "x-ask-eval-token": EVAL_ENV.ASK_EVAL_TOKEN } : {}),
   ...(EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET ? { "x-vercel-protection-bypass": EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET } : {}),
 };
@@ -424,6 +440,7 @@ rows.push({
     evidenceGroups: groups,
     retrievalMethod: retrievalMethod(retrieved),
     diagnostics: r.debug ? {
+      reranker: r.debug.reranker ?? null,
       rewriteSuccess: r.debug.rewriteSuccess ?? null,
       rewriteFormat: r.debug.rewriteFormat ?? null,
       retrievalMethod: r.debug.retrievalMethod ?? null,
@@ -636,6 +653,7 @@ await writeFile(
     suite,
     dataset,
     core1126: coreSummary,
+    rerankerRequested: evalReranker || null,
     at: startedAt.toISOString(),
     correct,
     total: inScope.length,

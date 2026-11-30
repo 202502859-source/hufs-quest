@@ -17,13 +17,13 @@ export function normalizeQuestion(question) {
 
 // 응답 언어(ko/en)와 정규화 질문으로 캐시 키(SHA-256)를 만듭니다.
 // 데이터 버전 비교는 DB 함수(get_answer_cache · set_answer_cache) 내부에서 처리합니다.
-export function buildCacheKey(question, lang = "ko") {
+export function buildCacheKey(question, lang = "ko", reranker = false) {
   const safeLang = lang === "en" ? "en" : "ko";
   const deploymentEnv = process.env.VERCEL_ENV || "local";
   const deploymentSha = process.env.VERCEL_GIT_COMMIT_SHA || "local";
 
   return sha256(
-    `${deploymentEnv}:${deploymentSha}:${safeLang}:${normalizeQuestion(question)}`
+    `${deploymentEnv}:${deploymentSha}:${safeLang}:${reranker ? "rerank-on" : "rerank-off"}:${normalizeQuestion(question)}`
   );
 }
 
