@@ -138,12 +138,13 @@ const SEAT_TOP = (() => {
 })();
 
 // 구역의 옆 변(내려가는 방향과 거의 나란한 변)까지의 거리(m)
-const sideDist = (z, E, N, limit = 0.3) => {
+// ends가 true면 반대로 위 · 아래 끝 변(내려가는 방향을 가로지르는 변)까지의 거리
+const sideDist = (z, E, N, limit = 0.3, ends = false) => {
   let side = Infinity;
   for (let i = 0; i < z.poly.length; i++) {
     const a = z.poly[i], b = z.poly[(i + 1) % z.poly.length];
     const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (Math.abs(((b[0] - a[0]) * z.down[1] - (b[1] - a[1]) * z.down[0]) / len) > limit) continue;
+    if ((Math.abs(((b[0] - a[0]) * z.down[1] - (b[1] - a[1]) * z.down[0]) / len) > limit) !== ends) continue;
     side = Math.min(side, distToPolyline(E, N, [a, b]));
   }
   return side;
@@ -303,11 +304,15 @@ export function sampleLayer() {
   };
   const rampColor = (x, y, E, N, z, onRoad) => {
     // 계단이 아닌 완만한 경사로: 디딤판 없이 포장 그대로. 높은 쪽부터 밝음 → 보통 → 어두움의 또렷한 3단계, 양옆은 화강석 경계선
-    const side = sideDist(z, E, N, 0.45);
-    if (side < 0.28) return C.curb;
-    if (side < 0.55) return C.graniteMid;
-    const f = (E * z.down[0] + N * z.down[1] - z.t0) / (z.t1 - z.t0 || 1);
-    const level = Math.max(0, Math.min(2, Math.floor(f * 3)));
+    // 옆 변(내려가는 방향과 37도 안쪽으로 나란한 변)은 밝은 화강석 2px + 어두운 선 1px, 위 · 아래 끝 변은 어두운 선 1px
+    const side = sideDist(z, E, N, 0.6);
+    if (side < 0.5) return C.curb;
+    if (side < 0.78) return C.graniteDark;
+    if (sideDist(z, E, N, 0.6, true) < 0.27) return C.graniteMid;
+    const f3 = ((E * z.down[0] + N * z.down[1] - z.t0) / (z.t1 - z.t0 || 1)) * 3;
+    const level = Math.max(0, Math.min(2, Math.floor(f3)));
+    // 단계가 바뀌는 자리에 어두운 선 1px(색이 섞여 보이지 않게)
+    if (f3 >= 1 && f3 < 3 && (f3 - Math.floor(f3)) * (z.t1 - z.t0) / 3 < 0.27) return C.graniteMid;
     const keys = onRoad ? ["roadRamp0", "roadRamp1", "roadRamp2"] : ["ramp0", "ramp1", "ramp2"];
     const base = C[keys[level]];
     return paveColor(x, y, base, base, base, C[(onRoad ? ["roadRampJoint0", "roadRampJoint1", "roadRampJoint2"] : ["rampJoint0", "rampJoint1", "rampJoint2"])[level]]);
