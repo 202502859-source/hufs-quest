@@ -1,10 +1,15 @@
 import { GRID_H, GRID_W, WORLD_H, WORLD_W } from "../data/campusV2.js";
-import { paintOverview, paintRegion } from "./campusV2Paint.js";
+import { paintOverview } from "./campusV2Paint.js";
+import { pickPaintRegion, readMapStyle } from "./campusV2PaintB.js";
+
+// 주소에 ?mapStyle=b 가 있을 때만 새 그림체(B방식, 12/1 표본 구역: 잔디광장 + 도서관). 없으면 기존 색칠 함수 그대로입니다.
+const search = typeof location !== "undefined" ? location.search : "";
+const paintRegion = pickPaintRegion(search);
 
 // 모바일 WebGL 최대 텍스처(보통 4096px)보다 충분히 작게 2×2 조각으로 나눕니다.
 const COLS = 2;
 const ROWS = 2;
-export const stats = { map: "v2", paintMs: 0, chunks: [], textureBytes: 0, fps: 0 };
+export const stats = { map: "v2", mapStyle: readMapStyle(search) ?? "default", paintMs: 0, chunks: [], textureBytes: 0, fps: 0 };
 if (typeof window !== "undefined") window.__campusStats = stats;
 
 function canvasFrom(rgba, w, h) {
