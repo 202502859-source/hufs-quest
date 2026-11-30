@@ -7,6 +7,7 @@ import { gateRects } from "../data/campusV2.js";
 import { addCampusGate } from "../gfx/campusGate.js";
 import { GuidePrompt } from "../ui/guidePrompt.js";
 import { addCampusV2Ground, stats as campusStats } from "../gfx/campusV2Texture.js";
+import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps } from "../gfx/mapPropsB.js";
 import { liftClear, placeBuildingLabel, splitTwoLines } from "../data/buildingLabels.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
 import { CAMERA_ZOOM, cameraOffsetX } from "../ui/firstScreen.js";
@@ -52,7 +53,8 @@ export class CampusScene extends Phaser.Scene {
       solidLayer = this.createLayer(solid);
       solidLayer.setCollisionByExclusion([-1]);
     } else {
-      addCampusV2Ground(this);
+      addCampusV2Ground(this, bakedProps(this));
+      addMapPropsB(this); // 새 그림체(?mapStyle=b)에서만: 분수 물결 · 깃발
       // 정문 기둥 한 쌍 · 현수막(v2 전용, 맵 텍스처 밖에 따로 세운 그림). 깊이는 받침 바닥 기준이라 캐릭터 · 안내원 · 퀴즈 상자와 앞뒤로 겹칩니다.
       addCampusGate(this);
     }
@@ -537,7 +539,9 @@ export class CampusScene extends Phaser.Scene {
   layoutNameTag(place, tag) {
     const name = placeName(place);
     if (WORLD.version !== "v2" || place.kind !== "building") {
-      tag.setText(name).setFontSize(NAME_TAG_FONT).setPosition(place.tag.x, place.tag.y);
+      // 새 그림체에서만: 잔디광장 이름표는 "HUFS♥" 조형물(스탠드 모서리 가운데)의 왼쪽 옆으로
+      const shift = MAP_PROPS_ON && WORLD.version === "v2" && place.id === "lawn" ? LAWN_TAG_SHIFT : { x: 0, y: 0 };
+      tag.setText(name).setFontSize(NAME_TAG_FONT).setPosition(place.tag.x + shift.x, place.tag.y + shift.y);
       return;
     }
     const measure = (scale, lines) => {

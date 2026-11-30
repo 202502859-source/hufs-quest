@@ -22,7 +22,8 @@ function canvasFrom(rgba, w, h) {
 }
 
 // 맵 텍스처 조각을 만들고(처음 한 번) 장면에 이미지로 깝니다.
-export function addCampusV2Ground(scene) {
+// baked: 텍스처에 같이 굽는 정지 물체 [{ image, x, y }](새 그림체 전용, src/gfx/mapPropsB.js). 비어 있으면 아무것도 더하지 않습니다.
+export function addCampusV2Ground(scene, baked = []) {
   const cw = Math.ceil(WORLD_W / COLS);
   const ch = Math.ceil(WORLD_H / ROWS);
   if (!scene.textures.exists("campus-v2-0-0")) {
@@ -32,7 +33,12 @@ export function addCampusV2Ground(scene) {
       for (let c = 0; c < COLS; c++) {
         const w = Math.min(cw, WORLD_W - c * cw);
         const h = Math.min(ch, WORLD_H - r * ch);
-        scene.textures.addCanvas(`campus-v2-${r}-${c}`, canvasFrom(paintRegion(c * cw, r * ch, w, h), w, h));
+        const canvas = canvasFrom(paintRegion(c * cw, r * ch, w, h), w, h);
+        if (baked.length) {
+          const ctx = canvas.getContext("2d");
+          for (const p of baked) ctx.drawImage(p.image, p.x - c * cw, p.y - r * ch); // 조각 밖으로 나간 부분은 저절로 잘림
+        }
+        scene.textures.addCanvas(`campus-v2-${r}-${c}`, canvas);
         stats.chunks.push([w, h]);
       }
     }

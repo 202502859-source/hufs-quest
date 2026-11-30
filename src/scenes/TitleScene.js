@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { registerTextures } from "../gfx/textures.js";
 import { PLAYER_ATLAS, playerOptions, scenePlayerLayout } from "../gfx/playerSprite.js";
+import { preloadMapPropsB } from "../gfx/mapPropsB.js";
 import { AUTH_MODE, restoreSession, signOut } from "../data/auth.js";
 import { checkIn, getProgress } from "../data/progressApi.js";
 import { applyProgress, notifyReward, onLangChange, session, t } from "../state.js";
@@ -21,6 +22,7 @@ export class TitleScene extends Phaser.Scene {
     if (playerOptions.version === "v2" && !this.textures.exists(PLAYER_ATLAS.key)) {
       this.load.atlas(PLAYER_ATLAS.key, PLAYER_ATLAS.png, PLAYER_ATLAS.json);
     }
+    preloadMapPropsB(this); // 새 그림체(?mapStyle=b)의 맵 물체 PNG — 그때만 불러옴
   }
 
   // data.openLogin: 캠퍼스 지도 신고 창의 "로그인하고 제보하기"에서 왔으면 true → 로그인 창을 바로 엽니다.

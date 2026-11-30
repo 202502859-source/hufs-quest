@@ -114,7 +114,8 @@ const BAND_W_M = 0.7;
 const YOUNG_TREES = [[8.5, -108, 1.3], [9, -119.5, 1.3], [-10, -110.5, 1.2], [-14, -121, 1.2], [2, -126, 1.2], [-45, -78, 1.3], [-64, -93, 1.3], [-46, -105, 1.3], [-62, -76, 1.2]];
 const LAMPS = [[11.4, -110], [-27, -137.2], [140, -93], [134.5, -111], [-52, 47.5], [-78, 59.5], [-34, -20], [-12, -45], [70, -140], [-88, -142]];
 const BENCHES = [[150.5, -99.5], [146, -89.5], [-58, 66.5], [-73, 53], [-20, -55]]; // 긴 의자(그림만)
-const LETTERS_AT = [-27.9, -121]; // "HUFS♥" 첫 글자(H) 자리. 스탠드(서쪽) 맨 윗단을 따라 북쪽으로 한 글자씩. "잔디광장" 이름표와 겹치지 않게 남쪽에 둠
+const LETTERS_AT = [-29, -103]; // "HUFS♥" 조형물 기준점 = 스탠드 두 팔이 만나는 모서리의 맨 윗단(계단 정중앙). 글자는 여기서 아래로 LETTERS_DOWN_PX, 가로 가운데 정렬
+const LETTERS_DOWN_PX = 17;
 const FONT = {
   H: ["101", "101", "111", "101", "101"],
   U: ["101", "101", "101", "101", "111"],
@@ -819,13 +820,15 @@ export function sampleLayer() {
     for (let k = 0; k <= 9; k++) { dot(fx, fy - k, C.lampPole); dot(fx + 1, fy - k, C.graniteDark); }
     for (let dx = -2; dx <= 3; dx++) { dot(fx + dx, fy - 11, C.lampPole); dot(fx + dx, fy - 10, C.lampDark); }
   }
-  // "HUFS♥" 글자 조형물: 스탠드 맨 윗단을 따라 한 글자씩(글자마다 2px씩 올라가 단의 기울기를 따름)
+  // "HUFS♥" 글자 조형물: 스탠드 모서리 한가운데에 가로로 반듯하게(12/1 종헌: 계단 정중앙, "잔디광장" 이름표는 그 왼쪽 옆)
   {
-    const [lx, ly] = toWorld(LETTERS_AT).map(Math.round);
     const glyphs = [...["H", "U", "F", "S"].map((ch) => ({ rows: FONT[ch], c: C.letter })), { rows: HEART, c: C.heart }];
+    const total = glyphs.reduce((s, g) => s + g.rows[0].length + 2, -2);
+    const [cx0, cy0] = toWorld(LETTERS_AT).map(Math.round);
+    const lx = cx0 - Math.floor(total / 2), ly = cy0 + LETTERS_DOWN_PX;
     let gx = lx;
-    if (canDraw(lx, ly) && cls[at(lx, ly)] === CLS.seating) glyphs.forEach((g, k) => {
-      const gy = ly - k * 2;
+    if (canDraw(cx0, ly) && cls[at(cx0, ly)] === CLS.seating) glyphs.forEach((g) => {
+      const gy = ly; // 가로로 반듯하게(스탠드 모서리 한가운데)
       const on = (r, i) => g.rows[r]?.[i] === "1";
       // 받침(어두운 바탕) → 글자 순서로: 흰 글자가 밝은 화강석 위에서도 읽히게
       if (g.c !== C.heart) for (let r = -1; r <= g.rows.length; r++) for (let i = -1; i <= g.rows[0].length; i++) dot(gx + i, gy - 4 + r, C.letterShade);
