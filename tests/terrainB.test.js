@@ -14,8 +14,9 @@ const { CELL_PX, GRID_H, GRID_W, toWorld, toMetersM, walkGridOf } = v2;
 
 // cyberBack(12차): 사이버관 뒤편 캔틸레버 아래 유리 로비 띠 23칸. 계단의 화단 상자 2개(16칸)는 14차부터 막지 않음(걸어서 통과)
 // libOpen · libBlock(14차 → 15차): 도서관 ~ 교수연구동 사이 길 — 맵 바깥이던 칸과 빵명장 둘레의 찻길(15차)을 보도 · 데크로 엶, 찻길 옆 · 찻길 끝 가로수 화단 + 빵명장 둥근 화단을 막음.
+//   16차(12/1 종헌): 옛 빵명장 자리 등 맵 바깥을 보도로 메우고(+154), 빵명장 남쪽 ~ 횡단보도 사이 찻길도 보도로(+116) → 314칸에서 584칸. 양옆 가로수 화단은 그대로라 막는 칸 72 유지
 //   15차(12/1 종헌): 빵명장을 찻길 자리로 옮기고 둘레 찻길을 보도로 → 203 · 93칸에서 바뀜(건물 자리는 원래 찻길 · 맵 바깥이라 이미 막혀 있어 세지 않음)
-const EXPECTED_CELLS = { opened: 407, glass: 9, walls: 19, planter: 7, fountain: 98, cyberBack: 23, libOpen: 314, libBlock: 72 };
+const EXPECTED_CELLS = { opened: 407, glass: 9, walls: 19, planter: 7, fountain: 98, cyberBack: 23, libOpen: 584, libBlock: 72 };
 const fnv = (a) => {
   let h = 2166136261;
   for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619); }
@@ -283,15 +284,16 @@ test("도서관 뒤편 길: 넓힌 보도는 이어지고 횡단보도 · 건물
     if (m === M2.outerRoad) roadPx += 1;
   }
   assert.ok(count.walk > 5000 && count.bed > 800, JSON.stringify(count));
-  // 보도로 바뀐 찻길은 plaza 구간(길이 s1 − s0, 폭 2 × half + 1)보다 넓을 수 없음
-  assert.ok(roadPx > 1000 && roadPx <= (LB.plaza.s1 - LB.plaza.s0) * (LB.plaza.half * 2 + 2), String(roadPx));
+  // 보도로 바뀐 찻길은 plaza + lane 구간(찻길 북쪽 끝 ~ 횡단보도, 축 길이 약 200px · 폭 2 × half + 1)보다 넓을 수 없음. 횡단보도 남쪽 찻길은 그대로
+  assert.ok(roadPx > 1000 && roadPx <= (200 - LB.plaza.s0) * (LB.plaza.half * 2 + 2), String(roadPx));
+  for (let y = 1200; y < A.y1; y++) for (let x = A.x0; x < A.x1; x++) if (v2.matAt(x, y) === M2.outerRoad) assert.equal(v2.libBackKindPx(x, y), null, `횡단보도 남쪽 찻길 (${x}, ${y})`);
   // 횡단보도 · 건물 · 남은 찻길 칸의 판정은 예전과 같음(15차: 보도 · 화단으로 바뀐 찻길 칸은 제외)
   for (let j = Math.floor(A.y0 / CELL_PX); j < Math.floor(A.y1 / CELL_PX); j++) for (let i = Math.floor(A.x0 / CELL_PX); i < Math.floor(A.x1 / CELL_PX); i++) {
     const m = v2.matAt(i * CELL_PX + 2, j * CELL_PX + 2);
     if ((m === M2.outerRoad && !v2.libBackFinalPx(i * CELL_PX + 2, j * CELL_PX + 2)) || m === M2.crosswalk || m >= v2.BUILDING_BASE) assert.equal(b[j * GRID_W + i], base[j * GRID_W + i], `(${i}, ${j})`);
   }
   // 보도는 끊기지 않음: 도서관 쪽 보도(북 · 남), 교수연구동 쪽 보도(북 · 남), 빵명장 정문 앞 · 건물 동쪽 · 북쪽(15차 새 자리), 옛 자리의 골목 · 앞 보도 타일
-  const spots = { 도서관쪽북: [452, 1060], 도서관쪽남: [520, 1240], 교수연구동쪽북: [438, 1150], 교수연구동쪽남: [450, 1212], 정문앞: v2.breadSitePt(66, -4), 건물동쪽: v2.breadSitePt(40, 26), 건물북쪽: v2.breadSitePt(4, 4), 옛골목: v2.breadPt(-0.07, -20), 옛앞보도: v2.breadPt(-0.25, 20) };
+  const spots = { 도서관쪽북: [452, 1060], 도서관쪽남: [520, 1240], 교수연구동쪽북: [438, 1150], 교수연구동쪽남: [450, 1212], 정문앞: v2.breadSitePt(66, -4), 건물동쪽: v2.breadSitePt(40, 26), 건물북쪽: v2.breadSitePt(4, 4), 옛골목: v2.breadPt(-0.07, -20), 옛앞보도: v2.breadPt(-0.25, 20), 옛건물자리: [384, 1100], 찻길자리: v2.breadSitePt(130, 0), 횡단보도앞: v2.breadSitePt(160, 0) };
   // 데크는 폭 9px(2칸)이라 발 전체가 데크 안에만 서지는 못하고 앞 보도에 걸쳐 섭니다 → 데크 칸이 열려 있는지를 봅니다
   { const [dx, dy] = v2.breadSitePt(40, -20).map(Math.round); assert.equal(v2.breadKindPx(dx, dy), "deck"); assert.equal(b[Math.floor(dy / CELL_PX) * GRID_W + Math.floor(dx / CELL_PX)], 1, "데크 칸이 막힘"); }
   for (const [name, p] of Object.entries(spots)) { const [x, y] = feet(...p); assert.ok(v2.fits(x, y) && v2.isReachable(x, y), `${name} (${x}, ${y}) 에 갈 수 없음`); }
