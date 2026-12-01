@@ -121,7 +121,7 @@ export const PENDING = [
   "진로취업지원센터 · 국제교류팀 · 학생지원팀: 공식 페이지에서 위치를 찾지 못함",
   "Minerva Complex(오바마홀): 전화안내(전기실만 기재), 공식 캠퍼스맵, 2026 신입생 대학생활안내 PDF 확인했으나 층·호수 및 입주 시설 공식 안내 미기재 → 동아리방은 lifeguide2026 76~77p로 확인(11/25). 11/25 종헌 확인: B1·B2 대강당(오바마홀, 존재는 공식 3D 복셀 캠퍼스)",
   "출판부: 전화안내(동일 명칭 없음) 및 공식 캠퍼스맵 확인했으나 층·호수·용도 설명 미기재",
-  "역사관(역사기념관): 전화안내(동일 명칭 없음) 및 공식 캠퍼스맵 확인했으나 층·호수·용도 설명 미기재",
+  "역사기념관(옛 표기 역사관): 전화안내(동일 명칭 없음) 및 공식 캠퍼스맵 확인했으나 층·호수·용도 설명 미기재",
   "교수연구동: 전화안내에 '제1교수연구동 안내실'로 표기되어 있으나 맵 건물이 제1교수연구동인지 확인 근거가 없어 PENDING 이동",
   "정문 & 진입광장 영어 이름: HUFS MAP English 목록에서 같은 위도 · 경도의 항목이 'Main(Administration) Building'(본관 이름)으로 적혀 있어 오기로 보고 넣지 않음(2026-11-22 확인). 확인 전에는 화면에 한국어 이름",
   "정보지원팀 위치: 2026 신입생 대학생활안내(guide2026)는 교수학습개발원 301호, 정보처 사이트(ois) · S/W 이용안내(11338) · 시설대관(11321)은 본관 443호 → 443호로 확정(이종헌 확인 · PM 결정, 2026-11-30). 신입생 대학생활안내는 옛 정보",
@@ -1194,15 +1194,16 @@ export const BUILDING_INFO = {
     ],
     checkedAt: "2026-11-20",
   },
-  history: { ...empty, name: "역사관", nameEn: "History Hall" },
-  // 지상 건물이 아니라 역사관 앞 광장 · 미네르바 광장(길라잡이 캠퍼스맵 15 · 16번 구역) 아래의 지하캠퍼스
+  // 이름: 12/1 종헌 결정 — "역사관" → "역사기념관"(네이버 지도 · 옛 캠퍼스맵 표기와 같음). 영어 이름도 종헌 결정(공식 영문명이 확인되면 그것으로 바꿈)
+  history: { ...empty, name: "역사기념관", nameEn: "History Memorial Hall" },
+  // 지상 건물이 아니라 역사기념관 건물 아래의 지하캠퍼스(길라잡이 캠퍼스맵 15 · 16번 구역). 위치 설명: 12/1 종헌 현장 확인(팀 확인) — "역사기념관 건물 아래, 지하 1 · 2층에 동아리방과 오바마홀"
   minerva: {
     ...empty,
     name: "Minerva Complex",
     nameEn: "Minerva Complex",
     use: {
-      ko: "역사관 앞 광장 아래 지하캠퍼스예요. 지하 1·2층에 동아리방과 오바마홀이 있어요.",
-      en: "An underground campus beneath the plaza in front of the History Hall. Club rooms and Obama Hall are on B1 and B2.",
+      ko: "역사기념관 아래 지하캠퍼스예요. 지하 1·2층에 동아리방과 오바마홀이 있어요.",
+      en: "An underground campus beneath the History Memorial Hall. Club rooms and Obama Hall are on B1 and B2.",
     },
     offices: [
       ...clubRooms("minerva"),
