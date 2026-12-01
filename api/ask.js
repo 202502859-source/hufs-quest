@@ -26,6 +26,8 @@
  *    답변의 날짜(연-월-일 · 월-일)나 연도(YYYY학년도 · YYYY년)가 근거에 없으면 "찾지 못함"으로 바꿉니다
  *    (로그 mode "guard", reason "ungrounded-date" 또는 "ungrounded-year").
  * 5. 근거에 없는 숫자가 있거나 AI 호출이 실패하면 근거 원문을 그대로 돌려줍니다(mode "evidence").
+ *    (실험, 기본 꺼짐) 인증된 eval 요청에 x-eval-verify: on 이 있으면, 위 검사를 모두 통과한 답을 HCX-DASH-002로 한 번 더 검증해
+ *    근거에 없는 문장만 뺍니다. 다 빠지거나 바로 찾기 날짜가 빠지면 원문 보여 주기, 2초 초과 · 오류면 원래 답(api/_lib/answerVerify.js).
  *    하위 질문이 둘이면 각 하위 질문의 1등 근거를 하나씩, 하나면 앞의 2개를 보여 줍니다(evidenceDocs).
  *
  * 환경 변수(Vercel 설정에만 두고 코드·브라우저에는 절대 넣지 않습니다)
@@ -47,6 +49,7 @@ import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs } from "./_lib/dec
 import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
+import { isVerifyRequest, verifyAnswer } from "./_lib/answerVerify.js";
 
 const CLOVA_BASE = "https://clovastudio.stream.ntruss.com";
 const CHAT_URL = `${CLOVA_BASE}/v3/chat-completions/HCX-005`;
@@ -365,6 +368,8 @@ export default async function handler(req, res) {
 
   const started = Date.now();
   const evalMode = isEvalRequest(req, process.env.ASK_EVAL_TOKEN);
+  // 답변 검증 단계(실험): 인증된 eval 요청 + x-eval-verify: on 일 때만 켭니다. 일반 사용자 요청에는 영향이 없습니다.
+  const verifyOn = isVerifyRequest(req, evalMode);
   // 학사일정 바로 찾기(C03, 11/27): 날짜 질문이면 맞는 학기의 일정 줄을 찾아 둡니다(오늘 한국 날짜 기준, 네트워크 없음).
   // 일반 질문은 기존 검색을 유지하고, 미수집 학년도의 정규학기 개강·종강 질문은 별도 차단합니다.
   const today = kstToday();
@@ -486,6 +491,8 @@ export default async function handler(req, res) {
           fallbackReason: null,
           finishReason: null,
           fallbackIds: [],
+          // 검증 단계를 켠 요청에만 verifyStatus · verifyMs · removedSentences를 붙입니다(끈 요청의 debug 형식은 그대로).
+          ...(verifyOn ? { verifyStatus: "not_run", verifyMs: null, removedSentences: 0 } : {}),
           retrieved: docs.map((doc) => ({
             id: doc.id ?? null,
             score: Number.isFinite(doc.similarity) ? doc.similarity : null,
@@ -519,7 +526,7 @@ export default async function handler(req, res) {
     // droppedCitations: 넘긴 자료 수를 넘어 지운 인용 번호 개수(모든 로그에 함께 남김)
     // truncated: 출력 토큰 상한에 걸려 끝난 문장까지만 남겼는지(모든 로그에 함께 남김)
     usage = { maxTokens: ANSWER_MAX_TOKENS, ...result.usage, chars: result.answer.length, droppedCitations: result.droppedCitations, truncated: result.truncated };
-    const { answer } = result;
+    let { answer } = result;
     // 학사일정 바로 찾기를 했는데 답에 그 일정의 날짜(월 · 일)가 하나도 없으면(다른 학기 자료로 답하거나 "공개되지 않았다"고 함)
     // 숫자 검사와 똑같이 원문 보여 주기로 넘깁니다. 원문 맨 앞이 그 학기 일정 줄입니다. 로그 reason "calendar_mismatch".
     if (calendarRoute && !answerHasRouteDate(answer, calendarRoute)) {
@@ -554,9 +561,36 @@ export default async function handler(req, res) {
     if (unsupported.numbers.length || unsupported.timeWords.length) {
       throw Object.assign(new Error("answer has numbers not in sources"), { unsupported });
     }
+    // 답변 검증 단계(실험, 기본 꺼짐): 근거에 없는 문장만 뺍니다. 2초 초과 · 오류 · 형식 오류면 원래 답을 그대로 씁니다.
+    let verifyLog = {};
+    if (verifyOn) {
+      const verified = await verifyAnswer({ answer, docs, apiKey: process.env.CLOVA_API_KEY });
+      verifyLog = {
+        verifyStatus: verified.status,
+        verifyMs: verified.ms,
+        removedSentences: verified.removed,
+        verifyPromptTokens: verified.usage?.promptTokens ?? null,
+        verifyCompletionTokens: verified.usage?.completionTokens ?? null,
+      };
+      if (evalMode) {
+        evalDebug.debug.verifyStatus = verified.status;
+        evalDebug.debug.verifyMs = verified.ms;
+        evalDebug.debug.removedSentences = verified.removed;
+      }
+      if (verified.status === "removed") {
+        // 빼고 나서 남는 게 없거나, 학사일정 바로 찾기 날짜가 빠지면 기존처럼 원문 보여 주기로 넘깁니다.
+        if (!verified.answer) {
+          throw Object.assign(new Error("verify removed every sentence"), { verifyFallback: "verify_removed_all", verifyLog });
+        }
+        if (calendarRoute && !answerHasRouteDate(verified.answer, calendarRoute)) {
+          throw Object.assign(new Error("verify removed calendar date"), { verifyFallback: "verify_calendar_lost", verifyLog });
+        }
+        answer = verified.answer;
+      }
+    }
     const collectedDates = await fetchCollectedDates(docs, rpc);
     const sources = citedSources(answer, docs, collectedDates);
-    console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
+    console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ...verifyLog, ms: Date.now() - started }));
     if (useCache && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
       await setAnswerCache({ cacheKey, lang, answer, sources });
     }
@@ -569,7 +603,9 @@ export default async function handler(req, res) {
         debug.generationStatus = "failed";
       }
       debug.finishReason = err.usage?.finishReason ?? debug.finishReason;
-      debug.fallbackReason = err.calendarMismatch
+      debug.fallbackReason = err.verifyFallback
+        ? err.verifyFallback
+        : err.calendarMismatch
         ? "calendar_mismatch"
         : err.unsupportedContact
           ? "unsupported_contact"
@@ -608,7 +644,7 @@ export default async function handler(req, res) {
       evalDebug.debug.fallbackIds = top.map((doc) => doc.id ?? null);
     }
     const collectedDates = await fetchCollectedDates(top, rpc);
-    console.log(JSON.stringify({ mode: "evidence", cacheHit: false, retrieval, docs: docs.length, ...searchLog, ...unsupportedLog, ...contactLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
+    console.log(JSON.stringify({ mode: "evidence", cacheHit: false, retrieval, docs: docs.length, ...searchLog, ...unsupportedLog, ...contactLog, ...(err.verifyLog || {}), ...(err.verifyFallback ? { reason: err.verifyFallback } : {}), lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
     return res.status(200).json({
       mode: "evidence",
       answer: top.map((d) => d.text).join("\n"),
