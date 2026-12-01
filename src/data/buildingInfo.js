@@ -394,7 +394,7 @@ const LIB_HOURS = L(
   "학기 중 평일 09:00~21:00 · 방학 중 평일 09:00~17:00 · 토요일 09:00~17:00 · 일요일 · 공휴일 휴관",
   "Semester weekdays 09:00-21:00 · Vacation weekdays 09:00-17:00 · Saturdays 09:00-17:00 · Closed on Sundays and holidays"
 );
-// 서울도서관 로비(라운지층 카페라운지 · 스터디라운지, 12/1 #174부터 1층 안내실도) 운영시간(libHoursFall2026 "2026년 2학기 도서관 운영시간 안내" 이미지의 로비 줄, 9/1~12/21, 11/30 확인)
+// 서울도서관 로비(라운지층 카페라운지 · 스터디라운지) 운영시간(libHoursFall2026 "2026년 2학기 도서관 운영시간 안내" 이미지의 로비 줄, 9/1~12/21, 11/30 확인)
 // 12/1: 공휴일 휴관이 빠져 있어 더함. 근거 libHoursFall2026 "※ 공휴일은 휴관입니다.(자유열람실 정상운영)" + libExamNotice2026 로비 줄 "휴실, 일요일 09:00~17:00"(공휴일 열)
 const LOBBY_HOURS = L("평일 09:00~21:00 · 토요일 · 일요일 09:00~17:00 · 공휴일 휴관", "Weekdays 09:00-21:00 · Saturdays and Sundays 09:00-17:00 · Closed on holidays");
 // 맨 위 "서울캠퍼스 도서관 안내" 운영시간(12/1, #174): 자료실 시간(LIB_HOURS)만 적으면 도서관 전체가 일요일에 닫는 것처럼 보여,
@@ -1071,13 +1071,12 @@ export const BUILDING_INFO = {
         checkedAt: ADDED_1201,
       }),
       o("세미나룸", null, "2F", null, "35석", "35 seats", "libFloor", { ...OFFICE, checkedAt: ADDED }),
-      // 1F · 라운지층(LF): 이 두 층의 시설은 스마트플라자와 여는 · 닫는 시간이 같습니다(이종헌 확인, team1124). 단 1층 안내실은 12/1(#174)부터 로비 시간.
-      // 안내실: libHoursFall2026에 안내실 줄이 따로 없어, 자료실 시간(LIB_HOURS) 대신 같은 이미지의 로비 줄 시간(LOBBY_HOURS)을 따릅니다(12/1, #174 수정 요청).
+      // 1F · 라운지층(LF): 이 두 층의 시설은 스마트플라자와 여는 · 닫는 시간이 같습니다(이종헌 확인, team1124).
       o("안내실", null, "1F", null, "도서관 1층 안내", "Library 1st-floor information desk", "libFloor", {
         ...OFFICE,
-        hours: LOBBY_HOURS,
-        extraSrc: { hours: "libHoursFall2026" },
-        checkedAt: ADDED_1201,
+        hours: LIB_HOURS,
+        extraSrc: { hours: "team1124" },
+        checkedAt: ADDED,
       }),
       o("그룹스터디룸", "Group study rooms", "1F", null, "16실(4 · 6 · 8 · 12인실), 예약 후 이용", "16 rooms for 4, 6, 8 or 12 people; booking required", "libFloor", {
         ...OFFICE,
