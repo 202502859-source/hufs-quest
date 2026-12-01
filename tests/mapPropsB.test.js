@@ -2,8 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
-import { ANIMATED, BENCH_SETS_PX, FLAG_AT_M, STATIC, fountainCenter, mapPropsOn } from "../src/gfx/mapPropsB.js";
-import { MAT, WORLD_H, WORLD_W, rasterize, toWorld } from "../src/data/campusV2.js";
+import { ANIMATED, BENCH_SETS_PX, STATIC, fountainCenter, mapPropsOn } from "../src/gfx/mapPropsB.js";
+import { CELL_PX, FEET, GRID_W, MAT, WORLD_H, WORLD_W, fits, quizSpots, rasterize, walkGrid } from "../src/data/campusV2.js";
 
 test("맵 물체는 ?mapStyle=b 일 때만 켜지고 ?mapProps=0 으로 끌 수 있다", () => {
   assert.equal(mapPropsOn(""), false);
@@ -20,12 +20,39 @@ test("맵 물체 PNG가 저장소에 있고 합계가 300KB를 넘지 않는다"
   assert.ok(total < 300 * 1024, `합계 ${total}바이트`);
 });
 
-test("분수는 물 칸 위에, 깃발 · 의자 묶음은 맵 안의 건물이 아닌 자리에 선다", () => {
+test("의자 묶음은 맵 안의 포장 위에 놓인다", () => {
   const { mat, W } = rasterize();
-  const at = ([x, y]) => mat[Math.round(y) * W + Math.round(x)];
-  assert.equal(at(fountainCenter()), MAT.water);
-  for (const p of [toWorld(FLAG_AT_M), ...BENCH_SETS_PX]) {
+  for (const p of BENCH_SETS_PX) {
     assert.ok(p[0] > 0 && p[1] > 0 && p[0] < WORLD_W && p[1] < WORLD_H);
-    assert.equal(at(p), MAT.pave, "포장 위");
+    assert.equal(mat[Math.round(p[1]) * W + Math.round(p[0])], MAT.pave, "포장 위");
   }
+});
+
+// 분수 수반(물)은 판정 격자에서 원래 막혀 있습니다(재질 water). 12/1에 "캐릭터가 물 위에 선다"는 지적이 있었지만 캡처용 순간 이동 때문이었고,
+// 판정 격자는 고치지 않았습니다(전체 격자가 main과 같은지는 tests/campusElevation.test.js가 해시로 확인).
+test("지구본 분수: 수반(물) 칸은 걸을 수 없고, 붉은 벽돌 바닥은 걸을 수 있고, 퀴즈 상자는 수반 안에 생기지 않는다", () => {
+  const { mat, W } = rasterize();
+  const grid = walkGrid();
+  const [cx, cy] = fountainCenter();
+  assert.equal(mat[cy * W + cx], MAT.water);
+  let water = 0;
+  for (let k = 0; k < grid.length; k++) {
+    const i = k % GRID_W, j = Math.floor(k / GRID_W);
+    if (mat[(j * CELL_PX + 2) * W + i * CELL_PX + 2] !== MAT.water) continue;
+    water += 1;
+    assert.equal(grid[k], 0, `물 칸 (${i}, ${j})이 열려 있음`);
+  }
+  assert.ok(water >= 60 && water <= 80, "수반 칸 수(반지름 약 4.7m): " + water);
+  // 발 상자가 물에 조금이라도 걸치면 설 수 없음: 가운데에서 여덟 방향으로 반지름 3m(12px)까지
+  for (let a = 0; a < 8; a++) for (const r of [0, 6, 12]) {
+    const x = cx + Math.cos((a * Math.PI) / 4) * r, y = cy - (FEET.top + FEET.bottom) / 2 + Math.sin((a * Math.PI) / 4) * r;
+    assert.equal(fits(x, y), false, `수반 안 (${Math.round(x)}, ${Math.round(y)})에 설 수 있음`);
+  }
+  // 수반 바깥의 벽돌 바닥(가운데에서 7.5m)은 걸을 수 있음
+  for (const [dx, dy] of [[30, 0], [-30, 0], [0, 30], [0, -34]]) assert.equal(fits(cx + dx, cy + dy), true, `벽돌 바닥 (${dx}, ${dy})에 설 수 없음`);
+  // 스프라이트 깊이 기준(수반 앞 가장자리 = 가운데 + 14px): 수반 아래쪽에 설 수 있는 가장 가까운 자리의 캐릭터 y가 그보다 커서 캐릭터가 앞에 그려짐
+  let nearestBelow = null;
+  for (let y = cy; y < cy + 40 && nearestBelow === null; y++) if (fits(cx, y)) nearestBelow = y;
+  assert.ok(nearestBelow > cy + 14, "수반 바로 아래에 선 캐릭터 y = " + nearestBelow);
+  for (const s of quizSpots()) assert.notEqual(mat[Math.round(s.y) * W + Math.round(s.x)], MAT.water, "퀴즈 상자 자리가 물 위");
 });

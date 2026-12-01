@@ -54,7 +54,7 @@ export class CampusScene extends Phaser.Scene {
       solidLayer.setCollisionByExclusion([-1]);
     } else {
       addCampusV2Ground(this, bakedProps(this));
-      addMapPropsB(this); // 새 그림체(?mapStyle=b)에서만: 분수 물결 · 깃발
+      addMapPropsB(this); // 새 그림체(?mapStyle=b)에서만: 분수 물결
       // 정문 기둥 한 쌍 · 현수막(v2 전용, 맵 텍스처 밖에 따로 세운 그림). 깊이는 받침 바닥 기준이라 캐릭터 · 안내원 · 퀴즈 상자와 앞뒤로 겹칩니다.
       addCampusGate(this);
     }
