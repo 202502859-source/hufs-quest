@@ -182,6 +182,16 @@ for (const [i, job] of jobs.entries()) {
     n: job.item.n, id: c.id ?? null, set: c.set ?? "base", type: c.type, kind: job.kind, original: c.q, q: job.q,
     status: r.status, mode: r.mode ?? null, ms: r.ms, answer: r.answer ?? null, sources: (r.sources || []).map((s) => s?.url),
     retrieved: Array.isArray(r.debug?.retrieved) ? r.debug.retrieved : null,
+    // 12/01: 대체(원문 표시) 이유를 남기려고 scripts/eval.mjs와 같은 진단 칸을 저장(채점에는 쓰지 않음)
+    diagnostics: r.debug ? {
+      rewriteSuccess: r.debug.rewriteSuccess ?? null,
+      retrievalMethods: r.debug.retrievalMethods ?? null,
+      rpc: r.debug.rpc ?? null,
+      generationStatus: r.debug.generationStatus ?? null,
+      fallbackReason: r.debug.fallbackReason ?? null,
+      finishReason: r.debug.finishReason ?? null,
+      fallbackIds: r.debug.fallbackIds ?? null,
+    } : null,
     result: g.result, pass, originalPass, originalResult: job.item.recorded,
     ...(base2 ? { originalPass2: isPass(c, base2[job.item.n - 1].recorded) } : {}),
   });

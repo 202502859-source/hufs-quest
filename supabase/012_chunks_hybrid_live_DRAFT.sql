@@ -5,9 +5,10 @@
 -- 실행 순서(승인 뒤)
 --   0) 실서비스 chunks 백업: node --env-file=<.env> scripts/apply-enrich-live.mjs  (dry-run이 백업 파일을 만듦)
 --   1) 아래 "적용" 블록 실행 → 이 시점에는 embedding_enriched가 비어 있어 검색 결과가 지금과 같음
---   2) embedding_enriched 채우기(시험 DB에서 검증한 후보 임베딩을 같은 id로) — 이 단계용 스크립트는 아직 없음.
---      지금 scripts/apply-enrich-live.mjs는 embedding 칸을 바꾸는 방식이라 하이브리드에는 쓰지 않음(embedding은 원문 그대로 둬야 함).
---   3) 답변 캐시 버전 갱신(캐시 키에 데이터 버전이 없음):
+--   2) embedding_enriched 채우기: node --env-file=<.env> scripts/fill-hybrid-live.mjs --confirm-live
+--      (chunks_next.embedding_enriched → chunks.embedding_enriched, 같은 id. 끝나면 캐시 버전을 스크립트가 올림)
+--      scripts/apply-enrich-live.mjs는 embedding 칸 자체를 바꾸는 방식이라 하이브리드에는 쓰지 않음(embedding은 원문 그대로 둬야 함).
+--   3) 답변 캐시 버전 갱신(2)가 실패했을 때만 수동으로. 캐시 키에 데이터 버전이 없음):
 --      SELECT public.bump_answer_cache_version(to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
 --
 -- ⚠ npm run ingest(scripts/ingest.mjs)는 chunks를 지우고 다시 넣으므로, 실행하면 embedding_enriched가 비워져(새 행은 null)
