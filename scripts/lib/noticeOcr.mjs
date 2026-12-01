@@ -42,6 +42,19 @@ export const LOW_CONFIDENCE_BELOW = 0.7;
 export const MAX_LOW_CONFIDENCE_SHARE = 0.3;
 // position 방식: 두 글자 상자의 y 범위가 낮은 쪽 높이의 이 비율 이상 겹치면 같은 줄
 const SAME_LINE_OVERLAP = 0.5;
+/*
+ * position 방식의 여러 칸 처리(12/1 3차). 포스터 · 배너는 여러 칸(단)으로 나뉘어 있어,
+ * 높이만 보고 묶으면 다른 칸의 글자(예: 오른쪽 QR 안내)가 제목 줄에 섞입니다.
+ *  - COLUMN_GAP: 한 줄 안에서 이웃한 두 글자 사이 가로 간격이 그 줄 글자 높이(평균)의 이 배수 이상이면 다른 줄로 나눕니다.
+ *    2배로 둔 이유: 띄어쓰기는 보통 글자 높이의 0.3~0.5배, 항목 이름 상자와 값 사이 여백은 1배 안팎이라
+ *    2배 미만은 같은 칸으로 이어 두고, 그보다 넓은 칸 사이 여백만 나눕니다.
+ *  - MAX_HEIGHT_RATIO: 글자 상자 높이가 이 배수 이상 차이 나는 조각은 같은 줄로 묶지 않습니다(큰 제목과 작은 안내문이 섞이지 않게).
+ *    1.6배로 둔 이유: 한 문장 안 글자 상자 높이 차이(받침 · 영문 · 숫자 · 괄호)는 보통 1.3배 안쪽이고,
+ *    제목과 본문 · 안내문의 글자 크기 차이는 대개 그보다 큽니다.
+ * 두 값은 273911 배너를 보기 전에 위 이유로 정했고, 그 포스터에 맞춰 조정하지 않습니다.
+ */
+export const COLUMN_GAP = 2;
+export const MAX_HEIGHT_RATIO = 1.6;
 
 /*
  * 콜론 없는 항목 이름 줄(OCR 입력 전용, 12/1)
@@ -249,7 +262,8 @@ export function linesByBreak(fields) {
 /**
  * (b) 글자 상자의 y 범위가 겹치는 것끼리 한 줄로 묶고, 줄 안에서는 x 순으로 정렬합니다.
  * 줄의 기준 범위는 묶인 글자들의 평균 중심 · 평균 높이로 두어, 큰 글자 하나 때문에 줄이 넓어져 옆 줄을 삼키지 않게 합니다.
- * 가로로 멀리 떨어진 다른 단(column)의 글자도 높이가 같으면 한 줄이 됩니다(이 방식의 한계).
+ * 여러 칸(12/1 3차): 높이가 MAX_HEIGHT_RATIO배 이상 다른 글자는 같은 줄로 묶지 않고,
+ * 한 줄 안에서 가로 간격이 그 줄 글자 높이의 COLUMN_GAP배 이상이면 다른 줄로 나눕니다(같은 높이의 조각은 왼쪽부터).
  */
 export function linesByPosition(fields) {
   if (fields.some((field) => !field.box)) {
@@ -267,6 +281,8 @@ export function linesByPosition(fields) {
     let best = null;
     let bestRatio = 0;
     for (const line of lines) {
+      // 글자 크기가 크게 다르면(큰 제목 ↔ 작은 안내문) 같은 줄로 보지 않음
+      if (Math.max(line.height, item.height) / Math.min(line.height, item.height) >= MAX_HEIGHT_RATIO) continue;
       const top = Math.max(line.cy - line.height / 2, item.box.minY);
       const bottom = Math.min(line.cy + line.height / 2, item.box.maxY);
       const ratio = (bottom - top) / Math.min(line.height, item.height);
@@ -284,14 +300,25 @@ export function linesByPosition(fields) {
     best.height = best.members.reduce((sum, m) => sum + m.height, 0) / best.members.length;
   }
 
-  return lines
-    .sort((p, q) => p.cy - q.cy)
-    .map((line) =>
-      line.members
-        .sort((p, q) => p.box.minX - q.box.minX || p.order - q.order)
-        .map((m) => m.text)
-        .join(" "),
-    );
+  // 한 줄 안에서 가로 간격이 넓은 곳(다른 칸)은 나눕니다.
+  const pieces = [];
+  for (const line of lines) {
+    const members = line.members.sort((p, q) => p.box.minX - q.box.minX || p.order - q.order);
+    let current = [members[0]];
+    for (const member of members.slice(1)) {
+      const gap = member.box.minX - current.at(-1).box.maxX;
+      if (gap >= COLUMN_GAP * line.height) {
+        pieces.push({ cy: line.cy, members: current });
+        current = [];
+      }
+      current.push(member);
+    }
+    pieces.push({ cy: line.cy, members: current });
+  }
+
+  return pieces
+    .sort((p, q) => p.cy - q.cy || p.members[0].box.minX - q.members[0].box.minX)
+    .map((piece) => piece.members.map((m) => m.text).join(" "));
 }
 
 export function confidenceSummary(fields) {

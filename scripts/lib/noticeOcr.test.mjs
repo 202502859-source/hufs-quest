@@ -30,7 +30,7 @@ import { draftPrBody, draftReviewDoc } from "./noticeDraft.mjs";
 import { REDACTED_LINE, redactNoticeContacts } from "./noticeHcx007.mjs";
 import { extractHcx007Draft, validateHcx007Draft } from "./noticeHcx007Draft.mjs";
 import { extractReviewableDeadline } from "./noticeHcx007Date.mjs";
-import { labelBareDateLines } from "./noticeOcr.mjs";
+import { COLUMN_GAP, MAX_HEIGHT_RATIO, labelBareDateLines } from "./noticeOcr.mjs";
 
 const FIXTURE = fileURLToPath(new URL("./fixtures/ocr-poster-fake.json", import.meta.url));
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -72,10 +72,10 @@ test("(a) break: OCR 순서대로 잇고 lineBreak에서 줄을 나눔(항목 �
   ]);
 });
 
-test("(b) position: y가 겹치는 글자를 한 줄로 묶어 '신청기간 2026년 …'처럼 항목 이름과 값을 붙임", () => {
+test("(b) position: y가 겹치는 글자를 한 줄로 묶어 '신청기간 2026년 …'처럼 항목 이름과 값을 붙이고, 멀리 떨어진 칸은 나눔", () => {
   assert.deepEqual(linesByPosition(parseOcrResponse(fixture())), [
-    // 같은 높이의 오른쪽 단(QR 안내)까지 한 줄이 되는 것은 이 방식의 알려진 한계
-    "2027년 1학기 가나다 예시재단 장학생 모집 QR로 신청",
+    "2027년 1학기 가나다 예시재단 장학생 모집",
+    "QR로 신청", // 같은 높이라도 멀리 떨어진 오른쪽 칸(QR 안내)은 다른 줄(12/1 3차)
     "신청기간 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시",
     "신청방법 예시재단 홈페이지에서 신청",
     `신청문의 예시재단 대표전화(${FAKE_PHONE})`,
@@ -87,7 +87,7 @@ test("(b) position: 큰 글자 줄이 높이가 다른 다음 줄을 삼키지 �
     fakeFields([
       // 큰 제목(높이 100) 바로 아래 작은 글자(높이 20, 겹침 8 · 6 = 작은 쪽 높이의 0.4 · 0.3)
       { ...field("큰제목", 0, 0), boundingPoly: { vertices: [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 100 }, { x: 0, y: 100 }] } },
-      field("오른쪽", 92, 300),
+      field("오른쪽", 92, 60), // "왼쪽"(x 10~50) 바로 옆(간격 10)
       field("왼쪽", 94, 10),
     ]),
   );
@@ -106,7 +106,7 @@ test("ocrToText: 두 방식 모두 같은 응답에서 만들고, 기본 방식�
   assert.equal(a.fieldCount, 26);
   assert.equal(b.fieldCount, 26);
   assert.equal(a.lines.length, 9);
-  assert.equal(b.lines.length, 4);
+  assert.equal(b.lines.length, 5);
   assert.equal(b.text, b.lines.join("\n"));
   assert.deepEqual(a.notes, []);
   assert.throws(() => ocrToText(fixture(), "column"), OcrError);
@@ -390,7 +390,7 @@ test("notice:draft --image: OCR 텍스트를 원문으로 쓰고 '확인할 것'
       { cwd: dir, encoding: "utf8", env: envWithoutKeys() },
     );
     assert.equal(r.status, 0, r.stderr);
-    assert.match(r.stdout, /줄 묶기: position · 글자 26개 → 4줄 → \.local\/notices\/999001-ocr-position\.txt/);
+    assert.match(r.stdout, /줄 묶기: position · 글자 26개 → 5줄 → \.local\/notices\/999001-ocr-position\.txt/);
     assert.match(r.stdout, new RegExp(`=== 확인할 것 ===\\n- ${NOTE_RE}\\n`));
     assert.ok(!r.stdout.includes(FAKE_PHONE), "OCR 글자(연락처)를 화면에 찍음");
     assert.match(r.stdout, /\(--dry-run\) 파일을 고치지 않았습니다/);
@@ -636,4 +636,55 @@ test("콜론 보완 뒤에도 콜론 없는 마감 줄 2개는 지금처럼 복�
   // 사람이 콜론을 직접 쓴 본문과 같은 결과
   const typed = check(result.lines.join("\n"), ai);
   assert.equal(typed.reason, verified.reason);
+});
+
+// ── (b) 여러 칸 처리(12/1 3차): 가로 간격 · 글자 크기 ──────────────
+// 기준: 가로 간격이 그 줄 글자 높이의 COLUMN_GAP(2)배 이상이면 나눔, 높이가 MAX_HEIGHT_RATIO(1.6)배 이상 다르면 묶지 않음
+
+// 가짜 글자 상자: x 시작 · 너비 · y 위 · 높이
+const boxField = (inferText, x, width, y, height) => ({
+  inferText,
+  inferConfidence: 0.99,
+  lineBreak: false,
+  boundingPoly: { vertices: [{ x, y }, { x: x + width, y }, { x: x + width, y: y + height }, { x, y: y + height }] },
+});
+const positionLines = (items) => linesByPosition(parseOcrResponse(fakeFields(items)));
+
+test("여러 칸: 같은 높이라도 멀리 떨어진 두 칸은 다른 줄, 가까우면 한 줄", () => {
+  assert.equal(COLUMN_GAP, 2);
+  // 글자 높이 20 · 간격 200(10배) → 두 줄(왼쪽 칸 먼저)
+  assert.deepEqual(positionLines([boxField("오른쪽칸", 400, 80, 0, 20), boxField("왼쪽칸", 0, 200, 0, 20)]), ["왼쪽칸", "오른쪽칸"]);
+  // 간격 40(정확히 2배)부터 나눔
+  assert.deepEqual(positionLines([boxField("가", 0, 100, 0, 20), boxField("나", 140, 40, 0, 20)]), ["가", "나"]);
+  // 간격 39(2배 미만) · 10(띄어쓰기)은 한 줄
+  assert.deepEqual(positionLines([boxField("가", 0, 100, 0, 20), boxField("나", 139, 40, 0, 20)]), ["가 나"]);
+  assert.deepEqual(positionLines([boxField("신청", 0, 40, 0, 20), boxField("안내", 50, 40, 0, 20)]), ["신청 안내"]);
+  // 한 줄 안에 세 칸이면 세 줄
+  assert.deepEqual(
+    positionLines([boxField("A칸", 0, 60, 0, 20), boxField("B칸", 300, 60, 0, 20), boxField("C칸", 600, 60, 0, 20)]),
+    ["A칸", "B칸", "C칸"],
+  );
+});
+
+test("여러 칸: 글자 크기가 크게 다른 조각은 y가 겹치고 가까워도 다른 줄", () => {
+  assert.equal(MAX_HEIGHT_RATIO, 1.6);
+  // 큰 제목(높이 60) 옆 작은 안내문(높이 20, y 범위가 제목 안에 들어감, 간격 10) → 두 줄
+  assert.deepEqual(positionLines([boxField("큰 제목", 0, 300, 0, 60), boxField("작은 안내", 310, 60, 20, 20)]), ["큰 제목", "작은 안내"]);
+  // 1.6배(높이 32 ↔ 20)부터 묶지 않음
+  assert.deepEqual(positionLines([boxField("가", 0, 40, 0, 32), boxField("나", 50, 40, 6, 20)]), ["가", "나"]);
+  // 1.3배(높이 26 ↔ 20)는 한 줄(받침 · 괄호 · 영문 등 높이 차이)
+  assert.deepEqual(positionLines([boxField("가", 0, 40, 0, 26), boxField("(나)", 50, 40, 3, 20)]), ["가 (나)"]);
+});
+
+test("여러 칸 규칙 뒤에도 '항목 이름 + 날짜' 한 줄 붙이기와 콜론 보완은 그대로", () => {
+  const lines = linesByPosition(parseOcrResponse(fixture()));
+  assert.ok(lines.includes(SCHEDULE_LINE));
+  assert.ok(lines.includes("신청방법 예시재단 홈페이지에서 신청"));
+  // 항목 이름 상자와 값 사이가 글자 높이 정도(1배) 떨어져 있어도 한 줄
+  assert.deepEqual(
+    positionLines([boxField("신청기간", 0, 90, 0, 30), boxField("2026년 12월 1일 ~ 2027년 1월 5일 17시", 120, 400, 2, 26)]),
+    ["신청기간 2026년 12월 1일 ~ 2027년 1월 5일 17시"],
+  );
+  const result = ocrToText(fixture(), "position");
+  assert.ok(result.lines.includes("신청기간: 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시"));
 });
