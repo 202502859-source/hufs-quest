@@ -33,6 +33,9 @@ export function categoryOf(row) {
 
 // 문항 키: 같은 문항을 회차 · 대상 사이에서 맞추는 데 씁니다.
 export function questionKey(row) {
+  if (typeof row?.key === "string" && row.key) {
+    return row.key;
+  }
   if (row?.kind) return `v${row.n}-${row.kind}`;
   return `${row?.id ?? ""}|${row?.lang ?? "ko"}|${row?.q}`;
 }
@@ -52,6 +55,60 @@ export function roundProblems(rows) {
 // 문제 건수가 limit을 넘으면 그 회차를 한 번 다시 돌립니다.
 export function needsRerun(rows, limit = 3) {
   return roundProblems(rows).total > limit;
+}
+
+// 예정된 공개 문항과 실제 회차의 문항 집합 비교.
+export function validateRoundRows(rows, expectedKeys) {
+  if (!Array.isArray(rows)) {
+    return { valid: false, reasons: ["missing_rows"] };
+  }
+
+  const reasons = [];
+  const keys = rows.map(questionKey);
+  const actual = new Set(keys);
+  const expected = new Set(expectedKeys);
+
+  if (
+    !expected.size ||
+    expected.size !== expectedKeys.length
+  ) reasons.push("invalid_manifest");
+
+  if (rows.length !== expectedKeys.length)
+    reasons.push("wrong_count");
+
+  if (actual.size !== keys.length)
+    reasons.push("duplicate_key");
+
+  if (expectedKeys.some(k => !actual.has(k)))
+    reasons.push("missing_key");
+
+  if (keys.some(k => !expected.has(k)))
+    reasons.push("unexpected_key");
+
+  return { valid: reasons.length === 0, reasons };
+}
+
+// 모든 대상에 예정된 회차가 있어야 최종 비교 가능.
+export function comparisonReady(records, names, plannedRounds) {
+  if (records.length !== names.length * plannedRounds)
+    return false;
+
+  if (records.some(r =>
+    r.valid !== true ||
+    !names.includes(r.target)
+  )) return false;
+
+  return names.every(name => {
+    const mine = records.filter(r => r.target === name);
+    const ids = new Set(mine.map(r => r.round));
+
+    return mine.length === plannedRounds &&
+      ids.size === plannedRounds &&
+      Array.from(
+        { length: plannedRounds },
+        (_, i) => i + 1
+      ).every(i => ids.has(i));
+  });
 }
 
 export function median(values) {
@@ -181,4 +238,23 @@ export function summaryMarkdown({ names, suite, variantRounds, startedAt, finish
     }
   }
   return `${lines.join("\n")}\n`;
+}
+
+
+// 반복 평가에서 사용하는 실제 압축 함수.
+export const compact = (rows) => rows.map((r) => ({
+  key: questionKey(r), id: r.id ?? null, lang: r.lang ?? "ko", n: r.n ?? null, q: r.q, set: r.set ?? null, outOfScope: !!r.outOfScope, kind: r.kind ?? null, correct: isCorrect(r), result: r.result ?? null,
+  status: r.status, ms: r.ms, mode: r.mode ?? null,
+  answer: r.answer ?? null,
+  diagnostics: {
+    generationStatus: r.diagnostics?.generationStatus ?? null,
+  },
+  rpc: r.diagnostics?.rpc ?? null, seed: r.diagnostics?.seed ?? null, fallbackReason: r.diagnostics?.fallbackReason ?? null,
+  retrievalMethods: r.diagnostics?.retrievalMethods ?? null, rewriteSuccess: r.diagnostics?.rewriteSuccess ?? null,
+}));
+
+
+// 마감 30초 전부터 신규 API 요청을 차단합니다.
+export function canStartEvalRequest(deadline, now = Date.now()) {
+  return deadline == null || now + 30000 < deadline;
 }

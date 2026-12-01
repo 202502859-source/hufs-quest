@@ -114,3 +114,295 @@ test("summaryMarkdown: 분류 표 · 나빠진 문항 · 흔들리는 문항 · 
   assert.match(md, /\| live \| 1 \| 1\/2 \| 50% \| 0 \| 2\.00초 \|/);
   assert.match(md, /\| mixed \| 0\/1 \(0%\) \| 1\/1 \(100%\) \|/);
 });
+
+test("A: 압축 기록의 기존 문항 key를 보존한다", async () => {
+  const { questionKey } = await import("./evalRepeat.mjs");
+
+  const original = row("English question", "정확", {
+    id: "C01",
+    lang: "en",
+    set: "core-1126",
+  });
+
+  const key = questionKey(original);
+
+  const compressed = {
+    key,
+    q: original.q,
+    set: original.set,
+    pass: true,
+    status: 200,
+    ms: 3000,
+  };
+
+  assert.equal(key, "C01|en|English question");
+  assert.equal(questionKey(compressed), key);
+
+  assert.notEqual(
+    questionKey(original),
+    questionKey({ ...original, id: "C02" })
+  );
+
+  assert.notEqual(
+    questionKey(original),
+    questionKey({ ...original, lang: "ko" })
+  );
+});
+
+test("A: 같은 질문의 서로 다른 ID와 언어가 합쳐지지 않는다", async () => {
+  const { questionKey, byQuestion } =
+    await import("./evalRepeat.mjs");
+
+  const originals = [
+    row("same question", "정확", { id: "C01", lang: "en" }),
+    row("same question", "정확", { id: "C02", lang: "en" }),
+    row("same question", "정확", { id: "C01", lang: "ko" }),
+  ];
+
+  const compressed = originals.map(r => ({
+    key: questionKey(r),
+    q: r.q,
+    pass: true,
+    status: 200,
+  }));
+
+  const result = byQuestion([
+    { target: "live", round: 1, rows: compressed }
+  ], "live");
+
+  assert.equal(result.size, 3);
+});
+
+test("B: 압축 후에도 문제 건수가 원본과 일치한다", () => {
+  const original = [
+    row("normal", "정확"),
+    row("error", "요청 오류", { status: 429 }),
+    row("timeout", "요청 오류", {
+      status: 0,
+      answer: "오류: request timeout",
+    }),
+    row("evidence", "(다) 답변 오류", {
+      mode: "evidence",
+    }),
+    row("generation failed", "(다) 답변 오류", {
+      mode: "none",
+      diagnostics: { generationStatus: "failed" },
+    }),
+    row("out of scope", "거절", {
+      mode: "none",
+      outOfScope: true,
+      diagnostics: { fallbackReason: "no_documents" },
+    }),
+  ];
+
+  const compressed = original.map(r => ({
+    q: r.q,
+    result: r.result,
+    status: r.status,
+    ms: r.ms,
+    mode: r.mode,
+    answer: r.answer ?? null,
+    diagnostics: {
+      generationStatus:
+        r.diagnostics?.generationStatus ?? null,
+    },
+  }));
+
+  assert.deepEqual(
+    roundProblems(compressed),
+    roundProblems(original)
+  );
+
+  assert.deepEqual(roundProblems(compressed), {
+    errors: 1,
+    timeouts: 1,
+    fallbacks: 2,
+    total: 4,
+  });
+
+  assert.equal(needsRerun(compressed), true);
+});
+
+test("C: 정상 문항 집합만 유효 회차로 인정", async () => {
+  const { questionKey, validateRoundRows } =
+    await import("./evalRepeat.mjs");
+
+  const original = [
+    row("q1", "정확", { id: "C01" }),
+    row("q2", "정확", { id: "C02", lang: "en" }),
+    row("q3", "정확", { id: "C03" }),
+  ];
+
+  const keys = original.map(questionKey);
+
+  assert.equal(
+    validateRoundRows(original, keys).valid,
+    true
+  );
+
+  assert.equal(
+    validateRoundRows([...original].reverse(), keys).valid,
+    true
+  );
+
+  assert.equal(
+    validateRoundRows(original.slice(0, 2), keys).valid,
+    false
+  );
+
+  const duplicated = [
+    original[0], original[0], original[2]
+  ];
+
+  assert.ok(
+    validateRoundRows(duplicated, keys)
+      .reasons.includes("duplicate_key")
+  );
+
+  const replaced = [
+    original[0], original[1], row("unexpected", "정확")
+  ];
+
+  const result = validateRoundRows(replaced, keys);
+
+  assert.ok(result.reasons.includes("missing_key"));
+  assert.ok(result.reasons.includes("unexpected_key"));
+
+  assert.equal(validateRoundRows(null, keys).valid, false);
+});
+
+test("C: 예정된 3회씩 완료해야 최종 비교 가능", async () => {
+  const { comparisonReady } =
+    await import("./evalRepeat.mjs");
+
+  const names = ["live", "preview"];
+
+  const complete = names.flatMap(target =>
+    [1, 2, 3].map(round => ({
+      target, round, valid: true
+    }))
+  );
+
+  assert.equal(
+    comparisonReady(complete, names, 3),
+    true
+  );
+
+  assert.equal(
+    comparisonReady(complete.slice(0, 5), names, 3),
+    false
+  );
+
+  assert.equal(
+    comparisonReady(
+      complete.map((r, i) =>
+        i === 0 ? { ...r, valid: false } : r
+      ),
+      names,
+      3
+    ),
+    false
+  );
+
+  const duplicated = complete.map((r, i) =>
+    i === 2 ? { ...r, round: 1 } : r
+  );
+
+  assert.equal(
+    comparisonReady(duplicated, names, 3),
+    false
+  );
+});
+
+test("C: 84문항 중 83문항 및 중복 문항 거부", async () => {
+  const { questionKey, validateRoundRows } =
+    await import("./evalRepeat.mjs");
+
+  const rows = Array.from(
+    { length: 84 },
+    (_, i) => row(`q${i}`, "정확")
+  );
+
+  const keys = rows.map(questionKey);
+
+  assert.equal(validateRoundRows(rows, keys).valid, true);
+
+  assert.equal(
+    validateRoundRows(rows.slice(0, 83), keys).valid,
+    false
+  );
+
+  assert.equal(
+    validateRoundRows(
+      [...rows.slice(0, 83), rows[0]],
+      keys
+    ).valid,
+    false
+  );
+});
+
+test("실제 compact 함수: key와 문제 건수 보존", async () => {
+  const { compact, questionKey, validateRoundRows } =
+    await import("./evalRepeat.mjs");
+
+  const original = [
+    row("English question", "정확", {
+      id: "C01",
+      lang: "en",
+      set: "core-1126",
+    }),
+    row("timeout question", "요청 오류", {
+      id: "C02",
+      status: 0,
+      answer: "오류: timeout",
+    }),
+    row("generation failure", "(다) 답변 오류", {
+      id: "C03",
+      diagnostics: {
+        generationStatus: "failed",
+        rpc: "match_chunks",
+      },
+    }),
+    row("evidence fallback", "(다) 답변 오류", {
+      id: "C04",
+      mode: "evidence",
+    }),
+  ];
+
+  const compressed = compact(original);
+
+  assert.deepEqual(
+    compressed.map(questionKey),
+    original.map(questionKey)
+  );
+
+  assert.deepEqual(
+    roundProblems(compressed),
+    roundProblems(original)
+  );
+
+  assert.equal(
+    validateRoundRows(
+      compressed,
+      original.map(questionKey)
+    ).valid,
+    true
+  );
+
+  assert.equal(compressed[0].lang, "en");
+  assert.equal(compressed[0].id, "C01");
+  assert.equal(compressed[0].correct, true);
+});
+
+test("마감 시간 보호: 30초 전 신규 호출 차단", async () => {
+  const { canStartEvalRequest } =
+    await import("./evalRepeat.mjs");
+
+  const deadline = 100000;
+
+  assert.equal(canStartEvalRequest(deadline, 69999), true);
+  assert.equal(canStartEvalRequest(deadline, 70000), false);
+  assert.equal(canStartEvalRequest(deadline, 99999), false);
+  assert.equal(canStartEvalRequest(deadline, 100001), false);
+  assert.equal(canStartEvalRequest(null, 100001), true);
+});

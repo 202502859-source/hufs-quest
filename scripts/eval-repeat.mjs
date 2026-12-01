@@ -10,13 +10,13 @@
 // 결과: .local/eval-repeat/<시각>/ (원자료 · rounds.json · summary.md). 커밋하지 않습니다.
 // eval은 한 번에 한 명만 돌립니다(실서비스 · Preview를 동시에 돌리지 않음). 이 스크립트도 회차를 하나씩 순서대로 돌립니다.
 // eval 토큰(ASK_EVAL_TOKEN)은 환경 변수에서만 읽고 출력하지 않습니다. 숨긴 문항 옵션(--hidden-file)은 받지 않습니다.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateEvalTarget } from "./lib/evalTarget.mjs";
-import { interleave, needsRerun, roundProblems, isCorrect, questionKey, summaryMarkdown, summarizeTarget, regressions } from "./lib/evalRepeat.mjs";
+import { interleave, needsRerun, roundProblems, isCorrect, questionKey, summaryMarkdown, summarizeTarget, regressions, validateRoundRows, comparisonReady, compact, canStartEvalRequest } from "./lib/evalRepeat.mjs";
 
 const PRODUCTION = "https://hufs-quest.vercel.app";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -57,7 +57,15 @@ for (const t of targets) validateEvalTarget(t.base, t.base === PRODUCTION ? "" :
 const kst = (d = new Date()) => new Date(d.getTime() + 9 * 3600e3).toISOString().replace("T", " ").slice(0, 19);
 const stamp = kst().slice(0, 16).replace(/[-: ]/g, (c) => (c === " " ? "-" : ""));
 const OUT = path.resolve(one("--out-dir") || path.join(ROOT, ".local", "eval-repeat", stamp));
-const pastStop = () => (stopAt ? kst().slice(11, 16) >= stopAt : false);
+if (stopAt && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(stopAt)) {
+  throw new Error("--stop-at은 HH:MM 형식이어야 합니다.");
+}
+
+const deadline = stopAt
+  ? Date.parse(`${kst().slice(0, 10)}T${stopAt}:00+09:00`)
+  : null;
+
+const pastStop = () => !canStartEvalRequest(deadline);
 
 const plan = [
   ...(doSuite ? interleave(targets.map((t) => t.name), rounds).map((p) => ({ ...p, kind: "suite" })) : []),
@@ -66,7 +74,51 @@ const plan = [
 console.log(`반복 평가 ${kst()} · 결과 ${OUT}`);
 for (const t of targets) console.log(`  ${t.name}: ${t.base} (예상 rpc ${t.rpc})`);
 console.log(`  순서: ${plan.map((p) => `${p.kind === "variants" ? "V" : ""}${p.target}${p.round}`).join(" ")}${stopAt ? ` · ${stopAt} 이후 새 회차 시작 안 함` : ""}`);
+// 실제 공개 문항 목록을 네트워크 호출 없이 확보.
+const manifestRun = spawnSync(
+  process.execPath,
+  [
+    path.join(HERE, "eval.mjs"),
+    "--suite", suite,
+    "--dataset", "original",
+    "--list"
+  ],
+  {
+    cwd: ROOT,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      EVAL_REPEAT_MANIFEST: "1"
+    }
+  }
+);
+
+if (manifestRun.status !== 0)
+  throw new Error("공개 문항 목록 확보 실패");
+
+const expectedKeys = JSON.parse(manifestRun.stdout);
+
+if (
+  !Array.isArray(expectedKeys) ||
+  !expectedKeys.length ||
+  new Set(expectedKeys).size !== expectedKeys.length
+) throw new Error("공개 문항 key 목록 오류");
+
+if (suite === "all" && expectedKeys.length !== 84)
+  throw new Error("suite all 예정 문항 수 84개 불일치");
+
+console.log(`  공개 문항 수: ${expectedKeys.length}`);
+
+if (stopAt && doVariants) {
+  throw new Error("마감 보호 평가에서는 --only suite를 사용하세요.");
+}
+
 if (dryRun) process.exit(0);
+
+if (pastStop()) {
+  console.error("마감 시간 보호: 실제 호출 없이 종료");
+  process.exit(2);
+}
 await mkdir(path.join(OUT, "raw"), { recursive: true });
 
 const headers = { "Content-Type": "application/json" };
@@ -75,18 +127,50 @@ if (process.env.VERCEL_AUTOMATION_BYPASS_SECRET) headers["x-vercel-protection-by
 
 // 대상 확인: eval 요청 1개의 debug.rpc가 예상과 같아야 합니다. 다르면 즉시 멈춥니다.
 async function probe(t) {
-  const res = await fetch(`${t.base}/api/ask`, { method: "POST", redirect: "error", headers, body: JSON.stringify({ question: PROBE_Q, lang: "ko" }), signal: AbortSignal.timeout(30000) });
+  if (pastStop()) {
+    return { status: 0, rpc: null, seed: null, at: kst() };
+  }
+
+  const requestHeaders = { ...headers };
+
+  if (t.base === PRODUCTION) {
+    delete requestHeaders["x-vercel-protection-bypass"];
+  }
+  const res = await fetch(`${t.base}/api/ask`, { method: "POST", redirect: "error", headers: requestHeaders, body: JSON.stringify({ question: PROBE_Q, lang: "ko" }), signal: AbortSignal.timeout(30000) });
   const body = await res.json().catch(() => ({}));
   const rpc = body?.debug?.rpc ?? null;
   return { status: res.status, rpc, seed: body?.debug?.seed ?? null, at: kst() };
 }
+async function stopIncomplete(reason) {
+  state.stoppedEarly = true;
+  state.finishedAt = kst();
+  state.stopReason = reason;
+
+  console.error(`[멈춤] ${reason}`);
+
+  await saveState();
+  await writeSummary();
+
+  process.exit(2);
+}
+
 async function checkTarget(t, when) {
-  const p = await probe(t);
-  if (p.status !== 200 || p.rpc !== t.rpc) {
-    console.error(`[멈춤] ${when}: ${t.name} 확인 실패 — HTTP ${p.status}, rpc ${p.rpc ?? "(debug 없음: eval 토큰 확인)"} (예상 ${t.rpc})`);
-    await saveState();
-    process.exit(2);
+  let p;
+
+  try {
+    p = await probe(t);
+  } catch {
+    await stopIncomplete(
+      `${when}: ${t.name} 대상 확인 중 네트워크 오류`
+    );
   }
+
+  if (p.status !== 200 || p.rpc !== t.rpc) {
+    await stopIncomplete(
+      `${when}: ${t.name} 확인 실패 — HTTP ${p.status}, rpc ${p.rpc ?? "(debug 없음: eval 토큰 확인)"} (예상 ${t.rpc})`
+    );
+  }
+
   return p;
 }
 
@@ -109,17 +193,16 @@ async function saveState() {
 }
 
 // 회차 하나의 압축 기록(문항별 정답 · 응답 시간 · 진단).
-const compact = (rows) => rows.map((r) => ({
-  key: questionKey(r), n: r.n ?? null, q: r.q, set: r.set ?? null, outOfScope: !!r.outOfScope, kind: r.kind ?? null, correct: isCorrect(r), result: r.result ?? null,
-  status: r.status, ms: r.ms, mode: r.mode ?? null,
-  rpc: r.diagnostics?.rpc ?? null, seed: r.diagnostics?.seed ?? null, fallbackReason: r.diagnostics?.fallbackReason ?? null,
-  retrievalMethods: r.diagnostics?.retrievalMethods ?? null, rewriteSuccess: r.diagnostics?.rewriteSuccess ?? null,
-}));
+
 
 async function suiteRound(t, round, tag = "") {
   const file = path.join(OUT, "raw", `${t.name}-r${round}${tag}.json`);
   const env = { ...process.env, ...(t.base === PRODUCTION ? {} : { EVAL_TRUSTED_PREVIEW_ORIGIN: t.base }) };
-  const code = await run(process.execPath, [path.join(HERE, "eval.mjs"), "--suite", suite, t.base, "--out", file], { cwd: ROOT, env, log: file.replace(/\.json$/, ".log") });
+  if (deadline !== null) {
+    env.EVAL_REPEAT_DEADLINE = String(deadline);
+  }
+
+  const code = await run(process.execPath, [path.join(HERE, "eval.mjs"), "--suite", suite, "--dataset", "original", t.base, "--out", file], { cwd: ROOT, env, log: file.replace(/\.json$/, ".log") });
   if (code !== 0 || !existsSync(file)) return { code, rows: null };
   const data = JSON.parse(await readFile(file, "utf8"));
   return { code, rows: data.rows, file };
@@ -158,12 +241,54 @@ for (const step of plan) {
   console.log(`${started} ${step.kind === "variants" ? "변형 " : ""}${t.name} ${step.round}회차 시작`);
   let out = await exec(t, step.round);
   let rerun = false;
-  if (!out.rows || needsRerun(out.rows, RERUN_LIMIT)) {
+
+  const inspect = (result) => {
+    const reasons = [];
+
+    if (result.code !== 0)
+      reasons.push("execution_failed");
+
+    if (!Array.isArray(result.rows)) {
+      reasons.push("missing_rows");
+      return { valid: false, reasons };
+    }
+
+    if (step.kind === "suite") {
+      reasons.push(
+        ...validateRoundRows(
+          result.rows, expectedKeys
+        ).reasons
+      );
+    } else if (!result.rows.length) {
+      reasons.push("empty_rows");
+    }
+
+    if (needsRerun(result.rows, RERUN_LIMIT))
+      reasons.push("too_many_problems");
+
+    if (result.rows.some(r =>
+      r.diagnostics?.rpc &&
+      r.diagnostics.rpc !== t.rpc
+    )) reasons.push("rpc_mismatch");
+
+    return { valid: reasons.length === 0, reasons };
+  };
+
+  let integrity = inspect(out);
+
+  if (
+    !integrity.valid &&
+    !integrity.reasons.includes("rpc_mismatch") &&
+    !pastStop()
+  ) {
     console.log(`  문제 ${out.rows ? JSON.stringify(roundProblems(out.rows)) : `실행 실패(코드 ${out.code})`} → 한 번 다시 돌립니다.`);
     out = await exec(t, step.round, "-rerun");
     rerun = true;
+    integrity = inspect(out);
   }
   const record = {
+    valid: integrity.valid,
+    invalidReasons: integrity.reasons,
     target: t.name, round: step.round, rerun, startedAt: started, finishedAt: kst(), probeRpc: p.rpc, probeSeed: p.seed,
     file: out.file ? path.relative(OUT, out.file) : null, exitCode: out.code,
     problems: out.rows ? roundProblems(out.rows) : null,
@@ -175,10 +300,19 @@ for (const step of plan) {
   const ok = record.rows.filter((r) => r.correct).length;
   console.log(`${record.finishedAt} ${t.name} ${step.round}회차 끝: ${ok}/${record.rows.length}${rerun ? " (다시 돌림)" : ""} · 문제 ${JSON.stringify(record.problems)}${record.rpcMismatch ? ` · rpc 다른 문항 ${record.rpcMismatch}` : ""}`);
   if (record.rpcMismatch) {
+    state.stoppedEarly = true;
     console.error("[멈춤] 회차 안에 예상과 다른 rpc가 있습니다.");
     break;
   }
-  if (!out.rows) console.error("  다시 돌려도 결과가 없습니다. 이 회차는 비워 두고 다음으로 갑니다.");
+  if (!record.valid) {
+    state.stoppedEarly = true;
+    console.error(
+      "[멈춤] 유효하지 않은 회차:",
+      record.invalidReasons.join(", ")
+    );
+    await writeSummary();
+    break;
+  }
   await writeSummary();
 }
 state.finishedAt = kst();
@@ -186,13 +320,79 @@ await saveState();
 await writeSummary();
 console.log(`끝 ${state.finishedAt} · 요약 ${path.join(OUT, "summary.md")}`);
 
+if (
+  state.stoppedEarly ||
+  (doSuite && !comparisonReady(
+    state.rounds,
+    targets.map(t => t.name),
+    rounds
+  ))
+) process.exitCode = 2;
+
 async function writeSummary() {
   const names = targets.map((t) => t.name);
-  const usable = (list) => list.filter((r) => r.rows.length).map((r) => ({ target: r.target, round: r.round, rerun: r.rerun, rows: r.rows.map((x) => ({ ...x, pass: x.correct })) }));
+  const usable = (list) => list.filter(
+    r => r.valid === true && r.rows.length
+  ).map(r => ({
+    target: r.target,
+    round: r.round,
+    rerun: r.rerun,
+    rows: r.rows.map(x => ({ ...x, pass: x.correct }))
+  }));
+
+  const ready = !doSuite || (
+    !state.stoppedEarly &&
+    comparisonReady(state.rounds, names, rounds)
+  );
+
+  if (!ready) {
+    const partial = {
+      complete: false,
+      verdict: "incomplete",
+      expectedRoundsPerTarget: rounds,
+      expectedQuestionsPerRound: expectedKeys.length,
+      completedValidRounds: names.map(name => ({
+        target: name,
+        count: state.rounds.filter(
+          r => r.target === name && r.valid === true
+        ).length
+      })),
+      invalidRounds: state.rounds
+        .filter(r => r.valid !== true)
+        .map(r => ({
+          target: r.target,
+          round: r.round,
+          reasons: r.invalidReasons
+        })),
+      categories: null,
+      regressions: null,
+      improvements: null,
+      stoppedEarly: state.stoppedEarly,
+      stopReason: state.stopReason ?? null
+    };
+
+    await writeFile(
+      path.join(OUT, "summary.md"),
+      "# 반복 평가 미완료\n\n" +
+      "예정된 유효 회차가 모두 완료되지 않아 " +
+      "다수결 및 채택 판정을 보류합니다.\n\n" +
+      JSON.stringify(partial, null, 2) + "\n"
+    );
+
+    await writeFile(
+      path.join(OUT, "summary.json"),
+      JSON.stringify(partial, null, 2) + "\n"
+    );
+
+    return;
+  }
   const suiteRounds = usable(state.rounds);
   const md = summaryMarkdown({ names, suite, variantRounds, startedAt: state.startedAt, finishedAt: state.finishedAt ?? "(진행 중)", rounds: suiteRounds, variantRoundsData: usable(state.variants) });
   await writeFile(path.join(OUT, "summary.md"), md);
   const json = {
+    complete: true,
+    expectedRoundsPerTarget: rounds,
+    expectedQuestionsPerRound: expectedKeys.length,
     targets: names.map((n) => summarizeTarget(suiteRounds, n)),
     regressions: regressions(suiteRounds, names[0], names[1]),
     improvements: regressions(suiteRounds, names[1], names[0]),
