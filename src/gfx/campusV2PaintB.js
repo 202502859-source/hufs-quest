@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, breadKindPx, breadPt, cleanedTrees, libBackKindPx, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
+import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, breadSitePt, cleanedTrees, libBackFinalPx, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
 import { AREAS, CYBER_BACK_PX, DECK_STEPS_M, ELEVATION_LINE_M, FACULTY_WALK_PX, LIB_BACK_PX, MAIN_FRONT_M, MINERVA_EXTRAS_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
 import { PALETTE, paintRegion } from "./campusV2Paint.js";
 import { B_BUILDINGS, minervaGlass, wallColor } from "./campusV2BuildingsB.js";
@@ -290,14 +290,11 @@ function* buildLayer() {
     for (let y = Math.max(0, A.y0 - 140); y < Math.min(H, A.y1); y++) for (let x = Math.max(0, A.x0); x < Math.min(W, A.x1); x++) {
       const j = at(x, y);
       if (!inRect[j]) continue;
-      const bk = breadKindPx(x, y), k = bk ? null : libBackKindPx(x, y);
-      const outside = mat[j] === MAT.outside;
-      if (bk === "building") { if (outside) libBack[j] = 3; continue; }
-      if (bk === "planter") { libBack[j] = 5; if (outside || cls[j] === CLS.lawn) { cls[j] = CLS.pave; baseCls[j] = CLS.pave; } continue; }
-      if (bk === "deck") { if (outside) { libBack[j] = 4; cls[j] = CLS.pave; baseCls[j] = CLS.pave; } continue; }
-      if (bk === "alley" || bk === "front") { if (outside || cls[j] === CLS.lawn) { libBack[j] = 1; cls[j] = CLS.pave; baseCls[j] = CLS.pave; } continue; }
-      if (k === "walk") { libBack[j] = 1; cls[j] = CLS.pave; baseCls[j] = CLS.pave; }
-      else if (k === "bed") { libBack[j] = 2; cls[j] = CLS.lawn; baseCls[j] = CLS.lawn; }
+      const f = libBackFinalPx(x, y);
+      if (!f) continue;
+      if (f === "building") { libBack[j] = 3; continue; }
+      libBack[j] = f === "planter" ? 5 : f === "deck" ? 4 : f === "bed" ? 2 : 1;
+      cls[j] = baseCls[j] = f === "bed" ? CLS.lawn : CLS.pave;
     }
   }
   // 본관 앞(12차 3단계): 보도 동쪽은 잔디로(지금까지 블록 포장 광장으로 그렸던 자리 — 그림만, 걷기 판정은 그대로). 판석 보도 · 그레이팅 · 자갈은 5-2에서
@@ -1233,21 +1230,26 @@ function* buildLayer() {
     }
     // 가로수: 화단을 따라 treeEvery px마다(줄마다 화단이 이어진 구간의 가운데). 침엽수 · 활엽수 번갈아
     let tn = 0;
+    const tree = (cx, y, conifer) => {
+      for (let k = 0; k <= 3; k++) raw(cx, y - k, C.benchDark);
+      if (conifer) { for (let k = 0; k <= 11; k++) { const half = Math.round((k / 11) * 4); for (let dx = -half; dx <= half; dx++) raw(cx + dx, y - 14 + k, dx > 1 ? C.canopyDark : k < 4 || dx < -1 ? C.canopyLight : C.canopyMid); } }
+      else { for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dy * dy <= 28) raw(cx + dx, y - 8 + dy, dx + dy > 4 ? C.canopyDark : dx + dy < -4 ? C.ginkgoLight : C.ginkgoMid); }
+      if (ok(cx + 1, y + 1) && mask[at(cx + 1, y + 1)]) darken(at(cx + 1, y + 1), 0.85);
+    };
     for (let y = A.y0 + 6; y < A.y1 - 4; y += LB.treeEvery) {
       for (let x = A.x0; x < A.x1; x++) {
         if (libBack[at(x, y)] !== 2) continue;
         let x1 = x; while (x1 + 1 < A.x1 && libBack[at(x1 + 1, y)] === 2) x1++;
-        const cx = Math.round((x + x1) / 2), conifer = tn++ % 2 === 0;
-        for (let k = 0; k <= 3; k++) raw(cx, y - k, C.benchDark);
-        if (conifer) { for (let k = 0; k <= 11; k++) { const half = Math.round((k / 11) * 4); for (let dx = -half; dx <= half; dx++) raw(cx + dx, y - 14 + k, dx > 1 ? C.canopyDark : k < 4 || dx < -1 ? C.canopyLight : C.canopyMid); } }
-        else { for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dy * dy <= 28) raw(cx + dx, y - 8 + dy, dx + dy > 4 ? C.canopyDark : dx + dy < -4 ? C.ginkgoLight : C.ginkgoMid); }
-        if (ok(cx + 1, y + 1) && mask[at(cx + 1, y + 1)]) darken(at(cx + 1, y + 1), 0.85);
+        // 찻길 끝을 마감하는 화단(15차, 폭이 넓은 구간)은 아래에서 따로 심습니다
+        if (x1 - x <= 12) tree(Math.round((x + x1) / 2), y, tn++ % 2 === 0);
         x = x1;
       }
     }
+    // 찻길 끝 마감 화단의 가로수(15차): 화단 칸 위에 있을 때만
+    for (const [s, d, conifer] of LB.plaza.trees) { const [tx, ty] = breadSitePt(s, d).map(Math.round); if (ok(tx, ty) && libBack[at(tx, ty)] === 2) tree(tx, ty, conifer); }
     // 빵명장: 1층 붉은 벽돌 건물 — 짙은 지붕(처마) + 보이는 면(교수연구동 · 보도 쪽)에 붉은 벽돌 아랫벽 · 큰 유리창 · 유리문 · 짙은 처마. 간판 · 로고 · 현수막은 그리지 않음
     const inB = (x, y) => ok(x, y) && libBack[at(x, y)] === 3;
-    const [dx0] = breadPt((B.rect.t0 + B.rect.t1) / 2, B.rect.d1 - 12); // 유리문 자리의 화면 x(정면 가운데쯤)
+    const [dx0] = breadSitePt(B.site.rect.s1, 0); // 유리문 자리의 화면 x(정문 = 횡단보도 쪽 면 가운데, 15차)
     for (let y = Math.max(0, A.y0 - 140); y < A.y1; y++) for (let x = A.x0; x < A.x1; x++) {
       if (!inB(x, y)) continue;
       let v = 0; while (v < B.wallPx && inB(x, y + v + 1)) v++; // 바닥선에서 위로 몇 px
@@ -1260,9 +1262,9 @@ function* buildLayer() {
       raw(x, y, v >= B.wallPx - 2 ? C.cySoffit : v <= 0 ? C.plinth : v <= 3 && !door ? ((x + v * 2) % 5 === 0 ? C.brickJoint : C.brick) : door ? (x === Math.round(dx0) ? C.doorGap : v === B.wallPx - 3 ? C.topGlass : C.doorGlass) : x % 6 === 0 ? C.plinth : v === B.wallPx - 3 ? C.topGlass : hash(x >> 1, v) > 0.85 ? C.mainGlassLight : C.podium);
     }
     // 정면 앞 붉은 벽돌 둥근 화단 + 큰 나무
-    const [pxc, pyc] = breadPt(B.planter.t, B.planter.d).map(Math.round);
-    for (let dy = -B.planter.r; dy <= B.planter.r; dy++) for (let dx = -B.planter.r; dx <= B.planter.r; dx++) {
-      const d2 = dx * dx + dy * dy, r = B.planter.r;
+    const PL = B.site.planter, [pxc, pyc] = breadSitePt(PL.s, PL.d).map(Math.round);
+    for (let dy = -PL.r; dy <= PL.r; dy++) for (let dx = -PL.r; dx <= PL.r; dx++) {
+      const d2 = dx * dx + dy * dy, r = PL.r;
       if (d2 > r * r + 1) continue;
       raw(pxc + dx, pyc + dy, d2 >= (r - 1) * (r - 1) ? (dy > 1 ? C.brickJoint : C.brick) : hash(pxc + dx, pyc + dy) > 0.6 ? C.lawnDark : C.soil);
     }

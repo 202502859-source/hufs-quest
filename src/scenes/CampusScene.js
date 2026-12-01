@@ -7,7 +7,7 @@ import { gateRects } from "../data/campusV2.js";
 import { addCampusGate } from "../gfx/campusGate.js";
 import { GuidePrompt } from "../ui/guidePrompt.js";
 import { addCampusV2Ground, addCampusV2Overlays, stats as campusStats } from "../gfx/campusV2Texture.js";
-import { MAP_VARIANT, breadPt, groundDropB } from "../data/campusV2.js";
+import { MAP_VARIANT, breadSitePt, groundDropB } from "../data/campusV2.js";
 import { LIB_BACK_PX } from "../data/campusV2Data.js";
 import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps, labelAvoidRectsB } from "../gfx/mapPropsB.js";
 import { liftClear, placeBuildingLabel, splitTwoLines } from "../data/buildingLabels.js";
@@ -67,7 +67,7 @@ export class CampusScene extends Phaser.Scene {
     this.nameTags = [...WORLD.buildings, ...WORLD.openSpaces].map((place) => this.addNameTag(place));
     // 새 그림체에서만: 빵명장(교수연구동 북쪽 옆 카페) 이름표. 건물 목록에는 없는 그림이라 이름표만 따로 답니다(이름은 시설 안내의 "빵명장" 글자 그대로)
     if (MAP_VARIANT === "b" && WORLD.version === "v2") {
-      const [bx, by] = breadPt(LIB_BACK_PX.bread.label.t, LIB_BACK_PX.bread.label.d);
+      const [bx, by] = breadSitePt(LIB_BACK_PX.bread.site.label.s, LIB_BACK_PX.bread.site.label.d);
       this.nameTags.push(this.addNameTag({ id: "bread", kind: "spot", name: "빵명장", tag: { x: Math.round(bx), y: Math.round(by) } }));
     }
     // 로그아웃으로 이 장면이 멈추면 언어 변경 알림도 해제합니다(지워진 글자를 고치려다 오류가 나지 않게).
