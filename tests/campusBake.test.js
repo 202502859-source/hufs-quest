@@ -2,7 +2,11 @@
 // 기준: docs/GRAPHICS.md 14-6. 실행: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { WORLD_H, WORLD_W } from "../src/data/campusV2.js";
 import { paintRegionB, releaseLayer } from "../src/gfx/campusV2PaintB.js";
 import { bakeCampusB, BAKED_PATH } from "../scripts/map/bake-campus-b.mjs";
@@ -37,6 +41,40 @@ test("구운 맵 PNG를 풀면 색칠 함수(paintRegionB)가 그린 맵 전체�
 test("빌드 때 자동으로 굽고(prebuild), 구운 파일은 커밋하지 않는다(.gitignore)", () => {
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   assert.match(pkg.scripts.prebuild, /bake-campus-b\.mjs/);
+  // 배포(Vercel)에는 굽기에 필요한 두 파일만 올라감: scripts는 빼고 두 파일만 다시 포함
+  const ignore = readFileSync(".vercelignore", "utf8").split(/\r?\n/).filter((l) => l && !l.startsWith("#"));
+  const order = ["/scripts/*", "!/scripts/map/", "/scripts/map/*", "!/scripts/map/bake-campus-b.mjs", "!/scripts/map/png.mjs"].map((l) => ignore.indexOf(l));
+  assert.ok(order.every((k) => k >= 0), ".vercelignore에 굽기 파일 규칙이 있어야 함");
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), ".vercelignore 규칙 순서");
+  assert.ok(!ignore.includes("/scripts"), "/scripts 통째로 빼면 안쪽 파일을 다시 넣을 수 없음");
+  assert.ok(ignore.includes("/data"));
   assert.match(pkg.scripts["bake:map"], /bake-campus-b\.mjs/);
   assert.ok(readFileSync(".gitignore", "utf8").split(/\r?\n/).includes(BAKED_PATH), ".gitignore에 " + BAKED_PATH);
+});
+
+// prebuild 명령을 그대로 가져와, 굽기 모듈 자리만 바꿔 실행해 봅니다(셸은 npm과 같게).
+const runPrebuild = (modulePath) => {
+  const cmd = JSON.parse(readFileSync("package.json", "utf8")).scripts.prebuild.replace("./scripts/map/bake-campus-b.mjs", modulePath);
+  assert.ok(cmd.includes(modulePath), "prebuild 명령에서 굽기 모듈 자리를 찾지 못함");
+  return spawnSync(cmd, { shell: true, encoding: "utf8" });
+};
+
+test("prebuild: 굽기 스크립트가 없으면 경고 한 줄만 내고 종료 코드 0(배포를 막지 않음)", () => {
+  const r = runPrebuild("./scripts/map/no-such-bake.mjs");
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /\[bake\] skipped/);
+  assert.equal(r.stderr.trim().split(/\r?\n/).length, 1, "경고는 한 줄");
+});
+
+test("prebuild: 굽다가 오류가 나도 경고 한 줄만 내고 종료 코드 0", () => {
+  const dir = mkdtempSync(join(tmpdir(), "hufs-bake-"));
+  try {
+    const mod = join(dir, "throwing-bake.mjs");
+    writeFileSync(mod, "export function writeBake() { throw new Error('boom'); }\n");
+    const r = runPrebuild(pathToFileURL(mod).href);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /\[bake\] skipped.*boom/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

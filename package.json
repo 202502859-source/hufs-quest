@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/map/bake-campus-b.mjs",
+    "prebuild": "node -e \"import('./scripts/map/bake-campus-b.mjs').then((m) => m.writeBake()).catch((e) => console.warn('[bake] skipped, the map will be painted in the browser instead:', e.message))\"",
     "build": "vite build",
     "bake:map": "node scripts/map/bake-campus-b.mjs",
     "preview": "vite preview",
