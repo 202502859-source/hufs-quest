@@ -402,6 +402,30 @@ export const MAP_B_ZONES_M = [
 // px: 이름표 가운데(월드 px) — 지붕 그림(바닥 모양 ∩ 벽 높이만큼 올린 바닥 모양) 안에서 가로로 가장 넓은 위쪽 자리. maxW: 이 폭을 넘으면 글자를 줄임(영어 "History Memorial Hall")
 export const HISTORY_LABEL_M = { px: [1167, 558], maxW: 108 };
 export const HISTORY_FOUNTAIN_M = { e0: -30, e1: -19, n0: -10.6, n1: -1.6, jets: { from: [-26.5, -9.4], to: [-26.5, -2.8], count: 8 }, planter: { e0: -21.4, e1: -19.6, n0: -8.2, n1: -4 } };
+/**
+ * 사이버관 뒤편(캠퍼스 안쪽 = 화면에서 사이버관 지붕 위쪽) — 12/1 20:05 종헌 확인(12차). 새 그림체 전용. 단위는 **월드 px**입니다.
+ * (사이버관은 화면에서 반듯한 사각형이라 미터 대신 화면 px 사각형으로 적습니다. x0 · y0 포함, x1 · y1 제외. 4px 판정 칸에 맞춘 값)
+ * 사진: 02-cyber-back-DAY-official-ref · DAY-stairs-cantilever-darkbox-ref · DAY-path-stairs-to-library-ref · NIGHT 2장(모양만, 색은 낮 팔레트).
+ * - path: 잔디였던 띠에 낸 곧은 벽돌무늬 보도. 왼쪽은 도서관에서 내려오는 길, 오른쪽은 큰길 보도와 만납니다. 길 위쪽(도서관 쪽)은 잔디 + 나무 + 낮은 줄 울타리(fence) 그대로.
+ * - stairs: 보도 옆(사이버관 쪽)의 넓은 화강석 계단. 화면 아래쪽(사이버관 쪽)으로 올라갑니다. landing = 중간 층계참의 y 범위.
+ * - yard: 계단 위 높은 마당(걸을 수 있음). 높이 경계선의 낮은 쪽 땅 안이지만 이 자리만 솟은 단으로 그립니다(경계선은 그대로).
+ * - lobby: 튀어나온 위층(캔틸레버) 아래 유리 로비 띠 — 막음. planters: 계단의 화강석 화단 상자 2개 — 막음. apron: 낮은 상자 앞 화강석 띠.
+ * - box: 본체 앞에 붙은 짙은 회색 낮은 상자(사이버관 지붕 위에 그림만, 판정은 원래 건물). boxDoor: 깊게 파인 출입구(그림). upperStair: 탑과 상자 사이로 더 올라가는 좁은 계단 + 난간 · 문(그림).
+ * 걷기 판정에서 바뀌는 것은 lobby · planters를 막는 것뿐입니다(계단 · 마당 자리는 원래 걸을 수 있는 잔디였음).
+ */
+export const CYBER_BACK_PX = {
+  path: { x0: 780, x1: 968, y0: 1136, y1: 1152 },
+  apron: { x0: 762, x1: 852, y0: 1152, y1: 1164 },
+  stairs: { x0: 852, x1: 936, y0: 1152, y1: 1168, landing: [1159, 1162] },
+  yard: { x0: 850, x1: 938, y0: 1168, y1: 1180 },
+  lobby: { x0: 848, x1: 940, y0: 1180, y1: 1184 }, // 막는 칸에 맞춘 범위(그림은 yard와 같은 x 범위 850 ~ 938에만)
+  planters: [{ x0: 852, x1: 868, y0: 1152, y1: 1160, kind: "shrubs" }, { x0: 892, x1: 908, y0: 1152, y1: 1160, kind: "tree" }],
+  box: { x0: 762, x1: 850, y0: 1164, y1: 1212 },
+  boxDoor: { x0: 840, x1: 850, y0: 1168, y1: 1182 },
+  upperStair: { x0: 851, x1: 860, y0: 1184, y1: 1204 },
+  fence: { y: 1133, x0: 792, x1: 966 },
+  lamps: [[872, 1151], [912, 1151]],
+};
 export const DECK_STEPS_M = { e0: -4, e1: 8.6, n0: -64.3, n1: -30.6, steps: 7, rampN: 3.4, wallS: 1, glass: [2, 4, 5], block: { e0: 0.6, e1: 3, n0: -49.6, n1: -46.4 } };
 export const PARKING_RAMP_M = { e0: -27.4, e1: -4, n0: -78.9, n1: -69.6, depthPx: 12 };
 export const MINERVA_ENTRANCE_M = {

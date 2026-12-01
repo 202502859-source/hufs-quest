@@ -1,4 +1,4 @@
-import { AREAS, BUILDINGS_M, DECK_STEPS_M, DOOR_OVERRIDES, DOOR_OVERRIDES_B, HISTORY_FOUNTAIN_M, HISTORY_LABEL_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
+import { AREAS, BUILDINGS_M, CYBER_BACK_PX, DECK_STEPS_M, DOOR_OVERRIDES, DOOR_OVERRIDES_B, HISTORY_FOUNTAIN_M, HISTORY_LABEL_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
 import { buildingInfo } from "./buildingInfo.js";
 
 /*
@@ -211,6 +211,11 @@ export function terrainChangeB(E, N) {
   if (minervaPitM(E, N) && E < M.wallE + M.glassDepth) return "block"; // 마당 안쪽 끝의 유리벽 · 유리문 줄
   return null;
 }
+// 사이버관 뒤편(12차, 새 그림체 전용, 월드 px): 막는 자리 = 캔틸레버 아래 유리 로비 띠 + 계단의 화단 상자 2개
+const inRectPx = (r, x, y) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1;
+export const cyberBackBlockPx = (x, y) => inRectPx(CYBER_BACK_PX.lobby, x, y) || CYBER_BACK_PX.planters.some((p) => inRectPx(p, x, y));
+// 사이버관 뒤편에서 퀴즈 상자를 두지 않는 자리: 계단 · 높은 마당 · 로비 · 상자 앞 화강석 띠(둘레 4px 여유)
+export const inCyberBackPx = (x, y) => [CYBER_BACK_PX.stairs, CYBER_BACK_PX.yard, CYBER_BACK_PX.lobby, CYBER_BACK_PX.apron].some((r) => x >= r.x0 - 4 && x < r.x1 + 4 && y >= r.y0 - 4 && y < r.y1 + 4);
 // 미네르바 입구 계단 · 마당에서 바닥이 땅보다 내려간 정도(화면 px, 새 그림체 전용). 캐릭터 그림을 그만큼 내려 그립니다(판정 좌표는 그대로).
 export function groundDropB(x, y) {
   return minervaPitM(...toMetersM(x, y))?.depth ?? 0;
@@ -229,7 +234,7 @@ export function walkGridOf(variant = "default") {
       const px = i * CELL_PX + 2, py = j * CELL_PX + 2;
       const change = terrainChangeB(...toMetersM(px + 0.5, py + 0.5));
       if (change === "open" && mat[py * WORLD_W + px] === minerva) base[j * GRID_W + i] = 1; // 데크 계단: 미네르바 유리 칸만 엶
-      else if (change === "block") base[j * GRID_W + i] = 0;
+      else if (change === "block" || cyberBackBlockPx(px, py)) base[j * GRID_W + i] = 0;
     }
   }
   grids.set(variant, base);
@@ -494,7 +499,7 @@ export function quizSpots({ skipGate = true } = {}) {
       (y - 2) % 16 === 0 &&
       QUIZ_MATS.has(matAt(x, y + 4)) &&
       keep.every((k) => Math.hypot(k.x - x, k.y - y) >= 20) &&
-      !(MAP_VARIANT === "b" && inTerrainB(x, y)) &&
+      !(MAP_VARIANT === "b" && (inTerrainB(x, y) || inCyberBackPx(x, y))) &&
       !(skipGate && overlapsGate(x, y)),
   );
 }
