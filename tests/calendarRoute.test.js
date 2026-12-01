@@ -371,3 +371,104 @@ test("ask.js: calendar_unavailable regression", async () => {
     }
   }
 });
+
+
+// 12/1: semester와 begin/start 사이의 연도 표현도 인식합니다.
+test("영어 semester of YYYY 개강 질문", () => {
+  const cases = [
+    "When does the spring semester of 2027 begin?",
+    "When does the spring semester of 2027 start?"
+  ];
+
+  for (const q of cases) {
+    const r = routeCalendar(q, { today: TODAY });
+
+    assert.ok(r, q);
+    assert.equal(r.clarify, false, q);
+    assert.equal(r.topic, "semesterStart", q);
+    assert.equal(r.semester, "2027-1", q);
+    assert.equal(r.explicit, true, q);
+    assert.deepEqual(r.dates, ["2027-03-02"], q);
+    assert.equal(r.termBasis, null, q);
+    assert.deepEqual(r.alternatives, [], q);
+    assert.equal(
+      r.doc.url,
+      "https://www.hufs.ac.kr/hufs/11360/subview.do?year=2027",
+      q
+    );
+  }
+});
+
+test("기존 영어 개강 질문 라우팅 유지", () => {
+  const cases = [
+    "When does the spring semester begin?",
+    "When does the 2027 spring semester begin?",
+    "When do classes start in spring 2027?"
+  ];
+
+  for (const q of cases) {
+    const r = routeCalendar(q, { today: TODAY });
+    assert.ok(r, q);
+    assert.equal(r.semester, "2027-1", q);
+    assert.deepEqual(r.dates, ["2027-03-02"], q);
+  }
+});
+
+test("영어 개강 질문에서 다른 연도 및 학기 구분", () => {
+  const cases = [
+    [
+      "When does the spring semester of 2026 begin?",
+      "When does the 2026 spring semester begin?",
+      "2026-1"
+    ],
+    [
+      "When does the fall semester of 2027 start?",
+      "When does the 2027 fall semester start?",
+      "2027-2"
+    ]
+  ];
+
+  for (const [q, baseline, semester] of cases) {
+    const r = routeCalendar(q, { today: TODAY });
+    const b = routeCalendar(baseline, { today: TODAY });
+
+    assert.ok(r, q);
+    assert.ok(b, baseline);
+    assert.equal(r.semester, semester, q);
+    assert.deepEqual(r.dates, b.dates, q);
+  }
+});
+
+test("미수집 학년도 영어 개강 질문 보호", async () => {
+  const { isUnavailableCalendarTerm } =
+    await import("../shared/calendarRoute.js");
+
+  const q =
+    "When does the spring semester of 2028 begin?";
+
+  assert.equal(
+    routeCalendar(q, { today: TODAY }),
+    null
+  );
+
+  assert.equal(
+    isUnavailableCalendarTerm(q, { today: TODAY }),
+    true
+  );
+});
+
+test("영어 개강 외 복합 질문은 기존 일반 검색 유지", () => {
+  const cases = [
+    "When does the spring semester of 2027 begin and where are classes held?",
+    "When does the spring semester of 2027 begin and when are final exams?",
+    "How many credits can I take in the spring semester of 2027?"
+  ];
+
+  for (const q of cases) {
+    assert.equal(
+      routeCalendar(q, { today: TODAY }),
+      null,
+      q
+    );
+  }
+});

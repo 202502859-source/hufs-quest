@@ -9,6 +9,13 @@
  *   --dry-run           파일도 고치지 않고 초안 · 비교표만 출력
  *   --from-output FILE  AI를 부르지 않고, 저장해 둔 도우미 출력(FILE)을 씀(시험용)
  *
+ * 이미지 공지(포스터 · 배너, 12/1): 본문 파일 대신 --image로 사람이 받아 둔 로컬 이미지를 넣습니다.
+ *   npm.cmd run notice:draft -- --image .local/images/273911.jpg https://www.hufs.ac.kr/bbs/hufs/2182/273911/artclView.do --published-at 2026-11-30
+ *   --ocr-lines break|position  OCR 줄 묶기 (a) lineBreak 순서 · (b) 글자 위치(기본은 scripts/lib/noticeOcr.mjs의 DEFAULT_LINE_MODE)
+ *   --ocr-response FILE         OCR을 부르지 않고 저장해 둔 OCR 응답 JSON을 씀(시험용)
+ *   OCR(scripts/notice-ocr.mjs, 캐시 .local/ocr-cache/) → .local/notices/<글번호>-ocr-<방식>.txt → 아래 1~4와 같음.
+ *   근거 검사는 OCR 텍스트를 원문으로 삼고, '확인할 것' · 검수 문서 · Draft PR 맨 위에 원문 출처 문구를 넣습니다.
+ *
  * 하는 일
  *  1. 공지 추출 도우미(scripts/extract-notice-hcx007.mjs)를 실행합니다. .env의 CLOVA_API_KEY는 node가 읽기만 합니다(이 파일은 키를 다루지 않음).
  *     도우미는 원문 근거 검사(noticeEvidence)를 거친 값만 초안에 남깁니다. 중혁 님 HCX-007 도우미로 바뀌면 EXTRACTOR만 바꿉니다.
@@ -17,25 +24,42 @@
  *  4. "원문 근거 문장 ↔ 입력값" 비교표를 출력하고 .local/notice-draft-<글번호>.md에도 저장합니다.
  */
 import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { parseExtractOutput, parseArticleUrl, buildDeadlineEntry, insertDeadline, comparisonTable } from "./lib/noticeDraft.mjs";
+import { fileURLToPath } from "node:url";
+import {
+  parseExtractOutput,
+  parseArticleUrl,
+  buildDeadlineEntry,
+  insertDeadline,
+  comparisonTable,
+  draftReviewDoc,
+  draftPrBody,
+} from "./lib/noticeDraft.mjs";
+import { DEFAULT_LINE_MODE, LINE_MODES, OCR_SOURCE_NOTE, parseOcrSummary } from "./lib/noticeOcr.mjs";
 
 import { validPublishedAt } from "./lib/noticeHcx007Date.mjs";
 
 const EXTRACTOR = "scripts/extract-notice-hcx007.mjs"; // HCX-007 도우미 (PR #116, 11/30 전환)
 const DEADLINES_FILE = "shared/deadlines.js";
+const OCR_CLI = fileURLToPath(new URL("./notice-ocr.mjs", import.meta.url));
 
 const argv = process.argv.slice(2);
 const flag = (name) => argv.includes(name);
 const option = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
 const fromOutput = option("--from-output");
 const publishedAt = option("--published-at");
+const imageFile = option("--image");
+const ocrLines = option("--ocr-lines") ?? DEFAULT_LINE_MODE;
+const ocrResponse = option("--ocr-response");
+const VALUE_OPTIONS = ["--from-output", "--published-at", "--image", "--ocr-lines", "--ocr-response"];
 const positional = argv.filter((a, i) =>
   !a.startsWith("--") &&
-  argv[i - 1] !== "--from-output" &&
-  argv[i - 1] !== "--published-at"
+  !VALUE_OPTIONS.includes(argv[i - 1])
 );
-const [noticeFile, articleUrl] = positional;
+// --image면 본문 파일 없이 원문 주소만 받습니다(본문은 OCR 텍스트 파일).
+let noticeFile = imageFile ? null : positional[0];
+const articleUrl = imageFile ? positional[0] : positional[1];
 const dryRun = flag("--dry-run");
 const useGit = !flag("--no-git") && !dryRun;
 
@@ -48,11 +72,15 @@ function runExtractor() {
   }
 
   const extractorArgs = [
-    "--env-file=.env",
+    // 키가 이미 환경에 있으면(node --env-file=…로 실행한 경우) 그대로 물려받고, 없을 때만 .env를 읽게 합니다.
+    // node는 환경 값을 .env 값보다 우선하므로 결과는 같습니다.
+    ...(process.env.CLOVA_API_KEY ? [] : ["--env-file=.env"]),
     EXTRACTOR,
     noticeFile,
     articleUrl,
     ...(publishedAt ? ["--published-at", publishedAt] : []),
+    // 이미지(OCR) 입력일 때만: 연속된 1~3줄을 이어 붙인 포스터 제목도 근거로 인정
+    ...(imageFile ? ["--ocr"] : []),
   ];
 
   const r = spawnSync(
@@ -62,6 +90,22 @@ function runExtractor() {
   );
   if (r.status !== 0) throw new Error(`공지 추출 도우미 실패:\n${r.stderr || r.stdout}`);
   return r.stdout;
+}
+
+// 이미지 → OCR 텍스트 파일. OCR 키와 호출은 scripts/notice-ocr.mjs 안에서만 다룹니다(값을 출력하지 않음).
+function runOcr(outFile) {
+  const hasKeys = process.env.CLOVA_OCR_URL && process.env.CLOVA_OCR_SECRET;
+  const envArgs = ocrResponse || hasKeys || !existsSync(".env") ? [] : ["--env-file=.env"];
+  const r = spawnSync(
+    process.execPath,
+    [...envArgs, OCR_CLI, imageFile, "--lines", ocrLines, "--out", outFile, ...(ocrResponse ? ["--response", ocrResponse] : [])],
+    { encoding: "utf8" },
+  );
+  if (r.status !== 0) throw new Error(`이미지 OCR 실패:\n${(r.stderr || r.stdout).trim()}`);
+  const summary = parseOcrSummary(r.stdout);
+  // 호출 여부 · 줄 수 · 메모만 보여 줍니다(OCR 글자는 .local 파일에만 있음).
+  console.log(r.stdout.slice(0, r.stdout.indexOf("=== OCR 요약 ===")).trim());
+  return summary;
 }
 
 function hasGh() {
@@ -76,11 +120,23 @@ async function main() {
     throw new Error("게시일은 YYYY-MM-DD 형식의 실제 날짜로 입력하세요.");
   }
 
-  if (!noticeFile || !articleUrl) {
+  if (imageFile) {
+    if (positional.length !== 1) {
+      throw new Error("이미지 공지 사용법: npm.cmd run notice:draft -- --image <이미지 파일> <원문 주소> --published-at YYYY-MM-DD");
+    }
+    if (!LINE_MODES.includes(ocrLines)) throw new Error(`--ocr-lines는 ${LINE_MODES.join(" · ")} 중 하나입니다.`);
+  } else if (!noticeFile || !articleUrl) {
     throw new Error("사용법: npm.cmd run notice:draft -- <본문 파일> <원문 주소>");
   }
   const { postId } = parseArticleUrl(articleUrl);
   const branch = `data/notice-${postId}`;
+
+  // 0. 이미지 공지면 OCR 텍스트를 본문 파일로 씁니다(.local에만 저장).
+  let ocr = null;
+  if (imageFile) {
+    ocr = runOcr(`.local/notices/${postId}-ocr-${ocrLines}.txt`);
+    noticeFile = ocr.textFile;
+  }
 
   // 1. AI 초안
   const output = fromOutput ? await readFile(fromOutput, "utf8") : runExtractor();
@@ -93,6 +149,8 @@ async function main() {
     // 부서 제안 · "부서 수동 입력 필요" · 마감 줄의 ※ 문구
     ...extraNotes
   );
+  // 이미지 공지: 원문 출처 문구와 OCR 메모를 '확인할 것' 맨 위에 둡니다.
+  if (ocr) problems.unshift(OCR_SOURCE_NOTE, ...ocr.notes);
 
   // 가린 내용은 보여 주지 않고 줄 수만 알립니다.
   if (redactedLines > 0) {
@@ -106,7 +164,7 @@ async function main() {
   for (const p of problems) console.log(`- ${p}`);
 
   await mkdir(".local", { recursive: true });
-  const note = `# 공지 초안 ${postId}\n\n원문: ${entry.url}\n\n${table}\n\n## 확인할 것\n${problems.map((p) => `- ${p}`).join("\n")}\n`;
+  const note = draftReviewDoc({ postId, url: entry.url, table, problems, ocr });
   await writeFile(`.local/notice-draft-${postId}.md`, note);
 
   if (dryRun) return console.log("\n(--dry-run) 파일을 고치지 않았습니다.");
@@ -125,34 +183,17 @@ async function main() {
   if (!useGit) return;
 
   // 3. 커밋 · push · Draft PR
+  const via = ocr ? "이미지 OCR · " : "";
   git("add", DEADLINES_FILE);
-  git("commit", "-m", `data(deadlines): 공지 ${postId} AI 초안 추가 (checked 없음, 원문 대조 전)`);
+  git("commit", "-m", `data(deadlines): 공지 ${postId} AI 초안 추가 (checked 없음, ${via}원문 대조 전)`);
   git("push", "-u", "origin", branch);
 
-  const prBody = [
-    "## 무엇을 했나요",
-    `공지 ${postId} 마감 초안을 notice:draft(공지 추출 도우미 + 원문 근거 검사)로 넣었습니다. **checked가 비어 있어 테스트가 실패하는 것이 정상**이고, 원문 대조 뒤 채웁니다.`,
-    "",
-    "## 원문 근거 문장 ↔ 입력값",
-    table,
-    "",
-    "## 확인할 것",
-    ...problems.map((p) => `- [ ] ${p}`),
-    "",
-    "## 작업 기록",
-    "- 작업한 사람: 임현규 (AI 초안: 공지 추출 도우미)",
-    "- 주 담당이 다른 파일: 없음",
-    "",
-    "## 체크",
-    "- [ ] 원문과 1건씩 대조하고 checked { on, by } 채움",
-    "- [ ] 신중혁 교차 검수",
-    "- [ ] `.env`나 API 키가 포함되지 않았다",
-  ].join("\n");
+  const prBody = draftPrBody({ postId, table, problems, ocr });
 
   if (hasGh()) {
     const url = execFileSync(
       "gh",
-      ["pr", "create", "--draft", "--base", "main", "--head", branch, "--title", `data(deadlines): 공지 ${postId} 초안 (원문 대조 전)`, "--body", prBody],
+      ["pr", "create", "--draft", "--base", "main", "--head", branch, "--title", `data(deadlines): 공지 ${postId} 초안 (${via}원문 대조 전)`, "--body", prBody],
       { encoding: "utf8" },
     ).trim();
     console.log(`\nDraft PR: ${url}`);
