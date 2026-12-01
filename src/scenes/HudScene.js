@@ -9,13 +9,14 @@ import { COLOR, addButton, addLabel, addLangButtons, drawPanel } from "../ui/wid
 import { NOTICE_SHOW_MS, demoNoticeEnabled, mergeNotices, rewardNoticeText, startRewardNoticeWatch } from "../data/rewardNotices.js";
 import { PROGRESS_MODE, getProgress } from "../data/progressApi.js";
 import { addNoticeToast } from "../ui/noticeToast.js";
-import { DAILY_QUIZ_BONUS_EXP, MAP_REPORT_REWARD_EXP, STAMP_RALLY_REWARD } from "../../shared/progressRules.js";
+import { MAP_REPORT_REWARD_EXP, STAMP_RALLY_REWARD } from "../../shared/progressRules.js";
 import { STAMP_RALLY_STOPS } from "../../shared/stampRally.js";
 import { STAMP_TOTAL, dailyState, nextStop, refreshDailyIfNewDay, retryRallyComplete } from "../dailyQuests.js";
 import { buildingInfo } from "../data/buildingInfo.js";
 import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, canGoToLogin, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
 import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
+import { STREAK_BURST_MS, addStreakBurst } from "../ui/streakBurst.js";
 import { HERE_COLOR, drawQuizDot } from "../ui/quizDot.js";
 
 // 미니맵 · 일일 퀘스트 창 자리는 src/ui/hudLayout.js hudSideLayout(11/27: 오른쪽 위, 미니맵 PC 232px · 휴대폰 194px).
@@ -213,11 +214,25 @@ export class HudScene extends Phaser.Scene {
     if (reward && (reward.exp || reward.points)) {
       // 퀴즈처럼 포인트 없이 경험치만 받은 경우에는 "+0 포인트"를 빼고 보여 줍니다.
       const parts = [reward.exp && `+${reward.exp} EXP`, reward.points && `+${reward.points} ${t("points")}`].filter(Boolean);
-      // 일일 퀘스트 알림(일일 퀴즈 보너스 · 랠리 완주)은 조금 작게 띄웁니다.
-      const daily = reward.label === "dailyQuizBonus" || reward.label === "rallyComplete";
-      this.showToast(reward.label ? t(reward.label, reward) : parts.join(", "), daily ? { y, size: DAILY_TOAST.complete } : { y });
+      // 일일 퀘스트 알림(랠리 완주)은 조금 작게 띄웁니다. 출석 알림은 vars({ day, base, bonus })로 문구를 채웁니다.
+      const daily = reward.label === "rallyComplete";
+      this.showToast(reward.label ? t(reward.label, { ...reward, ...reward.vars }) : parts.join(", "), daily ? { y, size: DAILY_TOAST.complete } : { y });
     }
     if (levelUp) this.showToast(t("levelUp", { level: levelUp }), { y: y + 50, size: 24 });
+    // 퀴즈 창을 응답보다 먼저 닫았을 때의 연속 정답 연출(평소에는 퀴즈 창 위에 뜸)
+    if (session.pendingStreak) {
+      this.streakBurst = { ...session.pendingStreak, until: this.time.now + STREAK_BURST_MS };
+      session.pendingStreak = null;
+      this.drawStreakBurst();
+    }
+  }
+
+  // 화면 가운데의 연속 정답 연출. 누를 수 있는 것이 없어 조작을 막지 않습니다. render로 지워져도 다시 그리지는 않습니다(2초짜리 연출).
+  drawStreakBurst() {
+    const burst = this.streakBurst;
+    if (!burst || burst.until <= this.time.now) return;
+    addStreakBurst(this, this.scale.width / 2, this.scale.height / 2, { label: t("quizStreakLabel"), streak: burst.streak, exp: burst.exp });
+    this.streakBurst = null;
   }
 
   // 화면 위쪽 가운데에 잠깐 문구를 띄웁니다. error면 빨간색입니다.
@@ -322,7 +337,7 @@ export class HudScene extends Phaser.Scene {
 
   dailySignatureNow() {
     const d = session.daily;
-    return `${d.date}|${d.stamps.join(",")}|${d.quizCorrect}|${d.rallyDone}|${d.quizBonusDone}|${session.mode}`;
+    return `${d.date}|${d.stamps.join(",")}|${d.quizCorrect}|${d.rallyDone}|${(d.locked ?? []).join(",")}|${session.mode}`;
   }
 
   /*
@@ -397,12 +412,9 @@ export class HudScene extends Phaser.Scene {
     this.stampAnim = null;
 
     put(rows.quizLabel.x, rows.quizLabel.y, t("dailyQuiz"), { size: DAILY_FONT.row, color: "#ffffff" });
-    const quizDone = daily.quizBonusDone || daily.quizCorrect >= daily.quizGoal;
-    const quizText = quizDone
-      ? guest
-        ? t("dailyQuizDoneGuest")
-        : t("dailyQuizDone", { exp: DAILY_QUIZ_BONUS_EXP })
-      : t("dailyQuizCount", { n: daily.quizCorrect, goal: daily.quizGoal });
+    // 12/2: 보너스(+50)를 없애 진행 표시(n/5)만 남깁니다. 다 채우면 "오늘 5개 완료!"
+    const quizDone = daily.quizCorrect >= daily.quizGoal;
+    const quizText = quizDone ? t("dailyQuizDone", { goal: daily.quizGoal }) : t("dailyQuizCount", { n: daily.quizCorrect, goal: daily.quizGoal });
     const count = put(rows.quizCount.x, rows.quizCount.y, quizText, { size: DAILY_FONT.small, color: quizDone ? "#9df0ae" : "#a9b6cf" });
     if (rows.quizCount.alignRight) count.setOrigin(1, 0);
     if (rows.note) put(rows.note.x, rows.note.y, t("dailyGuestNote"), { size: DAILY_FONT.note, color: "#7f8ca6" });
@@ -448,13 +460,20 @@ export class HudScene extends Phaser.Scene {
     this.time.delayedCall(DAILY_ANIM_MS + 60, () => this.dailyToggling && finish());
   }
 
+  // 팻말(시설 안내문)을 다시 열어 잠긴 부스가 풀렸을 때(CampusScene.openOffice)
+  onBoothUnlocked() {
+    this.dirty = true;
+    this.showToast(t("boothUnlocked"), { y: isTouchDevice() ? 110 : 74, size: DAILY_TOAST.stamp });
+  }
+
   // 부스 문제 창이 닫혔을 때(CampusScene.openBooth): 스탬프 획득 알림 · 도장 찍히는 연출 · 완주 알림
   onBoothClosed(outcome) {
     this.dirty = true;
     if (!outcome?.stamped) return;
     this.stampAnim = { id: outcome.buildingId, until: this.time.now + 1500 };
     const y = isTouchDevice() ? 110 : 74;
-    this.showToast(t("stampCollected", { n: outcome.count, total: STAMP_TOTAL }), { y, size: DAILY_TOAST.stamp });
+    // 처음 받은 스탬프면 "+10 EXP"를 같이 알립니다(반납됐다가 되찾은 스탬프 · 게스트는 경험치 없음).
+    this.showToast(t(outcome.stampExp > 0 ? "stampCollectedExp" : "stampCollected", { n: outcome.count, total: STAMP_TOTAL, exp: outcome.stampExp }), { y, size: DAILY_TOAST.stamp });
     if (outcome.completedNow) {
       const text = isGuest() ? t("rallyCompleteGuest") : t("rallyComplete", { exp: outcome.gained?.exp || STAMP_RALLY_REWARD.exp });
       this.showToast(text, { y: y + 42, size: DAILY_TOAST.complete });
@@ -734,7 +753,8 @@ export class HudScene extends Phaser.Scene {
       }
       return;
     }
-    const { level, exp, expMax, points } = session;
+    const { level, exp, expMax } = session;
+    // 12/2: "★ 포인트" 줄을 뺐습니다(포인트 폐지). 창 크기와 로그아웃 버튼 자리는 그대로 둡니다.
     drawPanel(g, MARGIN, MARGIN, 248, 84);
     addLabel(this, MARGIN + 16, MARGIN + 10, `Lv.${level}`, { size: 20, color: "#f2c94c" });
     addLabel(this, MARGIN + 232, MARGIN + 14, `EXP ${exp}/${expMax}`, { size: 12, color: "#a9b6cf" }).setOrigin(1, 0);
@@ -742,8 +762,6 @@ export class HudScene extends Phaser.Scene {
     const bar = { x: MARGIN + 16, y: MARGIN + 36, w: 216, h: 12 };
     g.fillStyle(COLOR.shadow, 1).fillRect(bar.x, bar.y, bar.w, bar.h);
     g.fillStyle(0x58ad66, 1).fillRect(bar.x + 2, bar.y + 2, Math.round((bar.w - 4) * (exp / expMax)), bar.h - 4);
-
-    addLabel(this, MARGIN + 16, MARGIN + 56, `★ ${points} ${t("points")}`, { size: 16 });
 
     // 상태창 오른쪽 아래의 로그아웃 버튼. 누르면 타이틀로 돌아갑니다.
     const logout = { w: 84, h: 26 };

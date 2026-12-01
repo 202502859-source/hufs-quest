@@ -229,10 +229,10 @@ test("[로그인하기] 버튼: '게스트 모드' · 안내 문구와 겹치지
     assert.ok(textWidth(label[lang], GUEST_LOGIN.font) <= b.w - 12, `${lang}: 버튼 글자 폭`);
   }
   // 안내 문구는 줄이거나 나누지 않고 그대로(실측 12/1: 한국어 28~187px, 영어 28~240px — 창 안쪽 256px 안)
-  assert.equal(note.en, "Levels and points: students only");
+  assert.equal(note.en, "Levels and EXP: students only");
   // 아랫줄 안내 문구는 버튼 그림자 아래에서 시작 → 가로로 겹쳐도 세로로는 안 겹침
   assert.ok(b.y + b.h + PANEL_SHADOW <= GUEST_TEXT.noteY, `버튼 아래 끝(그림자) ${b.y + b.h + PANEL_SHADOW} · 안내 문구 위 ${GUEST_TEXT.noteY}`);
-  assert.equal(note.ko, "레벨과 포인트는 재학생 전용", "안내 문구는 바꾸지 않음");
+  assert.equal(note.ko, "레벨과 경험치는 재학생 전용", "안내 문구는 길이를 바꾸지 않음(12/2 포인트 폐지로 '포인트' → '경험치', 글자 수 같음)");
 });
 
 test("[로그인하기] 버튼: 휴대폰에서 누르는 칸은 상태창 안에서 가능한 최대(가로는 최소 터치 크기 이상)", () => {
@@ -261,7 +261,7 @@ test("[로그인하기]: 게스트일 때만, 창(답변 · 지도 · 퀴즈 등
   }
   // 화면 연결: 버튼은 게스트 상태창 안에서만 만들고, 새 로그인 흐름 없이 CampusScene.goToLogin()을 부름
   const hud = readFileSync(new URL("../src/scenes/HudScene.js", import.meta.url), "utf8");
-  const guestBlock = hud.slice(hud.indexOf("if (isGuest()) {", hud.indexOf("renderStatus() {")), hud.indexOf("const { level, exp, expMax, points } = session;"));
+  const guestBlock = hud.slice(hud.indexOf("if (isGuest()) {", hud.indexOf("renderStatus() {")), hud.indexOf("const { level, exp, expMax } = session;"));
   assert.equal(hud.split('t("guestLogin")').length - 1, 1, "버튼은 한 군데서만 만듦");
   assert.ok(guestBlock.includes('t("guestLogin")') && guestBlock.includes("campus.goToLogin()") && guestBlock.includes("canGoToLogin("), "게스트 상태창 안에서 goToLogin을 부름");
   assert.ok(/return;\s*\}\s*$/.test(guestBlock), "게스트 창을 그린 뒤 재학생 창(로그아웃 버튼)은 그리지 않음");

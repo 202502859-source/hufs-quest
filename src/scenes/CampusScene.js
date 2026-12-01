@@ -17,6 +17,7 @@ import { resetProgressCache } from "../data/progressApi.js";
 import { getLang, onLangChange, resetSession, t } from "../state.js";
 import { BOOTH_SIZE, BOOTH_TEXTURE, registerRallyTextures, signTexture } from "../gfx/rallyTextures.js";
 import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothArtRect, boothTalkPoint, feetHitBooth, feetHitSign, signArtRect } from "../data/stampRallySpots.js";
+import { noteSignViewed } from "../dailyQuests.js";
 import { placeName, trackedDestination } from "../ui/campusMap.js";
 import { createPlannerOverlay } from "../ui/plannerOverlay.js";
 import { SHOW_OUT_OF_SCOPE } from "../data/features.js";
@@ -283,9 +284,21 @@ export class CampusScene extends Phaser.Scene {
     this.pauseForOverlay();
     this.officeOverlay ??= createOfficeOverlay(this.game, (result) => {
       this.closeOverlay();
+      // 이 팻말을 열어 부스 잠금이 풀렸으면, 창을 닫을 때 HUD가 한 줄 알립니다("부스에 다시 도전할 수 있어요").
+      if (this.boothUnlocked) this.scene.get("Hud").onBoothUnlocked?.();
+      this.boothUnlocked = false;
       if (result?.report) this.openMapReport(result.report);
     });
     this.officeOverlay.show(placeId);
+    // 스탬프 랠리(12/2): 오답으로 잠긴 부스는 그 건물 팻말(시설 안내문)을 다시 열어 본 기록이 있어야 풀립니다.
+    // 재학생은 서버에 기록하고(잠겨 있을 때만 요청), 게스트는 메모리에서 풉니다.
+    this.boothUnlocked = false;
+    noteSignViewed(placeId).then((unlocked) => {
+      if (!unlocked) return;
+      // 응답이 창을 닫은 뒤에 왔으면 바로 알리고, 아직 열려 있으면 닫을 때 알립니다.
+      if (this.scene.isPaused()) this.boothUnlocked = true;
+      else this.scene.get("Hud").onBoothUnlocked?.();
+    });
   }
 
   // 건물 상세 · 전체 지도의 "실제와 달라요 (신고)": 게임 안 신고 창(진짜 로그인이면 폼, 아니면 로그인 버튼).
