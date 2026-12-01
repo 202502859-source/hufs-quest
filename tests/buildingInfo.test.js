@@ -97,6 +97,9 @@ test("phone(11/25 규칙): 서울 02- 번호와 0507 업체 안심번호만, 010
   for (const banned of ["010-", "031-", "@"]) assert.ok(!text.includes(banned), `'${banned}'가 들어 있음`);
 });
 
+// 주요 기능 6줄 예외(12/1 종헌 결정): 아래 두 시설만. 이름은 테스트의 label("건물 / 시설") 형식
+const SIX_LINE_EXCEPTION = ["library / 스마트플라자", "library / 서울캠퍼스 도서관 안내"];
+
 test("category · hours · details 형식", () => {
   for (const { office, label } of offices) {
     assert.ok(["office", "amenity"].includes(office.category), `${label}: category '${office.category}'`);
@@ -104,7 +107,10 @@ test("category · hours · details 형식", () => {
     if (office.details !== null) {
       const { ko, en } = office.details;
       assert.ok(Array.isArray(ko) && Array.isArray(en) && ko.length > 0, `${label}: details는 { ko: [], en: [] }`);
-      assert.ok(ko.length <= 5, `${label}: details 최대 5줄(지금 ${ko.length}줄)`);
+      // 예외(12/1 종헌 결정): 도서관 "스마트플라자" · "서울캠퍼스 도서관 안내" 두 줄만 최대 6줄 — 기말고사 기간(2026.12.7~12.20) 안내 한 줄이 더해져서입니다.
+      // 12/21 뒤 buildingInfo.js에서 그 기간 줄을 지울 때 이 예외도 함께 지웁니다. 다른 시설의 5줄 한도는 그대로입니다.
+      const maxLines = SIX_LINE_EXCEPTION.includes(label) ? 6 : 5;
+      assert.ok(ko.length <= maxLines, `${label}: details 최대 ${maxLines}줄(지금 ${ko.length}줄)`);
       assert.equal(en.length, ko.length, `${label}: details 한국어 · 영어 줄 수`);
       for (const line of [...ko, ...en]) assert.ok(typeof line === "string" && line.trim(), `${label}: 빈 details 줄`);
       for (const line of ko) assert.ok(line.length <= 45, `${label}: details 줄이 김(${line.length}자) '${line}'`);
