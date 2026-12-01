@@ -1,0 +1,720 @@
+{
+  "version": "V2",
+  "requestId": "00000000-0000-0000-0000-000000000000",
+  "timestamp": 1764547200000,
+  "images": [
+    {
+      "uid": "fake",
+      "name": "notice",
+      "inferResult": "SUCCESS",
+      "message": "SUCCESS",
+      "validationResult": {
+        "result": "NO_REQUESTED"
+      },
+      "fields": [
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 60,
+                "y": 50
+              },
+              {
+                "x": 170,
+                "y": 50
+              },
+              {
+                "x": 170,
+                "y": 100
+              },
+              {
+                "x": 60,
+                "y": 100
+              }
+            ]
+          },
+          "inferText": "2027년",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 182,
+                "y": 50
+              },
+              {
+                "x": 248,
+                "y": 50
+              },
+              {
+                "x": 248,
+                "y": 100
+              },
+              {
+                "x": 182,
+                "y": 100
+              }
+            ]
+          },
+          "inferText": "1학기",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 270,
+                "y": 55
+              },
+              {
+                "x": 336,
+                "y": 55
+              },
+              {
+                "x": 336,
+                "y": 95
+              },
+              {
+                "x": 270,
+                "y": 95
+              }
+            ]
+          },
+          "inferText": "가나다",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 348,
+                "y": 55
+              },
+              {
+                "x": 436,
+                "y": 55
+              },
+              {
+                "x": 436,
+                "y": 95
+              },
+              {
+                "x": 348,
+                "y": 95
+              }
+            ]
+          },
+          "inferText": "예시재단",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 448,
+                "y": 55
+              },
+              {
+                "x": 514,
+                "y": 55
+              },
+              {
+                "x": 514,
+                "y": 95
+              },
+              {
+                "x": 448,
+                "y": 95
+              }
+            ]
+          },
+          "inferText": "장학생",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 526,
+                "y": 55
+              },
+              {
+                "x": 570,
+                "y": 55
+              },
+              {
+                "x": 570,
+                "y": 95
+              },
+              {
+                "x": 526,
+                "y": 95
+              }
+            ]
+          },
+          "inferText": "모집",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 1300,
+                "y": 60
+              },
+              {
+                "x": 1342,
+                "y": 60
+              },
+              {
+                "x": 1342,
+                "y": 90
+              },
+              {
+                "x": 1300,
+                "y": 90
+              }
+            ]
+          },
+          "inferText": "QR로",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 1354,
+                "y": 60
+              },
+              {
+                "x": 1382,
+                "y": 60
+              },
+              {
+                "x": 1382,
+                "y": 90
+              },
+              {
+                "x": 1354,
+                "y": 90
+              }
+            ]
+          },
+          "inferText": "신청",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 70,
+                "y": 250
+              },
+              {
+                "x": 158,
+                "y": 250
+              },
+              {
+                "x": 158,
+                "y": 290
+              },
+              {
+                "x": 70,
+                "y": 290
+              }
+            ]
+          },
+          "inferText": "신청기간",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 70,
+                "y": 310
+              },
+              {
+                "x": 158,
+                "y": 310
+              },
+              {
+                "x": 158,
+                "y": 350
+              },
+              {
+                "x": 70,
+                "y": 350
+              }
+            ]
+          },
+          "inferText": "신청방법",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 70,
+                "y": 370
+              },
+              {
+                "x": 158,
+                "y": 370
+              },
+              {
+                "x": 158,
+                "y": 410
+              },
+              {
+                "x": 70,
+                "y": 410
+              }
+            ]
+          },
+          "inferText": "신청문의",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 190,
+                "y": 252
+              },
+              {
+                "x": 270,
+                "y": 252
+              },
+              {
+                "x": 270,
+                "y": 288
+              },
+              {
+                "x": 190,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "2026년",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 282,
+                "y": 252
+              },
+              {
+                "x": 330,
+                "y": 252
+              },
+              {
+                "x": 330,
+                "y": 288
+              },
+              {
+                "x": 282,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "12월",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 342,
+                "y": 252
+              },
+              {
+                "x": 374,
+                "y": 252
+              },
+              {
+                "x": 374,
+                "y": 288
+              },
+              {
+                "x": 342,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "1일",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 386,
+                "y": 252
+              },
+              {
+                "x": 434,
+                "y": 252
+              },
+              {
+                "x": 434,
+                "y": 288
+              },
+              {
+                "x": 386,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "(화)",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 446,
+                "y": 266
+              },
+              {
+                "x": 462,
+                "y": 266
+              },
+              {
+                "x": 462,
+                "y": 275
+              },
+              {
+                "x": 446,
+                "y": 275
+              }
+            ]
+          },
+          "inferText": "~",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 474,
+                "y": 252
+              },
+              {
+                "x": 554,
+                "y": 252
+              },
+              {
+                "x": 554,
+                "y": 288
+              },
+              {
+                "x": 474,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "2027년",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 566,
+                "y": 252
+              },
+              {
+                "x": 598,
+                "y": 252
+              },
+              {
+                "x": 598,
+                "y": 288
+              },
+              {
+                "x": 566,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "1월",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 610,
+                "y": 252
+              },
+              {
+                "x": 642,
+                "y": 252
+              },
+              {
+                "x": 642,
+                "y": 288
+              },
+              {
+                "x": 610,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "5일",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 654,
+                "y": 252
+              },
+              {
+                "x": 702,
+                "y": 252
+              },
+              {
+                "x": 702,
+                "y": 288
+              },
+              {
+                "x": 654,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "(화)",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 714,
+                "y": 252
+              },
+              {
+                "x": 762,
+                "y": 252
+              },
+              {
+                "x": 762,
+                "y": 288
+              },
+              {
+                "x": 714,
+                "y": 288
+              }
+            ]
+          },
+          "inferText": "17시",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 190,
+                "y": 312
+              },
+              {
+                "x": 254,
+                "y": 312
+              },
+              {
+                "x": 254,
+                "y": 348
+              },
+              {
+                "x": 190,
+                "y": 348
+              }
+            ]
+          },
+          "inferText": "예시재단",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 266,
+                "y": 312
+              },
+              {
+                "x": 362,
+                "y": 312
+              },
+              {
+                "x": 362,
+                "y": 348
+              },
+              {
+                "x": 266,
+                "y": 348
+              }
+            ]
+          },
+          "inferText": "홈페이지에서",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 374,
+                "y": 312
+              },
+              {
+                "x": 406,
+                "y": 312
+              },
+              {
+                "x": 406,
+                "y": 348
+              },
+              {
+                "x": 374,
+                "y": 348
+              }
+            ]
+          },
+          "inferText": "신청",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 190,
+                "y": 372
+              },
+              {
+                "x": 254,
+                "y": 372
+              },
+              {
+                "x": 254,
+                "y": 408
+              },
+              {
+                "x": 190,
+                "y": 408
+              }
+            ]
+          },
+          "inferText": "예시재단",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": false
+        },
+        {
+          "valueType": "ALL",
+          "boundingPoly": {
+            "vertices": [
+              {
+                "x": 266,
+                "y": 372
+              },
+              {
+                "x": 554,
+                "y": 372
+              },
+              {
+                "x": 554,
+                "y": 408
+              },
+              {
+                "x": 266,
+                "y": 408
+              }
+            ]
+          },
+          "inferText": "대표전화(02-0000-0000)",
+          "inferConfidence": 0.99,
+          "type": "NORMAL",
+          "lineBreak": true
+        }
+      ]
+    }
+  ]
+}

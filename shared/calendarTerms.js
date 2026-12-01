@@ -19,7 +19,7 @@ export const CALENDAR_TOPICS = [
   { key: "commencement", ask: /학위\s*수여식|졸업식|commencement|graduation\s*ceremony/i, item: /학위수여식/ },
   { key: "seasonal", ask: /계절\s*학기|summer\s*session|winter\s*session/i, item: /계절학기/ },
   // 11/27: "개학"은 일정 이름 "개강"과 같은 일정으로 봄
-  { key: "semesterStart", ask: /개강|개학|학기\s*시작|classes\s*(?:begin|start)|semester\s*(?:begin|start)/i, item: /개강/, exclude: /계절학기/ },
+  { key: "semesterStart", ask: /개강|개학|학기\s*시작|classes\s*(?:begin|start)|semester\s*(?:of\s+\d{4}\s+)?(?:begin|start)/i, item: /개강/, exclude: /계절학기/ },
   { key: "semesterEnd", ask: /종강|classes\s*end|semester\s*end/i, item: /종강/, exclude: /계절학기/ },
 ];
 

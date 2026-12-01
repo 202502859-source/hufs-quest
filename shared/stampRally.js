@@ -11,10 +11,14 @@
 //   예외(11/30 결정: 이종헌): 어려움(level: "hard") 문제만 같은 건물의 헷갈리는 시설을 오답으로 씁니다(예: 정보지원팀 · 정보전략팀 · 정보시스템팀).
 //     쉬움 · 보통 문제에 같은 건물 오답이 들어가면 테스트가 실패합니다.
 // - 난이도(level): easy(한 가지 사실) · medium(용도와 시설 묶기) · hard(같은 건물의 헷갈리는 시설 구분).
-//   국제학사 · 본관은 쉬움 3 · 보통 3 · 어려움 2(8문제), 도서관은 3 · 3 · 1(7문제, 12/1 library-7 삭제), 인문과학관은 2 · 2 · 2(6문제, 공식 출처 시설이 7곳뿐이라 같은 시설을 두 번 묻지 않음). 모두 29문제.
+//   국제학사 · 본관은 쉬움 3 · 보통 3 · 어려움 2(8문제), 도서관은 3 · 3 · 6(12문제 — 12/1 종헌 결정: 노트북 · 24시간 열람실 문제 5개를 어려움으로 추가, library-7 되살림), 인문과학관은 2 · 2 · 2(6문제, 공식 출처 시설이 7곳뿐이라 같은 시설을 두 번 묻지 않음). 모두 34문제.
 // - id는 바꾸지 않습니다(11/30 PM 결정으로 내용은 교육 목적에 맞게 교체). 문제를 빼도 남은 id는 당겨 쓰지 않습니다. 배열 순서가 날짜별 출제 순서입니다.
+//   도서관만 배열 순서가 id 번호 순서와 다릅니다(12/1 종헌 결정): 베타 · 발표 기간에 노트북 · 24시간 문제가 나오도록 날짜에 맞춰 놓았습니다.
+//   12/3 library-7 · 12/4 library-9 · 12/7 library-11 · 12/8 library-12 · 12/9(발표일) library-10. 순서를 바꾸면 이 날짜가 달라집니다(tests/stampRally.test.js가 고정).
 // - 문제 속 따옴표 글귀는 근거 항목의 "하는 일"(does) 또는 "주요 기능"(details) 한 줄에 글자 그대로 있어야 합니다.
 // - 운영시간 · 전화번호 · 이메일은 묻지 않습니다.
+//   예외(12/1 결정: 이종헌): 도서관 자유열람실의 '24시간 개방' 여부만, 조건(시험기간이 아닌 평소 / 기말고사 기간과 날짜)을 문제에 적어 묻습니다(library-11 · 12).
+//     시각(06:00 같은 숫자)은 문제 · 보기에 넣지 않고, 정답은 그대로 시설 이름입니다.
 // - 출처가 외부 참고(SOURCES의 kind: "external")인 항목은 문제 · 정답 · 오답 보기에 쓰지 않습니다.
 // - 각 문제의 basis: 정답이 적힌 곳(BUILDING_INFO[건물].offices의 이름 · 칸)과 그 줄의 출처 키(SOURCES).
 //   출처 링크는 buildingInfo.js SOURCES[키].url 입니다.
@@ -34,7 +38,7 @@ export const isRallyStop = (buildingId) => STAMP_RALLY_IDS.includes(buildingId);
 const opt = (ko, en, from) => ({ text: { ko, en: en ?? ko }, from });
 
 /*
- * 건물마다 3지선다 후보 8개(도서관 7개 · 인문과학관 6개). answer는 options에서 정답의 번호(0부터)입니다.
+ * 건물마다 3지선다 후보 8개(도서관 12개 · 인문과학관 6개). answer는 options에서 정답의 번호(0부터)입니다.
  * 문제별 근거 원문은 docs/booth-facilities-check.md에 표로 있습니다.
  * 출처 링크(SOURCES): libFloor https://lib.hufs.ac.kr/service/facility/floor · phone https://www.hufs.ac.kr/hufs/11159/subview.do
  *   lifeguide2026 https://www.hufs.ac.kr/hufs/11415/subview.do · cert https://www.hufs.ac.kr/hufs/11304/subview.do
@@ -42,9 +46,23 @@ const opt = (ko, en, from) => ({ text: { ko, en: en ?? ko }, from });
  *   welfare https://www.hufs.ac.kr/hufs/11316/subview.do · software https://www.hufs.ac.kr/hufs/11338/subview.do
  *   rental https://www.hufs.ac.kr/hufs/11321/subview.do · access https://www.hufs.ac.kr/hufs/11308/subview.do
  *   libHours https://lib.hufs.ac.kr/service/facility/hours · team1124 팀 확인(주소 없음)
+ *   libExamNotice2026 도서관 공지 "2026-2학기 기말시험기간 도서관 운영시간 확대 안내"(게시판 주소라 자동으로 열지 않음) · libExamBanner2026 도서관 첫 화면 배너 이미지(12/1 종헌 확인)
+ *     — 12/1: 시설 줄의 출처가 늘어 문제의 출처 키(basis.src)만 맞춤. 문제 문구 · 정답 · 순서는 그대로
+ *   libHoursFall2026 같은 이용시간 페이지의 2026년 2학기 운영시간 안내 이미지(9/1~12/21) · team1201 팀 확인(이종헌 12/1, 주소 없음)
  */
 export const STAMP_RALLY_QUESTIONS = {
   library: [
+    // 배열 순서 = 날짜별 출제 순서(12/1 종헌 결정, 맨 위 규칙 참고): 0 library-10 · 1~5 library-1~5 · 6 library-7 · 7 library-9 · 8 library-6 · 9 library-8 · 10 library-11 · 11 library-12
+    {
+      // 근거: library.offices "제1자유열람실"(5F) 주요 기능 "노트북 사용 가능" — 출처 libFloor · libHoursFall2026 · team1201
+      // 어려움: 오답은 같은 건물의 제2 · 제5자유열람실(주요 기능 "노트북 사용 금지")
+      id: "library-10",
+      level: "hard",
+      question: { ko: "노트북으로 과제하려면 어느 자유열람실로 가야 할까?", en: "Which reading room should you go to if you want to work on your laptop?" },
+      options: [opt("제2자유열람실", "Reading Room 2", "library"), opt("제5자유열람실", "Reading Room 5", "library"), opt("제1자유열람실", "Reading Room 1", "library")],
+      answer: 2,
+      basis: { office: "제1자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1201", "libExamNotice2026"] },
+    },
     {
       // 근거: library.offices "학술정보팀 정보봉사파트"(3F) does "자료 대출 · 반납, 이용자 정보서비스" — 출처 libFloor · libHours · lifeguide2026
       id: "library-1",
@@ -70,7 +88,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관에서 '리클라인 소파 · 빈백'이 있는 휴게 공간은?", en: "Which Library lounge has 'recliners and beanbags'?" },
       options: [opt("휴플레이스", "Hyu Place (lounge)", "library"), opt("보건실", "Health room", "union"), opt("학생 식당", "Student cafeteria", "humanities")],
       answer: 0,
-      basis: { office: "휴플레이스", field: "name · does", src: ["lifeguide2026", "libHours", "libHoursFall2026", "libFloor"] },
+      basis: { office: "휴플레이스", field: "name · does", src: ["lifeguide2026", "libHours", "libHoursFall2026", "libFloor", "libExamNotice2026", "libExamBanner2026"] },
     },
     {
       // 근거: library.offices "스마트플라자"(1F) 주요 기능 "Adobe 프로그램(Premiere Pro · Photoshop 등) 지정 좌석" — 출처 lifeguide2026 · software
@@ -79,7 +97,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관에서 'Adobe 프로그램(Premiere Pro · Photoshop 등)'을 쓸 수 있는 좌석이 있는 곳은?", en: "Where in the Library are there seats with 'Adobe apps (Premiere Pro, Photoshop, etc.)'?" },
       options: [opt("원스톱서비스센터", "One-Stop Service Center", "union"), opt("스마트플라자", "Smart Plaza", "library"), opt("문구점", "Stationery store", "humanities")],
       answer: 1,
-      basis: { office: "스마트플라자", field: "name · details", src: ["lifeguide2026", "libHoursFall2026", "software"] },
+      basis: { office: "스마트플라자", field: "name · details", src: ["lifeguide2026", "libHoursFall2026", "software", "libExamNotice2026", "libExamBanner2026"] },
     },
     {
       // 근거: library.offices "공공인재개발원"(6F) does "국가고시 준비 연구실(고시반) · 공공인재열람실 · 세미나실 · 운영팀" — 출처 libFloor · lifeguide2026
@@ -91,6 +109,27 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "공공인재개발원", field: "name · does", src: ["libFloor", "lifeguide2026"] },
     },
     {
+      // 근거: library.offices "제4자유열람실"(4F) 주요 기능 "노트북 사용 가능" — 출처 libFloor · libHoursFall2026 · team1124 · team1201
+      // 12/1 되살림(같은 id): 12/1 오전에는 근거를 확인하지 못해 뺐고, 같은 날 종헌이 원본 안내 이미지로 다시 확인(team1201)해 되살렸습니다.
+      // 어려움: 오답은 같은 건물의 제2 · 제3자유열람실(주요 기능 "노트북 사용 금지")
+      id: "library-7",
+      level: "hard",
+      question: { ko: "노트북을 쓸 수 있는 자유열람실은?", en: "Which reading room allows laptops?" },
+      options: [opt("제2자유열람실", "Reading Room 2", "library"), opt("제4자유열람실", "Reading Room 4", "library"), opt("제3자유열람실", "Reading Room 3", "library")],
+      answer: 1,
+      basis: { office: "제4자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201", "libExamNotice2026", "libExamBanner2026"] },
+    },
+    {
+      // 근거: library.offices "제5자유열람실"(5F) 주요 기능 "노트북 사용 금지" — 출처 libFloor · libHoursFall2026 · team1201
+      // 어려움: 오답은 같은 건물의 제1 · 제4자유열람실(주요 기능 "노트북 사용 가능")
+      id: "library-9",
+      level: "hard",
+      question: { ko: "노트북 사용이 금지된 자유열람실은?", en: "Which reading room does not allow laptops?" },
+      options: [opt("제5자유열람실", "Reading Room 5", "library"), opt("제1자유열람실", "Reading Room 1", "library"), opt("제4자유열람실", "Reading Room 4", "library")],
+      answer: 0,
+      basis: { office: "제5자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1201", "libExamNotice2026"] },
+    },
+    {
       // 근거: library.offices "무인반납기"(라운지층 · 1층) does "빌린 자료 직접 반납(로비층 · 1층 부출입구)" — 출처 lifeguide2026
       id: "library-6",
       level: "medium",
@@ -99,8 +138,6 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 1,
       basis: { office: "무인반납기", field: "name · does", src: ["lifeguide2026"] },
     },
-    // library-7(노트북을 쓸 수 있는 자유열람실)은 12/1에 뺐습니다: 리뷰(현규)에서 도서관 이용시간 페이지 · 길라잡이 · 수집본 어디에서도 근거 문구를 확인하지 못함.
-    // id는 당겨 쓰지 않습니다(library-8은 그대로). 근거(안내 그림)가 확인되면 같은 id로 되살립니다.
     {
       // 근거: library.offices "학술연구자료실"(4F) 주요 기능 "참고자료(백과사전 · 연감 · 통계 등), 관외 대출 불가" — 출처 phone · libHours · lifeguide2026
       // 어려움: 오답은 같은 건물의 다른 시설(일반자료실 · 스마트플라자)
@@ -110,6 +147,29 @@ export const STAMP_RALLY_QUESTIONS = {
       options: [opt("일반자료실", "General collection", "library"), opt("학술연구자료실", "Research collection", "library"), opt("스마트플라자", "Smart Plaza", "library")],
       answer: 1,
       basis: { office: "학술연구자료실", field: "name · details", src: ["phone", "libHours", "libHoursFall2026", "lifeguide2026"] },
+    },
+    {
+      // 근거: library.offices "제5자유열람실"(5F) 운영시간 "24시간 개방(평일 · 토요일 · 일요일 · 공휴일)" — 출처 libFloor · libHoursFall2026 · team1201
+      // 운영시간 예외 문제(12/1 결정, 맨 위 규칙): '24시간 개방' 여부만 묻고 시각 숫자는 넣지 않습니다. 따옴표 글귀 없음.
+      // 어려움: 오답은 같은 건물의 제3 · 제4자유열람실(평소 운영시간이 24시간이 아님 — 시험기간에만 24시간)
+      id: "library-11",
+      level: "hard",
+      question: { ko: "시험기간이 아닌 평소에도 24시간 여는 자유열람실은?", en: "Which reading room is open 24 hours even outside exam periods?" },
+      options: [opt("제3자유열람실", "Reading Room 3", "library"), opt("제5자유열람실", "Reading Room 5", "library"), opt("제4자유열람실", "Reading Room 4", "library")],
+      answer: 1,
+      basis: { office: "제5자유열람실", field: "name · hours", src: ["libFloor", "libHoursFall2026", "team1201", "libExamNotice2026"] },
+    },
+    {
+      // 근거: library.offices "제2자유열람실"(2F) 주요 기능 "비고: 학교 공식 시험기간에는 24시간 개방" · "2026년 2학기 기말고사 기간: 2026.12.1~12.21" + 평소 운영시간은 24시간이 아님
+      //   — 출처 libFloor · libHoursFall2026 · team1124 · team1201
+      // 운영시간 예외 문제(12/1 결정, 맨 위 규칙). 어려움: 오답은 같은 건물의 제1 · 제5자유열람실(평소에도 24시간이라 '평소엔 24시간이 아닌' 곳이 아님)
+      // 12/1 문구 수정(종헌): 처음 문구 "…에만 24시간으로 늘어나는"의 '에만'이 시설 안내 비고(학교 공식 시험기간 = 중간고사도 포함)와 어긋나 고침
+      id: "library-12",
+      level: "hard",
+      question: { ko: "평소엔 24시간이 아니지만 기말고사 기간(2026.12.1~12.21)에는 24시간 여는 자유열람실은?", en: "Which reading room isn't normally open 24 hours, but is during finals (Dec 1-21, 2026)?" },
+      options: [opt("제1자유열람실", "Reading Room 1", "library"), opt("제5자유열람실", "Reading Room 5", "library"), opt("제2자유열람실", "Reading Room 2", "library")],
+      answer: 2,
+      basis: { office: "제2자유열람실", field: "name · hours · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201", "libExamNotice2026", "libExamBanner2026"] },
     },
   ],
   union: [
@@ -330,7 +390,7 @@ export const STAMP_RALLY_QUESTIONS = {
 // "YYYY-MM-DD"(한국 날짜, progressRules.js kstToday) → 1970-01-01부터의 날 수
 const dayNumber = (kstDate) => Math.floor(Date.parse(`${kstDate}T00:00:00Z`) / 86_400_000);
 
-// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(8문제면 8일, 7문제면 7일, 6문제면 6일에 한 바퀴).
+// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(8문제면 8일, 12문제면 12일, 6문제면 6일에 한 바퀴).
 // 후보가 0개면 null("준비 중"), 1개면 매일 그 문제.
 export function boothQuestionFor(buildingId, kstDate) {
   const list = STAMP_RALLY_QUESTIONS[buildingId];
