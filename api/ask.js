@@ -40,6 +40,7 @@
 import { KB, retrieve } from "../shared/kb.js";
 import { fetchCollectedDates } from "./_lib/sourceDates.js";
 import { checkAskLimit, checkMemoryAskLimit, isEvalRequest } from "./_lib/usageLimit.js";
+import { issueSearchReceipt } from "./_lib/searchReceipt.js";
 import { buildCacheKey, canUseAnswerCache, shouldCacheAnswer, getAnswerCache, setAnswerCache } from "./_lib/answerCache.js";
 import { todayContext, ungroundedDates } from "../shared/academicDate.js";
 import { unsupportedContacts } from "./_lib/contactGuard.js";
@@ -381,6 +382,13 @@ export default async function handler(req, res) {
     canUseAnswerCache({ evalMode, question });
   const cacheKey = useCache ? buildCacheKey(question, lang) : null;
 
+  // 검색 경험치(12/2, docs/PROGRESS_API.md 4장 ⑤): 로그인 학생에게 ai · evidence 답을 줄 때 응답에 서명 영수증 한 칸을 덧붙입니다.
+  // 답변 내용 · 지시문 · 검색 설정 · 캐시 동작은 바꾸지 않고 DB에도 쓰지 않습니다(영수증은 캐시에 저장하지 않음). 게스트 · eval은 빈 객체.
+  const rewardReceipt = (mode) => {
+    const receipt = issueSearchReceipt({ who: precheckedMemory?.who, accountHash: precheckedMemory?._hash, question, mode });
+    return receipt ? { rewardReceipt: receipt } : {};
+  };
+
   // 캐시를 쓸 수 있는 일반 질문은 1차 메모리 1분 제한만 먼저 확인하고 캐시를 조회합니다.
   // 캐시가 적중하면 DB ask_hit(하루·전체 한도)을 차감하지 않고 즉시 응답합니다.
   let precheckedMemory = null;
@@ -396,11 +404,13 @@ export default async function handler(req, res) {
     if (cached) {
       const hitLog = { limit: precheckedMemory.source, who: precheckedMemory.who };
       console.log(JSON.stringify({ mode: "ai", cacheHit: true, lang, ...hitLog, ms: Date.now() - started }));
-      return res.status(200).json({ mode: "ai", answer: cached.answer, sources: cached.sources });
+      return res.status(200).json({ mode: "ai", answer: cached.answer, sources: cached.sources, ...rewardReceipt("ai") });
     }
   }
 
   // 캐시 미적중 · eval · 날짜 의존 질문은 기존 공용 카운터(ask_hit)로 하루 · 전체 한도를 확인합니다.
+  // checkAskLimit이 안에서 하던 1차 메모리 확인을 여기서 먼저 합니다(같은 함수 · 같은 횟수, 영수증에 쓸 계정 해시를 얻으려고).
+  precheckedMemory ??= await checkMemoryAskLimit(req);
   const limit = await checkAskLimit(req, { precheckedMemory });
   const limitLog = { limit: limit.source, who: limit.who, ...(limit.eval ? { eval: true } : {}) };
   if (!limit.allowed) {
@@ -566,7 +576,7 @@ export default async function handler(req, res) {
     if (useCache && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
       await setAnswerCache({ cacheKey, lang, answer, sources });
     }
-    return res.status(200).json({ mode: "ai", answer, sources, ...calendarExtra, ...evalDebug });
+    return res.status(200).json({ mode: "ai", answer, sources, ...calendarExtra, ...evalDebug, ...rewardReceipt("ai") });
   } catch (err) {
     console.error("generation failed:", err.message);
     if (evalMode) {
@@ -621,6 +631,7 @@ export default async function handler(req, res) {
       sources: citedSources("", top, collectedDates),
       ...calendarExtra,
       ...evalDebug,
+      ...rewardReceipt("evidence"),
     });
   }
 }

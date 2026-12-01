@@ -5,7 +5,7 @@
  * - 개인정보: 이메일·토큰·user_id를 로그나 오류 메시지에 남기지 않습니다.
  */
 import { createClient } from "@supabase/supabase-js";
-import { DAILY_QUIZ_GOAL, QUIZ_DAILY_CAP, dailyQuestKey, isDailyQuestRecord, kstToday, levelFromTotalExp } from "../../shared/progressRules.js";
+import { DAILY_QUIZ_GOAL, QUIZ_DAILY_CAP, SEARCH_DAILY_COUNT, dailyQuestKey, isDailyQuestRecord, kstToday, levelFromTotalExp } from "../../shared/progressRules.js";
 import { STAMP_RALLY_IDS } from "../../shared/stampRally.js";
 
 const ALLOWED_DOMAIN = "@hufs.ac.kr";
@@ -187,7 +187,7 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
       .from("reward_log")
       .select("source, ref_id, exp")
       .eq("user_id", userId)
-      .in("source", ["quiz", "stamp"])
+      .in("source", ["quiz", "stamp", "search"])
       .gte("created_at", kstStart)
       .lte("created_at", kstEnd),
     supabase.from("daily_state").select("quiz_streak").eq("user_id", userId).eq("kst_date", today).maybeSingle(),
@@ -211,6 +211,8 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
   const todayExp = todayQuizRows.reduce((sum, row) => sum + Number(row.exp ?? 0), 0);
   // 일일 퀴즈 "맞춘 정답 n/DAILY_QUIZ_GOAL"(5)의 n = 오늘(한국 날짜) 퀴즈로 경험치를 받은 개수
   const quizCorrect = todayQuizRows.filter((row) => Number(row.exp ?? 0) > 0).length;
+  // 오늘 검색 경험치를 받은 횟수(12/2 2/3, 화면 "+20 경험치 (오늘 2/3)")
+  const searchCount = todayRows.filter((row) => row.source === "search" && Number(row.exp ?? 0) > 0).length;
   const quizStreak = Number(rowsOrEmptyIfMissing(streakRes)?.quiz_streak ?? 0);
   // 스탬프(12/2): 들고 있는지 · 잠금 · 틀린 횟수는 rally_booth_state가 정합니다(반납된 스탬프는 held = false).
   // 그 표에 줄이 없는 부스는 옛 방식대로 reward_log의 오늘 스탬프 줄(ref_id "YYYY-MM-DD:<buildingId>")이 있으면 받은 것으로 봅니다
@@ -249,6 +251,8 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
       quizCorrect,
       quizGoal: DAILY_QUIZ_GOAL,
       quizStreak,
+      searchCount,
+      searchGoal: SEARCH_DAILY_COUNT,
       stamps,
       locked,
       boothTries,

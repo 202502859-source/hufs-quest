@@ -15,7 +15,7 @@ import { MAP_REPORT_REWARD_EXP, STAMP_RALLY_REWARD } from "../../shared/progress
 import { STAMP_RALLY_STOPS } from "../../shared/stampRally.js";
 import { STAMP_TOTAL, dailyState, nextStop, refreshDailyIfNewDay, retryRallyComplete } from "../dailyQuests.js";
 import { buildingInfo } from "../data/buildingInfo.js";
-import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, canGoToLogin, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
+import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, STATUS_PANEL, STATUS_STUDENT, canGoToLogin, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
 import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { STREAK_BURST_MS, addStreakBurst } from "../ui/streakBurst.js";
@@ -762,7 +762,7 @@ export class HudScene extends Phaser.Scene {
   renderStatus() {
     const g = this.add.graphics();
     if (isGuest()) {
-      drawPanel(g, MARGIN, MARGIN, 248, 58, { border: COLOR.line });
+      drawPanel(g, MARGIN, MARGIN, STATUS_PANEL.w, STATUS_PANEL.guest, { border: COLOR.line });
       addLabel(this, GUEST_TEXT.x, GUEST_TEXT.badgeY, t("guestBadge"), { size: GUEST_TEXT.badgeSize, color: "#f2c94c" });
       addLabel(this, GUEST_TEXT.x, GUEST_TEXT.noteY, t("guestNote"), { size: GUEST_TEXT.noteSize, color: "#a9b6cf" });
       // 창 안 오른쪽의 [로그인하기](12/1). 지도 신고 창의 "로그인하고 제보하기"와 같은 흐름(CampusScene.goToLogin → 타이틀의 재학생 로그인 창).
@@ -782,19 +782,18 @@ export class HudScene extends Phaser.Scene {
       return;
     }
     const { level, exp, expMax } = session;
-    // 12/2: "★ 포인트" 줄을 뺐습니다(포인트 폐지). 창 크기와 로그아웃 버튼 자리는 그대로 둡니다.
-    drawPanel(g, MARGIN, MARGIN, 248, 84);
-    addLabel(this, MARGIN + 16, MARGIN + 10, `Lv.${level}`, { size: 20, color: "#f2c94c" });
-    addLabel(this, MARGIN + 232, MARGIN + 14, `EXP ${exp}/${expMax}`, { size: 12, color: "#a9b6cf" }).setOrigin(1, 0);
+    // 12/2: 포인트 줄을 빼고 창을 줄였습니다(208×58). 윗줄 Lv · 로그아웃, 아랫줄 경험치 막대(숫자는 막대 안). 자리는 src/ui/hudLayout.js STATUS_STUDENT.
+    const { level: lv, logout, bar } = STATUS_STUDENT;
+    drawPanel(g, MARGIN, MARGIN, STATUS_PANEL.w, STATUS_PANEL.student);
+    addLabel(this, lv.x, lv.y, `Lv.${level}`, { size: lv.size, color: "#f2c94c" });
 
-    const bar = { x: MARGIN + 16, y: MARGIN + 36, w: 216, h: 12 };
     g.fillStyle(COLOR.shadow, 1).fillRect(bar.x, bar.y, bar.w, bar.h);
-    g.fillStyle(0x58ad66, 1).fillRect(bar.x + 2, bar.y + 2, Math.round((bar.w - 4) * (exp / expMax)), bar.h - 4);
+    g.fillStyle(0x58ad66, 1).fillRect(bar.x + 2, bar.y + 2, Math.round((bar.w - 4) * Math.min(1, exp / expMax)), bar.h - 4);
+    addLabel(this, bar.x + bar.w / 2, bar.y + bar.h / 2, `EXP ${exp}/${expMax}`, { size: bar.font, color: "#ffffff", stroke: "#0a1020", strokeThickness: 3 }).setOrigin(0.5);
 
-    // 상태창 오른쪽 아래의 로그아웃 버튼. 누르면 타이틀로 돌아갑니다.
-    const logout = { w: 84, h: 26 };
-    addButton(this, MARGIN + 232 - logout.w, MARGIN + 52, logout.w, logout.h, t("logout"), () => this.scene.get("Campus").logout(), {
-      size: 12,
+    // 상태창 오른쪽 위의 로그아웃 버튼. 누르면 타이틀로 돌아갑니다.
+    addButton(this, logout.x, logout.y, logout.w, logout.h, t("logout"), () => this.scene.get("Campus").logout(), {
+      size: logout.font,
       border: COLOR.line,
       color: "#c9d4e8",
     });

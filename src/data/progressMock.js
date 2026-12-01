@@ -9,6 +9,7 @@ import {
   QUEST_REWARD,
   QUIZ_DAILY_CAP,
   REWARD_QUESTS,
+  SEARCH_DAILY_COUNT,
   STAMP_EXP,
   checkInOutcome,
   dailyQuestKey,
@@ -18,6 +19,7 @@ import {
   kstToday,
   levelFromTotalExp,
   quizAnswerOutcome,
+  searchRewardOutcome,
 } from "../../shared/progressRules.js";
 import {
   STAMP_RALLY_IDS,
@@ -62,6 +64,7 @@ export function createMockServer({ now = () => new Date(), seed = null, question
     rewarded: new Map(), // 문제 ID → { day: 보상 받은 날(한국 시간), exp }
     quizStreak: { day: null, count: 0 }, // 오늘의 연속 정답 수(날짜가 바뀌면 0)
     checkIns: new Set(), // 출석한 한국 날짜
+    searches: new Map(), // "YYYY-MM-DD:<질문>" → 받은 경험치 (reward_log source 'search'와 같은 모양, 진짜 서버는 질문 대신 해시)
     rally: { day: null, state: emptyRallyState() }, // 오늘의 스탬프 랠리 상태(날짜가 바뀌면 비움)
   };
 
@@ -69,6 +72,7 @@ export function createMockServer({ now = () => new Date(), seed = null, question
   const todayRewards = () => [...db.rewarded.values()].filter((r) => r.day === today());
   const todayExp = () => todayRewards().reduce((sum, r) => sum + r.exp, 0);
   const todayCount = () => todayRewards().filter((r) => r.exp > 0).length;
+  const todaySearches = () => [...db.searches.entries()].filter(([key]) => key.startsWith(`${today()}:`)).map(([, exp]) => exp);
   const streak = () => (db.quizStreak.day === today() ? db.quizStreak.count : 0);
   const setStreak = (count) => (db.quizStreak = { day: today(), count });
   const rally = () => {
@@ -147,6 +151,8 @@ export function createMockServer({ now = () => new Date(), seed = null, question
         quizCorrect: todayCount(),
         quizGoal: DAILY_QUIZ_GOAL,
         quizStreak: streak(),
+        searchCount: todaySearches().length,
+        searchGoal: SEARCH_DAILY_COUNT,
         stamps: rallyHeld(state),
         locked: rallyLocked(state),
         boothTries: rallyTries(state),
@@ -211,6 +217,20 @@ export function createMockServer({ now = () => new Date(), seed = null, question
       db.completedQuests.push(recordId);
       const leveledUp = grant(reward.exp);
       return { result: "ok", gained: reward, leveledUp, progress: progress() };
+    },
+
+    // ⑤ POST /api/search-reward  { receipt } — 검색 경험치 20, 하루 3번 · 60, 같은 날 같은 질문은 0
+    // 진짜 서버는 api/ask.js가 서명한 영수증을 확인합니다. 가짜 서버에는 서명이 없어 "mock:<질문>" 모양만 받고 나머지는 400입니다.
+    claimSearchReward({ receipt } = {}) {
+      if (typeof receipt !== "string" || !receipt.startsWith("mock:") || receipt.length <= 5) throw new ProgressApiError(400, "invalid receipt");
+      const key = `${today()}:${receipt.slice(5).trim().replace(/s+/g, " ").toLowerCase()}`;
+      const outcome = searchRewardOutcome({ alreadyAsked: db.searches.has(key), todayCount: todaySearches().length, todayExp: todaySearches().reduce((a, b) => a + b, 0) });
+      let leveledUp = false;
+      if (outcome.result === "ok") {
+        db.searches.set(key, outcome.exp);
+        leveledUp = grant(outcome.exp);
+      }
+      return { result: outcome.result, gained: { exp: outcome.exp, points: 0 }, today: { count: outcome.count, limit: SEARCH_DAILY_COUNT }, leveledUp, progress: progress() };
     },
 
     // ④ POST /api/check-in  (본문 없음) — 경험치 10 + 연속 보너스(7일 주기)

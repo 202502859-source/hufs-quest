@@ -1,5 +1,5 @@
 // 재학생 진행 상태(레벨 · 경험치 · 포인트 · 퀘스트 · 퀴즈 기록)를 서버와 주고받는 유일한 통로입니다.
-// 화면 코드는 이 파일의 함수 6개만 부릅니다. 요청 · 응답 형식은 docs/PROGRESS_API.md 4장과 같습니다.
+// 화면 코드는 이 파일의 함수 7개만 부릅니다. 요청 · 응답 형식은 docs/PROGRESS_API.md 4장과 같습니다.
 // 게스트는 이 파일을 부르지 않습니다.
 //
 // 모드: VITE_PROGRESS_MODE (비밀 값 아님)
@@ -72,6 +72,14 @@ export function completeQuest(questId) {
 // ④ 하루 첫 접속(출석) 보상 → { result, gained, streak: { day, base, bonus }, progress }
 export function checkIn() {
   return PROGRESS_MODE === "real" ? request("POST", "/api/check-in") : mockCall("checkIn");
+}
+
+// ⑤ 검색 경험치(12/2): 빠른 검색창 답에 붙어 온 서명 영수증(rewardReceipt)을 그대로 보냅니다.
+// → { result: "ok" | "already" | "cap", gained, today: { count, limit }, progress }
+// 가짜 모드에는 진짜 영수증이 없어, "mock:<질문>" 모양만 받습니다(화면 확인 · 테스트용).
+export function claimSearchReward(receipt) {
+  const body = { receipt };
+  return PROGRESS_MODE === "real" ? request("POST", "/api/search-reward", body) : mockCall("claimSearchReward", body);
 }
 
 // ── 진짜 모드 ─────────────────────────────────────────────

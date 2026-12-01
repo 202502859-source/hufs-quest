@@ -1,6 +1,6 @@
 // 게임 상태입니다. 재학생의 레벨·경험치·포인트·완료 퀘스트는 서버 응답(progress)으로만 바뀝니다(applyProgress).
 // 서버와 주고받는 것은 src/data/progressApi.js가 맡고, 게스트는 지금처럼 메모리에서만 동작합니다.
-import { DAILY_QUIZ_GOAL, REWARD_QUESTS, expToNextLevel, kstToday } from "../shared/progressRules.js";
+import { DAILY_QUIZ_GOAL, REWARD_QUESTS, SEARCH_DAILY_COUNT, SEARCH_REWARD_EXP, expToNextLevel, kstToday } from "../shared/progressRules.js";
 import { SHOW_OUT_OF_SCOPE } from "./data/features.js";
 
 const listeners = new Set();
@@ -22,7 +22,7 @@ export function onLangChange(fn) {
 
 // 일일 퀘스트(스탬프 랠리 · 일일 퀴즈)의 오늘 상태. 재학생은 서버 응답(progress.daily), 게스트는 메모리(src/dailyQuests.js).
 // 12/2: quizStreak(연속 정답 수) · locked(오답으로 잠긴 부스) · boothTries(부스별 오답 횟수 → 보기 순서)를 더하고 quizBonusDone을 뺐습니다.
-export const emptyDaily = (date = kstToday()) => ({ date, quizCorrect: 0, quizGoal: DAILY_QUIZ_GOAL, quizStreak: 0, stamps: [], locked: [], boothTries: {}, rallyDone: false });
+export const emptyDaily = (date = kstToday()) => ({ date, quizCorrect: 0, quizGoal: DAILY_QUIZ_GOAL, quizStreak: 0, searchCount: 0, searchGoal: SEARCH_DAILY_COUNT, stamps: [], locked: [], boothTries: {}, rallyDone: false });
 
 // 재학생 값은 처음 불러올 때(getProgress) 서버 값으로 덮어씁니다. 새 계정은 Lv.1 · 경험치 0입니다.
 // points는 12/2부터 화면에 보이지 않습니다(서버 응답 칸과 범위 밖 미니게임 때문에 값만 남김).
@@ -181,10 +181,15 @@ const STRINGS = {
   points: { ko: "포인트", en: "Points" },
   guestBadge: { ko: "게스트 모드", en: "Guest Mode" },
   guestLogin: { ko: "로그인하기", en: "Log in" },
-  guestNote: { ko: "레벨과 경험치는 재학생 전용", en: "Levels and EXP: students only" },
+  guestNote: { ko: "레벨과 경험치는 재학생 전용", en: "Log in to earn EXP" },
   quests: { ko: "퀘스트", en: "Quests" },
   studentOnly: { ko: "재학생 전용", en: "Students only" },
-  searchPlaceholder: { ko: "학사 정보를 물어보세요 (예: 이중전공 신청 기간은?)", en: "Ask about academics (e.g. double major application)" },
+  // 12/2: 검색창을 키우면서 안내 글귀에 검색 경험치를 넣었습니다(숫자는 shared/progressRules.js SEARCH_REWARD_EXP).
+  searchPlaceholder: { ko: `학사 정보를 물어보세요 (+${SEARCH_REWARD_EXP} 경험치)`, en: `Ask about academics (+${SEARCH_REWARD_EXP} EXP)` },
+  // 답변 창의 검색 경험치 표시(재학생이 근거 있는 답을 받았을 때)
+  searchReward: { ko: "+{exp} 경험치 (오늘 {n}/{goal})", en: "+{exp} EXP (today {n}/{goal})" },
+  searchRewardAlready: { ko: "오늘 이미 물어본 질문이에요 (오늘 {n}/{goal})", en: "Already asked today (today {n}/{goal})" },
+  searchRewardCap: { ko: "오늘 검색 경험치를 다 받았어요 ({n}/{goal})", en: "Today's search EXP is used up ({n}/{goal})" },
   searchButton: { ko: "질문", en: "Ask" },
   aiName: { ko: "AI 학사 안내원", en: "AI Academic Guide" },
   aiThinking: { ko: "학교 공개 학사 안내를 찾아보는 중", en: "Searching the university's public academic guides" },

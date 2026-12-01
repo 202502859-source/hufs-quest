@@ -40,7 +40,7 @@ test("서버가 보낸 완료 기록에 화면 목록에 없는 퀘스트 id가 
 test("daily가 없는 옛 응답은 0으로, 있으면 그대로 session.daily에 들어감", () => {
   applyProgress(progress([]));
   assert.deepEqual([session.daily.quizCorrect, session.daily.stamps, session.daily.rallyDone], [0, [], false]);
-  const daily = { date: "2026-11-27", quizCorrect: 3, quizGoal: 5, quizStreak: 3, stamps: ["library", "union"], locked: ["main"], boothTries: { main: 1 }, rallyDone: false };
+  const daily = { date: "2026-11-27", quizCorrect: 3, quizGoal: 5, quizStreak: 3, searchCount: 2, searchGoal: 3, stamps: ["library", "union"], locked: ["main"], boothTries: { main: 1 }, rallyDone: false };
   applyProgress(progress([], daily));
   assert.deepEqual(session.daily, daily);
   // 12/2 이전 모양(locked · boothTries · quizStreak 없음)의 응답도 오류 없이 빈 값으로

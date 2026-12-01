@@ -18,8 +18,17 @@ export const PANEL_SHADOW = 4; // drawPanel 그림자(오른쪽 · 아래로 4px
 // 11/27: 퀘스트 버튼(Q)은 일일 퀘스트 창으로 대체해 빠졌습니다. 11/28: 행사 버튼(V)은 행사 기능 삭제로 빠졌습니다.
 // badge: 배지가 아이콘 위로 나오는 높이.
 export const HUD_BUTTON = { size: 64, inset: 16, insetWithKey: 30, gap: 12, keys: ["N"], badge: 12 };
-// 상태창(그림자 4px 별도): 재학생 248×84, 게스트 248×58
-export const STATUS_PANEL = { w: 248, student: 84, guest: 58, shadow: 4 };
+// 상태창(그림자 4px 별도). 12/2 검색창 키우기(PM 결정: 이종헌): 재학생 248×84 · 게스트 248×58 → 둘 다 208×58.
+// 포인트 줄이 빠진 재학생 창은 [Lv · 로그아웃] 한 줄 + 경험치 막대(숫자는 막대 안) 두 줄로 줄였습니다(STATUS_STUDENT).
+// 폭을 줄인 40px만큼 검색창이 왼쪽으로 길어집니다(src/ui/searchBarLayout.js). 휴대폰 방향키 기준선(statusCenterX)도 같이 20px 왼쪽으로.
+export const STATUS_PANEL_BEFORE = { w: 248, student: 84, guest: 58 };
+export const STATUS_PANEL = { w: 208, student: 58, guest: 58, shadow: 4 };
+// 재학생 상태창 안쪽 자리(HudScene.renderStatus와 같은 값): 윗줄 Lv 글자 · 오른쪽 로그아웃 버튼, 아랫줄 경험치 막대(안에 "EXP 40/50")
+export const STATUS_STUDENT = {
+  level: { x: MARGIN + 14, y: MARGIN + 8, size: 18 },
+  logout: { w: 64, h: 22, x: MARGIN + STATUS_PANEL.w - 12 - 64, y: MARGIN + 7, font: 11 },
+  bar: { x: MARGIN + 14, y: MARGIN + 34, w: STATUS_PANEL.w - 28, h: 16, font: 11 },
+};
 // KO/EN 버튼(src/ui/widgets.js addLangButtons): 44×32 두 개, 사이 4px, 오른쪽 위 MARGIN
 export const LANG_BUTTONS = { w: 44, h: 32, gap: 4 };
 // 터치 버튼이 실제 화면에서 최소 이 크기(css px)가 되도록 게임 안 크기를 키웁니다(48px + 여유).
@@ -75,15 +84,15 @@ export const statusCenterX = () => MARGIN + STATUS_PANEL.w / 2;
 export const statusRect = (guest) => ({ x: 0, y: 0, w: MARGIN + STATUS_PANEL.w + STATUS_PANEL.shadow, h: MARGIN + (guest ? STATUS_PANEL.guest : STATUS_PANEL.student) + STATUS_PANEL.shadow });
 
 /*
- * 게스트 상태창 안 오른쪽의 [로그인하기] 버튼(12/1 종헌 요청). 창 크기(STATUS_PANEL 248×58)는 바꾸지 않습니다 — 휴대폰 방향키가 창 가로 정중앙에 맞춰져 있음.
+ * 게스트 상태창 안 오른쪽의 [로그인하기] 버튼(12/1 종헌 요청). 12/2: 창 폭이 248 → 208로 줄어 버튼 폭 84 → 76 · 오른쪽 여백 16 → 12, 배지 글자 16 → 14로 맞췄습니다.
  * - 자리: 윗줄("게스트 모드") 오른쪽. 버튼 몸통 17~39, 그림자 4px까지 43 → 아랫줄 안내 문구(44~)와 겹치지 않음. 그래서 안내 문구는 줄이거나 나누지 않음.
- * - 크기: 로그아웃 버튼(84×26)과 같은 폭, 높이만 22(윗줄에 들어가게). 글자 12px.
+ * - 크기: 76×22(윗줄에 들어가게). 글자 12px.
  * - 휴대폰: 보이는 버튼은 그대로 두고 누르는 칸만 창 높이 전체(58) × 버튼 왼쪽 6px ~ 창 오른쪽 끝으로 넓힘(guestLoginTouchRect).
  *   창 높이가 58이라 휴대폰 가로 844×390(배율 0.72)에서 세로 약 42px(css)로, 최소 터치 크기 44px에 2px 모자람 — 창 크기를 못 바꿔 가능한 최대.
  */
-export const GUEST_LOGIN = { w: 84, h: 22, padRight: 16, top: 5, font: 12, touchPadLeft: 6 };
+export const GUEST_LOGIN = { w: 76, h: 22, padRight: 12, top: 5, font: 12, touchPadLeft: 6 };
 // 게스트 상태창의 글자 자리(HudScene.renderStatus와 같은 값)
-export const GUEST_TEXT = { x: MARGIN + 16, badgeY: MARGIN + 10, badgeSize: 16, noteY: MARGIN + 32, noteSize: 12 };
+export const GUEST_TEXT = { x: MARGIN + 14, badgeY: MARGIN + 11, badgeSize: 14, noteY: MARGIN + 32, noteSize: 12 };
 export const guestLoginRect = () => ({ x: MARGIN + STATUS_PANEL.w - GUEST_LOGIN.padRight - GUEST_LOGIN.w, y: MARGIN + GUEST_LOGIN.top, w: GUEST_LOGIN.w, h: GUEST_LOGIN.h });
 // 휴대폰에서 누르는 칸(보이지 않음): 상태창 안에서 가능한 최대
 export const guestLoginTouchRect = () => {
