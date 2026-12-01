@@ -8,6 +8,12 @@
  *
  * 사람이 하는 일: 번호 고르기 → 열린 목록 페이지에서 글 클릭 → 제목부터 본문 끝까지 드래그 복사 → 이 창에서 Enter
  *
+ * 이미지 공지(본문이 포스터 · 배너 이미지뿐인 글, 12/1)
+ *   npm.cmd run notice:next -- --image .local/images/273911.jpg
+ *   사람이 미리 받아 둔 로컬 이미지 1장을 고른 후보 글의 원문으로 씁니다. 목록 페이지 · 클립보드는 쓰지 않고,
+ *   notice-draft --image(CLOVA OCR General → 기존 초안 흐름)를 실행합니다. 이미지 1장 = 글 1건이라 한 건 처리하고 끝납니다.
+ *   --ocr-lines break|position · --ocr-response FILE(시험용)은 notice-draft에 그대로 넘깁니다.
+ *
  * 절대 규칙
  *  - 이 명령은 공지 본문 주소(/bbs/…, artclView.do, subview.do?enc=)를 요청하지 않습니다. 본문은 사람이 브라우저로 엽니다.
  *  - 브라우저로 여는 주소는 이슈에 적힌 "목록에서 열기" 주소뿐이고, isAllowedListUrl을 통과해야 합니다.
@@ -33,6 +39,9 @@ const pickOption = option("--pick");
 const fromOutput = option("--from-output");
 const dryRun = flag("--dry-run");
 const noGit = flag("--no-git");
+const imageFile = option("--image");
+const ocrLinesOption = option("--ocr-lines");
+const ocrResponse = option("--ocr-response");
 // 이슈를 고치는 것은 실제 실행일 때만(파일로 시험하거나 --dry-run이면 gh를 부르지 않음)
 const touchIssues = !issueFile && !dryRun;
 
@@ -91,7 +100,12 @@ async function tickIssue(issue, postId, note) {
 }
 
 function runDraft(file, candidate, publishedAt) {
-  const args = ["scripts/notice-draft.mjs", file, candidate.articleUrl, "--published-at", publishedAt];
+  // 이미지 공지면 본문 파일 대신 --image(OCR)로 넘깁니다.
+  const args = imageFile
+    ? ["scripts/notice-draft.mjs", "--image", imageFile, candidate.articleUrl, "--published-at", publishedAt]
+    : ["scripts/notice-draft.mjs", file, candidate.articleUrl, "--published-at", publishedAt];
+  if (imageFile && ocrLinesOption) args.push("--ocr-lines", ocrLinesOption);
+  if (imageFile && ocrResponse) args.push("--ocr-response", ocrResponse);
   if (dryRun) args.push("--dry-run");
   if (noGit) args.push("--no-git");
   if (fromOutput) args.push("--from-output", fromOutput);
@@ -124,11 +138,40 @@ async function copyBody(candidate) {
   }
 }
 
+// 초안이 만들어졌을 때: PR 주소를 이슈에 댓글로 달고 그 줄을 체크합니다.
+async function finishDraft(candidate, issue, output) {
+  const pr = /Draft PR: (\S+)/.exec(output)?.[1];
+  if (pr && touchIssues) gh("issue", "comment", String(issue.number), "--body", `글 ${candidate.postId} → ${pr}`);
+  const prNo = pr ? /\/pull\/(\d+)/.exec(pr)?.[1] : null;
+  await tickIssue(issue, candidate.postId, prNo ? ` → Draft PR #${prNo}` : dryRun ? " → (dry-run)" : " → 초안 만듦");
+  return "done";
+}
+
+// 이미지 공지: 목록 페이지 · 클립보드 없이 사람이 받아 둔 이미지를 OCR해 초안을 만듭니다.
+async function handleImage(candidate, issue) {
+  console.log(`\n▶ ${cleanTitle(candidate.title)} (${candidate.date ?? "게시일 모름"}, ${candidate.boardName})`);
+  console.log(`이미지 ${imageFile}을 글 ${candidate.postId}의 원문으로 OCR합니다. 이 글의 포스터가 맞는지 확인하세요.`);
+
+  let publishedAt = candidate.date;
+  while (!/^\d{4}-\d{2}-\d{2}$/.test(publishedAt ?? "")) publishedAt = await ask("게시일(YYYY-MM-DD)을 입력하세요: ");
+
+  const { status, output } = runDraft(null, candidate, publishedAt);
+  if (status === 0) return finishDraft(candidate, issue, output);
+
+  // OCR 글자를 사람이 고쳐 넣으면 원문 출처가 흐려지므로 다시 시도하지 않고 손으로 넣게 합니다.
+  console.log("\n이미지 초안이 버려졌어요. 위 이유를 보고 원본 이미지를 직접 보며 손으로 넣어 주세요.");
+  if (pickOption) return "fail";
+  const key = (await ask("해당 없음으로 체크 n · 그냥 두기 Enter: ")).toLowerCase();
+  if (key === "n") await tickIssue(issue, candidate.postId, " (해당 없음)");
+  return "done";
+}
+
 async function handle(candidate, issue) {
+  if (imageFile) return handleImage(candidate, issue);
   console.log(`\n▶ ${cleanTitle(candidate.title)} (${candidate.date ?? "게시일 모름"}, ${candidate.boardName})`);
   openListPage(candidate.listUrl);
   console.log(`목록에서 '${cleanTitle(candidate.title)}' 글을 클릭 → 제목부터 본문 끝까지 드래그해 복사(Ctrl+C) → 이 창에서 Enter만(붙여 넣기 X).`);
-  console.log("본문이 포스터 이미지뿐인 글은 복사할 글자가 없어요 → s로 건너뛰고 손으로 넣어 주세요.");
+  console.log("본문이 포스터 이미지뿐인 글은 복사할 글자가 없어요 → s로 건너뛰고, 포스터를 받아 notice:next -- --image <파일>로 다시 실행하거나 손으로 넣어 주세요.");
   console.log("건너뛰기 s · 해당 없음 n · 끝내기 q");
 
   for (;;) {
@@ -150,9 +193,10 @@ async function handle(candidate, issue) {
     while (!/^\d{4}-\d{2}-\d{2}$/.test(publishedAt ?? "")) publishedAt = await ask("게시일(YYYY-MM-DD)을 입력하세요: ");
 
     let { status, output } = runDraft(file, candidate, publishedAt);
-    // 개인정보 의심으로 버려지면: 메모장에서 담당자 이름 · 연락처 줄을 사람이 지운 뒤 같은 파일로 다시 실행(지시서 11/30-1의 5번)
+    // 전화번호 · 이메일 줄은 자동으로 가려집니다(12/1). 그래도 개인정보 의심으로 버려지면 담당자 이름 · 학번이 남은 것:
+    // 메모장에서 그 줄을 사람이 지운 뒤 같은 파일로 다시 실행(지시서 11/30-1의 5번)
     while (status !== 0 && !clipboardFile && /개인정보 의심/.test(output)) {
-      const key = (await ask("\n개인정보 의심 표현이 있어요. 메모장에서 담당자 이름 · 연락처 줄을 지우고 다시 실행 e · 그만 Enter: ")).toLowerCase();
+      const key = (await ask("\n개인정보 의심 표현이 있어요(전화번호 · 이메일은 자동으로 가렸어요). 메모장에서 담당자 이름 · 학번 줄을 지우고 다시 실행 e · 그만 Enter: ")).toLowerCase();
       if (key !== "e") break;
       openInEditor(file);
       ({ status, output } = runDraft(file, candidate, publishedAt));
@@ -169,13 +213,7 @@ async function handle(candidate, issue) {
       if (key === "n") await tickIssue(issue, candidate.postId, " (해당 없음)");
       return "done";
     }
-    if (status === 0) {
-      const pr = /Draft PR: (\S+)/.exec(output)?.[1];
-      if (pr && touchIssues) gh("issue", "comment", String(issue.number), "--body", `글 ${candidate.postId} → ${pr}`);
-      const prNo = pr ? /\/pull\/(\d+)/.exec(pr)?.[1] : null;
-      await tickIssue(issue, candidate.postId, prNo ? ` → Draft PR #${prNo}` : dryRun ? " → (dry-run)" : " → 초안 만듦");
-      return "done";
-    }
+    if (status === 0) return finishDraft(candidate, issue, output);
     if (clipboardFile) return "fail";
     // 위에서 r(다시 복사)을 고른 경우: 처음부터 다시 복사
   }
@@ -203,7 +241,8 @@ async function main() {
       continue;
     }
     const result = await handle(chosen, chosen.issue);
-    if (result === "quit" || pickOption) break;
+    // 이미지 1장 = 글 1건이라 이미지 공지는 한 건 처리하고 끝냅니다.
+    if (result === "quit" || pickOption || imageFile) break;
     if (result === "done") left = left.filter((c) => c !== chosen);
     if (!left.length) {
       console.log("\n남은 후보 없음");

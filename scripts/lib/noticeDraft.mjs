@@ -5,6 +5,7 @@
  *
  * 원칙: AI 초안은 초안일 뿐. checked는 항상 비워 둡니다(사람이 원문과 대조한 뒤에만 채움).
  */
+import { OCR_SOURCE_NOTE } from "./noticeOcr.mjs";
 
 // 도우미 출력에서 "=== 제목 ===" 다음에 오는 JSON 덩어리를 꺼냅니다.
 function jsonAfterHeading(output, heading) {
@@ -32,22 +33,34 @@ export function parseExtractOutput(output) {
   const result = jsonAfterHeading(output, "공지 추출 JSON 초안");
   if (!draft) throw new Error("도우미 출력에서 'shared/deadlines.js 입력용 초안'을 찾지 못했습니다.");
   const reviewNotes = result?.reviewNotes ?? [];
+  // 부서 · 마감 줄의 ※ 문구처럼 날짜 보완과 상관없는 확인 메모
+  const extraNotes = result?.extraNotes ?? [];
 
-  if (
-    !Array.isArray(reviewNotes) ||
-    reviewNotes.some(note =>
-      typeof note !== "string" ||
-      !note.trim() ||
-      /[\r\n]/.test(note)
-    )
-  ) {
-    throw new Error("검수 메모 형식 오류");
+  for (const notes of [reviewNotes, extraNotes]) {
+    if (
+      !Array.isArray(notes) ||
+      notes.some(note =>
+        typeof note !== "string" ||
+        !note.trim() ||
+        /[\r\n]/.test(note)
+      )
+    ) {
+      throw new Error("검수 메모 형식 오류");
+    }
+  }
+
+  const redactedLines = result?.redactedLines ?? 0;
+
+  if (!Number.isInteger(redactedLines) || redactedLines < 0) {
+    throw new Error("연락처 가림 줄 수 형식 오류");
   }
 
   return {
     draft,
     evidence: result?.evidence ?? {},
     reviewNotes,
+    extraNotes,
+    redactedLines,
   };
 }
 
@@ -145,5 +158,45 @@ export function comparisonTable(entry, evidence = {}) {
     "| 칸 | 입력값(AI 초안) | 원문 근거 문장 | 대조 |",
     "| --- | --- | --- | --- |",
     ...rows.map(([k, v, e]) => `| ${k} | ${cell(v)} | ${cell(e)} | [ ] |`),
+  ].join("\n");
+}
+
+/**
+ * .local/notice-draft-<글번호>.md 검수 문서.
+ * ocr({ textFile, mode })가 있으면(이미지 공지) 맨 위에 원문 출처 문구와 OCR 텍스트 파일을 적습니다.
+ * ocr가 없으면(본문 복사 경로) 예전과 같은 글자 그대로입니다.
+ */
+export function draftReviewDoc({ postId, url, table, problems, ocr = null }) {
+  const source = ocr ? `> ${OCR_SOURCE_NOTE}\n\nOCR 텍스트: ${ocr.textFile} (줄 묶기: ${ocr.mode})\n\n` : "";
+  return `# 공지 초안 ${postId}\n\n${source}원문: ${url}\n\n${table}\n\n## 확인할 것\n${problems.map((p) => `- ${p}`).join("\n")}\n`;
+}
+
+/**
+ * Draft PR 본문. ocr가 있으면(이미지 공지) 본문 맨 위에 원문 출처 문구를 넣고, 원본 이미지 대조 체크를 더합니다.
+ * ocr가 없으면(본문 복사 경로) 예전과 같은 글자 그대로입니다.
+ */
+export function draftPrBody({ postId, table, problems, ocr = null }) {
+  return [
+    ...(ocr ? [`> ${OCR_SOURCE_NOTE}`, ""] : []),
+    "## 무엇을 했나요",
+    ocr
+      ? `공지 ${postId} 마감 초안을 notice:draft --image(CLOVA OCR General, 줄 묶기 ${ocr.mode} → 공지 추출 도우미 + 원문 근거 검사)로 넣었습니다. 근거 문장은 OCR 텍스트입니다. **checked가 비어 있어 테스트가 실패하는 것이 정상**이고, 원본 이미지와 대조 뒤 채웁니다.`
+      : `공지 ${postId} 마감 초안을 notice:draft(공지 추출 도우미 + 원문 근거 검사)로 넣었습니다. **checked가 비어 있어 테스트가 실패하는 것이 정상**이고, 원문 대조 뒤 채웁니다.`,
+    "",
+    "## 원문 근거 문장 ↔ 입력값",
+    table,
+    "",
+    "## 확인할 것",
+    ...problems.map((p) => `- [ ] ${p}`),
+    "",
+    "## 작업 기록",
+    ocr ? "- 작업한 사람: 임현규 (AI 초안: 이미지 OCR + 공지 추출 도우미)" : "- 작업한 사람: 임현규 (AI 초안: 공지 추출 도우미)",
+    "- 주 담당이 다른 파일: 없음",
+    "",
+    "## 체크",
+    ...(ocr ? ["- [ ] 원본 이미지와 직접 대조(OCR 글자 오류 · 빠진 줄 확인)"] : []),
+    "- [ ] 원문과 1건씩 대조하고 checked { on, by } 채움",
+    "- [ ] 신중혁 교차 검수",
+    "- [ ] `.env`나 API 키가 포함되지 않았다",
   ].join("\n");
 }

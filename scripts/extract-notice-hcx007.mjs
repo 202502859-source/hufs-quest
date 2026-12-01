@@ -32,6 +32,8 @@ export function formatHcx007Output(result) {
   }
 
   const reviewNotes = result.reviewNotes ?? [];
+  const extraNotes = result.extraNotes ?? [];
+  const redactedLines = result.redactedLines ?? 0;
 
   const extracted = {
     title: result.draft.title.ko,
@@ -41,6 +43,8 @@ export function formatHcx007Output(result) {
     deadline: result.draft.deadline,
     evidence: result.evidence,
     reviewNotes,
+    extraNotes,
+    redactedLines,
   };
 
   return [
@@ -54,6 +58,11 @@ export function formatHcx007Output(result) {
     ...(reviewNotes.length
       ? reviewNotes.map(note => "- " + note)
       : ["- 추가 검수 메모 없음"]),
+    ...extraNotes.map(note => "- " + note),
+    "",
+    "=== 연락처 가림 ===",
+    // 가린 내용은 출력하지 않고 줄 수만 알린다.
+    `- 전화번호 · 이메일이 있는 ${redactedLines}줄을 "[연락처 가림]"으로 바꿔 보냈습니다.`,
     "",
     "=== 모델 사용 정보 ===",
     JSON.stringify({
@@ -74,22 +83,27 @@ export async function runNoticeHcx007(
     read = readFile,
   } = {}
 ) {
+  // 이미지(OCR) 입력이면 notice-draft --image가 맨 끝에 --ocr를 붙인다(여러 줄 제목 규칙).
+  // --ocr가 없으면 아래 인자 검사 · 동작은 예전과 같다.
+  const ocr = args.at(-1) === "--ocr";
+  const rest = ocr ? args.slice(0, -1) : args;
+
   if (
-    args.length !== 2 &&
-    !(args.length === 4 && args[2] === "--published-at")
+    rest.length !== 2 &&
+    !(rest.length === 4 && rest[2] === "--published-at")
   ) {
     throw new Error(
       "사용법: node --env-file=.env " +
       "scripts/extract-notice-hcx007.mjs " +
       "<공지 파일> <원문 주소> " +
-      "[--published-at YYYY-MM-DD]"
+      "[--published-at YYYY-MM-DD] [--ocr]"
     );
   }
 
-  const [noticeFile, sourceUrl] = args;
+  const [noticeFile, sourceUrl] = rest;
 
   const publishedAt =
-    args.length === 4 ? args[3] : null;
+    rest.length === 4 ? rest[3] : null;
 
   if (
     publishedAt !== null &&
@@ -115,7 +129,7 @@ export async function runNoticeHcx007(
   const result = await extract(
     raw,
     article.url,
-    { publishedAt }
+    { publishedAt, ...(ocr ? { ocr: true } : {}) }
   );
 
   return formatHcx007Output(result);

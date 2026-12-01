@@ -123,7 +123,7 @@ test("덧붙인 칸의 근거(extraSrc)도 SOURCES에 있고, 새로 넣거나 �
       }
     }
     if (office.checkedAt !== undefined) assert.match(office.checkedAt, /^\d{4}-\d{2}-\d{2}$/, `${label}: checkedAt`);
-    const usesNewSource = officeSourceKeys(office).some((key) => ["lifeguide2026", "team1124", "team1125"].includes(key) || SOURCES[key]?.kind === "external");
+    const usesNewSource = officeSourceKeys(office).some((key) => ["lifeguide2026", "team1124", "team1125", "team1201"].includes(key) || SOURCES[key]?.kind === "external");
     if (usesNewSource) assert.ok(office.checkedAt, `${label}: lifeguide2026 · 팀 확인 · 외부 참고 줄에 checkedAt 없음`);
   }
 });

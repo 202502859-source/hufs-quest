@@ -27,7 +27,7 @@ var PLACES = [
   "교수회관",
   "출판부",
   "정문안내실",
-  "역사관",
+  "역사기념관",
   "Minerva Complex",
   "사이버관",
   "Minerva Square",

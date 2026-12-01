@@ -46,6 +46,7 @@
  * - 키 · 개인 연락처(담당자 이름 · 개인 전화)는 넣지 않습니다(공개 저장소).
  * - lifeguide2026(PDF)은 서울캠퍼스 표기 · 서울 번호(02-) · 서울 칸으로 확인한 값만 씁니다. 기존 값(이 파일 · 검색창 조각)과 다르면 넣지 않습니다.
  * - team1124: 공식 자료에 없는 도서관 시험기간 운영, 종헌 확인으로 예외 허용.
+ * - team1201: 도서관 자유열람실 노트북 사용 여부 · 2026년 2학기 기말고사 기간 24시간 확대(12/1 종헌 확인). 원본 안내 이미지가 페이지에서 내려가 팀 확인으로 함께 적음.
  * - 위 규칙은 tests/buildingInfo.test.js가 확인합니다(npm test).
  */
 
@@ -86,12 +87,20 @@ export const SOURCES = {
   // 서울도서관 홈페이지(2026-11-24 확인). 층별 상세는 floor-detail?tabIndex=1(B1F)~8(6F). 로그인 없이 열리는 공개 메뉴입니다.
   libFloor: { title: "서울도서관 홈페이지 > 층별안내", url: "https://lib.hufs.ac.kr/service/facility/floor" },
   libHours: { title: "서울도서관 홈페이지 > 이용시간", url: "https://lib.hufs.ac.kr/service/facility/hours" },
+  // 같은 이용시간 페이지에 걸린 이번 학기 전용 안내 이미지입니다(11/30 이종헌이 캡처해 글자로 옮김, 이미지 파일은 저장소에 넣지 않음).
+  // 페이지의 공통 표는 "평일 · 토요일 · 공휴일" 열이고, 이 이미지는 "평일 · 토요일 · 일요일" 열 + "공휴일은 휴관입니다.(자유열람실 정상운영)" 주석입니다. 학기 전용 안내를 따릅니다.
+  // 자유열람실 일요일 운영 · 노트북 사용 여부, 라운지층(로비) 운영시간의 근거. 옮긴 표 전체는 docs/booth-facilities-check.md 1장에 있습니다. 12/21 뒤(방학)에는 시간이 바뀝니다.
+  libHoursFall2026: { title: "서울도서관 홈페이지 > 이용시간(2026년 2학기 운영시간 안내 이미지, 9/1~12/21, 2026-11-30 확인)", url: "https://lib.hufs.ac.kr/service/facility/hours" },
   // 개인스터디룸 이용안내는 홈페이지에서 팝업으로 열려 따로 주소가 없습니다(문구는 이종헌이 홈페이지에서 옮김).
   libStudyRoom: { title: "서울도서관 홈페이지 > 개인스터디룸 이용안내", url: "https://lib.hufs.ac.kr/" },
+  // 12/1 추가: ① "2026년 2학기 도서관 운영시간 안내" 이미지(9/1~12/21, libHoursFall2026)가 도서관 페이지에서 내려가, 종헌이 갖고 있는 원본 이미지로 다시 확인(자유열람실 운영시간 · 노트북 사용 여부).
+  // ② 도서관 첫 화면 배너 "2026년 2학기 기말고사기간 열람실 운영시간 확대 안내(12/1~12/21)" — 종헌 확인: 자유열람실 24시간 확대가 맞음. 주소가 따로 없어 팀 확인으로 적습니다.
+  team1201: { title: "팀 확인(이종헌, 2026-12-01)", url: null },
   // 11/25 추가(#71 피드백)
   team1125: { title: "팀 확인(이종헌, 2026-11-25)", url: null },
   campus3d: { title: "HUFS 3D 복셀 캠퍼스(서울캠퍼스)", url: "https://www.hufs.ac.kr/sites/hufs/campus3d/index.html?campus=seoul" },
-  ois: { title: "정보처 > 정보시스템팀", url: "https://ois.hufs.ac.kr/ois/index.do" },
+  // 11/30: 정보지원팀 · 정보전략팀도 이 출처를 써서 제목을 "정보처 > 정보시스템팀"에서 넓혔습니다.
+  ois: { title: "정보처(정보지원팀 · 정보전략팀 · 정보시스템팀)", url: "https://ois.hufs.ac.kr/ois/index.do" },
   // 11/30 추가(랠리 4곳 시설 보강, 종헌 승인). 인문과학관 대강당의 근거는 나무위키(외부 참고)에서 access로 바꿨습니다.
   rental: { title: "시설이용 > 시설대관", url: "https://www.hufs.ac.kr/hufs/11321/subview.do" },
   software: { title: "S/W > 소프트웨어 이용안내", url: "https://www.hufs.ac.kr/hufs/11338/subview.do" },
@@ -116,9 +125,10 @@ export const PENDING = [
   "진로취업지원센터 · 국제교류팀 · 학생지원팀: 공식 페이지에서 위치를 찾지 못함",
   "Minerva Complex(오바마홀): 전화안내(전기실만 기재), 공식 캠퍼스맵, 2026 신입생 대학생활안내 PDF 확인했으나 층·호수 및 입주 시설 공식 안내 미기재 → 동아리방은 lifeguide2026 76~77p로 확인(11/25). 11/25 종헌 확인: B1·B2 대강당(오바마홀, 존재는 공식 3D 복셀 캠퍼스)",
   "출판부: 전화안내(동일 명칭 없음) 및 공식 캠퍼스맵 확인했으나 층·호수·용도 설명 미기재",
-  "역사관(역사기념관): 전화안내(동일 명칭 없음) 및 공식 캠퍼스맵 확인했으나 층·호수·용도 설명 미기재",
+  "역사기념관(옛 표기 역사관): 전화안내(동일 명칭 없음) 및 공식 캠퍼스맵 확인했으나 층·호수·용도 설명 미기재",
   "교수연구동: 전화안내에 '제1교수연구동 안내실'로 표기되어 있으나 맵 건물이 제1교수연구동인지 확인 근거가 없어 PENDING 이동",
   "정문 & 진입광장 영어 이름: HUFS MAP English 목록에서 같은 위도 · 경도의 항목이 'Main(Administration) Building'(본관 이름)으로 적혀 있어 오기로 보고 넣지 않음(2026-11-22 확인). 확인 전에는 화면에 한국어 이름",
+  "정보지원팀 위치: 2026 신입생 대학생활안내(guide2026)는 교수학습개발원 301호, 정보처 사이트(ois) · S/W 이용안내(11338) · 시설대관(11321)은 본관 443호 → 443호로 확정(이종헌 확인 · PM 결정, 2026-11-30). 신입생 대학생활안내는 옛 정보",
   "원스톱서비스센터 호수:원스톱 사이트(dep.hufs.ac.kr/onestop)는 118호, 증명서 페이지(학생지원 > 증명서)는 국제학사 1층 114호 → 114호로 확정(이종헌 확인, 2026-11-20). 원스톱 사이트는 옛 정보",
 ];
 
@@ -159,6 +169,7 @@ const AMENITY = { category: "amenity" };
 const L = (ko, en) => ({ ko, en }); // hours · details 한/영 묶음
 const ADDED = "2026-11-24"; // lifeguide2026 · team1124로 새로 넣거나 덧붙인 날
 const ADDED_1130 = "2026-11-30"; // 랠리 4곳 시설 보강(길라잡이 · 시설대관 · S/W · 도서관 층별안내)으로 넣거나 고친 날
+const ADDED_1201 = "2026-12-01"; // 자유열람실 기말고사 기간 비고 · 12/1 팀 확인(team1201)을 더한 날
 const ADDED_1125 = "2026-11-25"; // #71 피드백(AED 삭제 · 88p 전화 · 동아리방 · 학과사무실 · 외부 참고)으로 넣거나 고친 날
 
 // ── 동아리방(lifeguide2026 76~77p 서울캠퍼스 동아리 현황, 표 그대로) ──
@@ -371,10 +382,14 @@ function deptOffices(buildingId) {
 // 도서관 6층 공공인재개발원 연구실(고시반) 한 줄. 전화 · 운영시간은 넣지 않습니다(11/30 규칙).
 const lab = (ko, room, doesKo, doesEn, en = null) => o(ko, en, null, room, doesKo, doesEn, "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 });
 // 서울도서관 자료실(일반자료실 · 학술연구자료실 · 스마트플라자) 이용시간(lifeguide2026 26쪽)
+// 12/1: 일요일이 빠져 있어 더함. 근거 libHoursFall2026 "자료실 · 스마트플라자(PC존, 노트북존) · 휴플레이스 | 9:00 - 21:00 | 9:00 - 17:00 | 휴실"(평일 · 토요일 · 일요일 열)
+//   + "공휴일은 휴관입니다."(옮긴 표는 docs/booth-facilities-check.md 1장). 방학 중 시간은 기존 lifeguide2026 그대로.
 const LIB_HOURS = L(
-  "학기 중 평일 09:00~21:00 · 방학 중 평일 09:00~17:00 · 토요일 09:00~17:00 · 공휴일 폐실",
-  "Semester weekdays 09:00-21:00 · Vacation weekdays 09:00-17:00 · Saturdays 09:00-17:00 · Closed on holidays"
+  "학기 중 평일 09:00~21:00 · 방학 중 평일 09:00~17:00 · 토요일 09:00~17:00 · 일요일 · 공휴일 휴관",
+  "Semester weekdays 09:00-21:00 · Vacation weekdays 09:00-17:00 · Saturdays 09:00-17:00 · Closed on Sundays and holidays"
 );
+// 서울도서관 로비(라운지층 카페라운지 · 스터디라운지) 운영시간(libHoursFall2026 "2026년 2학기 도서관 운영시간 안내" 이미지의 로비 줄, 9/1~12/21, 11/30 확인)
+const LOBBY_HOURS = L("평일 09:00~21:00 · 토요일 · 일요일 09:00~17:00", "Weekdays 09:00-21:00 · Saturdays and Sundays 09:00-17:00");
 
 export const BUILDING_INFO = {
   main: {
@@ -382,8 +397,8 @@ export const BUILDING_INFO = {
     name: "본관",
     nameEn: "Main Hall",
     use: {
-      ko: "1층 안내실, 교육혁신원(303호), 정보시스템팀(446호)과 여러 학과(부) 사무실이 있어요.",
-      en: "Home to the 1st-floor information desk, the Institute for Educational Innovation (Room 303), the Information Systems Team (Room 446) and many department offices.",
+      ko: "1층 안내실, 교육혁신원(303호), 정보지원팀(443호), 정보전략팀 · 정보시스템팀(446호)과 여러 학과(부) 사무실이 있어요.",
+      en: "Home to the 1st-floor information desk, the Institute for Educational Innovation (Room 303), the IT Support Team (Room 443), the Information Strategy Team and Information Systems Team (Room 446) and many department offices.",
     },
     offices: [
       o("안내실", "Information desk", "1F", null, "건물 안내", "Building information", "health", OFFICE),
@@ -409,15 +424,52 @@ export const BUILDING_INFO = {
         extraSrc: "lifeguide2026",
         checkedAt: ADDED,
       }),
-      // 하는 일은 정보처 사이트 "업무별 연락처" 목록을 요약한 문장(11/25 종헌 확인), 주요 기능은 그 목록 5줄
+      // 정보처 세 팀(정보지원팀 · 정보전략팀 · 정보시스템팀): 정보처 사이트(ois)의 서울캠퍼스 줄만 옮김(11/30 종헌). 전화는 팀 "업무총괄" 줄의 대표 번호 하나만, 업무별 내선은 넣지 않음.
+      // 11/30 종헌 확인: 정보처 사이트 · S/W 이용안내(11338) · 시설대관(11321)은 본관 443호. 2026 신입생 대학생활안내의 301호는 옛 정보로 판단(PM 결정)
+      // 원문: "정보지원팀 서울캠퍼스 본관 443호" · "업무총괄/…/행사접수등록/…" · "CCTV, CATV, 멀티미디어강의실 관리, 기타행사시설 관리"
+      //   · "행사시설관리 및 행사지원, 강의실관리 및 지원, 행사 접수 상담 및 등록, 장비대출실 운영"
+      // 주요 기능 다섯째 줄(전산기기)은 기존 lifeguide2026 줄 가운데 정보처 원문(서울 줄)과 겹치지 않는 것만 남김. "디지털 기자재 대여" · "시설 사용신청"은 원문과 겹쳐 뺌
+      o("정보지원팀", "IT Support Team", null, "443호", "강의실 기자재 · 행사시설 관리, 장비대출실 운영", "Classroom equipment and event facility management, equipment loan room", "ois", {
+        ...OFFICE,
+        phone: ["02-2173-2241"],
+        details: L(
+          ["강의실 · 멀티미디어강의실 관리", "행사시설 관리 · 행사 지원 · 행사 접수 상담", "장비대출실 운영", "CCTV · CATV 관리", "전산기기(컴퓨터 · 프린터 등) 관리"],
+          ["Classroom and multimedia classroom management", "Event facility management, event support and booking advice", "Equipment loan room", "CCTV and CATV management", "Management of computers, printers and other IT equipment"]
+        ),
+        extraSrc: { details: ["ois", "lifeguide2026"] },
+        checkedAt: ADDED_1130,
+      }),
+      // 원문: "정보전략팀 서울캠퍼스 본관 446호" · "정보 전략 및 기획, 개인정보보호, 서버관리, 서비스 운영 관리" · "정보보호,정보 인프라(서버,장비)/서비스 운영관리"
+      //   · "홈페이지 제작 / 유지보수" · "전화번호안내, 연결, 교환"
+      o("정보전략팀", "Information Strategy Team", null, "446호", "정보 전략 · 정보보호 · 서버 운영, 홈페이지 제작", "IT strategy, information security, server operations and website development", "ois", {
+        ...OFFICE,
+        phone: ["02-2173-2221"],
+        details: L(
+          ["정보 전략 · 기획, 서버 · 정보 인프라 운영", "정보보호 · 개인정보보호", "홈페이지 제작 · 유지보수", "전화번호 안내 · 교환", "무선인터넷 · 오피스365"],
+          ["IT strategy and planning, server and IT infrastructure operations", "Information security and personal data protection", "Website development and maintenance", "Telephone directory and switchboard", "Wireless internet and Office 365"]
+        ),
+        // 다섯째 줄은 길라잡이 "정보처 > 팀별 주요업무": "정보전략팀: 무선인터넷, 오피스365, 홈페이지, 국제전화서비스"(정보처 사이트와 어긋나지 않음)
+        extraSrc: { details: ["ois", "lifeguide2026"] },
+        checkedAt: ADDED_1130,
+      }),
+      // 하는 일은 정보처 사이트 "업무별 연락처" 목록을 요약한 문장(11/25 종헌 확인), 주요 기능은 그 목록을 5줄로 묶은 것
+      // 11/30: 원문의 "인사" · "입시, 회계" · "입시, 급여, 병무" · "메일, 통합메시징, 솔루션"을 더하면서 최대 5줄 규칙에 맞게 기존 줄을 합침(종헌 결정).
+      // 첫째 줄은 길라잡이 "정보처 > 팀별 주요업무": "정보시스템팀: e-Class, 종합정보시스템, 전자출결, 모바일앱, HUFS메일, 수강신청, …"(정보처 사이트와 어긋나지 않음)
       o("정보시스템팀", "Information Systems Team", null, "446호", "학사·행정 정보시스템 운영", "Runs academic and administrative information systems", "ois", {
         ...OFFICE,
         phone: ["02-2173-2228"],
         details: L(
-          ["수업 · 졸업", "성적 · 계절학기 · 강의평가", "학적 · 등록 · 전공 · 교직 · 증명", "FLEX · 전자결재", "e-Class · 모바일 · 전자출결"],
-          ["Classes and graduation", "Grades, seasonal sessions and course evaluations", "Academic records, enrollment, majors, teacher training and certificates", "FLEX and e-approval", "e-Class, mobile and e-attendance"]
+          ["수강신청 · HUFS메일 · 종합정보시스템", "수업 · 졸업 · 성적 · 계절학기 · 강의평가", "학적 · 등록 · 전공 · 교직 · 증명", "FLEX · 전자결재 · e-Class · 모바일 · 전자출결", "인사 · 입시 · 회계 · 급여 · 메일 · 통합메시징"],
+          [
+            "Course registration, HUFS Mail and the integrated information system",
+            "Classes, graduation, grades, seasonal sessions and course evaluations",
+            "Academic records, enrollment, majors, teacher training and certificates",
+            "FLEX, e-approval, e-Class, mobile and e-attendance",
+            "HR, admissions, accounting, payroll, mail and unified messaging",
+          ]
         ),
-        checkedAt: ADDED_1125,
+        extraSrc: { details: ["ois", "lifeguide2026"] },
+        checkedAt: ADDED_1130,
       }),
       // 시설대관 페이지 "장비대출실에서는 행사, 수업관련 아래 품목을 대여할 수 있습니다 … 서 울 : 본관 443호"
       o("장비대출실", "Equipment loan room", null, "443호", "행사 · 수업용 장비 대여(프리젠터 · 마이크 · 포터블 앰프 · 케이블 등)", "Equipment loans for events and classes (presenters, microphones, portable amps, cables)", "rental", {
@@ -494,19 +546,12 @@ export const BUILDING_INFO = {
     mapName: "교수학습\n개발원",
     nameEn: "Teaching Center",
     use: {
-      ko: "301호에 정보지원팀(강의실 기자재 · 교내 컴퓨터 민원)이 있고, 지하 1층에 동아리방이 있어요.",
-      en: "The IT Support Team (classroom equipment, campus computer help) is in Room 301, and there is a club room on B1.",
+      ko: "지하 1층에 동아리방이 있어요.",
+      en: "There is a club room on B1.",
     },
-    offices: [
-      o("정보지원팀", "IT Support Team", null, "301호", "강의실 기자재 관리 · 행사 장비 지원 · 교내 컴퓨터 민원", "Classroom equipment, event AV support and campus computer help", "guide2026", {
-        ...OFFICE,
-        details: L(["디지털 기자재 대여", "시설 사용신청", "전산기기(컴퓨터 · 프린터 등) 관리"], ["Digital equipment rental", "Facility use requests", "Management of computers, printers and other IT equipment"]),
-        extraSrc: "lifeguide2026",
-        checkedAt: ADDED,
-      }),
-      ...clubRooms("tlc"),
-    ],
-    checkedAt: ADDED_1125,
+    // 정보지원팀은 11/30에 본관(main) 443호로 옮겼습니다(정보처 사이트 기준, 301호는 옛 정보).
+    offices: [...clubRooms("tlc")],
+    checkedAt: ADDED_1130,
   },
   social: {
     ...empty,
@@ -939,44 +984,51 @@ export const BUILDING_INFO = {
         checkedAt: ADDED,
       }),
       // 5F
+      // 자유열람실 운영 요일 · 노트북 사용 여부: 도서관 "2026년 2학기 도서관 운영시간 안내"(9/1~12/21, 11/30 종헌이 옮김)
+      // "1, 5 자유열람실 | 24시간 운영(평일 · 토요일 · 일요일)" · "2, 3, 4 자유열람실 | 6:00 - 23:00(평일 · 토요일 · 일요일)" · "공휴일은 휴관입니다.(자유열람실 정상운영)"
+      // "1 열람실: 노트북 사용 가능 · 5 열람실: 노트북 사용 금지 · 4 열람실: 노트북 사용 가능 · 2, 3 열람실: 노트북 사용 금지"
+      // 12/1: 제2 · 제3 · 제4의 시험기간 비고(11/24 팀 확인, 중간고사에도 해당)는 글자 그대로 두고 바로 아래에 이번 기말고사 기간 줄(2026.12.1~12.21)을 더함 — 도서관 첫 화면 배너, 종헌 확인(team1201). 한 줄로 붙이면 주요 기능 45자 제한을 넘어 두 줄로 나눔(12/1 종헌 결정).
+      // 평소 운영시간(hours)은 바꾸지 않습니다. 제1 · 제5는 원래 24시간이라 비고가 없습니다.
       o("제1자유열람실", "Reading Room 1", "5F", null, "칸막이형 · 오픈형 열람테이블, 480석 규모", "Partitioned and open tables, about 480 seats", "libFloor", {
         ...OFFICE,
-        hours: L("24시간 개방(평일 · 토요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, holidays)"),
-        extraSrc: { hours: "libHours" },
-        checkedAt: ADDED,
+        hours: L("24시간 개방(평일 · 토요일 · 일요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, Sundays, holidays)"),
+        details: L(["노트북 사용 가능"], ["Laptops allowed"]),
+        extraSrc: { hours: ["libHoursFall2026", "team1201"], details: ["libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       o("제5자유열람실", "Reading Room 5", "5F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
-        hours: L("24시간 개방(평일 · 토요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, holidays)"),
-        extraSrc: { hours: "libHours" },
-        checkedAt: ADDED,
+        hours: L("24시간 개방(평일 · 토요일 · 일요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, Sundays, holidays)"),
+        details: L(["노트북 사용 금지"], ["No laptops"]),
+        extraSrc: { hours: ["libHoursFall2026", "team1201"], details: ["libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       o("개인스터디룸(캐럴)", null, "5F", null, "1인 독실 스터디룸 8실, 컨퍼런스홀 입구 쪽 복도", "8 single-person study rooms in the hallway by the conference hall", "libStudyRoom", {
         ...OFFICE,
-        hours: L("학기 중 평일 09:00~17:00 · 토요일 · 공휴일 휴실", "Semester weekdays 09:00-17:00 · Closed Saturdays and holidays"),
+        hours: L("학기 중 평일 09:00~17:00 · 토요일 · 일요일 · 공휴일 휴실", "Semester weekdays 09:00-17:00 · Closed Saturdays, Sundays and holidays"),
         details: L(
           ["도서관 홈페이지 · 모바일 앱에서 예약 후 이용", "예약 시간에서 10분 지나도 이용하지 않으면 자동 취소"],
           ["Book on the library website or mobile app", "Bookings are cancelled if unused 10 minutes after the start time"]
         ),
-        extraSrc: { hours: "libHours" },
+        extraSrc: { hours: ["libHours", "libHoursFall2026"] },
         checkedAt: ADDED,
       }),
       o("컨퍼런스룸", null, "5F", null, "180석 규모", "About 180 seats", "libFloor", { ...OFFICE, checkedAt: ADDED }),
       // 4F
       o("제4자유열람실", "Reading Room 4", "4F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
-        hours: L("06:00~23:00(평일 · 토요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, holidays)"),
-        details: L(["비고: 학교 공식 시험기간에는 24시간 개방"], ["Note: open 24 hours during official exam periods"]),
-        extraSrc: { hours: "libHours", details: "team1124" },
-        checkedAt: ADDED,
+        hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
+        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "2026년 2학기 기말고사 기간: 2026.12.1~12.21", "노트북 사용 가능"], ["Note: open 24 hours during official exam periods", "Fall 2026 finals: Dec 1-21, 2026", "Laptops allowed"]),
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       // 3F
       o("제3자유열람실", "Reading Room 3", "3F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
-        hours: L("06:00~23:00(평일 · 토요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, holidays)"),
-        details: L(["비고: 학교 공식 시험기간에는 24시간 개방"], ["Note: open 24 hours during official exam periods"]),
-        extraSrc: { hours: "libHours", details: "team1124" },
-        checkedAt: ADDED,
+        hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
+        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "2026년 2학기 기말고사 기간: 2026.12.1~12.21", "노트북 사용 금지"], ["Note: open 24 hours during official exam periods", "Fall 2026 finals: Dec 1-21, 2026", "No laptops"]),
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       o("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "3F", null, "자료 대출 · 반납, 이용자 정보서비스", "Book loans and returns, user information services", "libFloor", {
         ...OFFICE,
@@ -991,10 +1043,10 @@ export const BUILDING_INFO = {
       // 2F
       o("제2자유열람실", "Reading Room 2", "2F", null, "칸막이형 · 오픈형 열람테이블, 80석 규모", "Partitioned and open tables, about 80 seats", "libFloor", {
         ...OFFICE,
-        hours: L("06:00~23:00(평일 · 토요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, holidays)"),
-        details: L(["비고: 학교 공식 시험기간에는 24시간 개방"], ["Note: open 24 hours during official exam periods"]),
-        extraSrc: { hours: "libHours", details: "team1124" },
-        checkedAt: ADDED,
+        hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
+        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "2026년 2학기 기말고사 기간: 2026.12.1~12.21", "노트북 사용 금지"], ["Note: open 24 hours during official exam periods", "Fall 2026 finals: Dec 1-21, 2026", "No laptops"]),
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       o("세미나룸", null, "2F", null, "35석", "35 seats", "libFloor", { ...OFFICE, checkedAt: ADDED }),
       // 1F · 라운지층(LF): 이 두 층의 시설은 스마트플라자와 여는 · 닫는 시간이 같습니다(이종헌 확인, team1124).
@@ -1006,8 +1058,8 @@ export const BUILDING_INFO = {
       }),
       o("그룹스터디룸", "Group study rooms", "1F", null, "16실(4 · 6 · 8 · 12인실), 예약 후 이용", "16 rooms for 4, 6, 8 or 12 people; booking required", "libFloor", {
         ...OFFICE,
-        hours: L("학기 중 평일 09:00~20:30 · 토요일 · 공휴일 휴실", "Semester weekdays 09:00-20:30 · Closed Saturdays and holidays"),
-        extraSrc: { hours: "libHours" },
+        hours: L("학기 중 평일 09:00~20:30 · 토요일 · 일요일 · 공휴일 휴실", "Semester weekdays 09:00-20:30 · Closed Saturdays, Sundays and holidays"),
+        extraSrc: { hours: ["libHours", "libHoursFall2026"] },
         checkedAt: ADDED,
       }),
       o("복사실", "Copy room", "1F", null, "복사", "Copying", "phone", {
@@ -1031,38 +1083,38 @@ export const BUILDING_INFO = {
           ]
         ),
         // 다섯째 줄(Adobe)은 S/W 페이지 "Premiere PRO, Photoshop … | 도서관 스마트플라자 | 지정 좌석에서 개인사용만 가능"
-        extraSrc: { details: ["lifeguide2026", "software"] },
+        extraSrc: { hours: ["lifeguide2026", "libHoursFall2026"], details: ["lifeguide2026", "software"] },
         checkedAt: ADDED_1130,
       }),
       o("휴플레이스", "Hyu Place (lounge)", "2F", null, "리클라인 소파 · 빈백 · 평상형 소파 휴게 공간", "Lounge with recliners, beanbags and floor sofas", "lifeguide2026", {
         ...AMENITY,
         phone: ["02-2173-2472"],
-        hours: L("학기 중 평일 09:00~21:00 · 토요일 09:00~17:00 · 공휴일 휴실", "Semester weekdays 09:00-21:00 · Saturdays 09:00-17:00 · Closed on holidays"),
+        hours: L("학기 중 평일 09:00~21:00 · 토요일 09:00~17:00 · 일요일 · 공휴일 휴실", "Semester weekdays 09:00-21:00 · Saturdays 09:00-17:00 · Closed on Sundays and holidays"),
         details: L(["휴게 열람실: 세미나 테이블 · 휴게 시설"], ["Rest and reading room with seminar tables and lounge furniture"]),
-        extraSrc: { hours: "libHours", details: "libFloor" },
+        extraSrc: { hours: ["libHours", "libHoursFall2026"], details: "libFloor" },
         checkedAt: ADDED,
       }),
-      // 라운지층(LF)
+      // 라운지층(LF). 운영시간은 자료실(LIB_HOURS)이 아니라 로비 줄: "로비 | 평일 9:00 - 21:00 | 토요일 9:00 - 17:00 | 일요일 9:00 - 17:00"(2026년 2학기 도서관 운영시간 안내, 11/30)
       o("카페라운지(이문일공칠)", null, "LF", null, "라운지층 카페, 좌석 배정 없이 이용 · 음료 가능", "Lounge-floor café; no seat booking, drinks allowed", "libFloor", {
         ...AMENITY,
-        hours: LIB_HOURS,
+        hours: LOBBY_HOURS,
         phone: ["02-2173-3376"],
         details: L(["커피 · 음료 · 베이커리(이문일공칠 인더북)"], ["Coffee, drinks and bakery (Imun 107 In the Book)"]),
-        extraSrc: { hours: "team1124", details: "welfare", phone: "lifeguide2026" },
-        checkedAt: ADDED_1125,
+        extraSrc: { hours: "libHoursFall2026", details: "welfare", phone: "lifeguide2026" },
+        checkedAt: ADDED_1130,
       }),
       o("스터디라운지", null, "LF", null, "개방형 열람실, 좌석 배정 없이 이용", "Open reading space; no seat booking", "libFloor", {
         ...AMENITY,
-        hours: LIB_HOURS,
+        hours: LOBBY_HOURS,
         details: L(["북토크 · 음악회 · 전시회 등 행사 공간"], ["Used for book talks, concerts and exhibitions"]),
-        extraSrc: { hours: "team1124" },
-        checkedAt: ADDED,
+        extraSrc: { hours: "libHoursFall2026" },
+        checkedAt: ADDED_1130,
       }),
       // 층: 도서관 층별안내 "2F 일반자료실(500-900) · 3F 일반자료실(000-400)", 길라잡이 50쪽(PDF 27쪽) "서울 | 도서관 2~3층"(11/30 종헌 결정: 3F → 2F · 3F)
       o("일반자료실", "General collection", "2F · 3F", null, "정보봉사파트 자료실", "Information services collection", "phone", {
         ...OFFICE,
         hours: LIB_HOURS,
-        extraSrc: { hours: "libHours", floor: ["libFloor", "lifeguide2026"] },
+        extraSrc: { hours: ["libHours", "libHoursFall2026"], floor: ["libFloor", "lifeguide2026"] },
         checkedAt: ADDED_1130,
       }),
       // 길라잡이 51쪽(PDF 27쪽) "무인반납기 위치 •서울 | 도서관 로비층 및 1층 부출입구"
@@ -1083,7 +1135,7 @@ export const BUILDING_INFO = {
           ]
         ),
         hours: LIB_HOURS,
-        extraSrc: { phone: "phone", hours: "libHours", details: "lifeguide2026" },
+        extraSrc: { phone: "phone", hours: ["libHours", "libHoursFall2026"], details: "lifeguide2026" },
         checkedAt: ADDED,
       }),
       o("열람실 좌석 키오스크", null, "2F · 3F · 4F · 5F", null, "층마다 열람실 입구에 1대, 자유열람실 좌석 배정", "One per reading room entrance on each floor; seat assignment", "lifeguide2026", {
@@ -1151,15 +1203,16 @@ export const BUILDING_INFO = {
     ],
     checkedAt: "2026-11-20",
   },
-  history: { ...empty, name: "역사관", nameEn: "History Hall" },
-  // 지상 건물이 아니라 역사관 앞 광장 · 미네르바 광장(길라잡이 캠퍼스맵 15 · 16번 구역) 아래의 지하캠퍼스
+  // 이름: 12/1 종헌 결정 — "역사관" → "역사기념관"(네이버 지도 · 옛 캠퍼스맵 표기와 같음). 영어 이름도 종헌 결정(공식 영문명이 확인되면 그것으로 바꿈)
+  history: { ...empty, name: "역사기념관", nameEn: "History Memorial Hall" },
+  // 지상 건물이 아니라 역사기념관 건물 아래의 지하캠퍼스(길라잡이 캠퍼스맵 15 · 16번 구역). 위치 설명: 12/1 종헌 현장 확인(팀 확인) — "역사기념관 건물 아래, 지하 1 · 2층에 동아리방과 오바마홀"
   minerva: {
     ...empty,
     name: "Minerva Complex",
     nameEn: "Minerva Complex",
     use: {
-      ko: "역사관 앞 광장 아래 지하캠퍼스예요. 지하 1·2층에 동아리방과 오바마홀이 있어요.",
-      en: "An underground campus beneath the plaza in front of the History Hall. Club rooms and Obama Hall are on B1 and B2.",
+      ko: "역사기념관 아래 지하캠퍼스예요. 지하 1·2층에 동아리방과 오바마홀이 있어요.",
+      en: "An underground campus beneath the History Memorial Hall. Club rooms and Obama Hall are on B1 and B2.",
     },
     offices: [
       ...clubRooms("minerva"),
