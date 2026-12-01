@@ -15,6 +15,7 @@
     "extract-notice": "node --env-file=.env scripts/extract-notice.mjs",
     "notice:watch": "node scripts/notice-watch.mjs --dry-run",
     "notice:draft": "node scripts/notice-draft.mjs",
+    "notice:ocr": "node --env-file=.env scripts/notice-ocr.mjs",
     "notice:calendar": "node scripts/calendar-deadlines.mjs",
     "notice:next": "node scripts/notice-next.mjs"
   },

@@ -88,6 +88,29 @@ robots.txt(www · student 같은 규칙)는 `/bbs/*`, `/bbs/*/*/*/artclView.do`,
    - `.env`의 `CLOVA_API_KEY`를 node가 읽기만 합니다(값을 출력하지 않음). `--dry-run`(파일 안 고침) · `--no-git`(파일만 고침)
 3. 대조 · `checked` 채우기 · Ready는 위 5번과 같습니다. 이슈 체크박스는 직접 챙기고(마감이 아니면 "해당 없음"), 다 보면 이슈를 닫습니다.
 
+## 이미지 공지(OCR) (12/1, `feat/notice-ocr-1201`)
+
+본문이 포스터 · 배너 이미지뿐인 글(예: 273911)은 복사할 글자가 없습니다. **사람이 그 이미지를 PC에 받아 두고**(`.local/images/` 권장) `--image`로 넣으면 CLOVA OCR General이 글자를 읽어 기존 초안 흐름에 넣습니다. 이 명령들은 학교 사이트를 열지 않습니다.
+
+```powershell
+npm.cmd run notice:next -- --image .local/images/273911.jpg   # 알림 이슈 후보를 골라 그 글의 원문으로 씀(이미지 1장 = 1건)
+npm.cmd run notice:draft -- --image .local/images/273911.jpg https://www.hufs.ac.kr/bbs/hufs/2182/273911/artclView.do --published-at 2026-11-26 --dry-run
+npm.cmd run notice:ocr -- .local/images/273911.jpg --lines position   # OCR 줄 텍스트만 .local/ocr/에 저장
+```
+
+흐름: 이미지 → OCR(`scripts/notice-ocr.mjs` · `scripts/lib/noticeOcr.mjs`, 캐시) → 줄 텍스트 `.local/notices/<글번호>-ocr-<방식>.txt` → 연락처 줄 가림(`redactNoticeContacts`) → HCX-007 → 원문 근거 검사(**OCR 텍스트를 원문으로 삼음**) → 초안 → Draft PR. 위 주소 · 게시일은 사용법 예시입니다.
+
+- **출처 문구:** 이미지에서 나온 초안은 '확인할 것' 맨 위, `.local/notice-draft-<글번호>.md` 맨 위, Draft PR 본문 맨 위에 `원문 출처: 이미지(OCR) — 원본 이미지와 직접 대조 필수`가 자동으로 들어가고, PR 체크에 "원본 이미지와 직접 대조"가 하나 더 생깁니다. OCR은 글자를 잘못 읽거나 빠뜨릴 수 있으니 비교표의 근거 문장(= OCR 텍스트)만 보지 말고 원본 이미지와 대조합니다.
+- **줄 묶기:** (a) `break` — OCR이 준 순서대로 잇고 줄 끝 표시(lineBreak)에서 나눔. (b) `position` — 글자 상자의 높이(y)가 겹치는 것끼리 한 줄로 묶고 왼쪽부터 정렬해 "신청기간"과 그 값을 한 줄로 붙임. **기본은 (b)**, `--ocr-lines break`로 바꿉니다. (b)는 같은 높이에 있는 다른 단(예: 오른쪽 QR 안내) 글자도 한 줄로 합치는 한계가 있습니다. 273911 배너 시험에서는 두 방식 모두 최종 초안이 나오지 않았고(아래), 날짜 줄이 "항목 이름 + 값" 한 줄로 남아 사람이 대조하기 쉬운 (b)를 기본으로 두었습니다(표본 1장).
+- **멈추는 경우(원문을 지어내지 않음):** 키 없음 · HTTP 오류(상태 · 오류 코드만 표시) · 인식 실패 · 빈 결과 · 신뢰도 0.7 미만 글자가 30% 넘음 · jpg/png가 아님 · 50MB 초과. 신뢰도 낮은 글자가 30% 이하이면 '확인할 것'에 개수만 적습니다.
+- **기존 안전장치 그대로:** 사람 이름 · 학번 표시가 있으면 멈춤, 날짜가 원문(OCR 텍스트)과 다르면 버림, `checked`는 넣지 않음. 이미지 초안이 버려지면 notice:next는 메모장 고치기를 권하지 않고 "원본 이미지를 보며 손으로 넣기"를 안내합니다(OCR 글자를 사람이 고쳐 넣으면 출처가 흐려짐).
+- **현금 과금 · 캐시:** CLOVA OCR은 NCP 크레딧이 아니라 **현금**으로 나갑니다. 같은 이미지(파일 내용 sha256)는 `.local/ocr-cache/<sha256>.json`에 저장한 응답을 다시 쓰고 OCR을 부르지 않습니다. 화면에 "CLOVA OCR 호출 1회(현금 과금)" 또는 "캐시 사용(OCR 호출 없음)"이 나옵니다. (a) · (b)는 같은 응답으로 만들어서 방식을 바꿔도 다시 부르지 않고, 인식에 성공한 응답만 저장합니다. 캐시 파일을 지우면 다시 과금됩니다. HCX-007 호출은 크레딧이라 줄이지 않아도 됩니다. 표 추출 기능은 쓰지 않습니다.
+- **키:** `.env`의 `CLOVA_OCR_URL`(CLOVA OCR 도메인의 API Gateway Invoke URL) · `CLOVA_OCR_SECRET`. node가 `--env-file`로 읽기만 하고 값을 출력하지 않습니다. GitHub Actions(notice-watch)에는 넣지 않습니다.
+- **개인정보 · 저장소:** 포스터 이미지와 OCR 결과(기관 전화번호 포함)는 `.local/`에만 둡니다(커밋 금지). 화면에는 줄 수 · 메모만 나옵니다. 시험 픽스처 `scripts/lib/fixtures/ocr-poster-fake.json`은 가짜 기관명 · 가짜 번호입니다.
+- **시험(호출 없음):** `--ocr-response FILE`(저장해 둔 OCR 응답) + `--from-output FILE`(저장해 둔 도우미 출력) + `--dry-run`.
+
+**273911 배너 시험(12/1) 요약:** OCR 1회(글자 38개, 신뢰도 낮은 글자 2개). dry-run (a) · (b) 각 2회 모두 "마감 날짜 또는 시각을 확정할 수 없음"으로 폐기(최종 초안 0건, 지어낸 값 0건). 원인은 기존 날짜 검사가 "신청기간**:** …"처럼 항목 이름 뒤 콜론이 있는 줄만 읽는데, 배너는 콜론 대신 색 상자로 항목을 나눠 OCR 텍스트에 콜론이 없기 때문입니다. 폐기 전 AI 추출값은 마감 2027-01-05 17:00 · 분류 scholarship이 사람이 확인한 값과 같았고, 시작은 비었고(원문에 시작 시각 없음), 부서는 배너에 학교 부서가 없어 `농림축산식품부`로 달랐습니다. 규칙은 이 포스터에 맞춰 고치지 않았습니다. 자세한 표는 PR 본문에 있습니다.
+
 ## 안전장치
 
 - `checked`가 없으면 `tests/deadlines.test.js`가 실패합니다 → Draft PR은 대조 전까지 빨간불이 정상입니다.
