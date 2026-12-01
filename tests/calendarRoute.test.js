@@ -472,3 +472,37 @@ test("영어 개강 외 복합 질문은 기존 일반 검색 유지", () => {
     );
   }
 });
+
+// 연도가 명시됐지만 학기 인식기가 처리하지 못하는
+// 표현에 다른 연도의 개강일을 강제로 넣지 않습니다.
+test("영어 개강 연도 인식 범위 보호", () => {
+  const cases = [
+    "When does the semester of 2027 begin?",
+    "When does the semester of 2028 begin?",
+    "When does the first semester of 2027 begin?",
+    "When does the second semester of 2027 begin?",
+    "When does the second semester of 2028 begin?"
+  ];
+
+  for (const q of cases) {
+    assert.equal(routeCalendar(q, { today: TODAY }), null, q);
+  }
+});
+
+test("영어 명시 학기 개강 날짜 유지", () => {
+  const cases = [
+    ["spring", "2027-1", "2027-03-02"],
+    ["fall", "2027-2", "2027-09-01"],
+    ["autumn", "2027-2", "2027-09-01"]
+  ];
+
+  for (const [season, semester, date] of cases) {
+    const q = `When does the ${season} semester of 2027 begin?`;
+    const r = routeCalendar(q, { today: TODAY });
+
+    assert.ok(r, q);
+    assert.equal(r.semester, semester, q);
+    assert.equal(r.explicit, true, q);
+    assert.deepEqual(r.dates, [date], q);
+  }
+});
