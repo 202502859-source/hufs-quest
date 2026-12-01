@@ -20,27 +20,16 @@ const officesShown = (buildingId, text) => officialOffices(buildingId).filter((x
 // 문제 속 따옴표 글귀가 그 항목의 "하는 일" 또는 "주요 기능" 한 줄에 들어 있는지
 const saysPhrase = (office, phrase) => office.does.ko.includes(phrase) || (office.details?.ko ?? []).some((line) => line.includes(phrase));
 // 건물당 문제 수와 난이도 구성(11/30 결정: 이종헌). 인문과학관은 공식 출처 시설이 7곳뿐이라 6문제
+// 12/1: 도서관 library-7(노트북 열람실)은 근거를 확인하지 못해 빼서 어려움 1(7문제)
 const EXPECTED = {
-  library: { easy: 3, medium: 3, hard: 2 },
+  library: { easy: 3, medium: 3, hard: 1 },
   union: { easy: 3, medium: 3, hard: 2 },
   main: { easy: 3, medium: 3, hard: 2 },
   humanities: { easy: 2, medium: 2, hard: 2 },
 };
-// 기존 12문제(11/27): id · 문제 · 정답 글자를 바꾸면 안 됩니다(이미 푼 기록과 연결).
-const ORIGINAL_12 = {
-  "library-1": ["도서관에서 '자료 대출 · 반납, 이용자 정보서비스'를 맡는 곳은?", "학술정보팀 정보봉사파트"],
-  "library-2": ["도서관 1층에서 '예약 후 이용'하는 시설은?", "그룹스터디룸"],
-  "library-3": ["도서관 4층에 있는 자료실은?", "학술연구자료실"],
-  "union-1": ["국제학사 및 학생회관에서 '증명서 발급'을 맡는 곳은?", "원스톱서비스센터"],
-  "union-2": ["학생상담센터는 몇 호에 있나요?", "345호"],
-  "union-3": ["'장학금 신청 · 상담, 학자금 대출 안내'를 맡는 곳은?", "장학팀"],
-  "main-1": ["KFL학부 사무실은 본관 몇 층에 있나요?", "9층"],
-  "main-2": ["본관에서 '학사·행정 정보시스템 운영'을 맡는 곳은?", "정보시스템팀"],
-  "main-3": ["본관에서 '교육과정 개선 · 원격교육 지원'을 맡는 곳은?", "교육혁신원"],
-  "humanities-1": ["인문과학관 1층에서 '우편 · 택배'를 맡는 곳은?", "우편취급국"],
-  "humanities-2": ["인문과학관에서 '주차권 신규 발급'을 하는 곳은 몇 호인가요?", "104호"],
-  "humanities-3": ["인문과학관 1층에서 '문구류 · 컴퓨터용품 · 잡화'를 파는 곳은?", "문구점"],
-};
+// 기존 12문제(11/27)의 id는 바꾸면 안 됩니다(이미 푼 기록 · 날짜별 출제 순서와 연결).
+// 11/30 PM 결정(이종헌): 내용은 교육 목적에 맞게 바꿀 수 있어 문제 · 정답 글자는 더 이상 고정하지 않습니다.
+const ORIGINAL_12 = ["library-1", "library-2", "library-3", "union-1", "union-2", "union-3", "main-1", "main-2", "main-3", "humanities-1", "humanities-2", "humanities-3"];
 
 test("대상은 4곳(도서관 → 학생회관 → 본관 → 인문과학관), 모두 buildingInfo에 있고 사이버관 · 정문 · 외국어연수평가원은 아님", () => {
   assert.deepEqual(STAMP_RALLY_IDS, ["library", "union", "main", "humanities"]);
@@ -52,7 +41,7 @@ test("대상은 4곳(도서관 → 학생회관 → 본관 → 인문과학관),
   }
 });
 
-test("건물당 8문제(인문과학관 6문제) · 모두 30문제, 보기 3개, 문제 id 중복 없음, 한국어 · 영어 모두 있음", () => {
+test("건물당 8문제(도서관 7문제 · 인문과학관 6문제) · 모두 29문제, 보기 3개, 문제 id 중복 없음, 한국어 · 영어 모두 있음", () => {
   for (const id of STAMP_RALLY_IDS) {
     const list = STAMP_RALLY_QUESTIONS[id];
     const want = EXPECTED[id];
@@ -66,12 +55,12 @@ test("건물당 8문제(인문과학관 6문제) · 모두 30문제, 보기 3개
       for (const text of [q.question.ko, q.question.en, ...q.options.flatMap((o) => [o.text.ko, o.text.en])]) assert.ok(typeof text === "string" && text.trim(), `${q.id}: 빈 글자`);
     }
   }
-  assert.equal(allQuestions.length, 30);
+  assert.equal(allQuestions.length, 29);
   const ids = allQuestions.map(({ q }) => q.id);
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("난이도 구성: 건물당 쉬움 3 · 보통 3 · 어려움 2, 인문과학관만 2 · 2 · 2", () => {
+test("난이도 구성: 국제학사 · 본관 쉬움 3 · 보통 3 · 어려움 2, 도서관 3 · 3 · 1, 인문과학관 2 · 2 · 2", () => {
   for (const id of STAMP_RALLY_IDS) {
     const count = { easy: 0, medium: 0, hard: 0 };
     for (const q of STAMP_RALLY_QUESTIONS[id]) {
@@ -82,16 +71,39 @@ test("난이도 구성: 건물당 쉬움 3 · 보통 3 · 어려움 2, 인문과
   }
 });
 
-test("기존 12문제는 id · 문제 · 정답이 11/27 그대로", () => {
-  const byId = new Map(allQuestions.map(({ q }) => [q.id, q]));
-  for (const [id, [question, answer]] of Object.entries(ORIGINAL_12)) {
-    const q = byId.get(id);
-    assert.ok(q, `${id}: 없어짐`);
-    assert.equal(q.question.ko, question, id);
-    assert.equal(q.options[q.answer].text.ko, answer, id);
+test("기존 12문제의 id는 11/27 그대로이고, 건물마다 id 번호가 오름차순(뺀 문제의 번호는 당겨 쓰지 않음)", () => {
+  const ids = new Set(allQuestions.map(({ q }) => q.id));
+  for (const id of ORIGINAL_12) assert.ok(ids.has(id), `${id}: 없어짐`);
+  for (const id of STAMP_RALLY_IDS) {
+    const numbers = STAMP_RALLY_QUESTIONS[id].map((q) => Number(q.id.split("-")[1]));
+    assert.deepEqual(numbers.slice(0, 3), [1, 2, 3], `${id}: 앞의 3문제는 기존 문제`);
+    numbers.forEach((n, i) => assert.ok(i === 0 || n > numbers[i - 1], `${id}: id 번호가 오름차순이 아님(${numbers.join(", ")})`));
   }
-  // 건물마다 앞의 3문제가 기존 문제(순서도 그대로)
-  for (const id of STAMP_RALLY_IDS) assert.deepEqual(STAMP_RALLY_QUESTIONS[id].slice(0, 3).map((q) => q.id), [1, 2, 3].map((n) => `${id}-${n}`));
+  // 12/1: library-7은 근거 미확인으로 뺌. 근거 없이 되살리지 않도록 지금은 없어야 함
+  assert.ok(!ids.has("library-7"), "library-7은 근거(도서관 안내 그림)가 확인된 뒤에만 되살림");
+});
+
+test("교육 목적(11/30 PM 결정): 모든 문제의 근거에 하는 일(does) 또는 주요 기능(details)이 있고, 정답은 호실 · 층이 아니라 시설 이름", () => {
+  for (const { buildingId, q } of allQuestions) {
+    const fields = q.basis.field.split(" · ");
+    assert.ok(fields.includes("does") || fields.includes("details"), `${q.id}: basis.field '${q.basis.field}'에 does · details가 없음(호실 · 층만 묻는 문제 금지)`);
+    for (const field of fields) assert.ok(["name", "floor", "does", "details"].includes(field), `${q.id}: basis.field 칸 '${field}'`);
+    assert.notEqual(q.kind, "floor", `${q.id}: 층 문제(kind: "floor")는 쓰지 않음`);
+    const answer = q.options[q.answer].text.ko;
+    assert.equal(answer, q.basis.office, `${q.id}: 정답 "${answer}"는 근거 시설의 이름이어야 함`);
+    assert.doesNotMatch(answer, /^(B?\d[\d-~]*호|\d+층)$/, `${q.id}: 정답이 호실 · 층`);
+    assert.doesNotMatch(q.question.ko, /몇 (호|층)/, `${q.id}: 호실 · 층을 묻는 문장`);
+    // 학과(부) 사무실 위치 문제 금지: 근거 항목이 학과 사무실 줄이면 실패
+    const office = officialOffices(buildingId).find((x) => x.name.ko === q.basis.office);
+    assert.notEqual(office?.does.ko, "학과(부) 사무실", `${q.id}: 학과 사무실 문제`);
+    // 근거 칸에 적은 대로 따옴표 글귀가 실제로 그 칸에 있어야 함
+    const quoted = [...q.question.ko.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    for (const phrase of quoted) {
+      const inDoes = office.does.ko.includes(phrase);
+      const inDetails = (office.details?.ko ?? []).some((line) => line.includes(phrase));
+      assert.ok((inDoes && fields.includes("does")) || (inDetails && fields.includes("details")), `${q.id}: '${phrase}'가 basis.field(${q.basis.field})에 적은 칸에 없음`);
+    }
+  }
 });
 
 test("인문과학관: 같은 시설을 두 번 묻지 않음(문제마다 근거 항목이 다름)", () => {
@@ -225,7 +237,7 @@ test("외부 참고 출처 항목 · 운영시간 · 전화번호 · 이메일�
   }
 });
 
-test("오늘의 문제: 한국 날짜로만 정해지고(결정적), 날마다 다음 후보로 바뀌며 문제 수만큼의 날이면 한 바퀴(8문제 8일 · 6문제 6일)", () => {
+test("오늘의 문제: 한국 날짜로만 정해지고(결정적), 날마다 다음 후보로 바뀌며 문제 수만큼의 날이면 한 바퀴(8문제 8일 · 7문제 7일 · 6문제 6일)", () => {
   const dayAfter = (n) => new Date(Date.UTC(2026, 10, 27 + n)).toISOString().slice(0, 10);
   assert.equal(dayAfter(0), "2026-11-27");
   for (const id of STAMP_RALLY_IDS) {

@@ -76,18 +76,85 @@ checked 필드는 생성하지 않는다.
 JSON 객체만 출력한다.
 `.trim();
 
+// 이메일 · 전화번호. hasPrivateNoticeInfo와 redactNoticeContacts가 같이 쓴다.
+const CONTACT_PATTERNS = [
+  /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
+  /(?:01[016789])[-.\s]?\d{3,4}[-.\s]?\d{4}/,
+  /(?:02|0[3-6]\d|070)[-.\s]?\d{3,4}[-.\s]?\d{4}/,
+];
+
+// 가릴 때만 더 넓게 보는 전화번호 형식.
+const EXTRA_PHONE_PATTERNS = [
+  // (02) 2173-0000 · 02)2173-0000 · 031) 330-0000
+  /0\d{1,2}\)\s*\d{3,4}[-.\s]?\d{4}/,
+  // +82-2-2173-0000 · +82 10 0000 0000
+  /\+82[-.\s]?\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}/,
+  // 0502 · 080 등 그 밖의 0으로 시작하는 번호
+  /(?<!\d)0\d{1,3}[-.\s]\d{3,4}[-.\s]\d{4}(?!\d)/,
+  // 지역번호 없이 적은 번호(2173-0000, 1588-0000). 연도 범위(2026-2027)는 제외
+  /(?<![\d.-])(?!(?:19|20)\d{2}-(?:19|20)\d{2}(?!\d))\d{3,4}-\d{4}(?![\d-])/,
+];
+
+export const REDACTED_LINE = "[연락처 가림]";
+
+// 전화번호 · 이메일이 있는 줄을 통째로 "[연락처 가림]"으로 바꾼다.
+// 같은 줄에 사람 이름이 같이 적히는 일이 많아 번호만이 아니라 줄 전체를 가린다.
+// 돌려주는 text를 AI 전송과 원문 근거 검사에 똑같이 써야 한다.
+// 가린 내용은 돌려주지 않고 줄 수만 센다.
+export function redactNoticeContacts(raw) {
+  if (typeof raw !== "string") {
+    return { text: raw, redactedLines: 0 };
+  }
+
+  const patterns = [...CONTACT_PATTERNS, ...EXTRA_PHONE_PATTERNS];
+  let redactedLines = 0;
+
+  const text = raw
+    .split(/(\r?\n)/)
+    .map(part => {
+      if (/^\r?\n$/.test(part)) return part;
+      if (!patterns.some(pattern => pattern.test(part))) return part;
+
+      redactedLines++;
+      return REDACTED_LINE;
+    })
+    .join("");
+
+  return { text, redactedLines };
+}
+
 // 개인정보 의심 표현이 있으면 외부 전송 전에 중단한다.
 // 모든 개인정보를 자동으로 탐지하는 기능은 아니다.
+// 연락처는 redactNoticeContacts로 먼저 가리고, 가린 뒤에도 남은 것
+// (학번, 사람 이름 표시)과 가리지 않은 원문은 여기서 막는다.
 export function hasPrivateNoticeInfo(raw) {
   const patterns = [
-    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i,
-    /(?:01[016789])[-.\s]?\d{3,4}[-.\s]?\d{4}/,
-    /(?:02|0[3-6]\d|070)[-.\s]?\d{3,4}[-.\s]?\d{4}/,
+    ...CONTACT_PATTERNS,
     /학번\s*[:：]?\s*\d{7,10}/,
     /(?:담당자|작성자|문의자|담당교수|성명|이름)\s*[:：]\s*[가-힣]{2,4}(?=\s|$|[,.(])/,
   ];
 
   return patterns.some(pattern => pattern.test(raw));
+}
+
+// AI가 날짜를 "2026. 12. 2T15:00:00+09:00"처럼 낼 때 자릿수와 구분자만 고친다.
+// 숫자 자체는 바꾸지 않고, 모양이 다르면 그대로 둔다(뒤 검사에서 걸러짐).
+export function normalizeAiDate(value) {
+  if (typeof value !== "string") return value;
+
+  const match = value.trim().match(
+    /^(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})\.?\s*T(\d{1,2}):(\d{2})(?::(\d{2}))?\s*\+09:00$/
+  );
+
+  if (!match) return value;
+
+  const [, y, m, d, h, min, sec] = match;
+  const pad = text => text.padStart(2, "0");
+
+  return (
+    `${y}-${pad(m)}-${pad(d)}` +
+    `T${pad(h)}:${min}:${sec ?? "00"}+09:00`
+  );
 }
 
 export function buildNoticeRequest(raw) {
@@ -164,7 +231,10 @@ export function parseNoticeResponse(data) {
       throw new Error(`${field}: 추출 형식 오류`);
     }
 
-    const value = entry.value.trim();
+    const value =
+      field === "startsAt" || field === "deadline"
+        ? normalizeAiDate(entry.value.trim())
+        : entry.value.trim();
     const evidence = entry.evidence;
 
     if (

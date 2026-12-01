@@ -129,7 +129,8 @@ const STRINGS = {
   loginIdLabel: { ko: "학교 메일 아이디", en: "School email ID" },
   loginIdPlaceholder: { ko: "예: hufsquest25", en: "e.g. hufsquest25" },
   loginDomainLabel: { ko: "학교 메일 주소", en: "School email domain" },
-  loginIdRule: { ko: "영문과 숫자만 쓸 수 있어요", en: "Only letters and numbers" },
+  loginIdRule: { ko: "영문 · 숫자 · . _ - 만 쓸 수 있어요", en: "Letters, numbers, . _ - only" },
+  loginIdDotRule: { ko: "마침표(.)는 맨 앞 · 맨 뒤에 쓰거나 연달아 쓸 수 없어요", en: "A period can't be first, last, or doubled" },
   loginForeignDomain: { ko: "학교 메일({domains})만 사용할 수 있어요", en: "Only school email ({domains}) can be used" },
   loginSend: { ko: "인증 코드 받기", en: "Get code" },
   // 개인정보 안내(docs/OPERATIONS.md 8장). 문구를 바꾸면 OPERATIONS 8장과 같이 고칩니다.
@@ -166,6 +167,7 @@ const STRINGS = {
   logout: { ko: "로그아웃", en: "Log out" },
   points: { ko: "포인트", en: "Points" },
   guestBadge: { ko: "게스트 모드", en: "Guest Mode" },
+  guestLogin: { ko: "로그인하기", en: "Log in" },
   guestNote: { ko: "레벨과 포인트는 재학생 전용", en: "Levels and points: students only" },
   quests: { ko: "퀘스트", en: "Quests" },
   studentOnly: { ko: "재학생 전용", en: "Students only" },

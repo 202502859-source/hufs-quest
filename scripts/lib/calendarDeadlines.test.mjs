@@ -97,10 +97,13 @@ test("이미 있는 cal- id는 건너뜀, 비슷한 공지가 ±3일이면 중�
 test("checked가 없어 deadlines.js에 넣어도 api/deadlines.js 응답에 나오지 않음, 넣기는 id로 중복을 막음", () => {
   const entries = pickCandidates(ITEMS, { today: TODAY, days: 90 }).map(toDeadlineEntry);
   const now = Date.parse("2027-02-05T12:00:00+09:00");
-  const body = buildResponse([...DEADLINES, ...entries], now);
+  // main에 checked된 학사일정 항목이 있어도(11/30 #139) 여기서는 새로 만든 checked 없는 초안만 본다
+  const base = DEADLINES.filter((d) => !d.id.startsWith("cal-"));
+  const body = buildResponse([...base, ...entries], now);
   assert.ok(!body.items.some((i) => i.id.startsWith("cal-")));
 
-  const source = readFileSync(new URL("../../shared/deadlines.js", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../../shared/deadlines.js", import.meta.url), "utf8")
+    .replace(/\r?\n  \{\r?\n    id: "cal-[\s\S]*?\r?\n  \},/g, ""); // 기존 학사일정 항목은 빼고 넣기 시험
   const next = insertCalendarEntries(source, entries);
   for (const e of entries) assert.ok(next.includes(`id: "${e.id}"`), e.id);
   assert.ok(next.trimEnd().endsWith("];"));

@@ -293,8 +293,24 @@ const rejectedFields = [
   ["deadline", "2027-11-30T17:00:00+09:00"],
   ["startsAt", "2026-11-29T09:00:00+09:00"],
   ["title", "원문에 없는 제목"],
-  ["dept", "교무처"],
 ];
+
+// 12/1: 부서 값이 원문에 없으면 초안을 버리지 않고 부서 칸만 비운다.
+// AI가 지어낸 부서 이름은 초안 어디에도 남지 않아야 한다.
+test("원문에 없는 부서: 부서 칸만 비우고 수동 입력 메모", () => {
+  const extracted = structuredClone(EXTRACTED);
+  extracted.dept.value = "교무처";
+
+  const result = validateHcx007Draft(
+    RAW, extracted, URL_OK, { knownDepts: [] }
+  );
+
+  assert.equal(result.ok, true, result.reason);
+  assert.equal(result.draft.dept.ko, "");
+  assert.equal(result.evidence.dept, null);
+  assert.ok(result.extraNotes.includes("부서 수동 입력 필요"));
+  assert.equal(JSON.stringify(result).includes("교무처"), false);
+});
 
 for (const [field, value] of rejectedFields) {
   test("근거 불일치 차단: " + field + " / " + value, () => {
@@ -1518,17 +1534,24 @@ test("부서 근거의 연속 공백 차이는 실제 원문으로 복원", () =
   assert.ok(raw.includes(result.evidence.dept));
 });
 
-test("부서 근거의 누락된 숫자는 공백 정규화로 승인하지 않음", () => {
+// 12/1: 부서 값이 원문에 있으면 통과하되, AI가 숫자를 빼먹고 만든
+// 근거 문장은 쓰지 않고 원문의 실제 줄을 근거로 둔다.
+test("부서 근거의 누락된 숫자는 승인하지 않고 원문 줄로 바꿈", () => {
   const signature = "2026.  11. 학생지원팀";
   const raw = RAW.replace("담당 부서: 학생지원팀", signature);
   const extracted = structuredClone(EXTRACTED);
 
   extracted.dept.evidence = "2026. 학생지원팀";
 
-  const result = validateHcx007Draft(raw, extracted, URL_OK);
+  const result = validateHcx007Draft(
+    raw, extracted, URL_OK, { knownDepts: [] }
+  );
 
-  assert.equal(result.ok, false);
-  assert.equal(result.draft, null);
+  assert.equal(result.ok, true, result.reason);
+  assert.equal(result.draft.dept.ko, "학생지원팀");
+  assert.equal(result.evidence.dept, signature);
+  assert.notEqual(result.evidence.dept, "2026. 학생지원팀");
+  assert.ok(raw.includes(result.evidence.dept));
 });
 
 test("원문에서 짧은 부서명만 정확하게 인용", () => {
@@ -1556,8 +1579,14 @@ test("공백 복원으로 원문에 없는 부서를 승인하지 않음", () =>
   extracted.dept.value = "교무처";
   extracted.dept.evidence = "2026. 11. 교무처";
 
-  const result = validateHcx007Draft(raw, extracted, URL_OK);
+  const result = validateHcx007Draft(
+    raw, extracted, URL_OK, { knownDepts: [] }
+  );
 
-  assert.equal(result.ok, false);
-  assert.equal(result.draft, null);
+  // 12/1: 초안은 살리되 원문에 없는 부서는 값 · 근거 모두 남기지 않는다.
+  assert.equal(result.ok, true, result.reason);
+  assert.equal(result.draft.dept.ko, "");
+  assert.equal(result.evidence.dept, null);
+  assert.ok(result.extraNotes.includes("부서 수동 입력 필요"));
+  assert.equal(JSON.stringify(result).includes("교무처"), false);
 });
