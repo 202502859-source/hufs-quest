@@ -99,7 +99,9 @@ test("구운 그림의 역사기념관 문은 새 그림체 문 자리(남쪽 �
   const { BUILDINGS, doorOf, doorOfB } = await import("../src/data/campusV2.js");
   const { B_PALETTE } = await import("../src/gfx/campusV2PaintB.js");
   const history = BUILDINGS.find((b) => b.id === "history");
-  const now = doorOfB(history), old = doorOf(history); // 이 테스트 파일은 주소가 없어 doorOf = 기본 그림의 문 자리
+  // 12/2 기본 전환: 주소가 없으면 doorOf도 새 그림체 문 자리입니다. 예전 그림의 문 자리(동쪽 면 가운데쯤)는 고정값으로 둡니다(tests/mapClassic.test.js와 같은 값)
+  const now = doorOfB(history), old = { x: 1162, y: 638 };
+  assert.deepEqual([doorOf(history).x, doorOf(history).y], [now.x, now.y]);
   assert.notDeepEqual([now.x, now.y], [old.x, old.y]);
   const { rgba, w } = bakeCampusB();
   const hexAt = (x, y) => "#" + [0, 1, 2].map((k) => rgba[(y * w + x) * 4 + k].toString(16).padStart(2, "0")).join("");

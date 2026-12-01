@@ -5,12 +5,16 @@ import { existsSync, statSync } from "node:fs";
 import { ANIMATED, BENCH_SETS_PX, STATIC, fountainCenter, mapPropsOn } from "../src/gfx/mapPropsB.js";
 import { CELL_PX, FEET, GRID_W, MAT, WORLD_H, WORLD_W, fits, quizSpots, rasterize, walkGrid } from "../src/data/campusV2.js";
 
-test("맵 물체는 ?mapStyle=b 일 때만 켜지고 ?mapProps=0 으로 끌 수 있다", () => {
-  assert.equal(mapPropsOn(""), false);
-  assert.equal(mapPropsOn("?mapStyle=a"), false);
-  assert.equal(mapPropsOn("?mapProps=1"), false);
+test("맵 물체는 새 그림체(기본 · ?mapStyle=b)에서 켜지고 ?mapStyle=classic 에서는 꺼지며 ?mapProps=0 으로 끌 수 있다", () => {
+  // 12/2 기본 전환: 주소에 아무것도 없으면 새 그림체라 맵 물체도 켜집니다
+  assert.equal(mapPropsOn(""), true);
+  assert.equal(mapPropsOn("?mapStyle=a"), true);
+  assert.equal(mapPropsOn("?mapProps=1"), true);
   assert.equal(mapPropsOn("?mapStyle=b"), true);
   assert.equal(mapPropsOn("?mapStyle=b&mapProps=0"), false);
+  assert.equal(mapPropsOn("?mapProps=0"), false);
+  assert.equal(mapPropsOn("?mapStyle=classic"), false);
+  assert.equal(mapPropsOn("?mapStyle=classic&mapProps=1"), false);
 });
 
 test("맵 물체 PNG가 저장소에 있고 합계가 300KB를 넘지 않는다", () => {
@@ -59,18 +63,20 @@ test("지구본 분수: 수반(물) 칸은 걸을 수 없고, 붉은 벽돌 바�
 
 // 기본 전환 스위치: 그림(readMapStyle) · 맵 물체(mapPropsOn)와 걷기 판정 · 이름표 자리(mapVariantOf)가 같은 주소에서 항상 같은 값이어야 합니다.
 // 지금은 readMapStyle이 mapVariantOf를 그대로 쓰므로 스위치는 한 곳(src/data/campusV2.js mapVariantOf)입니다. 새 그림체를 기본으로 바꿀 때 이 테스트로 확인합니다.
-test("기본 전환 스위치: 그림 쪽과 판정 쪽이 같은 주소에서 항상 같은 값(?mapStyle=b / 없음 / 이상한 값)", async () => {
+test("기본 전환 스위치: 그림 쪽과 판정 쪽이 같은 주소에서 항상 같은 값(?mapStyle=b / classic / 없음 / 이상한 값)", async () => {
   const { mapVariantOf } = await import("../src/data/campusV2.js");
   const { readMapStyle, pickPaintRegion, paintRegionB } = await import("../src/gfx/campusV2PaintB.js");
-  for (const search of ["?mapStyle=b", "", "?mapStyle=zzz", "?mapStyle=B", "?mapStyle=", "?other=1&mapStyle=b", "?mapStyle=b&mapProps=0"]) {
+  for (const search of ["?mapStyle=b", "", "?mapStyle=zzz", "?mapStyle=B", "?mapStyle=", "?other=1&mapStyle=b", "?mapStyle=b&mapProps=0", "?mapStyle=classic", "?other=1&mapStyle=classic", "?mapStyle=classic&mapProps=1", "?mapStyle=Classic"]) {
     const variantB = mapVariantOf(search) === "b";
     assert.equal(readMapStyle(search) === "b", variantB, `그림 스위치와 판정 스위치가 다름: "${search}"`);
     assert.equal(pickPaintRegion(search) === paintRegionB, variantB, `색칠 함수: "${search}"`);
     if (!variantB) assert.equal(mapPropsOn(search), false, `새 그림체가 아닌데 맵 물체가 켜짐: "${search}"`);
   }
   assert.equal(mapVariantOf("?mapStyle=b"), "b");
-  assert.equal(mapVariantOf(""), "default");
-  assert.equal(mapVariantOf("?mapStyle=zzz"), "default");
+  // 12/2 기본 전환: 없음 · 모르는 값은 새 그림체, classic 만 예전 그림("default"는 코드 안에서 예전 그림을 가리키는 이름)
+  assert.equal(mapVariantOf(""), "b");
+  assert.equal(mapVariantOf("?mapStyle=zzz"), "b");
+  assert.equal(mapVariantOf("?mapStyle=classic"), "default");
   // 스위치가 한 곳인지: 그림 쪽 파일이 주소를 직접 읽지 않고 mapVariantOf를 씀
   const { readFileSync } = await import("node:fs");
   const paintSrc = readFileSync("src/gfx/campusV2PaintB.js", "utf8");
