@@ -93,16 +93,20 @@ function libraryWall({ x, v, H, cornerX, hash }) {
     if (fv === LIB.floor - 2) return floor === 0 ? "topGlass" : "glassDark";
     return hash(Math.floor(u / 5), floor + 7) > (floor === 2 ? 0.5 : 0.85) ? "glassLight" : floor === 0 ? "glassDark" : "glass";
   }
-  // 좁게 보이는 면: 흰 벽 + 세로로 긴 창 줄 + 처마 밑 가로 띠창
-  const xw = (cornerX - x) % 8;
+  // 좁게 보이는 면(14차, 12/1 종헌: "회색 벽에 파란 세로 틈"처럼 보여 어색 → 넓은 면과 이어지는 유리 건물 면으로).
+  //   받침층은 진한 청록 유리 띠, 그 위는 하늘색 유리 3개 층 + 흰 멀리온 · 층 띠(사진 04-library-glass-facade-corner-ref의 옆면), 모서리 쪽은 석재
+  const w = cornerX - x;
   if (v < V.podium0) return "plinth";
   if (v >= V.eave0) return v === H - 1 ? "eave" : "eaveFace";
   if (v === V.shade) return "eaveShade";
-  if (v >= V.top0 + 1 && v <= V.shade - 2) return xw === 0 ? "wallWhite" : "topGlass";
-  const k = v - 8;
-  const win = (xw === 3 || xw === 4) && k >= 0 && v < V.top0 - 2 && k % LIB.floor < LIB.floor - 1;
-  if (win) return k % LIB.floor === LIB.floor - 2 ? "glassLight" : "glassDark";
-  return xw === 0 || v === V.top0 ? "wallShade" : "wallWhite";
+  if (w <= 3) return w === 3 ? "coreShade" : "core";
+  if (v < V.terrace0) return v === V.terrace0 - 1 ? "podiumCap" : w % 6 === 0 || v - V.podium0 === 8 ? "podiumLine" : hash(Math.floor(w / 6), Math.floor(v / 8) + 9) > 0.7 ? "podiumLight" : "podium";
+  if (v < V.body0) return v === V.body0 - 1 ? "rail" : "terrace";
+  if (v >= V.top0) return v === V.top0 ? "glassBand" : v >= V.shade - 2 ? "recess" : "topGlass";
+  const k = v - V.body0, fv = k % LIB.floor, floor = Math.floor(k / LIB.floor);
+  if (fv === LIB.floor - 1) return "glassBand";
+  if (w % 4 === 0) return "mullion";
+  return fv === LIB.floor - 2 ? "glassDark" : hash(Math.floor(w / 4), floor + 3) > (floor === 2 ? 0.55 : 0.85) ? "glassLight" : floor === 0 ? "glassDark" : "glass";
 }
 
 // ── 지붕 색

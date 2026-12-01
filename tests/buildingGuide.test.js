@@ -43,7 +43,8 @@ test("정문 고정값: 정해 둔 11개 건물만, 외벽 면은 11/25 종헌 �
   assert.deepEqual([...FIXED_DOOR_IDS].sort(), [...ELEVEN].sort());
   for (const id of ELEVEN) assert.equal(DOOR_OVERRIDES[id].face, FACE[id], id);
   // 12/2 기본 전환: 기본 화면이 새 그림체라 새 그림체 전용 고정 문(역사기념관, DOOR_OVERRIDES_B)도 고정 입구입니다. 예전 그림(11곳만)은 tests/mapClassic.test.js
-  assert.deepEqual(Object.keys(DOOR_OVERRIDES_B), ["history"]);
+  // 12/1 14차: 교수연구동 문도 예전 자리에 고정(보도가 넓어지며 자동 계산 자리가 움직임)
+  assert.deepEqual(Object.keys(DOOR_OVERRIDES_B), ["history", "faculty"]);
   for (const b of BUILDINGS) assert.equal(Boolean(doorOf(b)?.fixed), ELEVEN.includes(b.id) || b.id in DOOR_OVERRIDES_B, `${b.id}: 고정 입구 여부`);
 });
 

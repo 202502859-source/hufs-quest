@@ -1,4 +1,4 @@
-import { AREAS, BUILDINGS_M, CYBER_BACK_PX, DECK_STEPS_M, DOOR_OVERRIDES, DOOR_OVERRIDES_B, HISTORY_FOUNTAIN_M, HISTORY_LABEL_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
+import { AREAS, BUILDINGS_M, CYBER_BACK_PX, DECK_STEPS_M, FACULTY_WALK_PX, LIB_BACK_PX, DOOR_OVERRIDES, DOOR_OVERRIDES_B, HISTORY_FOUNTAIN_M, HISTORY_LABEL_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
 import { buildingInfo } from "./buildingInfo.js";
 
 /*
@@ -213,9 +213,70 @@ export function terrainChangeB(E, N) {
   if (minervaPitM(E, N) && E < M.wallE + M.glassDepth) return "block"; // 마당 안쪽 끝의 유리벽 · 유리문 줄
   return null;
 }
-// 사이버관 뒤편(12차, 새 그림체 전용, 월드 px): 막는 자리 = 캔틸레버 아래 유리 로비 띠 + 계단의 화단 상자 2개
+// 사이버관 뒤편(12차, 새 그림체 전용, 월드 px): 막는 자리 = 캔틸레버 아래 유리 로비 띠. 계단의 화단 상자 2개는 14차(12/1 종헌)부터 그림만 — 걸어서 통과
 const inRectPx = (r, x, y) => x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1;
-export const cyberBackBlockPx = (x, y) => inRectPx(CYBER_BACK_PX.lobby, x, y) || CYBER_BACK_PX.planters.some((p) => inRectPx(p, x, y));
+export const cyberBackBlockPx = (x, y) => inRectPx(CYBER_BACK_PX.lobby, x, y);
+
+// ── 도서관 ~ 교수연구동 사이 길(14차, LIB_BACK_PX) ─────────────
+// 빵명장 자리 계산: 교수연구동 동쪽 면의 선(along) 기준 (t, d) → 월드 px. d의 +쪽은 건물 바깥(찻길 쪽)
+const breadAxes = (() => {
+  const [[ax, ay], [bx, by]] = FACULTY_WALK_PX.along;
+  const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
+  return { ax, ay, len, ux, uy, nx: uy, ny: -ux };
+})();
+export const breadPt = (t, d) => [breadAxes.ax + breadAxes.ux * breadAxes.len * t + breadAxes.nx * d, breadAxes.ay + breadAxes.uy * breadAxes.len * t + breadAxes.ny * d];
+const breadTD = (x, y) => { const dx = x - breadAxes.ax, dy = y - breadAxes.ay; return [(dx * breadAxes.ux + dy * breadAxes.uy) / breadAxes.len, dx * breadAxes.nx + dy * breadAxes.ny]; };
+const inTD = (r, t, d) => t >= r.t0 && t < r.t1 && d >= r.d0 && d < r.d1;
+// 빵명장 주변의 한 픽셀: "building"(건물) · "planter"(둥근 화단) · "alley" · "deck" · "front"(걸을 수 있음) · null
+export function breadKindPx(x, y) {
+  const B = LIB_BACK_PX.bread, [t, d] = breadTD(x + 0.5, y + 0.5);
+  const [px, py] = breadPt(B.planter.t, B.planter.d);
+  if (Math.hypot(x + 0.5 - px, y + 0.5 - py) <= B.planter.r) return "planter";
+  if (inTD(B.rect, t, d)) return "building";
+  if (inTD(B.deck, t, d)) return "deck";
+  if (inTD(B.alley, t, d)) return "alley";
+  if (inTD(B.front, t, d)) return "front";
+  return null;
+}
+// 길 넓히기 규칙: 한 픽셀이 "walk"(보도) · "bed"(가로수 · 관목 화단, 막음) · null(그대로) 중 무엇인지. 재질(matAt)만 보고 정합니다
+const libBackMemo = new Map();
+export function libBackKindPx(x, y) {
+  const L = LIB_BACK_PX, A = L.area;
+  if (x < A.x0 || x >= A.x1 || y < A.y0 || y >= A.y1) return null;
+  const key = y * WORLD_W + x;
+  if (libBackMemo.has(key)) return libBackMemo.get(key);
+  const m = matAt(x, y);
+  let kind = null;
+  const road = (xx, yy) => matAt(xx, yy) === MAT.outerRoad;
+  const nearCross = () => { for (let dy = -L.clearPx; dy <= L.clearPx; dy += 2) for (let dx = -L.clearPx; dx <= L.clearPx; dx += 2) if (matAt(x + dx, y + dy) === MAT.crosswalk) return true; return false; };
+  const scan = (dir) => { for (let k = 1; k <= L.reachPx; k++) { const mm = matAt(x + dir * k, y); if (mm === MAT.outerRoad || mm === MAT.crosswalk) return k; if (mm >= BUILDING_BASE) return 0; } return 0; };
+  const inGap = m === MAT.outside && pointInPolygon([x + 0.5, y + 0.5], L.gap);
+  if (m === MAT.lawn || inGap) {
+    const toLeft = scan(-1); // 찻길이 왼쪽 = 도서관 쪽 띠
+    const toRight = y < L.facultyMaxY || inGap ? scan(1) : 0; // 찻길이 오른쪽 = 교수연구동 쪽 띠
+    const near = inGap ? toRight || toLeft || 1 : toLeft && toRight ? Math.min(toLeft, toRight) : toLeft || toRight;
+    if (near) {
+      const dir = inGap || !toLeft || (toRight && toRight < toLeft) ? 1 : -1;
+      let byRoad = false;
+      for (let k = 1; k <= L.bedPx; k++) if (road(x + dir * k, y)) { byRoad = true; break; }
+      kind = byRoad && !nearCross() && !(dir === 1 && y >= L.facultyBedMaxY) ? "bed" : "walk";
+    }
+  }
+  libBackMemo.set(key, kind);
+  return kind;
+}
+// 새 그림체에서 이 길 때문에 판정이 바뀌는 칸: "open"(맵 바깥이던 칸을 엶) · "block"(가로수 화단 · 빵명장 둥근 화단) · null
+export function libBackChangePx(x, y) {
+  const bk = breadKindPx(x, y);
+  if (bk === "planter") return "block";
+  const outside = matAt(x, y) === MAT.outside;
+  if (bk === "alley" || bk === "deck" || bk === "front") return outside ? "open" : null;
+  if (bk === "building") return null; // 원래 맵 바깥이라 막혀 있음
+  const k = libBackKindPx(x, y);
+  if (k === "bed") return outside ? null : "block";
+  if (k === "walk") return outside ? "open" : null;
+  return null;
+}
 // 사이버관 뒤편에서 퀴즈 상자를 두지 않는 자리: 계단 · 높은 마당 · 로비 · 상자 앞 화강석 띠(둘레 4px 여유)
 export const inCyberBackPx = (x, y) => [CYBER_BACK_PX.stairs, CYBER_BACK_PX.yard, CYBER_BACK_PX.lobby, CYBER_BACK_PX.apron].some((r) => x >= r.x0 - 4 && x < r.x1 + 4 && y >= r.y0 - 4 && y < r.y1 + 4);
 // 미네르바 입구 계단 · 마당에서 바닥이 땅보다 내려간 정도(화면 px, 새 그림체 전용). 캐릭터 그림을 그만큼 내려 그립니다(판정 좌표는 그대로).
@@ -237,6 +298,7 @@ export function walkGridOf(variant = "default") {
       const change = terrainChangeB(...toMetersM(px + 0.5, py + 0.5));
       if (change === "open" && mat[py * WORLD_W + px] === minerva) base[j * GRID_W + i] = 1; // 데크 계단: 미네르바 유리 칸만 엶
       else if (change === "block" || cyberBackBlockPx(px, py)) base[j * GRID_W + i] = 0;
+      else { const lb = libBackChangePx(px, py); if (lb === "open") base[j * GRID_W + i] = 1; else if (lb === "block") base[j * GRID_W + i] = 0; }
     }
   }
   grids.set(variant, base);
