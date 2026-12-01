@@ -212,3 +212,90 @@ test("부서: 다른 사람 이름이 붙은 줄은 근거로 쓰지 않음", ()
   assert.equal(result.value, "학생지원팀");
   assert.equal(result.evidence, "제출처: 학생지원팀");
 });
+
+test("부서: 제한된 성씨 목록 밖의 사람 이름도 차단", () => {
+  for (const name of ["남지원", "유지원"]) {
+    const result = resolveNoticeDept(
+      `작성자 ${name}`,
+      { value: name, evidence: name },
+      []
+    );
+
+    assert.equal(result.reject, true);
+    assert.equal(result.value, "");
+  }
+});
+
+test("부서: 원문에 없는 조합을 근거로 생성하지 않음", () => {
+  const result = resolveNoticeDept(
+    "학생지원\n팀",
+    { value: "학생지원팀", evidence: "학생지원팀" },
+    []
+  );
+
+  assert.equal(result.reject, false);
+  assert.equal(result.value, "");
+  assert.equal(result.evidence, null);
+  assert.deepEqual(result.notes, [DEPT_MANUAL_NOTE]);
+});
+
+test("부서: 사람 표시가 있는 줄의 일부만 인용해도 승인하지 않음", () => {
+  const result = resolveNoticeDept(
+    "담당자 홍길동 (학생지원팀)",
+    { value: "학생지원팀", evidence: "학생지원팀" },
+    []
+  );
+
+  assert.equal(result.reject, false);
+  assert.equal(result.value, "");
+  assert.equal(result.evidence, null);
+  assert.deepEqual(result.notes, [DEPT_MANUAL_NOTE]);
+});
+
+test("부서: 정상 근거 줄이 별도로 있으면 해당 줄 사용", () => {
+  const result = resolveNoticeDept(
+    "담당자 홍길동 (학생지원팀)\n제출처: 학생지원팀",
+    {
+      value: "학생지원팀",
+      evidence: "담당자 홍길동 (학생지원팀)"
+    },
+    []
+  );
+
+  assert.equal(result.value, "학생지원팀");
+  assert.equal(result.evidence, "제출처: 학생지원팀");
+});
+
+test("부서: 여러 줄 인용이 사람 이름을 잘라내도 승인하지 않음", () => {
+  const raw =
+    "담당자 홍길동 (학생지원팀\n안내 사항)";
+
+  const result = resolveNoticeDept(
+    raw,
+    {
+      value: "학생지원팀",
+      evidence: "학생지원팀\n안내 사항"
+    },
+    []
+  );
+
+  assert.equal(result.value, "");
+  assert.equal(result.evidence, null);
+  assert.deepEqual(result.notes, [DEPT_MANUAL_NOTE]);
+});
+
+test("부서: 정상적인 여러 줄 원문 근거는 유지", () => {
+  const raw = "문의처: 학생지원팀\n[연락처 가림]";
+
+  const result = resolveNoticeDept(
+    raw,
+    {
+      value: "학생지원팀",
+      evidence: raw
+    },
+    []
+  );
+
+  assert.equal(result.value, "학생지원팀");
+  assert.equal(result.evidence, raw);
+});

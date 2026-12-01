@@ -127,14 +127,49 @@ export function redactNoticeContacts(raw) {
 // 모든 개인정보를 자동으로 탐지하는 기능은 아니다.
 // 연락처는 redactNoticeContacts로 먼저 가리고, 가린 뒤에도 남은 것
 // (학번, 사람 이름 표시)과 가리지 않은 원문은 여기서 막는다.
+// 정상적인 게시판 작성자 부서 표기는 유지한다.
+// 짧고 모호한 사람 이름은 부서명으로 추측하지 않는다.
+function hasUnlabelledPersonName(raw) {
+  const pattern =
+    /(?:담당자|작성자|문의자|담당교수|성명|이름)(?:\s*[:：]\s*|\s+)([가-힣]{2,4})(?=\s|$|[,.(])/g;
+
+  const departmentNames = new Set([
+    "장학팀",
+    "국제학사",
+    "학사",
+    "장학",
+    "교무처",
+    "학생과",
+    "행정실",
+  ]);
+
+  for (const m of raw.matchAll(pattern)) {
+    const value = m[1];
+
+    if (
+      m[0].startsWith("작성자") &&
+      (
+        departmentNames.has(value) ||
+        /(?:팀|센터|본부|위원회)$/.test(value)
+      )
+    ) {
+      continue;
+    }
+
+    return true;
+  }
+
+  return false;
+}
+
 export function hasPrivateNoticeInfo(raw) {
   const patterns = [
     ...CONTACT_PATTERNS,
     /학번\s*[:：]?\s*\d{7,10}/,
-    /(?:담당자|작성자|문의자|담당교수|성명|이름)\s*[:：]\s*[가-힣]{2,4}(?=\s|$|[,.(])/,
   ];
 
-  return patterns.some(pattern => pattern.test(raw));
+  return patterns.some(pattern => pattern.test(raw)) ||
+    hasUnlabelledPersonName(raw);
 }
 
 // AI가 날짜를 "2026. 12. 2T15:00:00+09:00"처럼 낼 때 자릿수와 구분자만 고친다.
