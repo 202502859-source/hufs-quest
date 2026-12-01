@@ -1,0 +1,65 @@
+-- 012 (초안 · 실행 금지): 실서비스 chunks 하이브리드 검색 — 시험 DB 011과 같은 방식
+-- 작성: 2026-12-01 (Claude 작성, 이종헌 요청) · 상태: **초안. 실행하지 않음.** 시험 DB(011) 반복 평가 · 숨긴 문항 평가 · 팀 승인 뒤에만.
+-- 대상: 실서비스 chunks · match_chunks. 함수 이름 · 인자 · 반환 형식은 그대로(api/ask.js 변경 없음).
+--
+-- 실행 순서(승인 뒤)
+--   0) 실서비스 chunks 백업: node --env-file=<.env> scripts/apply-enrich-live.mjs  (dry-run이 백업 파일을 만듦)
+--   1) 아래 "적용" 블록 실행 → 이 시점에는 embedding_enriched가 비어 있어 검색 결과가 지금과 같음
+--   2) embedding_enriched 채우기(시험 DB에서 검증한 후보 임베딩을 같은 id로) — 이 단계용 스크립트는 아직 없음.
+--      지금 scripts/apply-enrich-live.mjs는 embedding 칸을 바꾸는 방식이라 하이브리드에는 쓰지 않음(embedding은 원문 그대로 둬야 함).
+--   3) 답변 캐시 버전 갱신(캐시 키에 데이터 버전이 없음):
+--      SELECT public.bump_answer_cache_version(to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
+--
+-- ⚠ npm run ingest(scripts/ingest.mjs)는 chunks를 지우고 다시 넣으므로, 실행하면 embedding_enriched가 비워져(새 행은 null)
+--   원문만으로 검색하게 된다(하이브리드 함수는 null이면 원문 점수만 씀 → 동작은 지금과 같은 상태로 돌아감).
+
+-- 0) 실행 전 확인: 지금 함수 정의가 아래 "되돌리기"와 같은지(005 파일 아래 참고 주석, 대시보드에서 복사한 원본)
+-- select pg_get_functiondef('public.match_chunks(vector, integer, double precision)'::regprocedure);
+
+-- ───────── 적용(초안) ─────────
+-- BEGIN;
+-- ALTER TABLE public.chunks
+--   ADD COLUMN IF NOT EXISTS embedding_enriched vector(1024);
+--
+-- CREATE OR REPLACE FUNCTION public.match_chunks(query_embedding vector, match_count integer DEFAULT 5, min_similarity double precision DEFAULT 0.5)
+--  RETURNS TABLE(id text, title text, url text, section text, text text, similarity double precision)
+--  LANGUAGE sql
+--  STABLE
+-- AS $function$
+--   select s.id, s.title, s.url, s.section, s.text, s.similarity
+--   from (
+--     select c.id, c.title, c.url, c.section, c.text,
+--            greatest(
+--              1 - (c.embedding <=> query_embedding),
+--              coalesce(1 - (c.embedding_enriched <=> query_embedding), -1)
+--            ) as similarity
+--     from chunks c
+--   ) s
+--   where s.similarity >= min_similarity
+--   order by s.similarity desc
+--   limit match_count;
+-- $function$;
+--
+-- revoke execute on function public.match_chunks(vector, integer, double precision) from public, anon, authenticated;
+-- grant execute on function public.match_chunks(vector, integer, double precision) to service_role;
+-- COMMIT;
+
+-- ───────── 되돌리기(초안) ─────────
+-- BEGIN;
+-- CREATE OR REPLACE FUNCTION public.match_chunks(query_embedding vector, match_count integer DEFAULT 5, min_similarity double precision DEFAULT 0.5)
+--  RETURNS TABLE(id text, title text, url text, section text, text text, similarity double precision)
+--  LANGUAGE sql
+--  STABLE
+-- AS $function$
+--   select c.id, c.title, c.url, c.section, c.text,
+--          1 - (c.embedding <=> query_embedding) as similarity
+--   from chunks c
+--   where 1 - (c.embedding <=> query_embedding) >= min_similarity
+--   order by c.embedding <=> query_embedding
+--   limit match_count;
+-- $function$;
+-- revoke execute on function public.match_chunks(vector, integer, double precision) from public, anon, authenticated;
+-- grant execute on function public.match_chunks(vector, integer, double precision) to service_role;
+-- ALTER TABLE public.chunks DROP COLUMN IF EXISTS embedding_enriched;
+-- COMMIT;
+-- 되돌린 뒤 답변 캐시 버전도 다시 갱신(위 3)과 같은 SQL).
