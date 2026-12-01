@@ -9,8 +9,22 @@ const paintRegion = pickPaintRegion(search);
 // 모바일 WebGL 최대 텍스처(보통 4096px)보다 충분히 작게 2×2 조각으로 나눕니다.
 const COLS = 2;
 const ROWS = 2;
+// 미리 구운 맵 그림(새 그림체 전용): 배포할 때 scripts/map/bake-campus-b.mjs가 같은 색칠 함수로 만든 PNG(public/maps/campus-b.png).
+// 있으면 브라우저에서 그리지 않고 이 그림을 조각으로 잘라 씁니다. 없거나 못 불러오면 브라우저에서 그립니다(타이틀에서 미리 그리기 포함).
+// ?mapBake=0 을 붙이면 구운 그림을 쓰지 않습니다(그림 코드를 고친 뒤 개발 서버에서 바로 볼 때 · 비교용).
+export const BAKED = { key: "campus-b-baked", file: "maps/campus-b.png" };
+const BAKE_ON = readMapStyle(search) === "b" && new URLSearchParams(search).get("mapBake") !== "0";
+export function preloadCampusBake(scene) {
+  if (BAKE_ON && !scene.textures.exists(BAKED.key) && !scene.textures.exists("campus-v2-0-0")) scene.load.image(BAKED.key, BAKED.file);
+}
+// 구운 그림을 쓸 수 있으면 그 이미지, 아니면 null(크기가 맵과 다르면 쓰지 않음)
+function bakedImage(scene) {
+  if (!BAKE_ON || !scene.textures.exists(BAKED.key)) return null;
+  const img = scene.textures.get(BAKED.key).getSourceImage();
+  return img && img.width === WORLD_W && img.height === WORLD_H ? img : null;
+}
 // paintMs: 캠퍼스 장면을 시작할 때 맵을 그리느라 쓴 시간. prepaintMs: 타이틀 화면에서 미리 그린 시간(새 그림체 전용, 여러 번에 나눠 씀)
-export const stats = { map: "v2", mapStyle: readMapStyle(search) ?? "default", paintMs: 0, prepaintMs: 0, prepaintDone: false, groundReady: false, chunks: [], textureBytes: 0, fps: 0 };
+export const stats = { map: "v2", mapStyle: readMapStyle(search) ?? "default", mapSource: "painted", paintMs: 0, prepaintMs: 0, prepaintDone: false, groundReady: false, chunks: [], textureBytes: 0, fps: 0 };
 if (typeof window !== "undefined") window.__campusStats = stats;
 
 function canvasFrom(rgba, w, h) {
@@ -33,7 +47,16 @@ const missing = (scene) => CELLS.filter(([r, c]) => !scene.textures.exists(chunk
 function makeChunk(scene, r, c, baked) {
   const w = Math.min(CW, WORLD_W - c * CW);
   const h = Math.min(CH, WORLD_H - r * CH);
-  const canvas = canvasFrom(paintRegion(c * CW, r * CH, w, h), w, h);
+  const whole = bakedImage(scene);
+  let canvas;
+  if (whole) {
+    // 구운 그림에서 이 조각만 옮겨 그림(색칠 계산 없음)
+    canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    canvas.getContext("2d").drawImage(whole, c * CW, r * CH, w, h, 0, 0, w, h);
+    stats.mapSource = "baked";
+  } else canvas = canvasFrom(paintRegion(c * CW, r * CH, w, h), w, h);
   if (baked.length) {
     const ctx = canvas.getContext("2d");
     for (const p of baked) ctx.drawImage(p.image, p.x - c * CW, p.y - r * CH); // 조각 밖으로 나간 부분은 저절로 잘림
@@ -50,6 +73,7 @@ export function addCampusV2Ground(scene, baked = []) {
     const t0 = performance.now();
     for (const [r, c] of todo) makeChunk(scene, r, c, baked);
     releaseLayer(); // 새 그림체의 덧칠 그림(맵 전체 크기)은 텍스처를 만든 뒤 내려놓습니다
+    if (scene.textures.exists(BAKED.key)) scene.textures.remove(BAKED.key); // 조각으로 옮긴 뒤 원본 그림은 메모리에서 내려놓음
     stats.paintMs = Math.round(performance.now() - t0);
     stats.textureBytes = WORLD_W * WORLD_H * 4;
     // 성능 실측용(개발 서버 · Preview 콘솔에서 확인)
@@ -66,7 +90,7 @@ export function addCampusV2Ground(scene, baked = []) {
  */
 let prepaintStarted = false;
 export function prepaintCampusV2(scene, getBaked = () => []) {
-  if (stats.mapStyle !== "b" || prepaintStarted) return;
+  if (stats.mapStyle !== "b" || prepaintStarted || bakedImage(scene)) return; // 구운 그림이 있으면 미리 그릴 것이 없음
   prepaintStarted = true;
   const tick = () => {
     const todo = missing(scene);

@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/map/bake-campus-b.mjs",
     "build": "vite build",
+    "bake:map": "node scripts/map/bake-campus-b.mjs",
     "preview": "vite preview",
     "collect": "node scripts/collect.mjs",
     "calendar": "node scripts/generate-calendar.mjs",
