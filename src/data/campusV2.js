@@ -242,6 +242,13 @@ const plazaRoadPx = (x, y) => {
   const P = LIB_BACK_PX.plaza, [s, d] = plazaSD(Math.floor(x) + 0.5, Math.floor(y) + 0.5);
   return s >= P.s0 && s < P.s1 && Math.abs(d) <= P.half;
 };
+// 16차: 빵명장 남쪽 ~ 횡단보도 사이의 찻길(보도로 바뀜). 양옆 화단 규칙에서는 계속 찻길로 칩니다
+const laneRoadPx = (x, y) => {
+  if (matAt(x, y) !== MAT.outerRoad) return false;
+  const P = LIB_BACK_PX.plaza, [[ax, ay], [bx, by]] = P.lane.endLine, px = Math.floor(x) + 0.5, py = Math.floor(y) + 0.5;
+  const [s, d] = plazaSD(px, py);
+  return s >= P.lane.s0 && Math.abs(d) <= P.half && (bx - ax) * (py - ay) - (by - ay) * (px - ax) < 0;
+};
 // 빵명장 주변의 한 픽셀: "building"(건물) · "planter"(둥근 화단) · "deck" · "around"(둘레 보도) · "alley" · "front"(옛 자리의 골목 · 앞 보도 타일) · null
 export function breadKindPx(x, y) {
   const B = LIB_BACK_PX.bread, S = B.site, [s, d] = plazaSD(x + 0.5, y + 0.5);
@@ -251,7 +258,7 @@ export function breadKindPx(x, y) {
   if (inSD(S.deck, s, d)) return "deck";
   const [t, e] = breadTD(x + 0.5, y + 0.5);
   if (inTD(B.alley, t, e)) return "alley";
-  if (inTD(B.front, t, e)) return "front";
+  if (inTD(B.front, t, e) || pointInPolygon([x + 0.5, y + 0.5], B.fill)) return "front";
   if (inSD(S.around, s, d)) return "around";
   return null;
 }
@@ -264,7 +271,8 @@ export function libBackKindPx(x, y) {
   if (libBackMemo.has(key)) return libBackMemo.get(key);
   const m = matAt(x, y);
   let kind = null;
-  const road = (xx, yy) => matAt(xx, yy) === MAT.outerRoad && !plazaRoadPx(xx, yy); // 남은 찻길
+  const road = (xx, yy) => matAt(xx, yy) === MAT.outerRoad && !plazaRoadPx(xx, yy); // 옆 화단을 두는 기준 찻길(16차에 보도가 된 lane 구간 포함 — 가로수 줄 유지)
+  const kept = (xx, yy) => road(xx, yy) && !laneRoadPx(xx, yy); // 실제로 남은 찻길
   const nearCross = () => { for (let dy = -L.clearPx; dy <= L.clearPx; dy += 2) for (let dx = -L.clearPx; dx <= L.clearPx; dx += 2) if (matAt(x + dx, y + dy) === MAT.crosswalk) return true; return false; };
   const scan = (dir) => { for (let k = 1; k <= L.reachPx; k++) { const mm = matAt(x + dir * k, y); if (mm === MAT.outerRoad || mm === MAT.crosswalk) return k; if (mm >= BUILDING_BASE) return 0; } return 0; };
   const inGap = m === MAT.outside && pointInPolygon([x + 0.5, y + 0.5], L.gap);
@@ -273,9 +281,9 @@ export function libBackKindPx(x, y) {
     if (plazaRoadPx(x, y)) {
       const c = L.plaza.capPx;
       let cap = false;
-      for (let dy = -c; dy <= c && !cap; dy++) for (let dx = -c; dx <= c; dx++) if (dx * dx + dy * dy <= c * c && road(x + dx, y + dy)) { cap = true; break; }
+      for (let dy = -c; dy <= c && !cap; dy++) for (let dx = -c; dx <= c; dx++) if (dx * dx + dy * dy <= c * c && kept(x + dx, y + dy)) { cap = true; break; }
       kind = cap ? "bed" : "walk";
-    }
+    } else if (laneRoadPx(x, y)) kind = "walk";
   } else if (m === MAT.lawn || inGap) {
     const toLeft = scan(-1); // 찻길이 왼쪽 = 도서관 쪽 띠
     const toRight = y < L.facultyMaxY || inGap ? scan(1) : 0; // 찻길이 오른쪽 = 교수연구동 쪽 띠

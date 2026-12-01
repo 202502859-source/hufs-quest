@@ -98,8 +98,9 @@ test("높이 데이터는 걷기 판정에 연결되지 않음: 예전 판정 �
   // 12/1 12차: 사이버관 뒤편의 유리 로비 띠 · 화단 상자 39칸이 더 막혀 879157a0 · 61,657칸 → c666cb3 · 61,618칸
   // 12/1 14차: 사이버관 뒤 화단 통과(+16) · 도서관 뒤편 맵 바깥 틈을 보도로 엶(+203) · 가로수 화단 · 빵명장 둥근 화단 막음(−93) → 9c600525 · 61,744칸
   // 12/1 15차: 빵명장을 찻길 자리로 옮기고 둘레 찻길을 보도로(찻길 +76 · 맵 바깥 +35 · 화단 칸 93 → 72) → e67936bd · 61,876칸
-  assert.equal(fnv(walkGrid()), "e67936bd");
-  assert.equal(walkGrid().reduce((s, v) => s + v, 0), 61876);
+  // 12/1 16차: 옛 빵명장 자리를 보도로 메움(+154) · 빵명장 남쪽 ~ 횡단보도 찻길을 보도로(+116) → 865ecd77 · 62,146칸
+  assert.equal(fnv(walkGrid()), "865ecd77");
+  assert.equal(walkGrid().reduce((s, v) => s + v, 0), 62146);
   assert.equal(fnv(rasterize().mat), "3907ad10");
   assert.deepEqual(SPAWN, { x: 998, y: 1378 });
   const door = doorOf(BUILDINGS.find((b) => b.id === "library"));
