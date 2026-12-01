@@ -44,7 +44,7 @@ import { buildCacheKey, canUseAnswerCache, shouldCacheAnswer, getAnswerCache, se
 import { todayContext, ungroundedDates } from "../shared/academicDate.js";
 import { unsupportedContacts } from "./_lib/contactGuard.js";
 import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs } from "./_lib/decompose.js";
-import { stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
+import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
 
@@ -259,9 +259,9 @@ async function generate(question, lang, docs, subQueries = [], now = new Date(),
     { messages, maxTokens: ANSWER_MAX_TOKENS, temperature: 0, topP: 0.8, repetitionPenalty: 1.1 },
   );
   const usage = usageOf(data);
-  const raw = contentText(data?.result?.message?.content)
+  const raw = stripAnswerUrls(contentText(data?.result?.message?.content)
     .replace(/[\[(]?\s*(출처|sources?)\s*:[^\n\])]*[\])]?/gi, "") // 출처 링크는 화면이 따로 보여 줍니다
-    .replace(/https?:\/\/\S+/g, "")
+  )
     .replace(/\*\*(.+?)\*\*/g, "$1")
     .replace(/^\s*[-*•]\s+/gm, "")
     .replace(/^#+\s*/gm, "")
