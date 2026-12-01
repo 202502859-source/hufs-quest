@@ -164,3 +164,122 @@ test("ask.js: 근거에 없는 날짜 답변은 mode none, 로그 mode guard · 
     }
   }
 });
+
+test("영어 날짜와 숫자 날짜의 근거 일치", async () => {
+  const {
+    ungroundedDates,
+    stripGroundedEnglishDates
+  } = await import("../shared/academicDate.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.03.02: 개강"
+  }];
+
+  assert.deepEqual(
+    ungroundedDates("March 2, 2027", docs),
+    []
+  );
+
+  assert.deepEqual(
+    ungroundedDates("March 2", docs),
+    []
+  );
+
+  assert.ok(
+    ungroundedDates("March 3, 2027", docs)
+      .includes("2027-03-03")
+  );
+
+  assert.ok(
+    ungroundedDates("April 2, 2027", docs)
+      .includes("2027-04-02")
+  );
+
+  assert.ok(
+    ungroundedDates("March 2, 2028", docs)
+      .includes("2028-03-02")
+  );
+
+  assert.equal(
+    stripGroundedEnglishDates("March 2, 2027", docs).trim(),
+    "2, 2027"
+  );
+
+  assert.equal(
+    stripGroundedEnglishDates("March 2, 2028", docs),
+    "March 2, 2028"
+  );
+});
+
+test("영어 날짜 근거 검증: 여러 날짜와 연도", async () => {
+  const { ungroundedDates } =
+    await import("../shared/academicDate.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.02.10 ~ 2027.02.12 수강신청"
+  }];
+
+  assert.deepEqual(
+    ungroundedDates(
+      "February 10, 2027 to February 12, 2027",
+      docs
+    ),
+    []
+  );
+
+  assert.ok(
+    ungroundedDates(
+      "February 10, 2027 to February 13, 2027",
+      docs
+    ).includes("2027-02-13")
+  );
+});
+
+test("영어 축약 기간의 종료일도 근거에 있어야 한다", async () => {
+  const { ungroundedDates } =
+    await import("../shared/academicDate.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.02.10 ~ 2027.02.12 수강신청, 13학점"
+  }];
+
+  assert.deepEqual(
+    ungroundedDates("February 10–12, 2027", docs),
+    []
+  );
+
+  assert.ok(
+    ungroundedDates("February 10–13, 2027", docs)
+      .includes("2027-02-13")
+  );
+
+  assert.ok(
+    ungroundedDates("February 10–12, 2028", docs)
+      .includes("2028-02-10")
+  );
+});
+
+test("유효하지 않은 영어 날짜는 통과시키지 않는다", async () => {
+  const { ungroundedDates } =
+    await import("../shared/academicDate.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.03.02 개강, 32학점, 2027.02.28"
+  }];
+
+  for (const answer of [
+    "March 32, 2027",
+    "February 29, 2027",
+    "February 30, 2027",
+    "April 31, 2027"
+  ]) {
+    assert.ok(
+      ungroundedDates(answer, docs).length > 0,
+      answer
+    );
+  }
+});

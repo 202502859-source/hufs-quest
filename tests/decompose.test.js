@@ -583,3 +583,81 @@ test("ask.js: 숫자 근거 검사에 걸리면 evidence 로그에 근거에 없
     }
   }
 });
+
+test("unsupportedNumbers: 근거와 일치하는 영어 날짜 허용", async () => {
+  const { unsupportedNumbers } =
+    await import("../api/ask.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.03.02: 개강"
+  }];
+
+  for (const date of [
+    "March 2, 2027",
+    "March 2",
+    "march 2, 2027"
+  ]) {
+    assert.deepEqual(
+      unsupportedNumbers(
+        `Classes begin on ${date}. [1]`,
+        docs
+      ),
+      { numbers: [], timeWords: [] },
+      date
+    );
+  }
+});
+
+test("unsupportedNumbers: 날짜 허용이 다른 숫자 검사를 우회하지 않음", async () => {
+  const { unsupportedNumbers } =
+    await import("../api/ask.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.03.02: 개강"
+  }];
+
+  const result = unsupportedNumbers(
+    "Classes begin on March 2, 2027. " +
+    "Students need 999 credits. [1]",
+    docs
+  );
+
+  assert.deepEqual(result, {
+    numbers: ["999"],
+    timeWords: []
+  });
+
+  const wrongMonth = unsupportedNumbers(
+    "Classes begin on April 2, 2027. [1]",
+    docs
+  );
+
+  assert.ok(wrongMonth.timeWords.includes("april"));
+
+  const bareMonth = unsupportedNumbers(
+    "Apply in early March. [1]",
+    docs
+  );
+
+  assert.ok(bareMonth.timeWords.includes("march"));
+});
+
+test("영어 날짜 검사 후에도 날짜 숫자는 보존한다", async () => {
+  const { stripGroundedEnglishDates } =
+    await import("../shared/academicDate.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.05.02 신청"
+  }];
+
+  const result = stripGroundedEnglishDates(
+    "Students may 2 credits.",
+    docs
+  );
+
+  assert.match(result, /\b2\b/);
+  assert.match(result, /credits/);
+});

@@ -506,3 +506,117 @@ test("영어 명시 학기 개강 날짜 유지", () => {
     assert.deepEqual(r.dates, [date], q);
   }
 });
+
+test("ask.js: 영어 날짜 정상 답변과 원문 대체 학기 표시", async () => {
+  const ENV = {
+    ASK_IP_SALT: "test-salt",
+    ASK_EVAL_TOKEN: "test-calendar-token",
+    SUPABASE_URL: "https://db.example.test",
+    SUPABASE_SERVICE_KEY: "test-service-key",
+    CLOVA_API_KEY: "test-clova-key",
+  };
+
+  const saved = Object.fromEntries(
+    Object.keys(ENV).map(k => [k, process.env[k]])
+  );
+
+  Object.assign(process.env, ENV);
+
+  const calls = [];
+  const logs = [];
+
+  const answers = [
+    () => "The spring semester begins on March 2, 2027. [1]",
+    () => "The spring semester begins on March 3, 2027. [1]",
+    () => "The spring semester begins on March 2, 2027. Students need 999 credits. [1]"
+  ];
+
+  const originalFetch = globalThis.fetch;
+  const originalLog = console.log;
+  const originalError = console.error;
+
+  globalThis.fetch = fakeFetch(answers, calls);
+  console.log = (...a) => logs.push(a.join(" "));
+  console.error = () => {};
+
+  try {
+    const { default: handler } =
+      await import("../api/ask.js");
+
+    const call = async (ip) => {
+      const res = {
+        headers: {},
+        setHeader(k, v) { this.headers[k] = v; },
+        status(c) { this.code = c; return this; },
+        json(b) { this.body = b; return this; }
+      };
+
+      await handler({
+        method: "POST",
+        headers: {
+          "x-forwarded-for": ip,
+          "x-ask-eval-token": ENV.ASK_EVAL_TOKEN
+        },
+        body: {
+          question: "When does the spring semester of 2027 begin?",
+          lang: "en"
+        }
+      }, res);
+
+      assert.equal(res.code, 200);
+
+      return res.body;
+    };
+
+    const valid = await call("203.0.113.111");
+
+    assert.equal(valid.mode, "ai");
+    assert.match(valid.answer, /March 2, 2027/);
+    assert.equal(valid.termBasis, undefined);
+    assert.equal(valid.debug?.fallbackReason, null);
+
+    const wrong = await call("203.0.113.112");
+
+    assert.equal(wrong.mode, "evidence");
+    assert.equal(
+      wrong.debug?.fallbackReason,
+      "calendar_mismatch"
+    );
+
+    assert.match(wrong.answer, /2027\.03\.02/);
+
+    assert.deepEqual(wrong.termBasis, {
+      semester: "2027-1",
+      label: "2027학년도 1학기",
+      labelEn: "2027 Spring (1st semester)"
+    });
+
+    assert.equal(wrong.alternatives, undefined);
+
+    const unsupported = await call("203.0.113.113");
+
+    assert.equal(unsupported.mode, "evidence");
+    assert.equal(
+      unsupported.debug?.fallbackReason,
+      "unsupported_number_or_time"
+    );
+
+    assert.equal(
+      unsupported.termBasis?.semester,
+      "2027-1"
+    );
+
+    assert.ok(!unsupported.answer.includes("999"));
+    assert.equal(answers.length, 0);
+
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.log = originalLog;
+    console.error = originalError;
+
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});

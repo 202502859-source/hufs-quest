@@ -53,9 +53,84 @@ function toKey(y, m, d) {
   return `${y}-${pad(month)}-${pad(day)}`;
 }
 
+const ENGLISH_MONTHS = [
+  "january", "february", "march", "april",
+  "may", "june", "july", "august",
+  "september", "october", "november", "december",
+];
+
+// 영어 월·일과 선택적인 연도를 인식합니다.
+const ENGLISH_DATE = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})\b(?:,?\s+(\d{4}))?/gi;
+
+// 축약 기간의 시작일과 종료일을 각각 검증합니다.
+const ENGLISH_RANGE = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})\s*[~–—-]\s*(\d{1,2})\b(?:,?\s+(\d{4}))?/gi;
+
+function expandEnglishRanges(text) {
+  return String(text ?? "").replace(
+    ENGLISH_RANGE,
+    (_, month, first, last, year) => {
+      const suffix = year ? `, ${year}` : "";
+      return `${month} ${first}${suffix} ~ ${month} ${last}${suffix}`;
+    }
+  );
+}
+
+function englishDateKey(match) {
+  const month = ENGLISH_MONTHS.indexOf(
+    match[1].toLowerCase()
+  ) + 1;
+
+  const year = match[3] || "0000";
+  const day = Number(match[2]);
+
+  const y = Number(year);
+  const leap = y % 4 === 0 &&
+    (y % 100 !== 0 || y % 400 === 0);
+
+  const maxDays = [
+    31, leap ? 29 : 28, 31, 30, 31, 30,
+    31, 31, 30, 31, 30, 31
+  ];
+
+  if (day < 1 || day > maxDays[month - 1]) return null;
+
+  return toKey(year, month, day);
+}
+
+// 근거와 일치하는 영어 날짜 표현만 제거합니다.
+// 날짜 이외의 숫자·시기 표현은 그대로 검증합니다.
+export function stripGroundedEnglishDates(answer, docs) {
+  const evidence = docs.map(
+    d => `${d.title ?? ""}\n${d.text ?? ""}`
+  ).join("\n");
+
+  const full = datesIn(evidence, { rangeEnds: true });
+  const partial = monthDaysIn(evidence);
+
+  return expandEnglishRanges(answer).replace(
+    ENGLISH_DATE,
+    (...args) => {
+      const match = args.slice(0, 4);
+      const key = englishDateKey(match);
+
+      if (!key) return match[0];
+
+      const grounded = match[3]
+        ? full.has(key)
+        : partial.has(key.slice(5));
+
+      // 월 이름만 제외하고 숫자는 기존 검사에 남깁니다.
+      // 숫자와 학점 등 다른 표현을 함께 제거하지 않습니다.
+      return grounded
+        ? match[0].slice(match[1].length)
+        : match[0];
+    }
+  );
+}
+
 export function datesIn(text, { rangeEnds = false } = {}) {
   const found = new Set();
-  const source = String(text ?? "");
+  const source = expandEnglishRanges(text);
   for (const m of source.matchAll(FULL_DATE)) {
     const key = toKey(m[1], m[2] ?? m[4], m[3] ?? m[5]);
     if (key) found.add(key);
@@ -64,6 +139,13 @@ export function datesIn(text, { rangeEnds = false } = {}) {
     const endKey = end && toKey(m[1], end[1], end[2]);
     if (endKey) found.add(endKey);
   }
+
+  for (const m of source.matchAll(ENGLISH_DATE)) {
+    if (!m[3]) continue;
+    const key = englishDateKey(m);
+    if (key) found.add(key);
+  }
+
   return found;
 }
 
@@ -72,13 +154,19 @@ export function datesIn(text, { rangeEnds = false } = {}) {
 const MONTH_DAY = /(?<![\d.])(\d{1,2})\s*월\s*(\d{1,2})\s*일|(?<![\d.])(\d{1,2})\.(\d{2})(?![\d.])/g;
 
 export function monthDaysIn(text) {
-  const source = String(text ?? "");
+  const source = expandEnglishRanges(text);
   const found = new Set();
   for (const key of datesIn(source, { rangeEnds: true })) found.add(key.slice(5));
   for (const m of source.matchAll(MONTH_DAY)) {
     const key = toKey("0000", m[1] ?? m[3], m[2] ?? m[4]);
     if (key) found.add(key.slice(5));
   }
+
+  for (const m of source.matchAll(ENGLISH_DATE)) {
+    const key = englishDateKey(m);
+    if (key) found.add(key.slice(5));
+  }
+
   return found;
 }
 
@@ -104,8 +192,14 @@ export function ungroundedDates(answer, docs) {
   const fullDates = datesIn(evidence, { rangeEnds: true });
   const monthDays = monthDaysIn(evidence);
   const { academicYears, years } = evidenceYears(evidence);
-  const text = String(answer ?? "");
+  const text = expandEnglishRanges(answer);
+
+  const invalidEnglishDates = [...text.matchAll(ENGLISH_DATE)]
+    .filter(m => !englishDateKey(m))
+    .map(m => `invalid-date:${m[0]}`);
+
   const missing = [
+    ...invalidEnglishDates,
     ...[...datesIn(text)].filter((key) => !fullDates.has(key)),
     ...[...monthDaysIn(text)].filter((key) => !monthDays.has(key)),
     ...[...text.matchAll(ACADEMIC_YEAR)].map((m) => m[1]).filter((y) => !academicYears.has(y)).map((y) => `${y}학년도`),
