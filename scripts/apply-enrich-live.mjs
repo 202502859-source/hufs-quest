@@ -85,10 +85,23 @@ if (problems.length) {
   console.error(`멈춤(아무것도 쓰지 않음):\n  ${problems.join("\n  ")}`);
   process.exit(1);
 }
+// 답변 캐시: 캐시 키(api/_lib/answerCache.js buildCacheKey)는 배포 환경 · 커밋 SHA · 언어 · 질문뿐이고 데이터 버전이 없다.
+// 대신 get_answer_cache(supabase/006_answer_cache.sql)가 저장된 data_version을 answer_cache_meta의 현재 값과 비교해 거른다.
+// 그래서 DB만 바꾸고 버전을 올리지 않으면, 같은 커밋인 동안 일반 사용자에게 옛 답이 나간다(eval 요청은 캐시를 안 씀).
+const meta = await fetch(`${rest}/answer_cache_meta?select=data_version,updated_at&id=eq.1`, { headers }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+console.log(`답변 캐시 현재 data_version: ${meta?.[0]?.data_version ?? "(읽지 못함)"} (갱신 ${meta?.[0]?.updated_at ?? "-"})`);
 if (!confirm) {
   console.log("\ndry-run이라 여기서 끝냅니다. 실제 반영은 이종헌 승인 뒤 --confirm-live로 실행하세요.");
-  console.log("반영 뒤 `npm run ingest`를 하면 보강 임베딩이 원문 임베딩으로 덮어써집니다(위 주석 참고).");
+  console.log("⚠ 답변 캐시 키에는 데이터 버전이 없습니다. --confirm-live는 쓴 뒤(중간에 실패해도) bump_answer_cache_version으로 data_version을 올려 옛 답을 지웁니다.");
+  console.log("  이 스크립트를 쓰지 않고 DB를 직접 바꿨다면 반드시 수동으로 올리세요: SELECT public.bump_answer_cache_version(to_char(now(), 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'));");
+  console.log("⚠ 반영 뒤 `npm run ingest`를 하면 보강 임베딩이 원문 임베딩으로 덮어써집니다(위 주석 참고).");
   process.exit(0);
+}
+
+// 답변 캐시 버전 갱신: 한 행이라도 쓴 뒤에는 성공 · 실패와 관계없이 반드시 부릅니다.
+async function bumpCache() {
+  const res = await fetch(`${rest}/rpc/bump_answer_cache_version`, { method: "POST", headers, body: JSON.stringify({ p_new_version: new Date().toISOString() }) });
+  console.log(res.ok ? "답변 캐시 버전 갱신 및 기존 캐시 비우기 완료" : `주의: 답변 캐시 버전 갱신 실패 (HTTP ${res.status}) — 위 SQL로 수동 갱신 필요`);
 }
 
 // 3) 실제 반영: embedding 칸만 PATCH
@@ -99,7 +112,10 @@ for (const r of source) {
     headers: { ...headers, Prefer: "return=minimal" },
     body: JSON.stringify({ embedding: typeof r.embedding === "string" ? r.embedding : JSON.stringify(r.embedding) }),
   });
-  if (!res.ok) throw new Error(`${r.id} 반영 실패: HTTP ${res.status} (되돌리기: --restore ${backupFile} --confirm-live)`);
+  if (!res.ok) {
+    if (n > 0) await bumpCache();
+    throw new Error(`${r.id} 반영 실패: HTTP ${res.status} (${n}행 반영된 상태. 되돌리기: --restore ${backupFile} --confirm-live)`);
+  }
   if (++n % 100 === 0) console.log(`  ${n}/${source.length}`);
 }
 const after = await readAll(LIVE);
@@ -108,8 +124,7 @@ const strip = ({ embedding, ...other }) => JSON.stringify(other);
 const embOk = source.filter((r) => sameVec(afterById.get(r.id)?.embedding, r.embedding)).length;
 const otherOk = live.filter((r) => afterById.has(r.id) && strip(afterById.get(r.id)) === strip(r)).length;
 console.log(`반영 뒤 ${LIVE}: ${after.length}행 · embedding 일치 ${embOk}/${source.length} · 다른 칸이 백업과 같은 행 ${otherOk}/${live.length}`);
-const cacheRes = await fetch(`${rest}/rpc/bump_answer_cache_version`, { method: "POST", headers, body: JSON.stringify({ p_new_version: new Date().toISOString() }) });
-console.log(cacheRes.ok ? "답변 캐시 버전 갱신 및 기존 캐시 비우기 완료" : `주의: 답변 캐시 버전 갱신 실패 (HTTP ${cacheRes.status})`);
+await bumpCache();
 if (embOk !== source.length || otherOk !== live.length) {
   console.error(`대조 실패. 되돌리기: node --env-file=<.env> scripts/apply-enrich-live.mjs --restore ${backupFile} --confirm-live`);
   process.exit(1);
