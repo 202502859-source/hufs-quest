@@ -46,6 +46,7 @@
  * - 키 · 개인 연락처(담당자 이름 · 개인 전화)는 넣지 않습니다(공개 저장소).
  * - lifeguide2026(PDF)은 서울캠퍼스 표기 · 서울 번호(02-) · 서울 칸으로 확인한 값만 씁니다. 기존 값(이 파일 · 검색창 조각)과 다르면 넣지 않습니다.
  * - team1124: 공식 자료에 없는 도서관 시험기간 운영, 종헌 확인으로 예외 허용.
+ * - team1201: 도서관 자유열람실 노트북 사용 여부 · 2026년 2학기 기말고사 기간 24시간 확대(12/1 종헌 확인). 원본 안내 이미지가 페이지에서 내려가 팀 확인으로 함께 적음.
  * - 위 규칙은 tests/buildingInfo.test.js가 확인합니다(npm test).
  */
 
@@ -92,6 +93,9 @@ export const SOURCES = {
   libHoursFall2026: { title: "서울도서관 홈페이지 > 이용시간(2026년 2학기 운영시간 안내 이미지, 9/1~12/21, 2026-11-30 확인)", url: "https://lib.hufs.ac.kr/service/facility/hours" },
   // 개인스터디룸 이용안내는 홈페이지에서 팝업으로 열려 따로 주소가 없습니다(문구는 이종헌이 홈페이지에서 옮김).
   libStudyRoom: { title: "서울도서관 홈페이지 > 개인스터디룸 이용안내", url: "https://lib.hufs.ac.kr/" },
+  // 12/1 추가: ① "2026년 2학기 도서관 운영시간 안내" 이미지(9/1~12/21, libHoursFall2026)가 도서관 페이지에서 내려가, 종헌이 갖고 있는 원본 이미지로 다시 확인(자유열람실 운영시간 · 노트북 사용 여부).
+  // ② 도서관 첫 화면 배너 "2026년 2학기 기말고사기간 열람실 운영시간 확대 안내(12/1~12/21)" — 종헌 확인: 자유열람실 24시간 확대가 맞음. 주소가 따로 없어 팀 확인으로 적습니다.
+  team1201: { title: "팀 확인(이종헌, 2026-12-01)", url: null },
   // 11/25 추가(#71 피드백)
   team1125: { title: "팀 확인(이종헌, 2026-11-25)", url: null },
   campus3d: { title: "HUFS 3D 복셀 캠퍼스(서울캠퍼스)", url: "https://www.hufs.ac.kr/sites/hufs/campus3d/index.html?campus=seoul" },
@@ -165,6 +169,7 @@ const AMENITY = { category: "amenity" };
 const L = (ko, en) => ({ ko, en }); // hours · details 한/영 묶음
 const ADDED = "2026-11-24"; // lifeguide2026 · team1124로 새로 넣거나 덧붙인 날
 const ADDED_1130 = "2026-11-30"; // 랠리 4곳 시설 보강(길라잡이 · 시설대관 · S/W · 도서관 층별안내)으로 넣거나 고친 날
+const ADDED_1201 = "2026-12-01"; // 자유열람실 기말고사 기간 비고 · 12/1 팀 확인(team1201)을 더한 날
 const ADDED_1125 = "2026-11-25"; // #71 피드백(AED 삭제 · 88p 전화 · 동아리방 · 학과사무실 · 외부 참고)으로 넣거나 고친 날
 
 // ── 동아리방(lifeguide2026 76~77p 서울캠퍼스 동아리 현황, 표 그대로) ──
@@ -982,19 +987,21 @@ export const BUILDING_INFO = {
       // 자유열람실 운영 요일 · 노트북 사용 여부: 도서관 "2026년 2학기 도서관 운영시간 안내"(9/1~12/21, 11/30 종헌이 옮김)
       // "1, 5 자유열람실 | 24시간 운영(평일 · 토요일 · 일요일)" · "2, 3, 4 자유열람실 | 6:00 - 23:00(평일 · 토요일 · 일요일)" · "공휴일은 휴관입니다.(자유열람실 정상운영)"
       // "1 열람실: 노트북 사용 가능 · 5 열람실: 노트북 사용 금지 · 4 열람실: 노트북 사용 가능 · 2, 3 열람실: 노트북 사용 금지"
+      // 12/1: 제2 · 제3 · 제4의 시험기간 비고(11/24 팀 확인, 중간고사에도 해당)는 글자 그대로 두고 바로 아래에 이번 기말고사 기간 줄(2026.12.1~12.21)을 더함 — 도서관 첫 화면 배너, 종헌 확인(team1201). 한 줄로 붙이면 주요 기능 45자 제한을 넘어 두 줄로 나눔(12/1 종헌 결정).
+      // 평소 운영시간(hours)은 바꾸지 않습니다. 제1 · 제5는 원래 24시간이라 비고가 없습니다.
       o("제1자유열람실", "Reading Room 1", "5F", null, "칸막이형 · 오픈형 열람테이블, 480석 규모", "Partitioned and open tables, about 480 seats", "libFloor", {
         ...OFFICE,
         hours: L("24시간 개방(평일 · 토요일 · 일요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, Sundays, holidays)"),
         details: L(["노트북 사용 가능"], ["Laptops allowed"]),
-        extraSrc: { hours: "libHoursFall2026", details: "libHoursFall2026" },
-        checkedAt: ADDED_1130,
+        extraSrc: { hours: ["libHoursFall2026", "team1201"], details: ["libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       o("제5자유열람실", "Reading Room 5", "5F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
         hours: L("24시간 개방(평일 · 토요일 · 일요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, Sundays, holidays)"),
         details: L(["노트북 사용 금지"], ["No laptops"]),
-        extraSrc: { hours: "libHoursFall2026", details: "libHoursFall2026" },
-        checkedAt: ADDED_1130,
+        extraSrc: { hours: ["libHoursFall2026", "team1201"], details: ["libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       o("개인스터디룸(캐럴)", null, "5F", null, "1인 독실 스터디룸 8실, 컨퍼런스홀 입구 쪽 복도", "8 single-person study rooms in the hallway by the conference hall", "libStudyRoom", {
         ...OFFICE,
@@ -1011,17 +1018,17 @@ export const BUILDING_INFO = {
       o("제4자유열람실", "Reading Room 4", "4F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
-        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "노트북 사용 가능"], ["Note: open 24 hours during official exam periods", "Laptops allowed"]),
-        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026"] },
-        checkedAt: ADDED_1130,
+        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "2026년 2학기 기말고사 기간: 2026.12.1~12.21", "노트북 사용 가능"], ["Note: open 24 hours during official exam periods", "Fall 2026 finals: Dec 1-21, 2026", "Laptops allowed"]),
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       // 3F
       o("제3자유열람실", "Reading Room 3", "3F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
-        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "노트북 사용 금지"], ["Note: open 24 hours during official exam periods", "No laptops"]),
-        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026"] },
-        checkedAt: ADDED_1130,
+        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "2026년 2학기 기말고사 기간: 2026.12.1~12.21", "노트북 사용 금지"], ["Note: open 24 hours during official exam periods", "Fall 2026 finals: Dec 1-21, 2026", "No laptops"]),
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       o("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "3F", null, "자료 대출 · 반납, 이용자 정보서비스", "Book loans and returns, user information services", "libFloor", {
         ...OFFICE,
@@ -1037,9 +1044,9 @@ export const BUILDING_INFO = {
       o("제2자유열람실", "Reading Room 2", "2F", null, "칸막이형 · 오픈형 열람테이블, 80석 규모", "Partitioned and open tables, about 80 seats", "libFloor", {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
-        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "노트북 사용 금지"], ["Note: open 24 hours during official exam periods", "No laptops"]),
-        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026"] },
-        checkedAt: ADDED_1130,
+        details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "2026년 2학기 기말고사 기간: 2026.12.1~12.21", "노트북 사용 금지"], ["Note: open 24 hours during official exam periods", "Fall 2026 finals: Dec 1-21, 2026", "No laptops"]),
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026", "team1201"] },
+        checkedAt: ADDED_1201,
       }),
       o("세미나룸", null, "2F", null, "35석", "35 seats", "libFloor", { ...OFFICE, checkedAt: ADDED }),
       // 1F · 라운지층(LF): 이 두 층의 시설은 스마트플라자와 여는 · 닫는 시간이 같습니다(이종헌 확인, team1124).
