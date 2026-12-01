@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import handler from "../api/ask.js";
+import { narrowCreditQueries, isGraduationCreditQuestion } from "../api/_lib/decompose.js";
 import { resetMemoryLimit } from "../api/_lib/usageLimit.js";
 
 const raw = JSON.parse(
@@ -92,6 +93,35 @@ const CASES = [
     ids: ["11384-10", "11384-01"],
     answer: "Applications are accepted in April. [1]",
     lang: "en"
+  },
+  // 12/1 야간 평가 나빠진 문항 1(종헌 대리 수정): 검색어 정리가 졸업요건 · 수료학점으로 옮겨 가도 졸업학점으로 검색해야 함
+  {
+    name: "졸업 학점 질문은 졸업학점 검색어",
+    question: "2025학번 졸업하려면 몇 학점 필요해?",
+    rewriteOut: "2025학번 졸업요건 수료학점",
+    query: "2025학번 졸업학점",
+    ids: ["11373-01", "11373-02"],
+    answer: "2025학년도 이후 입학생의 졸업학점 합계는 126학점입니다. [1]",
+    lang: "ko"
+  },
+  {
+    name: "수료 질문은 수료학점 검색어 유지",
+    question: "2학년 수료하려면 몇 학점 필요해?",
+    rewriteOut: "2학년 수료학점",
+    query: "2학년 수료학점",
+    ids: ["11391-01"],
+    answer: "126학점 졸업자 기준 2학년 수료학점은 63학점 이상입니다. [1]",
+    lang: "ko"
+  },
+  // 12/1 야간 평가 나빠진 문항 2(core C12 한영혼합, 종헌 대리 수정): 한글이 섞여 한국어 지시문으로 답함.
+  // 영어 제도명 뒤 한국어 병기 · 근거 없는 시기 설명 금지 지시가 들어가야 함
+  {
+    name: "한영혼합 double major · minor 신청 시기",
+    question: "double major랑 minor는 각각 언제 신청해?",
+    query: "이중전공 부전공 신청 시기",
+    ids: ["11384-01", "11385-01"],
+    answer: "Double Major(이중전공)와 Minor(부전공)는 각각 1학년 과정 종료 전에 신청합니다. [1] [2]",
+    lang: "ko"
   }
 ];
 
@@ -160,7 +190,7 @@ async function call(c) {
         result: {
           message: {
             content: JSON.stringify({
-              queries: [c.query]
+              queries: [c.rewriteOut ?? c.query]
             })
           },
           finishReason: "stop"
@@ -276,6 +306,11 @@ for (const c of CASES) {
       /명시되지 않은 특수 제도나 신청 자격을 임의로 추가하지 않는다/
     );
 
+    assert.match(
+      rewrite,
+      /'수료학점'·'학년별 수료'는 질문에 '수료'가 있을 때만/
+    );
+
     assert.equal(
       seen.rewrite.messages[1].content,
       c.question
@@ -292,12 +327,18 @@ for (const c of CASES) {
       assert.match(system, /예외와 그 제한 조건/);
       assert.match(system, /우선 선발 기준을 필수 지원 조건/);
       assert.match(system, /졸업이수학점, 학년별 수료학점/);
+      assert.match(system, /영어 제도 이름\(double major, minor 등\)이 있으면 답에서 그 이름 뒤에 한국어 제도명을 괄호로/);
+      assert.match(system, /Double Major\(이중전공\), Minor\(부전공\)/);
+      assert.match(system, /질문에 없고 \[자료\]에도 없는 시기·학년·자격 설명/);
     } else {
       assert.match(system, /page title, section and source text/);
       assert.match(system, /prioritize the regular program/);
       assert.match(system, /exception and all its limitations/);
       assert.match(system, /priority criteria into mandatory/);
       assert.match(system, /academic-year completion credits/);
+      assert.match(system, /Korean name in parentheses right after the English name/);
+      assert.match(system, /Double Major\(이중전공\), Minor\(부전공\)/);
+      assert.match(system, /Do not add timing, eligibility or other conditions that the question does not ask about and the sources do not state/);
     }
 
     for (const doc of docs) {
@@ -325,3 +366,27 @@ for (const c of CASES) {
     );
   });
 }
+
+// 검색어 좁히기 순수 함수(종헌 대리 수정, 12/1 야간 평가 나빠진 문항 1)
+test("졸업 학점 질문: 수료 · 졸업요건 검색어를 졸업학점으로 좁힘", () => {
+  const q = "2025학번 졸업하려면 몇 학점 필요해?";
+  assert.equal(isGraduationCreditQuestion(q), true);
+  assert.deepEqual(narrowCreditQueries(q, ["2025학번 졸업요건 수료학점"]), ["2025학번 졸업학점"]);
+  assert.deepEqual(narrowCreditQueries(q, ["2025학번 학년별 수료학점"]), ["2025학번 졸업학점"]);
+  assert.deepEqual(narrowCreditQueries(q, ["2025학번 졸업학점"]), ["2025학번 졸업학점"]);
+  assert.deepEqual(narrowCreditQueries("졸업에 학점 필요한 거 얼마야?", ["졸업 이수 학점"]), ["졸업 이수 학점"]);
+});
+
+test("수료 질문: 수료학점 검색어를 그대로 둠", () => {
+  const q = "2학년 수료하려면 몇 학점 필요해?";
+  assert.equal(isGraduationCreditQuestion(q), false);
+  assert.deepEqual(narrowCreditQueries(q, ["2학년 수료학점"]), ["2학년 수료학점"]);
+  assert.deepEqual(narrowCreditQueries("졸업이랑 수료 학점 차이가 뭐야?", ["졸업학점", "수료학점"]), ["졸업학점", "수료학점"]);
+});
+
+test("졸업요건을 직접 묻거나 학점과 무관한 질문은 졸업요건 검색어 유지", () => {
+  assert.deepEqual(narrowCreditQueries("졸업요건이 뭐야?", ["졸업요건"]), ["졸업요건"]);
+  assert.deepEqual(narrowCreditQueries("졸업 요건 학점이 몇 학점이야?", ["졸업요건 학점"]), ["졸업요건 학점"]);
+  assert.deepEqual(narrowCreditQueries("휴학은 최대 몇 년이야?", ["휴학 최대 기간"]), ["휴학 최대 기간"]);
+  assert.equal(narrowCreditQueries("졸업학점은?", null), null);
+});

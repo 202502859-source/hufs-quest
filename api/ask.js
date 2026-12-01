@@ -43,7 +43,7 @@ import { checkAskLimit, checkMemoryAskLimit, isEvalRequest } from "./_lib/usageL
 import { buildCacheKey, canUseAnswerCache, shouldCacheAnswer, getAnswerCache, setAnswerCache } from "./_lib/answerCache.js";
 import { todayContext, ungroundedDates } from "../shared/academicDate.js";
 import { unsupportedContacts } from "./_lib/contactGuard.js";
-import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs } from "./_lib/decompose.js";
+import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs, narrowCreditQueries } from "./_lib/decompose.js";
 import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
@@ -62,6 +62,7 @@ const REWRITE_SYSTEM = [
   "입학 연도나 학년처럼 질문에 있는 조건은 그대로 남긴다.",
   "질문에 명시된 제도의 세부 유형과 예외 대상은 검색어에서도 유지한다. 일반·후기 이중전공, 일반·입대휴학, 일반·군복학, 교내·교외·국가·국가근로장학금, 졸업·조기졸업을 서로 바꾸지 않는다.",
   "여러 제도를 비교하는 질문은 각각의 제도명을 유지하여 검색어를 나누고, 명시되지 않은 특수 제도나 신청 자격을 임의로 추가하지 않는다.",
+  "졸업에 몇 학점이 필요한지 묻는 질문은 '졸업학점'으로 검색하고, '수료학점'·'학년별 수료'는 질문에 '수료'가 있을 때만 쓴다.",
   "질문의 주제가 하나면 검색어를 1개만 만든다. 서로 다른 제도나 서로 다른 일정을 함께 물을 때만 2개로 나눈다. 3개 이상은 만들지 않는다.",
   '출력은 {"queries": ["검색어"]} 형식의 JSON 한 줄만 쓴다.',
   '예: "휴학은 최대 몇 년이야?" → {"queries": ["휴학 최대 기간"]}',
@@ -96,6 +97,8 @@ const SYSTEM = {
     "질문에 바로 답하되, 일반 규칙과 질문한 대상의 예외가 함께 있으면 해당 예외와 그 제한 조건을 빠짐없이 설명한다.",
     "신청 시기, 신청 자격, 우선 선발 기준, 최종 이수 요건은 서로 구분한다. 다른 전공 제도의 신청 자격을 가져오거나 우선 선발 기준을 필수 지원 조건으로 바꾸지 않는다.",
     "졸업이수학점, 학년별 수료학점, 등록학기 수는 서로 다른 기준이다. 졸업학점은 입학년도·캠퍼스·소속 대학·전공 유형에 해당하는 배분표를 근거로 설명한다.",
+    "질문에 영어 제도 이름(double major, minor 등)이 있으면 답에서 그 이름 뒤에 한국어 제도명을 괄호로 함께 쓴다(예: Double Major(이중전공), Minor(부전공)).",
+    "질문에 없고 [자료]에도 없는 시기·학년·자격 설명(예: '두 전공 모두 2학년부터 시작한다')은 덧붙이지 않는다.",
 "입학년도, 학번, 소속 학과, 전공 유형, 적용 교육과정 등에 따라 기준이 달라지는 경우 자료에 명시된 조건과 해당 숫자를 각각 정확하게 제시한다.",
 "일반적인 질문은 3문장 이내로 답하되, 조건별 설명이 필요한 경우에는 정확하고 완전한 답변을 우선하며 3문장 제한을 적용하지 않는다.",
     "각 문장 끝에는 근거로 쓴 자료 번호를 [1], [2]처럼 붙이되, [자료]에 실제로 있는 번호만 쓴다.",
@@ -123,6 +126,8 @@ const SYSTEM = {
 "Answer directly. When a general rule and an exception for the requested group are both stated, explain the applicable exception and all its limitations.",
     "Distinguish application timing, eligibility, priority selection criteria and final completion requirements. Do not borrow eligibility rules from other programs or turn priority criteria into mandatory application requirements.",
     "Distinguish graduation credits, academic-year completion credits and required registration semesters. Use the graduation credit table applicable to the admission year, campus, college and major type.",
+    "Whenever you name an academic program, write its Korean name in parentheses right after the English name, e.g. Double Major(이중전공), Minor(부전공), Late Double Major(후기 이중전공), Leave of Absence(휴학).",
+    "Do not add timing, eligibility or other conditions that the question does not ask about and the sources do not state; for example, never say when a program starts or which year students begin it unless a source says so.",
 "When requirements differ by admission year, student cohort, department, major type, or curriculum, state the exact conditions and corresponding numbers supported by the sources.",
 "Never use placeholders such as **-**, XX, ??, or unspecified year ranges. State an admission-year range only when both endpoints are explicitly supported by the sources; otherwise omit the range and explain only the verified conditions.",
 "Prioritize the requirements of the specific division and campus asked about. Do not include unrelated programs or special exceptions unless directly relevant to the question.",
@@ -178,10 +183,11 @@ async function rewriteQuery(question) {
     );
     usage = usageOf(data);
     const text = contentText(data?.result?.message?.content);
-    const queries = parseQueries(text);
+    // 졸업학점 질문에 수료 · 졸업요건 검색어가 섞이지 않게 서버에서 한 번 더 좁힙니다(api/_lib/decompose.js).
+    const queries = narrowCreditQueries(question, parseQueries(text));
     if (queries) return { queries, format: "json", usage };
     const line = fallbackQuery(text);
-    if (line) return { queries: [line], format: "line", usage };
+    if (line) return { queries: narrowCreditQueries(question, [line]), format: "line", usage };
     return { queries: null, format: "none", usage };
   } catch (err) {
     console.error("query rewrite failed:", err.message);
