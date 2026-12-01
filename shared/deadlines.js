@@ -369,12 +369,12 @@ export const DEADLINES = [
     id: "notice-275153",
     title: {
       ko: "2026학년도 동계방학 <HUFS 사회봉사단> 참가자 모집",
-      en: "",
+      en: "2026 Winter Break HUFS Volunteer Corps Recruitment",
     },
-    dept: { ko: "학생지원팀", en: "" },
+    dept: { ko: "학생지원팀", en: "Student Support Team" },
     category: "campus",
     deadline: "2026-12-17T13:00:00+09:00",
     url: "https://www.hufs.ac.kr/bbs/hufs/2180/275153/artclView.do",
-    // AI 초안(notice:draft). 원문 대조 뒤 아래 줄을 채우세요: checked: { on: "YYYY-MM-DD", by: "임현규" },
+    checked: { on: "2026-12-01", by: "임현규" },
   },
 ];
