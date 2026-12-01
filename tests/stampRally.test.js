@@ -264,7 +264,7 @@ test("12/1 도서관 열람실 문제 5개(library-7 · 9 · 10 · 11 · 12): �
   const laptopOk = (o) => details(o).includes("노트북 사용 가능") && !details(o).includes("노트북 사용 금지");
   const laptopNo = (o) => details(o).includes("노트북 사용 금지") && !details(o).includes("노트북 사용 가능");
   const always24 = (o) => (o.hours?.ko ?? "").includes("24시간");
-  // 기말고사 기간에만 24시간: 평소 운영시간은 24시간이 아니고, 주요 기능에 시험기간 24시간 비고 줄과 바로 아래 이번 기간 줄(2026.12.1~12.21)이 있음
+  // 평소엔 24시간이 아니지만 기말고사 기간에는 24시간: 평소 운영시간은 24시간이 아니고, 주요 기능에 시험기간 24시간 비고 줄과 바로 아래 이번 기간 줄(2026.12.1~12.21)이 있음
   const finalsOnly24 = (o) => { const i = details(o).indexOf("비고: 학교 공식 시험기간에는 24시간 개방"); return !always24(o) && i >= 0 && details(o)[i + 1] === "2026년 2학기 기말고사 기간: 2026.12.1~12.21"; };
   const RULE = { "library-7": laptopOk, "library-9": laptopNo, "library-10": laptopOk, "library-11": always24, "library-12": finalsOnly24 };
   const ANSWER = { "library-7": "제4자유열람실", "library-9": "제5자유열람실", "library-10": "제1자유열람실", "library-11": "제5자유열람실", "library-12": "제2자유열람실" };
@@ -283,7 +283,7 @@ test("12/1 도서관 열람실 문제 5개(library-7 · 9 · 10 · 11 · 12): �
     assert.doesNotMatch([q.question.ko, q.question.en, ...q.options.flatMap((x) => [x.text.ko, x.text.en])].join(" "), /\d{1,2}:\d{2}/, id);
   }
   assert.ok(STAMP_RALLY_QUESTIONS.library.find((q) => q.id === "library-12").basis.src.includes("team1124"), "library-12: 시험기간 비고의 11/24 팀 확인");
-  // 근거 줄 자체: 평소 24시간은 제1 · 제5뿐, 기말고사 기간에만 늘어나는 곳은 제2 · 제3 · 제4, 노트북 가능은 제1 · 제4
+  // 근거 줄 자체: 평소 24시간은 제1 · 제5뿐, 평소엔 아니고 시험기간(이번 기말고사 기간 포함)에 24시간인 곳은 제2 · 제3 · 제4, 노트북 가능은 제1 · 제4
   const names = [1, 2, 3, 4, 5].map((n) => `제${n}자유열람실`);
   assert.deepEqual(names.filter((n) => always24(room(n))), ["제1자유열람실", "제5자유열람실"]);
   assert.deepEqual(names.filter((n) => finalsOnly24(room(n))), ["제2자유열람실", "제3자유열람실", "제4자유열람실"]);

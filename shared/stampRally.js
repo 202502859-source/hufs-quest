@@ -56,7 +56,7 @@ export const STAMP_RALLY_QUESTIONS = {
       // 어려움: 오답은 같은 건물의 제2 · 제5자유열람실(주요 기능 "노트북 사용 금지")
       id: "library-10",
       level: "hard",
-      question: { ko: "노트북으로 과제하려면 어느 자유열람실로 가야 할까?", en: "Which reading room should you go to for laptop assignments?" },
+      question: { ko: "노트북으로 과제하려면 어느 자유열람실로 가야 할까?", en: "Which reading room should you go to if you want to work on your laptop?" },
       options: [opt("제2자유열람실", "Reading Room 2", "library"), opt("제5자유열람실", "Reading Room 5", "library"), opt("제1자유열람실", "Reading Room 1", "library")],
       answer: 2,
       basis: { office: "제1자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1201"] },
@@ -160,10 +160,11 @@ export const STAMP_RALLY_QUESTIONS = {
     {
       // 근거: library.offices "제2자유열람실"(2F) 주요 기능 "비고: 학교 공식 시험기간에는 24시간 개방" · "2026년 2학기 기말고사 기간: 2026.12.1~12.21" + 평소 운영시간은 24시간이 아님
       //   — 출처 libFloor · libHoursFall2026 · team1124 · team1201
-      // 운영시간 예외 문제(12/1 결정, 맨 위 규칙). 어려움: 오답은 같은 건물의 제1 · 제5자유열람실(원래 24시간이라 '늘어나는' 곳이 아님)
+      // 운영시간 예외 문제(12/1 결정, 맨 위 규칙). 어려움: 오답은 같은 건물의 제1 · 제5자유열람실(평소에도 24시간이라 '평소엔 24시간이 아닌' 곳이 아님)
+      // 12/1 문구 수정(종헌): 처음 문구 "…에만 24시간으로 늘어나는"의 '에만'이 시설 안내 비고(학교 공식 시험기간 = 중간고사도 포함)와 어긋나 고침
       id: "library-12",
       level: "hard",
-      question: { ko: "기말고사 기간(2026.12.1~12.21)에만 24시간으로 늘어나는 자유열람실은?", en: "Which reading room extends to 24 hours only during finals (Dec 1-21, 2026)?" },
+      question: { ko: "평소엔 24시간이 아니지만 기말고사 기간(2026.12.1~12.21)에는 24시간 여는 자유열람실은?", en: "Which reading room isn't normally open 24 hours, but is during finals (Dec 1-21, 2026)?" },
       options: [opt("제1자유열람실", "Reading Room 1", "library"), opt("제5자유열람실", "Reading Room 5", "library"), opt("제2자유열람실", "Reading Room 2", "library")],
       answer: 2,
       basis: { office: "제2자유열람실", field: "name · hours · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201"] },
