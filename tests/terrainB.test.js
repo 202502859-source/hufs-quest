@@ -235,3 +235,21 @@ test("사이버관 뒤편: 보도 · 계단 · 높은 마당은 시작 위치에
   const base = walkGridOf("default");
   assert.equal(fnv(base), "67cdc6ba");
 });
+
+// 12차 3 · 4단계(그림만): 본관 앞 판석 보도 · 잔디 · 코르텐 화단, Minerva 채광창 · 화분 · 대나무. 걷기 판정은 바뀌지 않습니다(바뀐 칸은 위 "걷기 판정이 바뀌는 칸" 테스트가 셉니다).
+test("본관 앞 · Minerva 보완 데이터: 화단 상자 · 벤치 · 자갈은 잔디 범위 안, 채광창은 데크 계단 북쪽 · 분수 수반 남쪽, 그 자리의 걷기 판정은 예전 그대로", async () => {
+  const { MAIN_FRONT_M: MF, MINERVA_EXTRAS_M: ME } = await import("../src/data/campusV2Data.js");
+  const L = MF.lawn;
+  for (const [e, n] of MF.planters) assert.ok(e - MF.planter.e / 2 > L.e0 && e + MF.planter.e / 2 < L.e1 && n - MF.planter.n / 2 > L.n0 && n + MF.planter.n / 2 < L.n1, `화단 (${e}, ${n})`);
+  for (const b of MF.benches) assert.ok(b.e0 >= L.e0 && b.e1 <= L.e1 && b.n0 >= L.n0 && b.n1 <= L.n1);
+  assert.ok(MF.gravel.e1 <= L.e1 && MF.gravel.e0 >= L.e0);
+  assert.ok(MF.walk.e1 <= MF.grate.e0 + 1e-9 && MF.grate.e1 <= L.e0 + 1e-9, "보도 → 그레이팅 → 잔디 순서(서 → 동)");
+  assert.ok(ME.lightwell.n0 > DECK_STEPS_M.n1 && ME.lightwell.n1 < HISTORY_FOUNTAIN_M.n0, "채광창은 데크 계단과 분수 수반 사이");
+  // 이 자리들의 판정은 예전 그림과 같음(그림만 바꿈)
+  const base = walkGridOf("default"), b = walkGridOf("b");
+  for (let k = 0; k < base.length; k++) {
+    const [E, N] = cellM(k);
+    const here = (E >= MF.walk.e0 && E < L.e1 && N >= MF.walk.n0 && N < MF.walk.n1 && !inRect(DECK_STEPS_M, E, N)) || (N >= ME.lightwell.n0 && N < ME.lightwell.n1 && E > -8 && E < -3.5);
+    if (here && !inRect(F, E, N) && !v2.minervaPitM(E, N) && !v2.minervaSideWallM(E, N) && !inRect(M.planter, E, N)) assert.equal(b[k], base[k], `(${E.toFixed(1)}, ${N.toFixed(1)})`);
+  }
+});

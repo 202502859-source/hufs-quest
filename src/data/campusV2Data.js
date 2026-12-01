@@ -438,6 +438,34 @@ export const FACULTY_WALK_PX = {
   gap: 3, width: 9, t0: -0.06, t1: 0.5, bed: 5,
   shrubs: [{ t: -0.02, kind: "conifer" }, { t: 0.1, kind: "round" }, { t: 0.2, kind: "conifer" }, { t: 0.3, kind: "round" }, { t: 0.39, kind: "round" }, { t: 0.46, kind: "conifer" }],
 };
+/**
+ * 본관 앞(잔디광장 ~ 본관 길, 12차 3단계) — 새 그림체 전용 · **그림만**(걷기 판정 그대로). 단위는 미터(E, N).
+ * 사진: 14-main-side-path-to-glassbox-2 · 14-lawn-to-main-corten-planters-1(마른 잔디색은 쓰지 않고 맵 잔디색 그대로).
+ * - walk: 본관 정면을 따라 곧게 뻗은 넓은 화강석 판석 보도(짙은 회색 + 밝은 블록 띄엄띄엄).
+ * - grate: 보도와 잔디 사이 배수 그레이팅 띠(짙은 쇠살 + 화강석 테두리).
+ * - lawn: 보도 동쪽의 잔디(지금까지는 블록 포장 광장으로 그렸던 자리). gravel: 잔디 가장자리 흰 자갈 띠.
+ * - planters: 녹슨 철판(코르텐) 직사각 화단 상자 — 가운데 [E, N], 상자마다 나무 한 그루. benches: 낮은 화강석 벤치형 단. lamps: 원반 머리 흰 가로등(빛 없음).
+ */
+export const MAIN_FRONT_M = {
+  walk: { e0: -42.6, e1: -33.6, n0: -66, n1: 24 },
+  grate: { e0: -33.6, e1: -32.4, n0: -62, n1: -8 },
+  lawn: { e0: -32.4, e1: -8.2, n0: -61, n1: -10.5 },
+  gravel: { e0: -9.6, e1: -8.2, n0: -58, n1: -13 },
+  planter: { e: 1.8, n: 3.4 },
+  planters: [[-27, -52], [-21, -40], [-27, -28], [-15, -47], [-14, -22]],
+  benches: [{ e0: -31.2, e1: -30.3, n0: -51, n1: -43 }, { e0: -31.2, e1: -30.3, n0: -35, n1: -27 }, { e0: -31.2, e1: -30.3, n0: -19, n1: -13 }],
+  lamps: [[-33, -46], [-33, -20], [-33, 6]],
+};
+/**
+ * Minerva Complex 보완(12차 4단계) — 그림만. 금색 글자 · 문 자리 · 막힘 판정 · 분수는 8차 그대로.
+ * - lightwell: 인조잔디 채광창(12/1 20:05 종헌: 후보 ④) — 본관 앞 잔디의 옹벽 아래, 높이 경계선을 따라 데크 계단 북쪽(N n0 ~ n1). 경계선에서 동쪽으로 width m.
+ * - pots: 화강석 난간 끝의 갈색 화분 + 원뿔형 침엽수 자리. bamboo: 입구 북쪽 흰 옹벽을 따라 선 대나무 자리.
+ */
+export const MINERVA_EXTRAS_M = {
+  lightwell: { n0: -29.5, n1: -12.5, width: 2.4 },
+  pots: [[2.6, 2.6], [2.6, 25], [-1.2, 0.6]],
+  bamboo: [[-4.6, 24.2], [-2.6, 25.4], [-0.6, 26.4], [1.2, 27.2]],
+};
 export const DECK_STEPS_M = { e0: -4, e1: 8.6, n0: -64.3, n1: -30.6, steps: 7, rampN: 3.4, wallS: 1, glass: [2, 4, 5], block: { e0: 0.6, e1: 3, n0: -49.6, n1: -46.4 } };
 export const PARKING_RAMP_M = { e0: -27.4, e1: -4, n0: -78.9, n1: -69.6, depthPx: 12 };
 export const MINERVA_ENTRANCE_M = {
