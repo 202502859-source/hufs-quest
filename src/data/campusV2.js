@@ -227,15 +227,32 @@ const breadAxes = (() => {
 export const breadPt = (t, d) => [breadAxes.ax + breadAxes.ux * breadAxes.len * t + breadAxes.nx * d, breadAxes.ay + breadAxes.uy * breadAxes.len * t + breadAxes.ny * d];
 const breadTD = (x, y) => { const dx = x - breadAxes.ax, dy = y - breadAxes.ay; return [(dx * breadAxes.ux + dy * breadAxes.uy) / breadAxes.len, dx * breadAxes.nx + dy * breadAxes.ny]; };
 const inTD = (r, t, d) => t >= r.t0 && t < r.t1 && d >= r.d0 && d < r.d1;
-// 빵명장 주변의 한 픽셀: "building"(건물) · "planter"(둥근 화단) · "alley" · "deck" · "front"(걸을 수 있음) · null
+// 15차: 빵명장 새 자리 · 보도로 바꾸는 찻길 구간의 기준 = 찻길 중심선(LIB_BACK_PX.plaza.axis). (s, d) px ↔ 월드 px
+const plazaAxes = (() => {
+  const [[ax, ay], [bx, by]] = LIB_BACK_PX.plaza.axis;
+  const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len;
+  return { ax, ay, ux, uy, nx: uy, ny: -ux };
+})();
+export const breadSitePt = (s, d) => [plazaAxes.ax + plazaAxes.ux * s + plazaAxes.nx * d, plazaAxes.ay + plazaAxes.uy * s + plazaAxes.ny * d];
+const plazaSD = (x, y) => { const dx = x - plazaAxes.ax, dy = y - plazaAxes.ay; return [dx * plazaAxes.ux + dy * plazaAxes.uy, dx * plazaAxes.nx + dy * plazaAxes.ny]; };
+const inSD = (r, s, d) => s >= r.s0 && s < r.s1 && d >= r.d0 && d < r.d1;
+// 보도로 바꾸는 찻길 픽셀인지(찻길 재질이면서 plaza 구간 안)
+const plazaRoadPx = (x, y) => {
+  if (matAt(x, y) !== MAT.outerRoad) return false;
+  const P = LIB_BACK_PX.plaza, [s, d] = plazaSD(Math.floor(x) + 0.5, Math.floor(y) + 0.5);
+  return s >= P.s0 && s < P.s1 && Math.abs(d) <= P.half;
+};
+// 빵명장 주변의 한 픽셀: "building"(건물) · "planter"(둥근 화단) · "deck" · "around"(둘레 보도) · "alley" · "front"(옛 자리의 골목 · 앞 보도 타일) · null
 export function breadKindPx(x, y) {
-  const B = LIB_BACK_PX.bread, [t, d] = breadTD(x + 0.5, y + 0.5);
-  const [px, py] = breadPt(B.planter.t, B.planter.d);
-  if (Math.hypot(x + 0.5 - px, y + 0.5 - py) <= B.planter.r) return "planter";
-  if (inTD(B.rect, t, d)) return "building";
-  if (inTD(B.deck, t, d)) return "deck";
-  if (inTD(B.alley, t, d)) return "alley";
-  if (inTD(B.front, t, d)) return "front";
+  const B = LIB_BACK_PX.bread, S = B.site, [s, d] = plazaSD(x + 0.5, y + 0.5);
+  const [px, py] = breadSitePt(S.planter.s, S.planter.d);
+  if (Math.hypot(x + 0.5 - px, y + 0.5 - py) <= S.planter.r) return "planter";
+  if (inSD(S.rect, s, d)) return "building";
+  if (inSD(S.deck, s, d)) return "deck";
+  const [t, e] = breadTD(x + 0.5, y + 0.5);
+  if (inTD(B.alley, t, e)) return "alley";
+  if (inTD(B.front, t, e)) return "front";
+  if (inSD(S.around, s, d)) return "around";
   return null;
 }
 // 길 넓히기 규칙: 한 픽셀이 "walk"(보도) · "bed"(가로수 · 관목 화단, 막음) · null(그대로) 중 무엇인지. 재질(matAt)만 보고 정합니다
@@ -247,11 +264,19 @@ export function libBackKindPx(x, y) {
   if (libBackMemo.has(key)) return libBackMemo.get(key);
   const m = matAt(x, y);
   let kind = null;
-  const road = (xx, yy) => matAt(xx, yy) === MAT.outerRoad;
+  const road = (xx, yy) => matAt(xx, yy) === MAT.outerRoad && !plazaRoadPx(xx, yy); // 남은 찻길
   const nearCross = () => { for (let dy = -L.clearPx; dy <= L.clearPx; dy += 2) for (let dx = -L.clearPx; dx <= L.clearPx; dx += 2) if (matAt(x + dx, y + dy) === MAT.crosswalk) return true; return false; };
   const scan = (dir) => { for (let k = 1; k <= L.reachPx; k++) { const mm = matAt(x + dir * k, y); if (mm === MAT.outerRoad || mm === MAT.crosswalk) return k; if (mm >= BUILDING_BASE) return 0; } return 0; };
   const inGap = m === MAT.outside && pointInPolygon([x + 0.5, y + 0.5], L.gap);
-  if (m === MAT.lawn || inGap) {
+  if (m === MAT.outerRoad) {
+    // 15차: 보도로 바꾸는 찻길. 남은 찻길과 맞닿는 capPx 안은 관목 화단으로 마감
+    if (plazaRoadPx(x, y)) {
+      const c = L.plaza.capPx;
+      let cap = false;
+      for (let dy = -c; dy <= c && !cap; dy++) for (let dx = -c; dx <= c; dx++) if (dx * dx + dy * dy <= c * c && road(x + dx, y + dy)) { cap = true; break; }
+      kind = cap ? "bed" : "walk";
+    }
+  } else if (m === MAT.lawn || inGap) {
     const toLeft = scan(-1); // 찻길이 왼쪽 = 도서관 쪽 띠
     const toRight = y < L.facultyMaxY || inGap ? scan(1) : 0; // 찻길이 오른쪽 = 교수연구동 쪽 띠
     const near = inGap ? toRight || toLeft || 1 : toLeft && toRight ? Math.min(toLeft, toRight) : toLeft || toRight;
@@ -265,16 +290,23 @@ export function libBackKindPx(x, y) {
   libBackMemo.set(key, kind);
   return kind;
 }
-// 새 그림체에서 이 길 때문에 판정이 바뀌는 칸: "open"(맵 바깥이던 칸을 엶) · "block"(가로수 화단 · 빵명장 둥근 화단) · null
-export function libBackChangePx(x, y) {
+// 그림 · 판정이 함께 쓰는 최종 종류: "building" · "planter" · "bed"(막음) / "deck" · "walk"(걸음) / null(그대로)
+export function libBackFinalPx(x, y) {
   const bk = breadKindPx(x, y);
-  if (bk === "planter") return "block";
-  const outside = matAt(x, y) === MAT.outside;
-  if (bk === "alley" || bk === "deck" || bk === "front") return outside ? "open" : null;
-  if (bk === "building") return null; // 원래 맵 바깥이라 막혀 있음
-  const k = libBackKindPx(x, y);
-  if (k === "bed") return outside ? null : "block";
-  if (k === "walk") return outside ? "open" : null;
+  if (bk === "building" || bk === "planter") return matAt(x, y) >= BUILDING_BASE ? null : bk;
+  const k = libBackKindPx(x, y), m = matAt(x, y);
+  if (bk) {
+    if (k === "bed" && bk === "around") return "bed"; // 둘레 보도 안이라도 남은 찻길과 맞닿는 화단은 그대로
+    if (m === MAT.outside || m === MAT.lawn || (m === MAT.outerRoad && k)) return bk === "deck" ? "deck" : "walk";
+    return null;
+  }
+  return k;
+}
+// 새 그림체에서 이 길 때문에 판정이 바뀌는 칸: "open"(맵 바깥 · 찻길이던 칸을 엶) · "block"(가로수 화단 · 빵명장 건물 · 둥근 화단) · null
+export function libBackChangePx(x, y) {
+  const f = libBackFinalPx(x, y), m = matAt(x, y);
+  if (f === "building" || f === "planter" || f === "bed") return "block";
+  if (f === "walk" || f === "deck") return m === MAT.outside || m === MAT.outerRoad ? "open" : null;
   return null;
 }
 // 사이버관 뒤편에서 퀴즈 상자를 두지 않는 자리: 계단 · 높은 마당 · 로비 · 상자 앞 화강석 띠(둘레 4px 여유)
