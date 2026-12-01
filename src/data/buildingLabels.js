@@ -69,7 +69,13 @@ function roofCenter(b) {
  */
 export function placeBuildingLabel(b, measure, avoid = []) {
   // 자리를 정해 둔 건물(새 그림체의 Minerva Complex: 역사관 밑 입구 앞 마당 — campusV2.js labelAt)
-  if (b.labelAt) return { x: b.labelAt.x, y: b.labelAt.y, scale: b.labelAt.scale ?? 1, lines: 1, fit: "fixed" };
+  if (b.labelAt) {
+    // 자리는 그대로, 이름이 길어 정해 둔 폭(maxW)을 넘으면 글자 크기만 한 단계씩 줄입니다(이름은 바꾸지 않음)
+    const base = b.labelAt.scale ?? 1;
+    const scale = [1, 0.9, 0.8, 0.7].map((k) => base * k).find((s) => !b.labelAt.maxW || measure(s, 1).w <= b.labelAt.maxW) ?? base * 0.7;
+    measure(scale, 1);
+    return { x: b.labelAt.x, y: b.labelAt.y, scale, lines: 1, fit: "fixed" };
+  }
   for (const [scale, lines] of [[1, 1], [0.8, 1], [1, 2], [0.8, 2]]) {
     const { w, h } = measure(scale, lines);
     const spot = nearestFit(b, w, h, avoid);

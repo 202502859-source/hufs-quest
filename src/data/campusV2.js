@@ -125,15 +125,14 @@ export const BUILDINGS = BUILDINGS_M.map((b, index) => {
     // 이름표가 내려간 바닥 위라면 그 깊이만큼 내립니다. 팻말 자리는 4px 격자점에 맞춥니다.
     const M = MINERVA_ENTRANCE_M;
     const snap = (v) => Math.round((v - 2) / CELL_PX) * CELL_PX + 2;
-    const [lx, ly] = toWorld(M.label), [gx, gy] = toWorld(M.guide);
-    built.labelAt = { x: Math.round(lx), y: Math.round(ly) - M.labelLift, scale: M.labelScale }; // 역사기념관 지붕 위(아래쪽 가장자리)
+    const [gx, gy] = toWorld(M.guide);
+    built.labelAt = { x: M.labelPx[0], y: M.labelPx[1], scale: M.labelScale, maxW: M.labelMaxW }; // 역사기념관 지붕 그림 안(아래쪽)
     built.guideAt = { x: snap(gx), y: snap(gy) };
     built.mapLabel = toWorld(M.mapLabel);
   }
   if (MAP_VARIANT_EARLY === "b" && b.id === "history") {
     // 새 그림체: 역사기념관 이름표를 지붕 위쪽 가운데로(12/1 종헌) — 벽의 금색 글자 · 미네르바 입구를 가리지 않게
-    const [hx, hy] = toWorld(HISTORY_LABEL_M.at);
-    built.labelAt = { x: Math.round(hx), y: Math.round(hy) - HISTORY_LABEL_M.lift, scale: 1 };
+    built.labelAt = { x: HISTORY_LABEL_M.px[0], y: HISTORY_LABEL_M.px[1], scale: 1, maxW: HISTORY_LABEL_M.maxW };
   }
   return built;
 });

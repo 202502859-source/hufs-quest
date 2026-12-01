@@ -99,15 +99,23 @@ test("데크 계단 · 미네르바 부채꼴 계단 · 마당은 시작 위치�
 
 test("이름표 2개는 역사기념관 지붕 위(역사기념관 위쪽 · Minerva Complex 아래쪽 입구 위), 시설 안내문 팻말은 마당 바닥 유리문 앞, 미니맵 이름표는 입구 자리", () => {
   const minerva = v2.BUILDINGS.find((b) => b.id === "minerva"), history = v2.BUILDINGS.find((b) => b.id === "history");
-  const label = placeBuildingLabel(minerva, () => ({ w: 60, h: 14 })), hLabel = placeBuildingLabel(history, () => ({ w: 60, h: 14 }));
+  // 이름 길이에 따른 이름표 크기 어림(글자 크기 10px 기준: 한글 한 글자 약 10px, 영문 약 5px + 여백 8px)
+  const sized = (text) => (scale) => ({ w: Math.round(([...text].reduce((s, ch) => s + (/[가-힣]/.test(ch) ? 10 : 5), 0) + 8) * scale), h: Math.round(16 * scale) });
+  const label = placeBuildingLabel(minerva, sized("Minerva Complex"));
   assert.equal(label.fit, "fixed");
-  assert.equal(hLabel.fit, "fixed");
-  assert.ok(label.scale < hLabel.scale, "Minerva 이름표가 조금 작게");
-  // 지붕 위: 이름표 자리에서 벽 높이(32px)만큼 내려온 땅 위 점이 역사기념관 바닥 모양 안
-  const onRoof = (l) => { const [E, N] = toMetersM(l.x, l.y + 32); return E > -33.1 && E < -6.2 && N > -0.8 && N < 28.4; };
-  assert.ok(onRoof(label) && onRoof(hLabel), "이름표가 역사기념관 지붕 위가 아님");
-  assert.ok(label.y - hLabel.y >= 30, "역사기념관이 위, Minerva가 아래(겹치지 않음)");
-  assert.ok(Math.abs(toMetersM(label.x, label.y + 32)[1] - M.center[1]) < 1.5, "Minerva 이름표가 미네르바 입구 바로 위");
+  // 지붕 그림 = 바닥 모양 ∩ 벽 높이(32px)만큼 위로 올린 바닥 모양. 이름표 네 귀퉁이가 모두 그 안에 있어야 함
+  const inFoot = (x, y) => { const [E, N] = toMetersM(x, y); return E > -33.1 && E < -6.2 && N > -0.8 && N < 28.4; };
+  const onRoof = (l, size) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([sx, sy]) => { const x = l.x + (sx * size.w) / 2, y = l.y + (sy * size.h) / 2; return inFoot(x, y) && inFoot(x, y + 32); });
+  assert.ok(onRoof(label, sized("Minerva Complex")(label.scale)), "Minerva Complex 이름표가 지붕 그림 밖으로 나감");
+  let hLabel = null;
+  for (const name of ["역사기념관", "History Memorial Hall"]) {
+    hLabel = placeBuildingLabel(history, sized(name));
+    assert.equal(hLabel.fit, "fixed");
+    assert.ok(onRoof(hLabel, sized(name)(hLabel.scale)), name + " 이름표가 지붕 그림 밖으로 나감(scale " + hLabel.scale + ")");
+    assert.ok(hLabel.y + 8 * hLabel.scale + 4 <= label.y - 7, "두 이름표가 겹침");
+  }
+  assert.ok(label.scale < 1, "Minerva 이름표는 조금 작게");
+  assert.ok(label.y > hLabel.y, "역사기념관이 위, Minerva가 아래");
   const guide = guideSpotOf(minerva);
   assert.deepEqual(guide, minerva.guideAt);
   const g = v2.minervaPitM(...toMetersM(guide.x, guide.y));

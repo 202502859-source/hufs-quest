@@ -2,6 +2,8 @@ import Phaser from "phaser";
 import { applyProgress, getLang, isGuest, onLangChange, session, t } from "../state.js";
 import { SHOW_OUT_OF_SCOPE } from "../data/features.js";
 import { WORLD } from "../data/world.js";
+import { MAP_VARIANT } from "../data/campusV2.js";
+import { splitTwoLines } from "../data/buildingLabels.js";
 import { overviewInfo, overviewTexture, placeName, trackedDestination } from "../ui/campusMap.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
 import { onDeadlinesChange, urgentCount } from "../data/deadlinesApi.js";
@@ -542,9 +544,12 @@ export class HudScene extends Phaser.Scene {
   // 그래도 이미 놓인 이름표와 겹치면 덜 중요한 것을 숨깁니다.
   renderMinimapLabels() {
     const lang = getLang();
+    // 새 그림체(?mapStyle=b)에서는 "Minerva Complex" 이름표가 역사기념관 앞 입구 자리로 옮겨져 둘이 같은 자리를 다툽니다.
+    // 역사기념관을 먼저 놓고(우선 목록 바로 다음) Minerva Complex가 그 아래로 비키게 합니다. 기본 그림의 순서는 그대로입니다.
+    const first = MAP_VARIANT === "b" && WORLD.version === "v2" ? [...MINIMAP_LABEL_FIRST, "history"] : MINIMAP_LABEL_FIRST;
     const rank = (b) => {
-      const i = MINIMAP_LABEL_FIRST.indexOf(b.id);
-      return i >= 0 ? i : MINIMAP_LABEL_FIRST.length;
+      const i = first.indexOf(b.id);
+      return i >= 0 ? i : first.length;
     };
     const areaOf = (b) => (b.box ? (b.box.x1 - b.box.x0) * (b.box.y1 - b.box.y0) : b.w * b.h);
     const order = [...WORLD.buildings].sort((a, b) => rank(a) - rank(b) || areaOf(b) - areaOf(a));
@@ -565,14 +570,28 @@ export class HudScene extends Phaser.Scene {
       const clampX = (v) => Phaser.Math.Clamp(v, m.x + w / 2 + 1, m.x + m.w - w / 2 - 1);
       const clampY = (v) => Phaser.Math.Clamp(v, m.y + h / 2 + 1, m.y + m.h - h / 2 - 1);
       const overlaps = (r) => placed.some((o) => r.x < o.x + o.w + 1 && o.x < r.x + r.w + 1 && r.y < o.y + o.h + 1 && o.y < r.y + r.h + 1);
-      const spot = [[0, 0], [0, -h - 1], [0, h + 1], [-w / 2, 0], [w / 2, 0]]
+      // 새 그림체에서 자리를 다투는 두 이름표(역사기념관 · Minerva Complex)는 비켜 볼 자리를 더 줍니다(아래 두 칸 · 대각선)
+      const crowded = MAP_VARIANT === "b" && WORLD.version === "v2" && (b.id === "history" || b.id === "minerva");
+      const tries = crowded ? [[0, 0], [0, -h - 1], [0, h + 1], [-w / 2, 0], [w / 2, 0], [0, 2 * h + 2], [-w / 2, h + 1], [w / 2, h + 1], [-w / 2, 2 * h + 2], [w / 2, 2 * h + 2], [0, 3 * h + 3], [-w, h + 1], [w, h + 1], [-w, 0], [w, 0], [0, -2 * h - 2]] : [[0, 0], [0, -h - 1], [0, h + 1], [-w / 2, 0], [w / 2, 0]];
+      let spot = tries
         .map(([dx, dy]) => ({ x: clampX(x + dx) - w / 2, y: clampY(y + dy) - h / 2, w, h }))
         .find((r) => !overlaps(r));
+      if (!spot && crowded) {
+        // 새 그림체(?mapStyle=b)에서만: "Minerva Complex" 미니맵 이름표가 역사기념관 앞 입구 자리로 옮겨져 역사기념관 이름표가 겹쳐 빠집니다.
+        // 그래도 자리가 없으면 이 두 이름표만 두 줄(예: "Minerva / Complex") · 조금 작은 글자로 바꿔 다시 놓습니다. 기본 그림의 미니맵은 그대로입니다.
+        label.setText(splitTwoLines(name)).setFontSize(Math.max(6, Math.round(m.label * 0.85))).setAlign("center");
+        const w2 = label.width, h2 = label.height;
+        const cx2 = (v) => Phaser.Math.Clamp(v, m.x + w2 / 2 + 1, m.x + m.w - w2 / 2 - 1);
+        const cy2 = (v) => Phaser.Math.Clamp(v, m.y + h2 / 2 + 1, m.y + m.h - h2 / 2 - 1);
+        spot = [[0, 0], [0, h2 / 2], [0, -h2 - 1], [-w2 / 2, 0], [w2 / 2, 0], [0, h2 + 1], [-w2 / 2, h2], [w2 / 2, h2], [-w2, 0], [w2, 0], [0, -h2 * 2], [0, h2 * 2]]
+          .map(([dx, dy]) => ({ x: cx2(x + dx) - w2 / 2, y: cy2(y + dy) - h2 / 2, w: w2, h: h2 }))
+          .find((r) => !overlaps(r));
+      }
       if (!spot) {
         label.destroy();
         return;
       }
-      label.setPosition(spot.x + w / 2, spot.y + h / 2);
+      label.setPosition(spot.x + spot.w / 2, spot.y + spot.h / 2);
       placed.push(spot);
     });
   }

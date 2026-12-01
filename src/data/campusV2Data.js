@@ -397,8 +397,9 @@ export const MAP_B_ZONES_M = [
  *   사진 16-history-south-sunken-fountain-jets-ref. 수반은 물이라 막습니다. jets: 물줄기가 솟는 한 줄(시작점 · 끝점 · 개수) — 그림은 움직이는 스프라이트(mapPropsB.js).
  *   planter: 수반 동쪽 끝의 갈색 화분 상자 + 작은 나무(수반 안, 막힌 칸).
  */
-// 역사기념관 이름표(새 그림체에서만): 지붕 위쪽(화면 위쪽) 가운데 — 12/1 종헌 표시(파란 상자). lift: 지붕이 땅보다 위에 그려지는 px
-export const HISTORY_LABEL_M = { at: [-24.5, 13.8], lift: 32 };
+// 역사기념관 이름표(새 그림체에서만): 지붕 위쪽(화면 위쪽) 가운데 — 12/1 종헌 표시(파란 상자)
+// px: 이름표 가운데(월드 px) — 지붕 그림(바닥 모양 ∩ 벽 높이만큼 올린 바닥 모양) 안에서 가로로 가장 넓은 위쪽 자리. maxW: 이 폭을 넘으면 글자를 줄임(영어 "History Memorial Hall")
+export const HISTORY_LABEL_M = { px: [1167, 558], maxW: 108 };
 export const HISTORY_FOUNTAIN_M = { e0: -30, e1: -19, n0: -10.6, n1: -1.6, jets: { from: [-26.5, -9.4], to: [-26.5, -2.8], count: 8 }, planter: { e0: -21.4, e1: -19.6, n0: -8.2, n1: -4 } };
 export const DECK_STEPS_M = { e0: -4, e1: 8.6, n0: -64.3, n1: -30.6, steps: 7, rampN: 3.4, wallS: 1, glass: [2, 4, 5], block: { e0: 0.6, e1: 3, n0: -49.6, n1: -46.4 } };
 export const PARKING_RAMP_M = { e0: -27.4, e1: -4, n0: -78.9, n1: -69.6, depthPx: 12 };
@@ -406,6 +407,7 @@ export const MINERVA_ENTRANCE_M = {
   // 12/1 13:03 종헌: 묶음 전체를 역사기념관 동쪽 면의 남북 가운데(N 13.8)로 옮김. 역사기념관 문은 남쪽 끝(N 1.6)으로 옮겨 겹치지 않음
   wallE: -6.2, center: [-12, 13.8], half: 35, courtR: 10.6, outerR: 17, steps: 6, depthPx: 9, glassDepth: 1, wall: 1,
   planter: { e0: -6.2, e1: -3.4, n0: 20.4, n1: 22.8 },
-  // label: "Minerva Complex" 이름표 — 역사기념관 지붕 위 아래쪽(입구 쪽) 가장자리, 미네르바 입구 바로 위(지붕은 땅보다 labelLift px 위에 그려짐). scale: 조금 작게
-  label: [-9.4, 13.8], labelLift: 32, labelScale: 0.8, guide: [-3.6, 16.2], mapLabel: [-1, 13.8],
+  // labelPx: "Minerva Complex" 이름표 자리(월드 px) — 역사기념관 지붕 그림 안의 아래쪽(입구 쪽). 지붕 그림은 아래로 갈수록 좁아져(벽이 차지) 입구 바로 위보다 조금 왼쪽입니다.
+  // labelMaxW: 이 폭(px)을 넘으면 글자를 줄임. labelScale: 조금 작게
+  labelPx: [1165, 579], labelMaxW: 88, labelScale: 0.8, guide: [-3.6, 16.2], mapLabel: [-1, 13.8],
 };
