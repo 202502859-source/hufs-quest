@@ -546,6 +546,7 @@ HUFS MAP 건물 좌표(기준점 37.5975, 127.0585에서 잰 미터, E=동쪽+, 
 - **배포 때 맵 그림 미리 굽기(12/1 3차)**: 위의 "타이틀에서 미리 그리기"는 총 계산량이 그대로라, 맵 전체를 **배포할 때 한 번 그려 PNG로 저장**하고 게임은 그 그림만 불러오게 했습니다.
   - 만드는 곳: `scripts/map/bake-campus-b.mjs`(브라우저와 같은 `paintRegionB`를 Node에서 실행, 약 2.5초) → `public/maps/campus-b.png`(1640×1532, 약 373KB). `package.json`의 `prebuild`라서 `npm run build`(= Vercel 배포) 때 자동으로 만들어집니다. **커밋하지 않습니다(.gitignore).** 개발 서버에서는 `npm run bake:map`.
   - 쓰는 곳: `campusV2Texture.js` — 타이틀 화면에서 불러오고(`preloadCampusBake`), 캠퍼스 장면이 지금과 같은 2×2 조각으로 잘라 텍스처로 씁니다(한 장 크기가 2048px보다 작아 파일은 나누지 않음). 의자 묶음은 그 위에 굽고, 분수는 스프라이트 그대로.
+  - **배포(Vercel)**: `.vercelignore`가 `scripts`를 배포에서 빼므로, 굽기에 필요한 `scripts/map/bake-campus-b.mjs` · `png.mjs` 두 파일만 다시 포함했습니다(처음에는 빠져 있어 배포가 한 번 실패함). `prebuild`는 굽기 스크립트가 없거나 오류가 나도 경고 한 줄만 내고 넘어가 배포를 막지 않습니다 — 그때는 아래 자동 전환으로 동작합니다. 배포에서 실제로 구워졌는지는 `/maps/campus-b.png`가 열리는지와 콘솔의 `__campusStats.mapSource`(`"baked"`)로 확인합니다.
   - **자동 전환**: PNG가 없거나 못 불러오거나 크기가 맵과 다르면 브라우저에서 그립니다(타이틀에서 미리 그리기 포함). `?mapStyle=b&mapBake=0`이면 일부러 브라우저에서 그립니다.
   - **주의**: 개발 서버에서 그림 코드를 고친 뒤에는 `npm run bake:map`을 다시 하거나 `&mapBake=0`으로 봐야 고친 그림이 보입니다(구운 그림이 옛 그림일 수 있음). 배포는 매번 새로 구우므로 해당 없음.
   - 확인: `tests/campusBake.test.js`(구운 PNG를 푼 픽셀 = 그린 픽셀, 3차 뒤 전체 그림 해시 `efac106e`), 브라우저에서도 조각 4개를 읽어 직접 그린 것과 다른 픽셀 0개 확인.
