@@ -1,6 +1,7 @@
-import { GRID_H, GRID_W, WORLD_H, WORLD_W } from "../data/campusV2.js";
+import { CELL_PX, GRID_H, GRID_W, MAP_VARIANT, WORLD_H, WORLD_W, toMetersM } from "../data/campusV2.js";
+import { DECK_STEPS_M, PARKING_RAMP_M } from "../data/campusV2Data.js";
 import { paintOverview } from "./campusV2Paint.js";
-import { pickPaintRegion, readMapStyle, releaseLayer, stepLayer } from "./campusV2PaintB.js";
+import { B_PALETTE, overlayPlacementsB, pickPaintRegion, readMapStyle, releaseLayer, sampleLayer, stepLayer } from "./campusV2PaintB.js";
 
 // 주소에 ?mapStyle=b 가 있을 때만 새 그림체(B방식, docs/GRAPHICS.md 14장). 없으면 기존 색칠 함수 그대로입니다.
 const search = typeof location !== "undefined" ? location.search : "";
@@ -14,12 +15,31 @@ const ROWS = 2;
 // ?mapBake=0 을 붙이면 구운 그림을 쓰지 않습니다(그림 코드를 고친 뒤 개발 서버에서 바로 볼 때 · 비교용).
 export const BAKED = { key: "campus-b-baked", file: "maps/campus-b.png" };
 const BAKE_ON = readMapStyle(search) === "b" && new URLSearchParams(search).get("mapBake") !== "0";
+// 바닥과 따로 올리는 그림(본관 탑): 굽기 스크립트가 같이 만든 PNG(public/maps/campus-b-<key>.png). 캐릭터가 탑 뒤에 있으면 가려지게 깊이를 밑변 y로 둡니다.
+export const overlayKey = (key) => `campus-b-over-${key}`;
+export const overlayFile = (key) => `maps/campus-b-${key}.png`;
+const OVERLAYS = readMapStyle(search) === "b" ? overlayPlacementsB() : [];
 export function preloadCampusBake(scene) {
-  if (BAKE_ON && !scene.textures.exists(BAKED.key) && !scene.textures.exists("campus-v2-0-0")) scene.load.image(BAKED.key, BAKED.file);
+  if (!BAKE_ON) return;
+  if (!scene.textures.exists(BAKED.key) && !scene.textures.exists("campus-v2-0-0")) scene.load.image(BAKED.key, BAKED.file);
+  for (const o of OVERLAYS) if (!scene.textures.exists(overlayKey(o.key))) scene.load.image(overlayKey(o.key), overlayFile(o.key));
+}
+// 구운 탑 그림을 못 불러왔을 때: 브라우저에서 그린 덧칠 그림에서 떼어 텍스처로 만듭니다(덧칠 그림을 내려놓기 전에 불러야 함)
+function storeOverlays(scene) {
+  if (!OVERLAYS.length || OVERLAYS.every((o) => scene.textures.exists(overlayKey(o.key)))) return;
+  for (const ov of sampleLayer().overlays) if (!scene.textures.exists(overlayKey(ov.key))) scene.textures.addCanvas(overlayKey(ov.key), canvasFrom(ov.rgba, ov.w, ov.h));
+}
+const overlaysReady = (scene) => OVERLAYS.every((o) => { const t = scene.textures.exists(overlayKey(o.key)) && scene.textures.get(overlayKey(o.key)).getSourceImage(); return t && t.width === o.w && t.height === o.h; });
+// 탑 이미지를 장면에 올립니다. 돌려주는 값: 올린 그림의 사각형 목록(이름표가 이 밑에 깔리지 않게 피할 때 씀)
+export function addCampusV2Overlays(scene) {
+  return OVERLAYS.filter((o) => scene.textures.exists(overlayKey(o.key))).map((o) => {
+    scene.add.image(o.x, o.y, overlayKey(o.key)).setOrigin(0).setDepth(o.baseY);
+    return { x0: o.x, y0: o.y, x1: o.x + o.w, y1: o.y + o.h };
+  });
 }
 // 구운 그림을 쓸 수 있으면 그 이미지, 아니면 null(크기가 맵과 다르면 쓰지 않음)
 function bakedImage(scene) {
-  if (!BAKE_ON || !scene.textures.exists(BAKED.key)) return null;
+  if (!BAKE_ON || !scene.textures.exists(BAKED.key) || !overlaysReady(scene)) return null; // 탑 그림도 같이 구워져 있어야 구운 바닥을 씀(아니면 둘 다 브라우저에서 그림)
   const img = scene.textures.get(BAKED.key).getSourceImage();
   return img && img.width === WORLD_W && img.height === WORLD_H ? img : null;
 }
@@ -72,6 +92,7 @@ export function addCampusV2Ground(scene, baked = []) {
   if (todo.length) {
     const t0 = performance.now();
     for (const [r, c] of todo) makeChunk(scene, r, c, baked);
+    if (stats.mapSource !== "baked") storeOverlays(scene);
     releaseLayer(); // 새 그림체의 덧칠 그림(맵 전체 크기)은 텍스처를 만든 뒤 내려놓습니다
     if (scene.textures.exists(BAKED.key)) scene.textures.remove(BAKED.key); // 조각으로 옮긴 뒤 원본 그림은 메모리에서 내려놓음
     stats.paintMs = Math.round(performance.now() - t0);
@@ -100,6 +121,7 @@ export function prepaintCampusV2(scene, getBaked = () => []) {
     if (stepLayer()) {
       makeChunk(scene, todo[0][0], todo[0][1], getBaked());
       if (todo.length === 1) {
+        storeOverlays(scene);
         releaseLayer();
         stats.textureBytes = WORLD_W * WORLD_H * 4;
         stats.prepaintDone = true;
@@ -113,6 +135,20 @@ export function prepaintCampusV2(scene, getBaked = () => []) {
 }
 
 // 전체 지도 · 미니맵용 축소 그림(1m = 1px)
+// 새 그림체에서는 본관 앞 데크 계단 자리를 유리색이 아닌 데크 색(단마다 어두운 줄)으로, 지하주차장 입구는 회색 경사로 색으로 고쳐 칠합니다.
 export function campusV2OverviewCanvas() {
-  return canvasFrom(paintOverview(), GRID_W, GRID_H);
+  const rgba = paintOverview();
+  if (MAP_VARIANT === "b") {
+    const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+    const deck = hex(B_PALETTE.deck), deckDark = hex(B_PALETTE.deckDark), ramp = hex(B_PALETTE.rampP1), tunnel = hex(B_PALETTE.tunnel);
+    const D = DECK_STEPS_M, P = PARKING_RAMP_M;
+    for (let j = 0; j < GRID_H; j++) for (let i = 0; i < GRID_W; i++) {
+      const [E, N] = toMetersM(i * CELL_PX + 2.5, j * CELL_PX + 2.5);
+      let c = null;
+      if (E >= D.e0 && E < D.e1 && N >= D.n0 && N < D.n1) c = Math.floor(((E - D.e0) / (D.e1 - D.e0)) * D.steps * 2) % 2 ? deckDark : deck;
+      else if (E >= P.e0 && E < P.e1 && N >= P.n0 && N < P.n1) c = E < P.e0 + 3 ? tunnel : ramp;
+      if (c) rgba.set(c, (j * GRID_W + i) * 4);
+    }
+  }
+  return canvasFrom(rgba, GRID_W, GRID_H);
 }

@@ -124,7 +124,8 @@ const GRAY = { wall: "grayStone", side: "grayShade", line: "grayLine" };
 const PINK_LOWER = (floors) => ({ floors, wall: "pinkStone", side: "pinkShade", line: "pinkLine" });
 
 // 본관 치수(px): 층 높이 · 가운데 블록 벽 높이 · 탑 꼭대기 높이 · 열주가 벽 앞으로 나온 정도 · 열주 반폭 · 기둥 간격 · 기둥 폭 · 기둥 높이 · 띠 · 박공 · 날개 기둥 간격
-export const MAIN = { floor: 8, blockH: 32, towerTop: 88, out: 3, half: 24, period: 9, col: 3, colH: 17, bandH: 4, pedH: 10, wing: 8 };
+// 12/1 5차: 열주를 날개 처마에 닿을 만큼(기둥 28px, 폭 59px = 정면 벽의 약 1/3) 키우고, 탑은 바닥을 좁히고(폭 76px = 열주의 약 1.3배, 깊이 9m) 보이는 층을 12층으로
+export const MAIN = { floor: 8, blockH: 40, towerTop: 124, out: 3, half: 30, period: 11, col: 4, colH: 28, bandH: 4, pedH: 12, wing: 8, capH: 7 };
 
 export const B_BUILDINGS = {
   // 표본 구역
@@ -152,9 +153,12 @@ export const B_BUILDINGS = {
     raised: [
       { poly: [-50, -42.5, -29.7, -25.5], base: MAIN.blockH, top: MAIN.blockH + 7, facade: mainPavilion, roof: ROOF.white },
       { poly: [-50, -42.5, 6.7, 10.8], base: MAIN.blockH, top: MAIN.blockH + 7, facade: mainPavilion, roof: ROOF.white },
-      { poly: [-61, -45, -19.4, 0.6], base: MAIN.blockH, top: MAIN.towerTop, facade: mainTower, roof: ROOF.white, tower: true },
+      // 열주 윗부분(박공 꼭대기)이 날개 처마보다 높아, 정문 위 가운데만 한 단 높은 덩어리로 올립니다
+      { poly: [-46.5, -42.5, -18.6, -0.2], base: MAIN.blockH, top: MAIN.blockH + MAIN.capH, facade: mainPorticoCap, roof: ROOF.white },
+      // 탑: sprite — 바닥 텍스처가 아니라 별도 이미지로 올려, 탑 뒤쪽 땅의 캐릭터가 탑에 가려지게 합니다(깊이 = 탑 밑변의 가장 아래 y)
+      { poly: [-54, -45, -19.9, 1.1], base: MAIN.blockH, top: MAIN.towerTop, facade: mainTower, roof: ROOF.white, tower: true, sprite: "tower" },
     ],
-    flagpoles: [[-47, -23], [-47, -21.2], [-47, 2.6]], // 탑 옆 지붕 위 가는 국기 게양대(미터)
+    flagpoles: [[-48.5, -23.5], [-48.5, -21.8], [-48.5, 3.4]], // 탑 옆 지붕 위 가는 국기 게양대(미터)
   },
   // 역사관 — 흰색 4층, 넓은 창 칸. 화면에 보이는 벽의 맨 아래 한 단은 미네르바 컴플렉스 입구(어두운 유리)(사진 99-history-hall-minerva-road)
   history: {
@@ -219,11 +223,11 @@ export function mainPorticoColor(dx, vv) {
   if (vv < 2) return dx < -P.half - 1 || dx > P.half ? null : vv === 1 ? "mainColumn" : "mainIvoryMid";
   if (vv < band0) {
     if (dx < -P.half || dx >= P.half) return null;
-    const m = (dx + P.half) % P.period; // 0~1 기둥 밝은 면, 2 그늘 면, 3~8 기둥 사이
+    const m = (dx + P.half) % P.period; // 0 ~ col-2 기둥 밝은 면, col-1 그늘 면, 나머지 기둥 사이
     if (vv < 4 || vv >= band0 - 2) return m <= P.col || m === P.period - 1 ? (vv === 2 ? "mainIvoryMid" : "mainColumn") : "mainRecess"; // 받침 · 기둥머리
     if (m < P.col - 1) return "mainColumn";
     if (m === P.col - 1) return "mainIvoryMid";
-    return vv < 12 && (m === 5 || m === 6) ? "mainGlassDark" : "mainRecess"; // 기둥 사이 안쪽: 그늘 + 아래쪽에 청록 유리문
+    return vv < 18 && m >= 6 && m <= 8 ? (vv === 17 ? "mainGlassLight" : "mainGlassDark") : vv >= band0 - 9 ? "porticoDeep" : "mainRecess"; // 기둥 사이 안쪽: 그늘 + 아래쪽에 청록 유리문
   }
   if (vv < ped0) {
     if (dx < -P.half - 2 || dx > P.half + 1) return null;
@@ -233,7 +237,7 @@ export function mainPorticoColor(dx, vv) {
   const c = dx + 0.5;
   if (Math.abs(c) > hw) return null;
   if (Math.abs(c) > hw - 2.2 || vv === ped0) return "mainColumn";
-  if (Math.abs(c) < 1.6 && vv >= ped0 + 3 && vv <= ped0 + 5) return "mainColumn"; // 둥근 장식
+  if (Math.hypot(c, vv - (ped0 + 5)) < 2.3) return "mainColumn"; // 둥근 장식
   return "mainIvoryShade";
 }
 function mainFront({ x, v, H, face, door }) {
@@ -253,19 +257,25 @@ function mainFront({ x, v, H, face, door }) {
   if (v === 0) return "mainIvoryShade";
   if (v === H - 3) return x % 2 ? "mainIvoryMid" : "mainIvory"; // 얇은 난간
   const m = (((dx % MAIN.wing) + MAIN.wing) % MAIN.wing);
-  if (v < 16) {
+  if (v < 20) {
     // 1~2층: 기둥 회랑(열주 반복) — 아이보리 기둥 사이에 세로로 긴 청록 유리(가운데 열주의 짙은 그늘과 구분되게 한 단계 밝게)
-    if (v >= 14) return v === 15 ? "mainIvory" : "mainIvoryMid";
+    if (v >= 18) return v === 19 ? "mainIvory" : "mainIvoryMid";
     if (m < 2) return "mainIvory";
     if (m === 2) return "mainIvoryMid";
-    if (v >= 12) return "mainIvoryShade";
-    return m >= 4 && m <= 6 ? (v === 11 ? "mainGlassLight" : "mainGlassDark") : "mainIvoryShade";
+    if (v >= 15) return "mainIvoryShade";
+    return m >= 4 && m <= 6 ? (v === 14 ? "mainGlassLight" : "mainGlassDark") : "mainIvoryShade";
   }
-  // 위층: 네모난 청록 창 한 줄씩
-  const fv = (v - 16) % 7;
-  if (fv === 6) return "mainIvoryMid";
-  if (fv >= 1 && fv <= 4 && m >= 3 && m <= 6) return fv === 1 ? "mainGlassLight" : "mainGlass";
+  // 위층 2개 층: 네모난 청록 창 한 줄씩
+  const fv = (v - 20) % 8;
+  if (v >= 36) return "mainIvoryMid";
+  if (fv === 7) return "mainIvoryMid";
+  if (fv >= 2 && fv <= 5 && m >= 3 && m <= 6) return fv === 2 ? "mainGlassLight" : "mainGlass";
   return "mainIvory";
+}
+// 정문 위 가운데 덩어리: 박공 꼭대기가 이어지는 벽(열주 색 함수를 벽 높이만큼 올려 이어 그림)
+function mainPorticoCap({ x, v, H, face, cx }) {
+  if (face === "side") return v >= H - 1 ? "mainColumn" : "mainIvoryShade";
+  return mainPorticoColor(x - cx, v + MAIN.blockH + MAIN.out) ?? (v >= H - 1 ? "mainColumn" : v === H - 2 ? "mainIvoryMid" : "mainIvory");
 }
 // 양 끝 파빌리온(날개보다 한 단 높은 네모 덩어리): 창 한 줄 + 처마
 function mainPavilion({ x, v, H, face }) {
@@ -285,7 +295,7 @@ function mainTower({ x, v, H, face, cx, half }) {
     const m = ((x % 6) + 6) % 6;
     if (v >= sign0) return "mainIvoryShade";
     if (v >= crown0) return v === crown0 ? "mainIvoryMid" : m < 2 ? "mainIvoryMid" : "mainRecess";
-    if (m < 2 || v % 7 === 6) return "mainIvoryShade";
+    if (m < 2 || v % 6 === 5) return "mainIvoryShade";
     return "mainGlassDark";
   }
   const dx = x - cx;
@@ -303,31 +313,34 @@ function mainTower({ x, v, H, face, cx, half }) {
     if (pier) return "mainIvory";
     return (((dx + half) % 5) + 5) % 5 < 2 ? "mainColumn" : "mainRecess";
   }
-  if (pier) return v % 7 === 6 ? "mainIvoryMid" : Math.abs(dx) === half - 6 ? "mainIvoryMid" : "mainIvory";
+  if (pier) return v % 6 === 5 ? "mainIvoryMid" : Math.abs(dx) === half - 6 ? "mainIvoryMid" : "mainIvory";
   const m = (((dx + half - 6) % 10) + 10) % 10; // 0~2 세로 기둥띠, 3~9 유리
   if (m < 2) return "mainIvory";
   if (m === 2) return "mainIvoryMid";
-  if (v % 7 === 6) return "mainIvoryMid"; // 층 띠
-  return m === 6 ? "mainGlassLight" : v % 7 === 5 ? "mainGlassLight" : "mainGlass";
+  if (v % 6 === 5) return "mainIvoryMid"; // 층 띠(층당 6px — 몸통 10개 층 + 크라운 2개 층 = 보이는 층 12층)
+  return m === 6 ? "mainGlassLight" : v % 6 === 4 ? "mainGlassLight" : "mainGlass";
 }
-// 역사관 동쪽 벽 맨 아래(미네르바 입구 마당 앞, 사진 16-history-minerva-entrance-overview): 미네르바 1층 유리벽(진한 청록 유리 + 세로 멀리온 + 가운데 유리문 2짝
-// + 안쪽 불빛 점) → 그 위 흰 띠에 금색 "Minerva Complex" 글자(작아서 금색 짧은 선 무늬). 유리벽은 마당 깊이만큼 아래로 더 이어집니다(campusV2PaintB.js).
+// 미네르바 입구(역사관 남쪽 면 아래 꺼진 마당, 사진 16-history-minerva-entrance-overview · 16-minerva-sunken-stairs-entrance-close).
+// 마당 서쪽 끝 벽(카메라를 향한 면) = 미네르바 1층 유리벽: 진한 청록 유리 + 세로 멀리온 + 가운데 유리문 2짝 + 안쪽 불빛 점, 맨 위는 흰 띠 + 금색 글자 줄.
 const MINERVA_X = [toWorld([MINERVA_ENTRANCE_M.e0, MINERVA_ENTRANCE_M.n0])[0], toWorld([MINERVA_ENTRANCE_M.e0, MINERVA_ENTRANCE_M.n1])[0]].map(Math.round);
 export function minervaGlass(x, h, hash) {
-  // h: 마당 바닥에서 위로 몇 px. 가운데 문 2짝(진한 유리 + 가는 문틈), 그 밖은 세로 멀리온 4px 간격
+  // h: 마당 바닥에서 위로 몇 px
   const mid = Math.round((MINERVA_X[0] + MINERVA_X[1]) / 2);
   const dx = x - mid;
-  if (Math.abs(dx) <= 4 && h <= 9) return dx === 0 ? "doorGap" : Math.abs(dx) === 4 || h === 9 ? "podiumLine" : "doorGlass";
+  const top = MINERVA_ENTRANCE_M.depthPx;
+  if (h >= top - 1) return h === top ? "eave" : Math.abs(dx) <= 10 && dx % 3 !== 0 ? "gold" : "eave"; // 흰 띠 + 금색 글자 줄
+  if (Math.abs(dx) <= 4) return dx === 0 ? "doorGap" : Math.abs(dx) === 4 || h === top - 2 ? "podiumLine" : "doorGlass";
   if ((x - MINERVA_X[0]) % 4 === 0) return "podiumLine";
   if (hash(x, h + 77) > 0.965) return "tunnelLamp"; // 안쪽 불빛
   return h % 6 === 0 ? "podiumLight" : "podium";
 }
-function historyMinerva({ x, v, face, hash }) {
-  if (face !== "front" || x < MINERVA_X[0] || x > MINERVA_X[1] || v < 1 || v > 9) return null;
-  if (v <= 6) return minervaGlass(x, v + MINERVA_ENTRANCE_M.depthPx, hash);
-  if (v === 7 || v === 9) return "eave";
-  const dx = x - Math.round((MINERVA_X[0] + MINERVA_X[1]) / 2);
-  return Math.abs(dx) <= 13 && dx % 3 !== 0 ? "gold" : "eave"; // 금색 글자 줄
+// 역사관 남쪽 면(화면에서 좁게 보이는 면)의 맨 아래: 마당을 따라 이어지는 미네르바 유리벽(진한 청록 + 멀리온) + 그 위 흰 띠에 금색 "Minerva Complex" 글자 줄
+const MINERVA_SIDE_X = [toWorld([MINERVA_ENTRANCE_M.glassTo, MINERVA_ENTRANCE_M.n1])[0], toWorld([MINERVA_ENTRANCE_M.courtTo, MINERVA_ENTRANCE_M.n1])[0]].map(Math.round);
+function historyMinerva({ x, v, face }) {
+  if (face !== "side" || x < MINERVA_SIDE_X[0] || x > MINERVA_SIDE_X[1] || v < 1 || v > 10) return null;
+  if (v <= 7) return x % 3 === 0 ? "podiumLine" : v === 4 ? "podiumLight" : "podium";
+  if (v === 8 || v === 10) return "eave";
+  return x % 2 ? "gold" : "eave"; // 금색 글자 줄
 }
 
 // 법학관(사진 99-law-front-entrance-lawn-ref): 문 위 둥근 아치 유리 + 그 위 가운데 세로 유리 칸 + 맨 위 작은 삼각 박공

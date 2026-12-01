@@ -176,6 +176,34 @@ export function wallHeightOf(b, part) {
   return Math.max(4, Math.min(p.h, Math.floor((Math.max(...ys) - Math.min(...ys)) * WALL_MAX_RATIO)));
 }
 
+// 별도 이미지로 올리는 솟은 덩어리(본관 탑)의 자리: 그림을 그리지 않고 바닥 모양만으로 계산합니다.
+// { x, y, w, h } = 이미지가 놓일 월드 px 사각형, baseY = 화면에서 탑 벽의 맨 아래 y(이 값이 깊이 — 캐릭터 y가 이보다 작으면 탑 뒤)
+function raisedBox(rv) {
+  const [e0, e1, n0, n1] = rv.poly;
+  const T = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]].map(toWorld);
+  const xa = Math.floor(Math.min(...T.map((p) => p[0]))), xb = Math.ceil(Math.max(...T.map((p) => p[0])));
+  const ya = Math.floor(Math.min(...T.map((p) => p[1]))), yb = Math.ceil(Math.max(...T.map((p) => p[1])));
+  let top = Infinity, bot = -Infinity;
+  for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb; y++) if (pointInPolygon([x + 0.5, y + 0.5], T)) { top = Math.min(top, y); bot = Math.max(bot, y); }
+  return { x: xa, y: top - rv.top, w: xb - xa + 1, h: bot - rv.base - (top - rv.top) + 1, baseY: bot - rv.base }; // baseY: 화면에서 탑 벽의 맨 아래 줄(지붕 위에 선 자리)
+}
+export function overlayPlacementsB() {
+  return Object.values(B_BUILDINGS).flatMap((spec) => (spec.raised ?? []).filter((rv) => rv.sprite).map((rv) => ({ key: rv.sprite, ...raisedBox(rv) })));
+}
+// 바닥 그림(paintRegionB) 위에 별도 이미지(탑)까지 얹은 그림 — 캡처 · 확인용. 게임에서는 탑을 이미지로 따로 올립니다.
+export function paintRegionBFull(x0, y0, w, h) {
+  const out = paintRegionB(x0, y0, w, h);
+  for (const ov of sampleLayer().overlays) {
+    for (let y = Math.max(ov.y, y0); y < Math.min(ov.y + ov.h, y0 + h); y++) for (let x = Math.max(ov.x, x0); x < Math.min(ov.x + ov.w, x0 + w); x++) {
+      const s = ((y - ov.y) * ov.w + (x - ov.x)) * 4;
+      if (!ov.rgba[s + 3]) continue;
+      const o = ((y - y0) * w + (x - x0)) * 4;
+      out[o] = ov.rgba[s]; out[o + 1] = ov.rgba[s + 1]; out[o + 2] = ov.rgba[s + 2];
+    }
+  }
+  return out;
+}
+
 let layer = null;
 // 맵 전체 크기의 덧칠 그림. { rgba, mask, W, H, ledge, trees } — mask가 1인 픽셀만 기존 그림을 덮어씁니다.
 // 맵 텍스처를 다 만든 뒤에는 releaseLayer()로 메모리를 돌려줍니다(다시 부르면 다시 만듭니다).
@@ -244,7 +272,7 @@ function* buildLayer() {
         if (!OPEN_GROUND.has(cls[j]) || zoneOf[j] >= 0) continue;
         const [E, N] = metersAt(x, y);
         if (!pointInPolygon([E, N], z.poly)) continue;
-        cls[j] = z.kind === "stairs" && !stairPart(z, E, N) ? CLS.pave : CLS[z.kind];
+        if (z.kind !== "sunken") cls[j] = z.kind === "stairs" && !stairPart(z, E, N) ? CLS.pave : CLS[z.kind]; // sunken: 그림은 8-2에서, 여기서는 턱만 뺌
         zoneOf[j] = z.k;
       }
     }
@@ -552,6 +580,7 @@ function* buildLayer() {
     }
   };
 
+  const overlays = []; // 바닥 텍스처가 아니라 별도 이미지로 올리는 그림(본관 탑): { key, x, y, w, h, rgba, baseY }
   const raisedJobs = []; // 솟은 덩어리는 모든 건물을 그린 뒤에 그립니다(다른 건물에 덮이지 않게)
   for (const id of B_BUILDING_IDS) {
     yield; // 건물 하나마다 쉼
@@ -758,6 +787,13 @@ function* buildLayer() {
         return 0;
       };
       const roof = rv.roof ?? {};
+      // sprite: 바닥 그림에 칠하지 않고 따로 떼어 둡니다(장면이 이미지로 올리고 깊이를 밑변 y로 정함)
+      let ov = null;
+      if (rv.sprite) {
+        const g = raisedBox(rv);
+        ov = { key: rv.sprite, x: g.x, y: g.y, w: g.w, h: g.h, baseY: g.baseY, rgba: new Uint8ClampedArray(g.w * g.h * 4) };
+        overlays.push(ov);
+      }
       for (let x = xa; x <= xb; x++) {
         if (!botY.has(x)) continue;
         const bot = botY.get(x), top = topY.get(x);
@@ -768,12 +804,13 @@ function* buildLayer() {
           if (!k || !ok(x, y) || !inRect[at(x, y)]) continue;
           const j = at(x, y);
           let c;
-          if (!kind(x - 1, y) || !kind(x + 1, y) || !kind(x, y - 1)) c = C.outline;
+          if (!kind(x - 1, y) || !kind(x + 1, y) || !kind(x, y - 1) || (ov && !kind(x, y + 1))) c = C.outline;
           else if (k === 2) {
             const lowEdge = kind(x, y + 1) !== 2 || kind(x, y + 2) !== 2;
             const rim = [[2, 0], [-2, 0], [0, -2]].some(([ax, ay]) => kind(x + ax, y + ay) !== 2);
             c = lowEdge ? C[roof.eave ?? "eave"] : rim ? C[roof.rim ?? "roofRim"] : hash(x, y) < 0.05 ? C[roof.speck ?? "roofSpeck"] : C[roof.base ?? "roofBase"];
           } else c = C[rv.facade({ x, y, v: bot - rv.base - y, H: Hh, face, cx, half, hash }) ?? "mainIvory"];
+          if (ov) { const o = ((y - ov.y) * ov.w + (x - ov.x)) * 4; ov.rgba[o] = c[0]; ov.rgba[o + 1] = c[1]; ov.rgba[o + 2] = c[2]; ov.rgba[o + 3] = 255; continue; }
           set(j, c);
           cls[j] = CLS.building;
         }
@@ -853,28 +890,31 @@ function* buildLayer() {
     for (const [E, N] of [[P.e1 + 0.8, P.n0 - 0.8], [P.e1 + 0.8, P.n1 + 0.6], [P.e1 - 2.5, P.n0 - 0.9], [P.e1 - 2.5, P.n1 + 0.7]]) if (canPot(E, N)) potAt(E, N);
   }
   {
-    // 미네르바 입구(역사관 동쪽 면 앞): 큰길 쪽에서 나무 데크 계단이 서쪽으로 내려가 꺼진 마당에 닿고, 마당 안쪽 벽이 미네르바 1층 유리벽입니다.
+    // 미네르바 입구(역사관 남쪽 면 아래): 큰길 쪽(남동)에서 나무 데크 계단이 서쪽으로 내려가 역사관 남쪽 면을 따라 긴 꺼진 마당에 닿습니다.
+    // 마당 서쪽 끝 벽과 북쪽 벽(역사관 벽 아래)이 미네르바 1층 유리벽입니다.
     const M = MINERVA_ENTRANCE_M;
     const run = (M.e1 - M.courtTo) / M.steps;
     const stepOf = (E) => Math.min(M.steps, Math.floor((M.e1 - E) / run) + 1); // 1(맨 위) ~ steps
     const depthAt = (E) => (E < M.courtTo ? M.depthPx : Math.round((M.depthPx * stepOf(E)) / M.steps));
+    const midN = (M.n0 + M.n1) / 2;
     drawPit(M, depthAt,
       (E, N, x, y) => {
-        if (E < M.courtTo) return E < M.glassTo + 0.3 && Math.abs(N - (M.n0 + M.n1) / 2) < 1.4 && Math.floor(N * 2) % 2 === 0 ? C.warn : x % 8 === 0 || y % 6 === 0 ? C.courtJoint : C.courtFloor; // 마당: 어두운 화강석 + 유리문 앞 노란 점자 띠
+        if (E < M.courtTo) return E < M.glassTo + 0.3 && Math.abs(N - midN) < 1.4 && Math.floor(N * 2) % 2 === 0 ? C.warn : x % 8 === 0 || y % 6 === 0 ? C.courtJoint : C.courtFloor; // 마당: 어두운 화강석 + 유리문 앞 노란 점자 띠
         const k = stepOf(E), f = (M.e1 - E) / run - (k - 1); // f: 단 안에서 동쪽(0) → 서쪽(1)
         const tone = k <= 2 ? [C.deckLight, C.deck] : k <= 4 ? [C.deck, C.deckDeep] : [C.deckDeep, C.deckDeeper]; // 내려갈수록 한 단계씩 어두운 띠(디딤판 · 그 안쪽 그늘)
         return f > 0.7 ? tone[1] : tone[0];
       },
       (x, h) => C[minervaGlass(x, h, hash)],
-      (E, N) => (N > M.n1 - 0.3 ? C.graniteLight : C.graniteMid));
-    // 양옆 화강석 옆벽(윗면) + 화분 줄, 북쪽 대나무 화단(흰 화강석 화단 벽 + 흙 + 대나무)
-    for (const [na, nb] of [[M.n0 - M.wall, M.n0], [M.n1, M.n1 + M.wall]]) {
-      const cs = [[M.e0, na], [M.e1, na], [M.e1, nb], [M.e0, nb]].map(toWorld);
+      // 북쪽 옆면: 마당 구간은 역사관 벽 아래로 이어지는 유리벽(멀리온), 계단 구간은 화강석 옆벽
+      (E, N) => (E < M.courtTo ? (Math.floor(E * 1.6) % 2 ? C.podium : C.podiumLine) : N > M.n1 - 0.3 ? C.graniteLight : C.graniteMid));
+    // 남쪽 옆벽 · 계단 북쪽 옆벽(윗면) + 화분 줄, 계단 북쪽 대나무 화단(흰 화강석 화단 벽 + 흙 + 대나무)
+    for (const [na, nb, ea] of [[M.n0 - M.wall, M.n0, M.e0], [M.n1, M.n1 + M.wall, M.northWallFrom]]) {
+      const cs = [[ea, na], [M.e1, na], [M.e1, nb], [ea, nb]].map(toWorld);
       for (let y = Math.floor(Math.min(...cs.map((p) => p[1]))); y <= Math.ceil(Math.max(...cs.map((p) => p[1]))); y++) for (let x = Math.floor(Math.min(...cs.map((p) => p[0]))); x <= Math.ceil(Math.max(...cs.map((p) => p[0]))); x++) {
         const [E, N] = metersAt(x, y);
-        if (E >= M.e0 && E < M.e1 && N >= na && N < nb) putAt(x, y, N - na < 0.3 || nb - N < 0.3 ? C.graniteMid : C.curb);
+        if (E >= ea && E < M.e1 && N >= na && N < nb) putAt(x, y, N - na < 0.3 || nb - N < 0.3 ? C.graniteMid : C.curb);
       }
-      for (let E = M.e0 + 1.6; E < M.e1 - 0.5; E += 2.4) potAt(E, (na + nb) / 2 - 0.2);
+      for (let E = ea + 1.6; E < M.e1 - 0.5; E += 3.2) potAt(E, (na + nb) / 2 - 0.2);
     }
     const Pl = M.planter;
     const pc = [[Pl.e0, Pl.n0], [Pl.e1, Pl.n0], [Pl.e1, Pl.n1], [Pl.e0, Pl.n1]].map(toWorld);
@@ -1112,7 +1152,7 @@ function* buildLayer() {
     }
   }
 
-  return { x0: 0, y0: 0, w: W, h: H, W, H, rgba, mask, ledge, trees: treesB.length };
+  return { x0: 0, y0: 0, w: W, h: H, W, H, rgba, mask, ledge, trees: treesB.length, overlays };
 }
 let building = null; // 나눠 그리는 중인 작업(없으면 null)
 // 덧칠 그림을 한 번에 끝까지 만듭니다. 나눠 그리던 중이면 남은 단계만 이어서 합니다.

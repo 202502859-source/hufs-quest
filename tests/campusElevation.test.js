@@ -35,10 +35,11 @@ test("높이 경계선 · 계단 구역은 모두 맵(캠퍼스) 범위 안", ()
   }
 });
 
-test("구역 종류(12/1 종헌 확인): ① ② ③ ⑦ 완만한 경사로, ④ ⑧ 계단, ⑤ ⑥ 계단식 스탠드", () => {
-  assert.deepEqual(STAIR_ZONES_M.map((z) => z.kind), ["ramp", "ramp", "ramp", "stairs", "seating", "seating", "ramp", "stairs"]);
+test("구역 종류(12/1 종헌 확인): ① ② ⑦ 완만한 경사로, ③ 미네르바 입구로 내려가는 계단(sunken), ④ ⑧ 계단, ⑤ ⑥ 계단식 스탠드", () => {
+  assert.deepEqual(STAIR_ZONES_M.map((z) => z.kind), ["ramp", "ramp", "sunken", "stairs", "seating", "seating", "ramp", "stairs"]);
   for (const z of STAIR_ZONES_M) {
     if (z.kind === "seating") assert.ok(z.top.length >= 2, `구역 ${z.no} 윗단 선`);
+    else if (z.kind === "sunken") assert.ok(Math.abs(Math.hypot(...z.down) - 1) < 0.01 && z.down[0] < 0, `구역 ${z.no}: 땅 아래로 내려가는 계단은 서쪽(마당 쪽)으로 내려감`);
     else assert.ok(Math.abs(Math.hypot(...z.down) - 1) < 0.01 && z.down[0] > 0, `구역 ${z.no}: 내려가는 방향은 동쪽(낮은 땅) 쪽 단위 벡터`);
   }
   // ④는 구역 전체가 아니라 짧은 계단 한 덩어리(flight)만 계단이고, 그 덩어리는 높이 경계선이 지나는 자리에 있음

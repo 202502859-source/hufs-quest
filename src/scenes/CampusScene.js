@@ -6,7 +6,7 @@ import { WORLD, findPlace } from "../data/world.js";
 import { gateRects } from "../data/campusV2.js";
 import { addCampusGate } from "../gfx/campusGate.js";
 import { GuidePrompt } from "../ui/guidePrompt.js";
-import { addCampusV2Ground, stats as campusStats } from "../gfx/campusV2Texture.js";
+import { addCampusV2Ground, addCampusV2Overlays, stats as campusStats } from "../gfx/campusV2Texture.js";
 import { MAP_VARIANT, groundDropB } from "../data/campusV2.js";
 import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps } from "../gfx/mapPropsB.js";
 import { liftClear, placeBuildingLabel, splitTwoLines } from "../data/buildingLabels.js";
@@ -55,6 +55,7 @@ export class CampusScene extends Phaser.Scene {
       solidLayer.setCollisionByExclusion([-1]);
     } else {
       addCampusV2Ground(this, bakedProps(this));
+      this.overlayRects = addCampusV2Overlays(this); // 새 그림체: 본관 탑(별도 이미지, 깊이 = 탑 밑변 y — 탑 뒤쪽 땅의 캐릭터가 가려짐)
       addMapPropsB(this); // 새 그림체(?mapStyle=b)에서만: 분수 물결
       // 정문 기둥 한 쌍 · 현수막(v2 전용, 맵 텍스처 밖에 따로 세운 그림). 깊이는 받침 바닥 기준이라 캐릭터 · 안내원 · 퀴즈 상자와 앞뒤로 겹칩니다.
       addCampusGate(this);
@@ -562,6 +563,7 @@ export class CampusScene extends Phaser.Scene {
       ...gate,
       ...WORLD.buildings.filter((b) => b.sign).map((b) => signArtRect(b.sign)),
       ...WORLD.buildings.filter((b) => b.booth).map((b) => boothArtRect(b.booth)),
+      ...(this.overlayRects ?? []), // 탑 이미지 밑에 이름표가 깔리지 않게
     ];
     const spot = placeBuildingLabel(place, measure, avoid);
     const { w, h } = measure(spot.scale, spot.lines);

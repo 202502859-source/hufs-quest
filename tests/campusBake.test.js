@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { WORLD_H, WORLD_W } from "../src/data/campusV2.js";
-import { paintRegionB, releaseLayer } from "../src/gfx/campusV2PaintB.js";
+import { overlayPlacementsB, paintRegionB, releaseLayer, sampleLayer } from "../src/gfx/campusV2PaintB.js";
 import { bakeCampusB, BAKED_PATH } from "../scripts/map/bake-campus-b.mjs";
 import { decodePng } from "../scripts/map/png.mjs";
 
@@ -19,12 +19,25 @@ const fnv = (a) => {
 };
 
 test("구운 맵 PNG를 풀면 색칠 함수(paintRegionB)가 그린 맵 전체와 픽셀이 같다", () => {
-  const { png, w, h } = bakeCampusB();
+  const { png, w, h, overlays } = bakeCampusB();
   assert.deepEqual([w, h], [WORLD_W, WORLD_H]);
   assert.ok(png.length < 700 * 1024, "PNG 크기 " + Math.round(png.length / 1024) + "KB");
   const decoded = decodePng(png);
   assert.deepEqual([decoded.w, decoded.h], [WORLD_W, WORLD_H]);
   const live = paintRegionB(0, 0, WORLD_W, WORLD_H);
+  // 바닥과 따로 올리는 그림(본관 탑)도 구운 것과 그린 것이 같고, 자리 계산(그리지 않고 구함)과 크기가 맞음
+  const places = overlayPlacementsB();
+  assert.deepEqual(overlays.map((o) => o.key), places.map((p) => p.key));
+  assert.ok(overlays.length >= 1, "탑 그림");
+  sampleLayer().overlays.forEach((ov, k) => {
+    const d = decodePng(overlays[k].png);
+    assert.deepEqual([d.w, d.h], [places[k].w, places[k].h], "탑 그림 크기 = 자리 계산");
+    assert.deepEqual([ov.x, ov.y, ov.baseY], [places[k].x, places[k].y, places[k].baseY]);
+    assert.equal(fnv(d.rgba), fnv(ov.rgba), "구운 탑 그림과 그린 탑 그림이 다름");
+    let solid = 0;
+    for (let i = 3; i < d.rgba.length; i += 4) if (d.rgba[i] === 255) solid += 1; else assert.equal(d.rgba[i], 0, "반투명 픽셀 없음");
+    assert.ok(solid > 3000, "탑 픽셀 수 " + solid);
+  });
   releaseLayer();
   assert.equal(decoded.rgba.length, live.length);
   assert.equal(fnv(decoded.rgba), fnv(live), "구운 그림과 그린 그림의 해시가 다름");
@@ -50,6 +63,7 @@ test("빌드 때 자동으로 굽고(prebuild), 구운 파일은 커밋하지 �
   assert.ok(ignore.includes("/data"));
   assert.match(pkg.scripts["bake:map"], /bake-campus-b\.mjs/);
   assert.ok(readFileSync(".gitignore", "utf8").split(/\r?\n/).includes(BAKED_PATH), ".gitignore에 " + BAKED_PATH);
+  assert.ok(readFileSync(".gitignore", "utf8").split(/\r?\n/).includes("public/maps/campus-b-*.png"), ".gitignore에 탑 그림");
 });
 
 // prebuild 명령을 그대로 가져와, 굽기 모듈 자리만 바꿔 실행해 봅니다(셸은 npm과 같게).

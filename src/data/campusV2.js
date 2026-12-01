@@ -162,7 +162,7 @@ export const MAP_VARIANT = MAP_VARIANT_EARLY;
 export function inTerrainB(x, y) {
   const [E, N] = toMetersM(x, y);
   const D = DECK_STEPS_M, M = MINERVA_ENTRANCE_M;
-  return inRectM(D, E, N) || (E >= M.e0 - 1 && E < M.e1 + 1 && N >= M.n0 - M.wall - 1 && N < M.planter.n1 + 1);
+  return inRectM(D, E, N) || (E >= M.e0 - 1 && E < M.e1 + 1 && N >= M.n0 - M.wall - 1 && N < M.n1 + M.wall + 1) || (E >= M.planter.e0 - 1 && E < M.planter.e1 + 1 && N >= M.planter.n0 - 1 && N < M.planter.n1 + 1);
 }
 // 월드 픽셀 → 미터(E, N). toWorld의 역변환
 export function toMetersM(x, y) {
@@ -176,8 +176,9 @@ export function terrainChangeB(E, N) {
   if (inRectM(D, E, N)) return N < D.n0 + D.wallS || inRectM(D.block, E, N) ? null : "open";
   if (inRectM(M.planter, E, N)) return "block";
   if (E >= M.e0 && E < M.e1) {
-    if ((N >= M.n0 - M.wall && N < M.n0) || (N >= M.n1 && N < M.n1 + M.wall)) return "block"; // 계단 · 마당 양옆 옆벽
-    if (N >= M.n0 && N < M.n1 && E < M.glassTo) return "block"; // 마당 안쪽 끝의 유리벽 · 유리문 줄
+    if (N >= M.n0 - M.wall && N < M.n0) return "block"; // 남쪽 옆벽
+    if (N >= M.n1 && N < M.n1 + M.wall && E >= M.northWallFrom) return "block"; // 계단 북쪽 옆벽(그 서쪽은 역사관 건물)
+    if (N >= M.n0 && N < M.n1 && E < M.glassTo) return "block"; // 마당 서쪽 끝의 유리벽 · 유리문 줄
   }
   return null;
 }

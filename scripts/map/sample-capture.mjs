@@ -6,7 +6,7 @@
 import { BUILDINGS, PX_PER_M, WORLD_H, WORLD_W, toWorld } from "../../src/data/campusV2.js";
 import { MAP_B_ZONES_M } from "../../src/data/campusV2Data.js";
 import { paintRegion } from "../../src/gfx/campusV2Paint.js";
-import { paintRegionB } from "../../src/gfx/campusV2PaintB.js";
+import { paintRegionBFull as paintRegionB } from "../../src/gfx/campusV2PaintB.js"; // 탑(별도 이미지)까지 얹은 그림
 import { savePng, scaleNearest } from "./png.mjs";
 
 const dir = process.argv[2] ?? ".local/captures";

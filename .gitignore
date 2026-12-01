@@ -14,3 +14,4 @@ data/manual/*.pdf
 
 # 새 그림체 맵을 미리 구운 그림(npm run build · npm run bake:map이 만듦, docs/GRAPHICS.md 14-6)
 public/maps/campus-b.png
+public/maps/campus-b-*.png

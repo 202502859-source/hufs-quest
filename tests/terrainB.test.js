@@ -42,11 +42,11 @@ test("걷기 판정이 바뀌는 칸 = 데크 계단(열림) + 미네르바 입�
       opened += 1;
     } else if (inRect(M.planter, E, N)) planter += 1;
     else if (E >= M.e0 && E < M.e1 && N >= M.n0 && N < M.n1 && E < M.glassTo) glass += 1;
-    else if (E >= M.e0 && E < M.e1 && ((N >= M.n0 - M.wall && N < M.n0) || (N >= M.n1 && N < M.n1 + M.wall))) walls += 1;
+    else if (E >= M.e0 && E < M.e1 && ((N >= M.n0 - M.wall && N < M.n0) || (N >= M.n1 && N < M.n1 + M.wall && E >= M.northWallFrom))) walls += 1; // 남쪽 옆벽 · 계단 북쪽 옆벽
     else assert.fail(`승인되지 않은 칸이 막힘 (${E.toFixed(1)}, ${N.toFixed(1)})`);
   }
   // 칸 수를 고정해 두어, 범위가 바뀌면 테스트가 알려 줍니다(보고서의 "바뀐 걷기 칸 수")
-  assert.deepEqual({ opened, glass, walls, planter }, { opened: 407, glass: 34, walls: 22, planter: 18 });
+  assert.deepEqual({ opened, glass, walls, planter }, { opened: 407, glass: 20, walls: 34, planter: 14 });
 });
 
 test("지하주차장 경사로 전체와 미네르바 유리벽 줄은 걸을 수 없다", () => {
@@ -65,7 +65,8 @@ test("지하주차장 경사로 전체와 미네르바 유리벽 줄은 걸을 �
 
 test("데크 계단 · 미네르바 입구 계단은 시작 위치에서 걸어서 닿는다. 문 자리 · 시작 위치는 그대로", () => {
   const D = DECK_STEPS_M, M = MINERVA_ENTRANCE_M;
-  for (const m of [[(D.e0 + D.e1) / 2, -40], [D.e0 + 1, -55], [D.e1 - 1, -36], [(M.courtTo + M.e1) / 2, (M.n0 + M.n1) / 2], [M.courtTo - 1.5, (M.n0 + M.n1) / 2 + 2]]) {
+  // 데크 계단 3곳 + 미네르바 계단 중간 · 마당 가운데 · 마당 안쪽 + (동쪽 면 앞에 있던 예전 자리는 원래대로 걸을 수 있는 잔디)
+  for (const m of [[(D.e0 + D.e1) / 2, -40], [D.e0 + 1, -55], [D.e1 - 1, -36], [(M.courtTo + M.e1) / 2, (M.n0 + M.n1) / 2], [(M.glassTo + M.courtTo) / 2, (M.n0 + M.n1) / 2], [M.glassTo + 2, (M.n0 + M.n1) / 2], [-4, 18], [2, 18]]) {
     const [x, y] = feetAt(m);
     assert.ok(v2.fits(x, y) && v2.isReachable(x, y), `(${m}) 에 갈 수 없음`);
   }
@@ -107,4 +108,26 @@ test("퀴즈 상자는 데크 계단 · 미네르바 입구에 생기지 않고,
   assert.equal(v2.groundDropB(...toWorld([0, M.n0 - 3])), 0);
   let prev = 0;
   for (let E = M.e1 - 0.2; E > M.courtTo; E -= 0.5) { const d = v2.groundDropB(...toWorld([E, mid])); assert.ok(d >= prev && d <= M.depthPx, "계단을 내려갈수록 깊어짐"); prev = d; }
+});
+
+test("본관: 시설 안내문 팻말은 열주를 가리지 않게 정문에서 2.5~3칸 옆, 다가가서 열 수 있다. 탑 그림은 바닥과 따로 올린다", async () => {
+  const { signTalkPoint } = await import("../src/data/stampRallySpots.js");
+  const { overlayPlacementsB } = await import("../src/gfx/campusV2PaintB.js");
+  const { MAIN } = await import("../src/gfx/campusV2BuildingsB.js");
+  const main = v2.BUILDINGS.find((b) => b.id === "main");
+  const sign = signSpotOf(main), front = v2.doorFrontOf(main);
+  assert.ok(sign.attached && sign.along >= 40 && sign.along <= 52, "정문에서 팻말까지 " + sign.along + "px");
+  assert.ok(Math.abs(sign.x - front.x) > MAIN.half + 4, "팻말이 열주(반폭 " + MAIN.half + "px) 밖");
+  const talk = signTalkPoint(sign);
+  let near = 0;
+  for (let dy = -12; dy <= 24; dy += 4) for (let dx = -16; dx <= 16; dx += 4) { const x = Math.round((talk.x + dx - 2) / 4) * 4 + 2, y = Math.round((talk.y + dy - 2) / 4) * 4 + 2; if (v2.fits(x, y) && v2.isReachable(x, y)) near += 1; }
+  assert.ok(near >= 6, "팻말 앞에 설 수 있는 칸: " + near);
+  assert.deepEqual([v2.doorOf(main).x, v2.doorOf(main).y], [1046, 532]);
+  // 탑: 열주 폭의 1.2~1.4배, 보이는 벽 높이 84px(몸통 10층 + 크라운 2층), 밑변이 정문보다 화면 위쪽(건물 안쪽) — 정문 앞 캐릭터는 탑보다 앞
+  const [tower] = overlayPlacementsB();
+  assert.equal(tower.key, "tower");
+  const porticoW = MAIN.half * 2;
+  assert.ok(tower.w >= porticoW * 1.2 && tower.w <= porticoW * 1.6, `탑 그림 폭 ${tower.w}px, 열주 ${porticoW}px`);
+  assert.equal(MAIN.towerTop - MAIN.blockH, 84);
+  assert.ok(tower.baseY < front.y, "탑 밑변 y " + tower.baseY);
 });
