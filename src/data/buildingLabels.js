@@ -106,6 +106,16 @@ export function buildingTagRect(b, lang, avoid = [], liftRects = []) {
 
 // 이름을 두 줄로 나눕니다. buildingInfo.js mapName처럼 이미 줄바꿈("\n")이 있으면 그 자리에서,
 // 없으면 가운데에 가까운 띄어쓰기(영어), 그것도 없으면 글자 수 절반.
+// 전체 지도(M)에서 두 이름표를 한 점(anchor) 위 · 아래로 나란히 쌓습니다. upper · lower = { w, h }(이름표 크기), 반환은 각 이름표의 가운데 자리.
+// 새 그림체에서 "Minerva Complex" 지도 이름표가 역사기념관 앞 입구 자리로 옮겨져 "역사기념관" 글자를 가리던 것을,
+// 게임 화면과 같은 관계(역사기념관 위, Minerva Complex 바로 아래)로 놓는 데 씁니다(src/scenes/MapScene.js). gap: 두 이름표 사이 px
+export function stackMapLabels(anchor, upper, lower, gap = 1) {
+  return {
+    upper: { x: anchor.x, y: anchor.y - gap / 2 - upper.h / 2 },
+    lower: { x: anchor.x, y: anchor.y + gap / 2 + lower.h / 2 },
+  };
+}
+
 export function splitTwoLines(name) {
   if (name.includes("\n")) return name;
   const text = name;

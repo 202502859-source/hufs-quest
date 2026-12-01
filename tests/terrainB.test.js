@@ -171,3 +171,35 @@ test("본관: 시설 안내문 팻말은 열주를 가리지 않게 정문에서
   assert.equal(MAIN.towerTop - MAIN.blockH, 84);
   assert.ok(tower.baseY < front.y, "탑 밑변 y " + tower.baseY);
 });
+
+// 전체 지도(M, src/scenes/MapScene.js): 새 그림체에서 "Minerva Complex" 지도 이름표 자리가 역사기념관 앞 입구라 "역사기념관" 글자를 가렸음(12/2).
+// 게임 화면과 같은 관계(역사기념관 위, Minerva Complex 바로 아래)로 쌓습니다. 이름표 크기는 개발 서버에서 잰 값(10px 글꼴, 한 · 영).
+test("전체 지도: 역사기념관 · Minerva Complex 이름표가 위 · 아래로 나란히, 서로 · 스탬프 랠리 부스 점과 겹치지 않음(한 · 영)", async () => {
+  const { stackMapLabels } = await import("../src/data/buildingLabels.js");
+  const { WORLD } = await import("../src/data/world.js");
+  const { readFileSync } = await import("node:fs");
+  const MAP = { x: 92, y: 60 }, perWorld = 0.25; // MapScene: 지도 그림 410×383을 1배로, 월드 1640px → 410px
+  const toMap = (wx, wy) => ({ x: MAP.x + wx * perWorld, y: MAP.y + wy * perWorld });
+  const history = WORLD.buildings.find((b) => b.id === "history");
+  const anchor = toMap(history.mapLabel[0], history.mapLabel[1]);
+  const rect = (c, s) => ({ x: c.x - s.w / 2, y: c.y - s.h / 2, w: s.w, h: s.h });
+  const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const booths = WORLD.buildings.filter((b) => b.booth).map((b) => { const p = toMap(b.booth.x, b.booth.y); return { id: b.id, x: p.x - 3, y: p.y - 3, w: 6, h: 6 }; });
+  assert.equal(booths.length, 4);
+  // [역사기념관 이름표, Minerva Complex 이름표] 크기: 한국어("역사기념관" 한 줄 · "Minerva/Complex" 두 줄), 영어("History/Memorial/Hall" 세 줄 · 두 줄)
+  for (const [lang, up, down] of [["ko", { w: 54, h: 14 }, { w: 45, h: 26 }], ["en", { w: 46, h: 38 }, { w: 45, h: 26 }]]) {
+    const s = stackMapLabels(anchor, up, down);
+    const a = rect(s.upper, up), b = rect(s.lower, down);
+    assert.ok(!hit(a, b), `${lang}: 두 이름표가 겹침`);
+    assert.ok(a.y + a.h <= b.y, `${lang}: 역사기념관이 위, Minerva Complex가 아래`);
+    assert.ok(b.y - (a.y + a.h) <= 2, `${lang}: 나란히(사이 2px 안)`);
+    assert.equal(s.upper.x, s.lower.x, `${lang}: 가로 가운데 맞춤`);
+    for (const dot of booths) assert.ok(!hit(a, dot) && !hit(b, dot), `${lang}: 부스 점(${dot.id})과 겹침`);
+    // 지도 그림 안
+    for (const r of [a, b]) assert.ok(r.x >= MAP.x && r.y >= MAP.y && r.x + r.w <= MAP.x + 410 && r.y + r.h <= MAP.y + 383, `${lang}: 지도 밖`);
+  }
+  // 새 그림체에서만 쌓음(예전 그림 전체 지도는 그대로)
+  const src = readFileSync("src/scenes/MapScene.js", "utf8");
+  assert.match(src, /if \(MAP_VARIANT === "b" && WORLD\.version === "v2"\) \{\s+const history = places\.findIndex/);
+  assert.equal(src.match(/stackMapLabels\(/g).length, 1);
+});
