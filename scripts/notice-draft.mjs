@@ -79,6 +79,8 @@ function runExtractor() {
     noticeFile,
     articleUrl,
     ...(publishedAt ? ["--published-at", publishedAt] : []),
+    // 이미지(OCR) 입력일 때만: 연속된 1~3줄을 이어 붙인 포스터 제목도 근거로 인정
+    ...(imageFile ? ["--ocr"] : []),
   ];
 
   const r = spawnSync(

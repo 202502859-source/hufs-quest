@@ -28,7 +28,8 @@ import {
 } from "./noticeOcr.mjs";
 import { draftPrBody, draftReviewDoc } from "./noticeDraft.mjs";
 import { REDACTED_LINE, redactNoticeContacts } from "./noticeHcx007.mjs";
-import { extractHcx007Draft, validateHcx007Draft } from "./noticeHcx007Draft.mjs";
+import { OCR_TITLE_MAX_LINES, extractHcx007Draft, findOcrTitleEvidence, validateHcx007Draft } from "./noticeHcx007Draft.mjs";
+import { runNoticeHcx007 } from "../extract-notice-hcx007.mjs";
 import { extractReviewableDeadline } from "./noticeHcx007Date.mjs";
 import { COLUMN_GAP, MAX_HEIGHT_RATIO, isSymbolOnly, labelBareDateLines } from "./noticeOcr.mjs";
 
@@ -741,4 +742,112 @@ test("기호 조각: 작은 기호 상자가 줄 평균 높이를 낮춰 가로 
     positionLines([boxField("가", 0, 30, 0, 30), boxField(".", 32, 3, 26, 3), boxField(".", 37, 3, 26, 3), boxField("나", 85, 30, 0, 30)]),
     ["가 . . 나"],
   );
+});
+
+// ── OCR 여러 줄 제목(12/1 5차): 연속된 1~3줄을 공백 하나로 이은 제목만 ──────────────
+
+const TITLE_LINES = ["2027년 1학기", "가나다 예시재단", "장학생 모집", "지금 신청하세요", "QR로 신청", SCHEDULE_LINE];
+const titleOcr = () => ocrToText(ocrOfLines(TITLE_LINES), "break");
+// 가짜 AI 추출값(실제 AI 출력 아님): 제목만 바꿔 가며 시험
+const aiTitled = (title) => ({
+  title: { value: title, evidence: title },
+  dept: { value: "", evidence: "" },
+  category: { value: "scholarship", evidence: "가나다 예시재단" },
+  startsAt: { value: null, evidence: null },
+  deadline: { value: "2027-01-05T17:00:00+09:00", evidence: "2027년 1월 5일 (화) 17시" },
+});
+const checkTitle = (text, title, ocrTitle) =>
+  validateHcx007Draft(redactNoticeContacts(text).text, aiTitled(title), URL_OK, { publishedAt: POSTED, knownDepts: [], ocrTitle });
+
+test("OCR 제목: 연속 2 · 3줄을 순서대로 이은 제목은 통과하고, 근거는 그 원문 줄들 그대로", () => {
+  assert.equal(OCR_TITLE_MAX_LINES, 3);
+  const { text } = titleOcr();
+  const two = checkTitle(text, "가나다 예시재단 장학생 모집", true);
+  assert.equal(two.ok, true, two.reason);
+  assert.equal(two.draft.title.ko, "가나다 예시재단 장학생 모집");
+  assert.equal(two.evidence.title, "가나다 예시재단\n장학생 모집");
+  assert.equal(two.draft.deadline, "2027-01-05T17:00:00+09:00");
+
+  const three = checkTitle(text, "2027년 1학기 가나다 예시재단 장학생 모집", true);
+  assert.equal(three.ok, true, three.reason);
+  assert.equal(three.evidence.title, "2027년 1학기\n가나다 예시재단\n장학생 모집");
+
+  // 공백 정규화(연속 공백 · 앞뒤 공백)만 허용
+  const spaced = checkTitle(text, "  가나다  예시재단 장학생   모집 ", true);
+  assert.equal(spaced.ok, true, spaced.reason);
+  assert.equal(spaced.draft.title.ko, "가나다 예시재단 장학생 모집");
+
+  // 한 줄 제목은 예전처럼 통과
+  assert.equal(checkTitle(text, "지금 신청하세요", true).ok, true);
+});
+
+test("OCR 제목: 순서 바뀜 · 사이 줄 건너뜀 · 4줄 이상 · 한 글자 다름 · 일부만 · 덧붙임은 버림", () => {
+  const { text } = titleOcr();
+  const rejected = {
+    "순서 바뀜": "장학생 모집 가나다 예시재단",
+    "사이 줄 건너뜀": "가나다 예시재단 지금 신청하세요",
+    "4줄": "2027년 1학기 가나다 예시재단 장학생 모집 지금 신청하세요",
+    "5줄": "2027년 1학기 가나다 예시재단 장학생 모집 지금 신청하세요 QR로 신청",
+    "한 글자 다름": "가나다 예시재단 장학금 모집",
+    "줄 일부만": "예시재단 장학생",
+    "말 덧붙임": "가나다 예시재단 장학생 모집 안내",
+  };
+  for (const [name, title] of Object.entries(rejected)) {
+    const result = checkTitle(text, title, true);
+    assert.equal(result.ok, false, name);
+    assert.equal(result.reason, "title: 원문 근거 확인 실패", name);
+  }
+  // 빈 줄을 사이에 둔 두 줄도 연속이 아님
+  assert.equal(findOcrTitleEvidence("가나다 예시재단\n\n장학생 모집", "가나다 예시재단 장학생 모집"), null);
+  assert.deepEqual(findOcrTitleEvidence("가나다 예시재단\n장학생 모집", "가나다 예시재단 장학생 모집"), { value: "가나다 예시재단 장학생 모집", evidence: "가나다 예시재단\n장학생 모집" });
+});
+
+test("OCR 제목: 텍스트 입력 경로는 같은 여러 줄 제목을 지금처럼 버림", () => {
+  const { text } = titleOcr();
+  for (const ocrTitle of [undefined, false]) {
+    const result = checkTitle(text, "가나다 예시재단 장학생 모집", ocrTitle);
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, "title: 원문 근거 확인 실패");
+  }
+});
+
+test("OCR 제목: --ocr는 이미지 경로에서만 추출 도우미 → 검증까지 전달되고, 없으면 예전 인자 그대로", async () => {
+  // 추출 도우미 CLI 인자
+  const read = async () => "가짜 본문";
+  let seen = null;
+  const extract = async (...args) => {
+    seen = args;
+    throw new Error("시험 멈춤");
+  };
+  await assert.rejects(runNoticeHcx007(["n.txt", URL_OK, "--published-at", POSTED, "--ocr"], { extract, read }), /시험 멈춤/);
+  assert.deepEqual(seen[2], { publishedAt: POSTED, ocr: true });
+  await assert.rejects(runNoticeHcx007(["n.txt", URL_OK, "--published-at", POSTED], { extract, read }), /시험 멈춤/);
+  assert.deepEqual(seen[2], { publishedAt: POSTED });
+  await assert.rejects(runNoticeHcx007(["n.txt", URL_OK, "--ocr", "--published-at", POSTED], { extract, read }), /사용법/);
+
+  // notice-draft는 --image일 때만 --ocr를 붙임
+  assert.match(readFileSync(NOTICE_DRAFT, "utf8"), /\.\.\.\(imageFile \? \["--ocr"\] : \[\]\)/);
+
+  // extractHcx007Draft: ocr 옵션이 검증까지 가는지(가짜 키 · 가짜 AI 응답, 네트워크 없음)
+  const saved = process.env.CLOVA_API_KEY;
+  process.env.CLOVA_API_KEY = "fake-hcx-key-for-test";
+  const content = JSON.stringify({
+    title: { value: "가나다 예시재단 장학생 모집", evidence: "가나다 예시재단 장학생 모집" },
+    dept: { value: "", evidence: "" },
+    category: { value: "scholarship", evidence: "가나다 예시재단" },
+    startsAt: { value: "", evidence: "" },
+    deadline: { value: "2027-01-05T17:00:00+09:00", evidence: "2027년 1월 5일 (화) 17시" },
+  });
+  const fetchImpl = async () => okResponse({ status: { code: "20000" }, result: { message: { content }, finishReason: "stop", usage: null } });
+  try {
+    const { text } = titleOcr();
+    const withOcr = await extractHcx007Draft(text, URL_OK, { publishedAt: POSTED, knownDepts: [], fetchImpl, ocr: true });
+    assert.equal(withOcr.ok, true, withOcr.reason);
+    assert.equal(withOcr.draft.title.ko, "가나다 예시재단 장학생 모집");
+    const without = await extractHcx007Draft(text, URL_OK, { publishedAt: POSTED, knownDepts: [], fetchImpl });
+    assert.equal(without.reason, "title: 원문 근거 확인 실패");
+  } finally {
+    if (saved === undefined) delete process.env.CLOVA_API_KEY;
+    else process.env.CLOVA_API_KEY = saved;
+  }
 });
