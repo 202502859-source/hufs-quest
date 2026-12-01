@@ -1,5 +1,5 @@
-import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, cleanedTrees, doorArtOffsets, doorOf, fillPolygon, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
-import { AREAS, DECK_STEPS_M, ELEVATION_LINE_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
+import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, cleanedTrees, doorArtOffsets, doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
+import { AREAS, DECK_STEPS_M, ELEVATION_LINE_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
 import { PALETTE, paintRegion } from "./campusV2Paint.js";
 import { B_BUILDINGS, minervaGlass, wallColor } from "./campusV2BuildingsB.js";
 import { B_PALETTE } from "./campusV2PaletteB.js";
@@ -24,7 +24,8 @@ const TIER_M = 2.3; // 스탠드 한 단의 깊이
 const TREAD_PX = 3; // 계단(④ 짧은 계단 한 덩어리) 디딤판 한 단: 밝은 줄 · 면 · 어두운 줄
 
 // 주소의 ?mapStyle=b 만 새 그림체. 그 밖의 값 · 없음은 기존 그림
-export const readMapStyle = (search = "") => (new URLSearchParams(search).get("mapStyle") === "b" ? "b" : null);
+// (스위치는 한 곳: src/data/campusV2.js mapVariantOf — 걷기 판정 · 이름표 자리와 항상 같은 값)
+export const readMapStyle = (search = "") => (mapVariantOf(search) === "b" ? "b" : null);
 
 // 고정 시드 해시(0~1) · 8px 값 노이즈 — campusV2Paint.js와 같은 식(그 파일은 고치지 않으려고 여기 따로 둠)
 const hash = (x, y) => {
@@ -832,27 +833,26 @@ function* buildLayer() {
   //      북쪽 옆벽의 앞면이 드러나게 합니다(안쪽으로 갈수록 옆벽 앞면이 넓어짐). 남쪽 옆벽에 가려지는 바닥은 그리지 않습니다.
   const canPot = (E, N) => { const [x, y] = toWorld([E, N]).map(Math.round); return ok(x, y) && mask[at(x, y)] && cls[at(x, y)] !== CLS.building && cls[at(x, y)] !== CLS.none; };
   const PXM_Y = 3.64; // 동쪽으로 1m = 화면 아래로 약 3.64px
-  const drawPit = (Rm, depthAt, floorColor, westWall, sideColor) => {
+  // Rm: 훑어볼 범위(미터 사각형), wallE: 서쪽 끝 벽의 E, dWest: 그 벽에서의 깊이, pit(E, N): 그 점의 깊이(px) 또는 null(밖)
+  const drawPit = (Rm, wallE, dWest, pit, floorColor, westWall, sideColor) => {
     const cs = [[Rm.e0, Rm.n0], [Rm.e1, Rm.n0], [Rm.e1, Rm.n1], [Rm.e0, Rm.n1]].map(toWorld);
     const xa = Math.floor(Math.min(...cs.map((p) => p[0]))), xb = Math.ceil(Math.max(...cs.map((p) => p[0])));
     const ya = Math.floor(Math.min(...cs.map((p) => p[1]))), yb3 = Math.ceil(Math.max(...cs.map((p) => p[1])));
-    const inside = (E, N) => E >= Rm.e0 && E < Rm.e1 && N >= Rm.n0 && N < Rm.n1;
-    const dWest = depthAt(Rm.e0);
     for (let y = ya; y <= yb3; y++) for (let x = xa; x <= xb; x++) {
       if (!ok(x, y) || !inRect[at(x, y)]) continue;
       const [E, N] = metersAt(x, y);
-      if (!inside(E, N)) continue;
-      const h = dWest - (E - Rm.e0) * PXM_Y; // 서쪽 벽 면이면 바닥에서 위로 몇 px(> 0)
+      if (pit(E, N) === null) continue;
+      const h = dWest - (E - wallE) * PXM_Y; // 서쪽 벽 면이면 바닥에서 위로 몇 px(> 0)
       set(at(x, y), h > 0 ? westWall(x, Math.ceil(h), N) : sideColor(E, N));
       cls[at(x, y)] = CLS.building;
     }
     for (let y = ya; y <= yb3; y++) for (let x = xa; x <= xb; x++) {
       const [E, N] = metersAt(x, y);
-      if (!inside(E, N)) continue;
-      const Y = y + depthAt(E);
+      const d = pit(E, N);
+      if (d === null) continue;
+      const Y = y + d;
       if (!ok(x, Y) || !inRect[at(x, Y)]) continue;
-      const [E2, N2] = metersAt(x, Y);
-      if (N2 < Rm.n0 || E2 >= Rm.e1) continue; // 남쪽 옆벽 뒤 · 맨 위 밖
+      if (pit(...metersAt(x, Y)) === null) continue; // 앞쪽 옆벽 뒤에 가려지는 바닥 · 밖으로 나가는 바닥은 그리지 않음
       set(at(x, Y), floorColor(E, N, x, Y));
     }
     // 이 자리에 걸친 가로수는 그리지 않음
@@ -864,7 +864,7 @@ function* buildLayer() {
     // 지하주차장 입구: 큰길 쪽(동쪽)에서 본관 쪽(서쪽)으로 내려가는 차량 경사로. 서쪽 끝 = 카메라를 향해 열린 터널 입구. 전부 걸을 수 없는 자리(판정 그대로)
     const P = PARKING_RAMP_M;
     const depthAt = (E) => Math.round(P.depthPx * Math.min(1, Math.max(0, (P.e1 - 1.5 - E) / (P.e1 - 1.5 - P.e0 - 2))));
-    drawPit(P, depthAt,
+    drawPit(P, P.e0, depthAt(P.e0), (E, N) => (E >= P.e0 && E < P.e1 && N >= P.n0 && N < P.n1 ? depthAt(E) : null),
       (E, N) => {
         if (N < P.n0 + 0.45 || N > P.n1 - 0.45) return C.warn; // 가장자리 노란 줄
         if (E < P.e0 + 1.4) return Math.floor(N * 1.5) % 2 ? C.warn : C.tunnel; // 입구 앞 바닥 경고 줄
@@ -890,32 +890,40 @@ function* buildLayer() {
     for (const [E, N] of [[P.e1 + 0.8, P.n0 - 0.8], [P.e1 + 0.8, P.n1 + 0.6], [P.e1 - 2.5, P.n0 - 0.9], [P.e1 - 2.5, P.n1 + 0.7]]) if (canPot(E, N)) potAt(E, N);
   }
   {
-    // 미네르바 입구(역사관 남쪽 면 아래): 큰길 쪽(남동)에서 나무 데크 계단이 서쪽으로 내려가 역사관 남쪽 면을 따라 긴 꺼진 마당에 닿습니다.
-    // 마당 서쪽 끝 벽과 북쪽 벽(역사관 벽 아래)이 미네르바 1층 유리벽입니다.
+    // 미네르바 입구(역사관 동쪽 면 아래, 12/1 12:24 종헌 정정): 큰길 쪽에서 부채꼴로 넓게 퍼진 어두운 갈색 데크 계단이 역사관 쪽으로 모여 내려가
+    // 꺼진 마당(데크 바닥)에 닿고, 마당 안쪽 벽이 미네르바 1층 유리벽입니다(벽 위 흰 띠의 금색 글자는 역사관 벽 무늬 쪽에서 그림).
     const M = MINERVA_ENTRANCE_M;
-    const run = (M.e1 - M.courtTo) / M.steps;
-    const stepOf = (E) => Math.min(M.steps, Math.floor((M.e1 - E) / run) + 1); // 1(맨 위) ~ steps
-    const depthAt = (E) => (E < M.courtTo ? M.depthPx : Math.round((M.depthPx * stepOf(E)) / M.steps));
-    const midN = (M.n0 + M.n1) / 2;
-    drawPit(M, depthAt,
+    const reach = M.center[0] + M.outerR; // 부채꼴이 가장 멀리 나간 E
+    const spread = M.outerR * Math.sin((M.half * Math.PI) / 180) + M.wall + 1;
+    const box = { e0: M.wallE, e1: reach + 0.5, n0: M.center[1] - spread, n1: M.center[1] + spread };
+    drawPit(box, M.wallE, M.depthPx, (E, N) => minervaPitM(E, N)?.depth ?? null,
       (E, N, x, y) => {
-        if (E < M.courtTo) return E < M.glassTo + 0.3 && Math.abs(N - midN) < 1.4 && Math.floor(N * 2) % 2 === 0 ? C.warn : x % 8 === 0 || y % 6 === 0 ? C.courtJoint : C.courtFloor; // 마당: 어두운 화강석 + 유리문 앞 노란 점자 띠
-        const k = stepOf(E), f = (M.e1 - E) / run - (k - 1); // f: 단 안에서 동쪽(0) → 서쪽(1)
-        const tone = k <= 2 ? [C.deckLight, C.deck] : k <= 4 ? [C.deck, C.deckDeep] : [C.deckDeep, C.deckDeeper]; // 내려갈수록 한 단계씩 어두운 띠(디딤판 · 그 안쪽 그늘)
-        return f > 0.7 ? tone[1] : tone[0];
+        const p = minervaPitM(E, N);
+        if (p.step === 0) {
+          // 마당: 나무 데크 바닥(판자 줄) + 유리문 앞 노란 점자 블록 띠
+          if (E < M.wallE + M.glassDepth + 0.9 && E >= M.wallE + M.glassDepth + 0.5 && Math.abs(N - M.center[1]) < 1.6) return Math.floor(N * 3) % 2 ? C.warn : C.deckDeeper;
+          return y % 3 === 0 ? C.deckDark : C.deckDeeper;
+        }
+        // 계단: 디딤판(밝은 윗면) → 끝의 노란 줄 1px → 그 안쪽 그늘. 내려갈수록 한 단계씩 어두운 띠
+        const tone = p.step <= 2 ? [C.deckLight, C.deck] : p.step <= 4 ? [C.deck, C.deckDeep] : [C.deckDeep, C.deckDeeper];
+        return p.f > 0.88 ? tone[1] : p.f > 0.7 ? C.gold : tone[0]; // 디딤판 끝의 노란 줄(가늘게)
       },
       (x, h) => C[minervaGlass(x, h, hash)],
-      // 북쪽 옆면: 마당 구간은 역사관 벽 아래로 이어지는 유리벽(멀리온), 계단 구간은 화강석 옆벽
-      (E, N) => (E < M.courtTo ? (Math.floor(E * 1.6) % 2 ? C.podium : C.podiumLine) : N > M.n1 - 0.3 ? C.graniteLight : C.graniteMid));
-    // 남쪽 옆벽 · 계단 북쪽 옆벽(윗면) + 화분 줄, 계단 북쪽 대나무 화단(흰 화강석 화단 벽 + 흙 + 대나무)
-    for (const [na, nb, ea] of [[M.n0 - M.wall, M.n0, M.e0], [M.n1, M.n1 + M.wall, M.northWallFrom]]) {
-      const cs = [[ea, na], [M.e1, na], [M.e1, nb], [ea, nb]].map(toWorld);
+      (E, N) => (minervaPitM(E, N).step === 0 ? C.graniteMid : C.graniteDark));
+    // 양옆 옆벽(화강석 윗면) + 화분 줄
+    {
+      const cs = [[box.e0, box.n0], [box.e1, box.n0], [box.e1, box.n1], [box.e0, box.n1]].map(toWorld);
       for (let y = Math.floor(Math.min(...cs.map((p) => p[1]))); y <= Math.ceil(Math.max(...cs.map((p) => p[1]))); y++) for (let x = Math.floor(Math.min(...cs.map((p) => p[0]))); x <= Math.ceil(Math.max(...cs.map((p) => p[0]))); x++) {
         const [E, N] = metersAt(x, y);
-        if (E >= ea && E < M.e1 && N >= na && N < nb) putAt(x, y, N - na < 0.3 || nb - N < 0.3 ? C.graniteMid : C.curb);
+        if (minervaSideWallM(E, N) && minervaPitM(...metersAt(x, y - 1)) === null) putAt(x, y, C.curb);
       }
-      for (let E = ea + 1.6; E < M.e1 - 0.5; E += 3.2) potAt(E, (na + nb) / 2 - 0.2);
+      const h = (M.half * Math.PI) / 180;
+      for (const sgn of [-1, 1]) for (let r = (M.wallE - M.center[0]) / Math.cos(h) + 1.6; r < M.outerR - 0.4; r += 2.3) {
+        const a = sgn * (h + (M.wall * 0.55) / r);
+        potAt(M.center[0] + r * Math.cos(a), M.center[1] + r * Math.sin(a));
+      }
     }
+    // 북쪽 대나무 화단(흰 화강석 화단 벽 + 흙 + 대나무)
     const Pl = M.planter;
     const pc = [[Pl.e0, Pl.n0], [Pl.e1, Pl.n0], [Pl.e1, Pl.n1], [Pl.e0, Pl.n1]].map(toWorld);
     for (let y = Math.floor(Math.min(...pc.map((p) => p[1]))); y <= Math.ceil(Math.max(...pc.map((p) => p[1]))); y++) for (let x = Math.floor(Math.min(...pc.map((p) => p[0]))); x <= Math.ceil(Math.max(...pc.map((p) => p[0]))); x++) {
@@ -924,13 +932,40 @@ function* buildLayer() {
       const edge = E - Pl.e0 < 0.3 || Pl.e1 - E < 0.45 || N - Pl.n0 < 0.3 || Pl.n1 - N < 0.3;
       putAt(x, y, edge ? (Pl.e1 - E < 0.45 ? C.curbFace : C.curb) : C.soil);
     }
-    for (let E = Pl.e0 + 0.8; E < Pl.e1 - 0.6; E += 0.9) for (const N of [Pl.n0 + 0.8, Pl.n0 + 1.6]) {
+    for (let E = Pl.e0 + 0.7; E < Pl.e1 - 0.5; E += 0.8) for (const N of [Pl.n0 + 0.7, Pl.n0 + 1.5]) {
       const [x, y] = toWorld([E, N]).map(Math.round);
       const tall = 7 + Math.floor(hash(x, y) * 5);
       for (let k = 0; k <= tall; k++) putAt(x, y - k, k > tall - 3 ? C.bamboo : hash(x, k) > 0.5 ? C.bambooDark : C.bamboo); // 대나무: 세로 초록 줄
       putAt(x + 1, y - tall + 1, C.bamboo);
     }
     for (let i = treesB.length - 1; i >= 0; i--) { const [E, N] = toMeters(treesB[i].cx, treesB[i].cy); if (E > Pl.e0 - 3 && E < Pl.e1 + 3 && N > Pl.n0 - 3 && N < Pl.n1 + 4) treesB.splice(i, 1); }
+  }
+  {
+    // 역사관 남쪽 면 아래 분수 수반(사진 16-history-south-sunken-fountain-jets-ref): 검푸른 물 3단계 + 밝은 잔물결 점, 화강석 테두리(윗면 밝음 · 앞면 어두움),
+    // 동쪽 끝에 갈색 화분 상자 + 작은 나무 2그루. 물줄기는 움직이는 스프라이트로 따로 올립니다(mapPropsB.js). 수반은 걸을 수 없는 칸.
+    const F = HISTORY_FOUNTAIN_M, Bx = F.planter;
+    const cs = [[F.e0, F.n0], [F.e1, F.n0], [F.e1, F.n1], [F.e0, F.n1]].map(toWorld);
+    for (let y = Math.floor(Math.min(...cs.map((p) => p[1]))) - 1; y <= Math.ceil(Math.max(...cs.map((p) => p[1]))) + 1; y++) for (let x = Math.floor(Math.min(...cs.map((p) => p[0]))) - 1; x <= Math.ceil(Math.max(...cs.map((p) => p[0]))) + 1; x++) {
+      const [E, N] = metersAt(x, y);
+      if (E < F.e0 || E >= F.e1 || N < F.n0 || N >= F.n1) continue;
+      const dMin = Math.min(E - F.e0, F.e1 - E, N - F.n0, F.n1 - N);
+      let c;
+      if (dMin < 0.45) c = F.e1 - E < 0.3 || N - F.n0 < 0.3 ? C.graniteDark : C.graniteLight; // 테두리: 윗면 밝음, 화면 아래 · 왼쪽으로 보이는 바깥 면은 어두움
+      else if (dMin < 0.7) c = C.fountainDeep;
+      else if (E >= Bx.e0 && E < Bx.e1 && N >= Bx.n0 && N < Bx.n1) c = E > Bx.e1 - 0.5 ? C.potDark : Math.min(E - Bx.e0, N - Bx.n0, Bx.n1 - N) < 0.3 ? C.pot : C.soil; // 갈색 화분 상자
+      else {
+        const r = hash(x, y), w = blob(x * 2 + 40, y * 3 + 90);
+        c = r > 0.975 ? C.fountainSpark : (x + y * 3) % 11 === 0 && r > 0.4 ? C.fountainLight : w > 0.62 ? C.fountainMid : w < 0.38 ? C.fountainDeep : C.fountainWater;
+      }
+      putAt(x, y, c);
+    }
+    for (const N of [Bx.n0 + 1, Bx.n1 - 1]) {
+      // 작은 나무(단정하게): 가는 줄기 + 둥근 수관
+      const [tx, ty] = toWorld([(Bx.e0 + Bx.e1) / 2 - 0.2, N]).map(Math.round);
+      for (let k = 0; k <= 5; k++) putAt(tx, ty - k, C.benchDark);
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (dx * dx + dy * dy <= 17) putAt(tx + dx, ty - 9 + dy, dx + dy > 3 ? C.canopyDark : dx + dy < -3 ? C.canopyLight : C.canopyMid);
+    }
+    for (let i = treesB.length - 1; i >= 0; i--) { const [E, N] = toMeters(treesB[i].cx, treesB[i].cy); if (E > F.e0 - 2 && E < F.e1 + 2 && N > F.n0 - 2 && N < F.n1 + 2) treesB.splice(i, 1); }
   }
   // 데크 계단 아래쪽 가장자리의 화분 몇 개(맨 아랫단 위)
   for (let N = DECK_STEPS_M.n0 + 4; N < DECK_STEPS_M.n1 - DECK_STEPS_M.rampN - 2; N += 6.5) potAt(DECK_STEPS_M.e1 - 0.7, N);

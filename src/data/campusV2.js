@@ -1,4 +1,4 @@
-import { AREAS, BUILDINGS_M, DECK_STEPS_M, DOOR_OVERRIDES, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
+import { AREAS, BUILDINGS_M, DECK_STEPS_M, DOOR_OVERRIDES, HISTORY_FOUNTAIN_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
 import { buildingInfo } from "./buildingInfo.js";
 
 /*
@@ -106,7 +106,10 @@ const named = (id) => {
 };
 
 // (BUILDINGS를 만들 때 쓰려고 MAP_VARIANT와 같은 값을 여기서 먼저 계산합니다)
-const MAP_VARIANT_EARLY = typeof location !== "undefined" && new URLSearchParams(location.search).get("mapStyle") === "b" ? "b" : "default";
+// ★ 기본 전환 스위치(한 곳): 주소 문자열 → "b"(새 그림체) | "default". 그림을 고르는 쪽(src/gfx의 readMapStyle)도 이 함수를 씁니다.
+//   새 그림체를 기본으로 바꿀 때는 이 함수만 고치면 그림 · 걷기 판정 · 이름표 자리가 함께 바뀝니다(docs/GRAPHICS.md 14-8 기본 전환 체크리스트).
+export const mapVariantOf = (search = "") => (new URLSearchParams(search).get("mapStyle") === "b" ? "b" : "default");
+const MAP_VARIANT_EARLY = mapVariantOf(typeof location !== "undefined" ? location.search : "");
 export const BUILDINGS = BUILDINGS_M.map((b, index) => {
   const polysPx = b.polys.map((p) => p.map(toWorld));
   const areaPolys = (b.footprint ? [b.footprint] : b.polys).map((p) => p.map(toWorld));
@@ -161,8 +164,10 @@ export const MAP_VARIANT = MAP_VARIANT_EARLY;
 // 새 그림체에서 그림이 크게 바뀐 자리(데크 계단 · 미네르바 입구 계단 · 마당 · 옆벽 · 화단): 퀴즈 상자를 두지 않습니다
 export function inTerrainB(x, y) {
   const [E, N] = toMetersM(x, y);
-  const D = DECK_STEPS_M, M = MINERVA_ENTRANCE_M;
-  return inRectM(D, E, N) || (E >= M.e0 - 1 && E < M.e1 + 1 && N >= M.n0 - M.wall - 1 && N < M.n1 + M.wall + 1) || (E >= M.planter.e0 - 1 && E < M.planter.e1 + 1 && N >= M.planter.n0 - 1 && N < M.planter.n1 + 1);
+  const D = DECK_STEPS_M, M = MINERVA_ENTRANCE_M, F = HISTORY_FOUNTAIN_M;
+  const dE = E - M.center[0], dN = N - M.center[1];
+  const nearFan = E >= M.wallE - 1 && Math.hypot(dE, dN) <= M.outerR + 1.5 && Math.abs(Math.atan2(dN, dE)) <= ((M.half + 8) * Math.PI) / 180;
+  return inRectM(D, E, N) || nearFan || (E >= M.planter.e0 - 1 && E < M.planter.e1 + 1 && N >= M.planter.n0 - 1 && N < M.planter.n1 + 1) || (E >= F.e0 - 1 && E < F.e1 + 1 && N >= F.n0 - 1 && N < F.n1 + 1);
 }
 // 월드 픽셀 → 미터(E, N). toWorld의 역변환
 export function toMetersM(x, y) {
@@ -170,26 +175,41 @@ export function toMetersM(x, y) {
   return [sx * SIN + sy * COS, sx * COS - sy * SIN];
 }
 const inRectM = (r, E, N) => E >= r.e0 && E < r.e1 && N >= r.n0 && N < r.n1;
+// 미네르바 입구(부채꼴 계단 + 꺼진 마당) 안의 한 점: null(밖) 또는 { depth(바닥이 내려간 px), step(0 = 마당, 1 = 맨 윗단 ~ steps), f(단 안에서 바깥 0 → 안쪽 1), r }
+export function minervaPitM(E, N) {
+  const M = MINERVA_ENTRANCE_M;
+  if (E < M.wallE) return null;
+  const dE = E - M.center[0], dN = N - M.center[1];
+  const r = Math.hypot(dE, dN);
+  if (r > M.outerR || Math.abs(Math.atan2(dN, dE)) > (M.half * Math.PI) / 180) return null;
+  if (r <= M.courtR) return { depth: M.depthPx, step: 0, f: 0, r };
+  const run = (M.outerR - M.courtR) / M.steps;
+  const k = Math.min(M.steps, Math.floor((M.outerR - r) / run) + 1);
+  return { depth: Math.round((M.depthPx * k) / M.steps), step: k, f: (M.outerR - r) / run - (k - 1), r };
+}
+// 부채꼴 양옆의 옆벽(부채꼴 바로 바깥, 폭 wall m)
+export function minervaSideWallM(E, N) {
+  const M = MINERVA_ENTRANCE_M;
+  if (E < M.wallE) return false;
+  const dE = E - M.center[0], dN = N - M.center[1];
+  const r = Math.hypot(dE, dN);
+  if (r > M.outerR) return false;
+  const a = Math.abs(Math.atan2(dN, dE)), h = (M.half * Math.PI) / 180;
+  return a > h && r * Math.sin(a - h) <= M.wall && a - h < Math.PI / 2;
+}
 // 새 그림체에서 판정이 바뀌는 칸: 칸 가운데(미터)가 어디에 드는지. "open" = 걸을 수 있게, "block" = 막음, null = 그대로
 export function terrainChangeB(E, N) {
-  const D = DECK_STEPS_M, M = MINERVA_ENTRANCE_M;
+  const D = DECK_STEPS_M, M = MINERVA_ENTRANCE_M, F = HISTORY_FOUNTAIN_M;
   if (inRectM(D, E, N)) return N < D.n0 + D.wallS || inRectM(D.block, E, N) ? null : "open";
+  if (inRectM(F, E, N)) return "block"; // 역사관 남쪽 분수 수반(물)
   if (inRectM(M.planter, E, N)) return "block";
-  if (E >= M.e0 && E < M.e1) {
-    if (N >= M.n0 - M.wall && N < M.n0) return "block"; // 남쪽 옆벽
-    if (N >= M.n1 && N < M.n1 + M.wall && E >= M.northWallFrom) return "block"; // 계단 북쪽 옆벽(그 서쪽은 역사관 건물)
-    if (N >= M.n0 && N < M.n1 && E < M.glassTo) return "block"; // 마당 서쪽 끝의 유리벽 · 유리문 줄
-  }
+  if (minervaSideWallM(E, N)) return "block"; // 부채꼴 계단 · 마당 양옆 옆벽
+  if (minervaPitM(E, N) && E < M.wallE + M.glassDepth) return "block"; // 마당 안쪽 끝의 유리벽 · 유리문 줄
   return null;
 }
 // 미네르바 입구 계단 · 마당에서 바닥이 땅보다 내려간 정도(화면 px, 새 그림체 전용). 캐릭터 그림을 그만큼 내려 그립니다(판정 좌표는 그대로).
 export function groundDropB(x, y) {
-  const M = MINERVA_ENTRANCE_M;
-  const [E, N] = toMetersM(x, y);
-  if (N < M.n0 || N >= M.n1 || E < M.e0 || E >= M.e1) return 0;
-  if (E < M.courtTo) return M.depthPx;
-  const run = (M.e1 - M.courtTo) / M.steps;
-  return Math.round((M.depthPx * Math.min(M.steps, Math.floor((M.e1 - E) / run) + 1)) / M.steps);
+  return minervaPitM(...toMetersM(x, y))?.depth ?? 0;
 }
 
 // ── 1m 판정 격자 ─────────────────────────────────────

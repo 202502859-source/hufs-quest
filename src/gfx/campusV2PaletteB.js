@@ -69,6 +69,8 @@ export const B_PALETTE = {
   rampP0: "#aeafab", rampP1: "#949592", rampP2: "#7b7c7a", rampP3: "#5f6060", tunnel: "#16181b", tunnelLamp: "#f6ecb4", warn: "#e3b935", signBand: "#3b4045", signP: "#f4c531",
   // 미네르바 입구: 꺼진 마당 바닥(어두운 화강석) · 금색 글자 · 대나무
   courtFloor: "#84827b", courtJoint: "#6e6c66", gold: "#c9a23a", bamboo: "#6aa63f", bambooDark: "#3f7a2e", soil: "#4f6a3c",
+  // 역사관 남쪽 분수 수반: 검푸른 물 3단계 + 잔물결 · 물줄기(흰색 · 옅은 하늘색)
+  fountainWater: "#24465c", fountainMid: "#2f5a73", fountainDeep: "#1a3446", fountainLight: "#5c8ea8", fountainSpark: "#cfe6f0", jet: "#f7fbfd", jetBlue: "#bfe0ef",
   // 운동장 골대(그물) · 농구 골대(기둥 · 백보드 · 링)
   goalNet: "#dfe4e4", goalNetDark: "#9aa5a8", hoopPole: "#5b656b", backboard: "#f6f7f4", backboardShade: "#b9c2c4", hoopRim: "#e0702e",
   // 소품

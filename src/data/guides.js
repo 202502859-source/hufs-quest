@@ -49,7 +49,7 @@ function roofUnder(rect) {
 
 // 정문 대신 이름표 옆에 세우는 건물과 이유
 export const GUIDE_NEAR_LABEL = {
-  minerva: "12/1 종헌: 역사관 밑 실제 입구 앞(새 그림체 ?mapStyle=b — 꺼진 마당 바닥, 유리문 앞). 기본 그림에서는 11/25 결정대로 맵 위 \"Minerva Complex\" 이름표 옆",
+  minerva: "12/1 12:24 종헌 정정: 역사관 동쪽 면 입구(부채꼴 계단 아래 마당) — 새 그림체 ?mapStyle=b. 기본 그림에서는 11/25 결정대로 맵 위 \"Minerva Complex\" 이름표 옆",
 };
 
 // 건물 이름표 사각형(한/영 어림 크기, 안내원 글자 칸을 피하기 전 자리)

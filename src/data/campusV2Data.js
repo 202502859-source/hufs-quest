@@ -306,9 +306,9 @@ export const ELEVATION_LINE_M = {
 export const STAIR_ZONES_M = [
   { no: 1, kind: "ramp", name: "교수학습개발원 · 외국어연수평가원 남쪽 띠", down: [1,0], poly: [[-44,86],[0,86],[0,79.5],[-44,79.5]] },
   { no: 2, kind: "ramp", name: "역사관 북쪽 동서 도로", down: [1,0], poly: [[-42,44.5],[2,44.5],[2,35.3],[-42,35.3]] },
-  // ③ (12/1 종헌) 항공사진에 표시한 "역사관 남동쪽 → 미네르바 입구 쪽"은 광장의 경사로가 아니라 미네르바 입구로 내려가는 계단입니다.
-  //    kind "sunken": 땅보다 아래로 내려가는 계단(그림 · 걷기는 MINERVA_ENTRANCE_M이 맡음). down은 내려가는 방향(서쪽) — 다른 구역과 달리 높은 땅 쪽을 향합니다.
-  { no: 3, kind: "sunken", name: "역사관 남쪽 면 아래 미네르바 입구로 내려가는 계단", down: [-1,0], poly: [[-6.2,-0.8],[1,-0.8],[1,-8.8],[-6.2,-8.8]] },
+  // ③ (12/1 12:24 종헌 정정) 미네르바 컴플렉스 입구로 내려가는 부채꼴 데크 계단 — 역사관 동쪽 면(큰길 쪽) 앞.
+  //    kind "sunken": 땅보다 아래로 내려가는 계단(그림 · 걷기는 MINERVA_ENTRANCE_M이 맡음). down은 내려가는 방향(서쪽, 역사관 쪽).
+  { no: 3, kind: "sunken", name: "역사관 동쪽 면 미네르바 입구로 내려가는 부채꼴 계단", down: [-1,0], poly: [[-6.2,13.9],[1.9,8.3],[4.3,13],[5,18],[4.3,23],[1.9,27.7],[-6.2,22.1]] },
   { no: 4, kind: "stairs", name: "잔디광장 맨 위(화강석 옆벽이 있는 짧은 계단, E -10 ~ -3)", down: [1,0], flight: [16,23], poly: [[-26,-79],[12,-79],[12,-86.5],[-26,-86.5]] },
   { no: 5, kind: "seating", name: "잔디광장 계단식 스탠드(북쪽, 굽은 모서리)", top: [[10.5,-89.5],[-19,-89.5],[-25,-95.5],[-29,-103]], poly: [[-19,-89.5],[10.5,-89.5],[11.5,-95],[10,-101],[-14,-101.5],[-21,-106],[-29,-103],[-25,-95.5]] },
   { no: 6, kind: "seating", name: "잔디광장 계단식 스탠드(서쪽, 남북으로 긺)", top: [[-29,-103],[-29,-134.5]], poly: [[-29,-103],[-21,-106],[-21,-113],[-20.5,-125],[-20,-134.5],[-29,-134.5]] },
@@ -379,19 +379,23 @@ export const MAP_B_ZONES_M = [
  * PARKING_RAMP_M — 지하주차장 입구(minerva polys[1]). 큰길 쪽(e1)에서 본관 쪽(e0)으로 내려가는 차량 경사로, 서쪽 끝이 터널 입구.
  *   근거: 15-main-front-deck-steps-parking-overview(데크 계단 남쪽 끝 바로 아래에 P 입구) · 13-aerial(잔디광장 위쪽, 큰길에서 서쪽으로 들어가는 어두운 띠).
  *   전부 막힌 채로 둡니다(판정 변경 없음). depthPx: 터널 입구에서 바닥이 땅보다 내려간 정도(화면 px).
- * MINERVA_ENTRANCE_M — 역사관 남쪽 면(N -0.8) 아래의 꺼진 마당(선큰)과 내려가는 계단(12/1 종헌: 동쪽 면 앞에서 남쪽 면으로 옮김).
- *   근거: 입구 옆 유리 띠가 본관 앞 높은 잔디 아래로 이어짐(16-main-front-raised-lawn-minerva-glass-band · 16-minerva-sunken-stairs-entrance-close),
- *        종헌이 항공사진에 표시한 ③(역사관 남동쪽 → 미네르바 입구 쪽).
- *   큰길 쪽(남동, e1)에서 계단이 서쪽으로 내려가(e1 → courtTo) 역사관 남쪽 면을 따라 긴 마당(courtTo → glassTo)에 닿고, 마당 서쪽 끝(glassTo → e0)과
- *   북쪽 면(역사관 벽 아래)이 미네르바 1층 유리벽입니다. 계단 · 마당 바닥은 걸을 수 있고, 서쪽 끝 유리벽 줄 · 남쪽 옆벽(wall m) ·
- *   계단 북쪽 옆벽(역사관 동쪽 끝 northWallFrom부터) · 대나무 화단(planter)은 막습니다. depthPx: 마당이 땅보다 내려간 정도(화면 px).
- *   label: "Minerva Complex" 이름표 — 계단 맨 위 바로 앞(큰길 쪽). 마당 바닥에 두면 이름표가 마당 · 계단을 덮습니다.
- *   guide: 시설 안내문 팻말 자리(마당 바닥). mapLabel: 미니맵 · 전체 지도 이름표.
+ * MINERVA_ENTRANCE_M — 역사관 동쪽 면(E -6.2, 큰길 쪽 · 화면에서 카메라를 향한 면) 아래 미네르바 컴플렉스 입구(12/1 12:24 종헌 정정: 남쪽 면이 아니라 동쪽 면).
+ *   근거: 13-aerial-main-history-minerva-close-navermap — 역사기념관 동쪽의 가로 줄무늬(데크 계단) · 밝은 삼각형 · 어두운 대각선 띠(꺼진 마당 그림자),
+ *        16-minerva-glass-wall-deck-stairs-ref(유리벽 앞 데크 계단 · 데크 바닥 · 금색 글자), 16-history-minerva-entrance-overview.
+ *   모양: 큰길 쪽에서 부채꼴로 넓게 퍼진 데크 계단이 역사관 쪽으로 모여 내려가 꺼진 마당에 닿습니다. 부채꼴은 중심 center(역사관 안쪽 6m),
+ *        좌우 half도, 마당 = 반지름 courtR 안, 계단 = courtR ~ outerR 사이 steps단(바깥 호가 맨 위). wallE = 역사관 동쪽 면.
+ *   걷기: 계단 · 마당 바닥은 걸을 수 있고, 유리벽 · 유리문 줄(벽에서 glassDepth m) · 양옆 옆벽(wall m) · 북쪽 대나무 화단(planter)은 막습니다.
+ *        역사관 문(N 6.3)은 부채꼴 남쪽 끝(N 8.3)보다 남쪽이라 겹치지 않습니다.
+ *   label: "Minerva Complex" 이름표 — 부채꼴 계단 맨 위(큰길 쪽) 바로 앞. guide: 시설 안내문 팻말(마당 바닥, 유리문 앞 옆). mapLabel: 미니맵 · 전체 지도 이름표.
+ * HISTORY_FOUNTAIN_M — 역사관 남쪽 면 아래 분수 수반(12/1 종헌: 남쪽에는 계단이 아니라 분수). 항공사진의 역사기념관 바로 남쪽 서쪽 절반의 짙은 푸른 직사각형.
+ *   사진 16-history-south-sunken-fountain-jets-ref. 수반은 물이라 막습니다. jets: 물줄기가 솟는 한 줄(시작점 · 끝점 · 개수) — 그림은 움직이는 스프라이트(mapPropsB.js).
+ *   planter: 수반 동쪽 끝의 갈색 화분 상자 + 작은 나무(수반 안, 막힌 칸).
  */
+export const HISTORY_FOUNTAIN_M = { e0: -30, e1: -19, n0: -10.6, n1: -1.6, jets: { from: [-26.5, -9.4], to: [-26.5, -2.8], count: 8 }, planter: { e0: -21.4, e1: -19.6, n0: -8.2, n1: -4 } };
 export const DECK_STEPS_M = { e0: -4, e1: 8.6, n0: -64.3, n1: -30.6, steps: 7, rampN: 3.4, wallS: 1, glass: [2, 4, 5], block: { e0: 0.6, e1: 3, n0: -49.6, n1: -46.4 } };
 export const PARKING_RAMP_M = { e0: -27.4, e1: -4, n0: -78.9, n1: -69.6, depthPx: 12 };
 export const MINERVA_ENTRANCE_M = {
-  e0: -24, e1: 1, n0: -8.8, n1: -0.8, glassTo: -21.6, courtTo: -6.2, steps: 6, depthPx: 9, wall: 1, northWallFrom: -6.2,
-  planter: { e0: -5.6, e1: 0.6, n0: 0.4, n1: 2.8 },
-  label: [4.4, -4.8], guide: [-18.6, -3.4], mapLabel: [-12, -5],
+  wallE: -6.2, center: [-12, 18], half: 35, courtR: 10.6, outerR: 17, steps: 6, depthPx: 9, glassDepth: 1, wall: 1,
+  planter: { e0: -6.2, e1: -3.4, n0: 24.6, n1: 27 },
+  label: [7.2, 18], guide: [-3.6, 20.4], mapLabel: [-1, 18],
 };

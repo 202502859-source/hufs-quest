@@ -155,8 +155,9 @@ export const B_BUILDINGS = {
       { poly: [-50, -42.5, 6.7, 10.8], base: MAIN.blockH, top: MAIN.blockH + 7, facade: mainPavilion, roof: ROOF.white },
       // 열주 윗부분(박공 꼭대기)이 날개 처마보다 높아, 정문 위 가운데만 한 단 높은 덩어리로 올립니다
       { poly: [-46.5, -42.5, -18.6, -0.2], base: MAIN.blockH, top: MAIN.blockH + MAIN.capH, facade: mainPorticoCap, roof: ROOF.white },
+      // 탑 정면 가운데 = 열주 가운데 = 정문 자리(화면 기준 좌우 대칭). 정면이 열주보다 2.5m 뒤라 화면에서 왼쪽으로 밀리는 만큼 북쪽으로 1.27m 옮겨 맞춤
       // 탑: sprite — 바닥 텍스처가 아니라 별도 이미지로 올려, 탑 뒤쪽 땅의 캐릭터가 탑에 가려지게 합니다(깊이 = 탑 밑변의 가장 아래 y)
-      { poly: [-54, -45, -19.9, 1.1], base: MAIN.blockH, top: MAIN.towerTop, facade: mainTower, roof: ROOF.white, tower: true, sprite: "tower" },
+      { poly: [-54, -45, -18.63, 2.37], base: MAIN.blockH, top: MAIN.towerTop, facade: mainTower, roof: ROOF.white, tower: true, sprite: "tower" },
     ],
     flagpoles: [[-48.5, -23.5], [-48.5, -21.8], [-48.5, 3.4]], // 탑 옆 지붕 위 가는 국기 게양대(미터)
   },
@@ -320,27 +321,43 @@ function mainTower({ x, v, H, face, cx, half }) {
   if (v % 6 === 5) return "mainIvoryMid"; // 층 띠(층당 6px — 몸통 10개 층 + 크라운 2개 층 = 보이는 층 12층)
   return m === 6 ? "mainGlassLight" : v % 6 === 4 ? "mainGlassLight" : "mainGlass";
 }
-// 미네르바 입구(역사관 남쪽 면 아래 꺼진 마당, 사진 16-history-minerva-entrance-overview · 16-minerva-sunken-stairs-entrance-close).
-// 마당 서쪽 끝 벽(카메라를 향한 면) = 미네르바 1층 유리벽: 진한 청록 유리 + 세로 멀리온 + 가운데 유리문 2짝 + 안쪽 불빛 점, 맨 위는 흰 띠 + 금색 글자 줄.
-const MINERVA_X = [toWorld([MINERVA_ENTRANCE_M.e0, MINERVA_ENTRANCE_M.n0])[0], toWorld([MINERVA_ENTRANCE_M.e0, MINERVA_ENTRANCE_M.n1])[0]].map(Math.round);
+// 미네르바 입구(역사관 동쪽 면 아래 꺼진 마당, 사진 16-minerva-glass-wall-deck-stairs-ref · 16-history-minerva-entrance-overview).
+// 마당 안쪽 벽 = 미네르바 1층 유리벽: 진한 청록 유리 + 세로 멀리온 + 가운데 유리문 2짝 + 안쪽 불빛 점. 그 위 흰 띠에 금색 "MINERVA COMPLEX" 글자, 그 위가 역사관 흰 벽.
+const ME = MINERVA_ENTRANCE_M;
+const MINERVA_CX = Math.round(toWorld([ME.wallE, ME.center[1]])[0]); // 유리벽 가운데의 화면 x
+const MINERVA_HALF = Math.round((ME.wallE - ME.center[0]) * Math.tan((ME.half * Math.PI) / 180) * 3.64); // 마당이 벽에 닿는 폭의 절반(px)
+const GLYPHS = {
+  M: ["10001", "11011", "10101", "10001", "10001"], I: ["1", "1", "1", "1", "1"], N: ["1001", "1101", "1011", "1001", "1001"], E: ["111", "100", "110", "100", "111"],
+  R: ["110", "101", "110", "101", "101"], V: ["101", "101", "101", "101", "010"], A: ["010", "101", "111", "101", "101"], C: ["011", "100", "100", "100", "011"],
+  O: ["010", "101", "101", "101", "010"], P: ["110", "101", "110", "100", "100"], L: ["100", "100", "100", "100", "111"], X: ["101", "101", "010", "101", "101"], " ": ["00", "00", "00", "00", "00"],
+};
+// "MINERVA COMPLEX"를 3×5 픽셀 글자로(가로 60px): cols[x] = 그 열의 5줄 비트
+const SIGN_COLS = (() => {
+  const cols = [];
+  for (const ch of "MINERVA COMPLEX") { const g = GLYPHS[ch]; for (let i = 0; i < g[0].length; i++) cols.push(g.map((row) => row[i] === "1")); cols.push([false, false, false, false, false]); }
+  cols.pop();
+  return cols;
+})();
 export function minervaGlass(x, h, hash) {
   // h: 마당 바닥에서 위로 몇 px
-  const mid = Math.round((MINERVA_X[0] + MINERVA_X[1]) / 2);
-  const dx = x - mid;
-  const top = MINERVA_ENTRANCE_M.depthPx;
-  if (h >= top - 1) return h === top ? "eave" : Math.abs(dx) <= 10 && dx % 3 !== 0 ? "gold" : "eave"; // 흰 띠 + 금색 글자 줄
-  if (Math.abs(dx) <= 4) return dx === 0 ? "doorGap" : Math.abs(dx) === 4 || h === top - 2 ? "podiumLine" : "doorGlass";
-  if ((x - MINERVA_X[0]) % 4 === 0) return "podiumLine";
+  const dx = x - MINERVA_CX;
+  if (Math.abs(dx) <= 5) return dx === 0 ? "doorGap" : Math.abs(dx) === 5 ? "podiumLine" : h >= 12 ? "podiumLine" : "doorGlass"; // 유리문 2짝
+  if (((dx % 4) + 4) % 4 === 0) return "podiumLine";
   if (hash(x, h + 77) > 0.965) return "tunnelLamp"; // 안쪽 불빛
   return h % 6 === 0 ? "podiumLight" : "podium";
 }
-// 역사관 남쪽 면(화면에서 좁게 보이는 면)의 맨 아래: 마당을 따라 이어지는 미네르바 유리벽(진한 청록 + 멀리온) + 그 위 흰 띠에 금색 "Minerva Complex" 글자 줄
-const MINERVA_SIDE_X = [toWorld([MINERVA_ENTRANCE_M.glassTo, MINERVA_ENTRANCE_M.n1])[0], toWorld([MINERVA_ENTRANCE_M.courtTo, MINERVA_ENTRANCE_M.n1])[0]].map(Math.round);
-function historyMinerva({ x, v, face }) {
-  if (face !== "side" || x < MINERVA_SIDE_X[0] || x > MINERVA_SIDE_X[1] || v < 1 || v > 10) return null;
-  if (v <= 7) return x % 3 === 0 ? "podiumLine" : v === 4 ? "podiumLight" : "podium";
-  if (v === 8 || v === 10) return "eave";
-  return x % 2 ? "gold" : "eave"; // 금색 글자 줄
+// 역사관 벽 무늬에 더하는 부분: 동쪽 면(넓게 보이는 면) 아래 = 미네르바 유리벽 + 흰 띠의 금색 글자, 남쪽 면(좁게 보이는 면) 아래 = 분수 수반 쪽 미네르바 유리 띠
+const SIGN_V0 = 8; // 글자 띠가 시작하는 높이(벽 바닥선에서 위로 px)
+function historyMinerva({ x, v, face, hash }) {
+  if (face === "side") return v >= 1 && v <= 7 ? (x % 3 === 0 ? "podiumLine" : v === 4 ? "podiumLight" : "podium") : v === 8 ? "eave" : null;
+  const dx = x - MINERVA_CX;
+  if (v >= 1 && v < SIGN_V0 && Math.abs(dx) <= MINERVA_HALF) return minervaGlass(x, v + ME.depthPx, hash);
+  const half = Math.floor(SIGN_COLS.length / 2) + 3;
+  if (v >= SIGN_V0 && v <= SIGN_V0 + 6 && Math.abs(dx) <= half) {
+    const col = SIGN_COLS[dx + Math.floor(SIGN_COLS.length / 2)], row = SIGN_V0 + 5 - v; // row 0 = 글자 맨 윗줄
+    return col && row >= 0 && row < 5 && col[row] ? "gold" : "eave";
+  }
+  return null;
 }
 
 // 법학관(사진 99-law-front-entrance-lawn-ref): 문 위 둥근 아치 유리 + 그 위 가운데 세로 유리 칸 + 맨 위 작은 삼각 박공

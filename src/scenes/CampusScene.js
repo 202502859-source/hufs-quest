@@ -8,7 +8,7 @@ import { addCampusGate } from "../gfx/campusGate.js";
 import { GuidePrompt } from "../ui/guidePrompt.js";
 import { addCampusV2Ground, addCampusV2Overlays, stats as campusStats } from "../gfx/campusV2Texture.js";
 import { MAP_VARIANT, groundDropB } from "../data/campusV2.js";
-import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps } from "../gfx/mapPropsB.js";
+import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps, labelAvoidRectsB } from "../gfx/mapPropsB.js";
 import { liftClear, placeBuildingLabel, splitTwoLines } from "../data/buildingLabels.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
 import { CAMERA_ZOOM, cameraOffsetX } from "../ui/firstScreen.js";
@@ -564,6 +564,7 @@ export class CampusScene extends Phaser.Scene {
       ...WORLD.buildings.filter((b) => b.sign).map((b) => signArtRect(b.sign)),
       ...WORLD.buildings.filter((b) => b.booth).map((b) => boothArtRect(b.booth)),
       ...(this.overlayRects ?? []), // 탑 이미지 밑에 이름표가 깔리지 않게
+      ...labelAvoidRectsB(), // 역사관 벽의 "MINERVA COMPLEX" 글자 띠를 이름표가 덮지 않게
     ];
     const spot = placeBuildingLabel(place, measure, avoid);
     const { w, h } = measure(spot.scale, spot.lines);
