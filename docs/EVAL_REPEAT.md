@@ -3,7 +3,7 @@
 eval 한 번의 결과는 답변 모델 · 검색어 정리의 흔들림 때문에 1~2문항씩 오르내린다. 실서비스와 Preview를 **번갈아 여러 회차** 돌려 다수결로 비교하고, 흔들리는 문항과 나빠진 문항을 따로 뽑기 위한 도구다.
 
 - 채점은 `scripts/eval.mjs`를 그대로 자식 프로세스로 돌려서 쓴다. 채점 논리는 바꾸지 않았다.
-- `scripts/eval.mjs`에 바꾼 것은 `--out <경로>` 옵션 하나다(결과 파일을 `data/eval/` 대신 지정한 곳에 저장). 옵션을 주지 않으면 예전과 같다.
+- `scripts/eval.mjs`에는 결과 저장 경로 지정, 공개 문항 목록 추출 및 반복 평가 마감 보호를 추가했다. 기존 문항과 채점 논리는 유지한다.
 - 집계 함수는 `scripts/lib/evalRepeat.mjs`, 테스트는 `scripts/lib/evalRepeat.test.mjs`(`npm test`).
 
 ## 반드시 지킬 것
@@ -20,7 +20,7 @@ node --env-file=C:\dev\hufs-quest\.env scripts/eval-repeat.mjs `
   --target live=https://hufs-quest.vercel.app `
   --target preview=https://<Preview 주소> `
   --rounds 3 --suite all `
-  --variant-rounds 1 --variants-script <저장소>/scripts/eval-variants.mjs --variants-from data/eval/<기준 결과>.json `
+  --only suite --variant-rounds 0 `
   --stop-at 09:00
 ```
 
@@ -33,9 +33,9 @@ node --env-file=C:\dev\hufs-quest\.env scripts/eval-repeat.mjs `
 | `--variants-script` · `--variants-from` | 없음 | 변형 평가 스크립트(`eval-variants.mjs run`)와 그 기준 결과 파일. 없으면 변형 평가를 건너뜀 |
 | `--expect-rpc 이름=rpc` | 실서비스 주소는 `match_chunks`, 그 밖은 `match_chunks_next` | 대상이 봐야 하는 검색 RPC |
 | `--only suite\|variants` | 둘 다 | 한쪽만 돌림 |
-| `--stop-at HH:MM` | 없음 | 이 시각(한국 시각)이 지나면 진행 중인 회차까지만 끝내고 멈춤 |
+| `--stop-at HH:MM` | 없음 | 한국 시각 기준 마감 30초 전부터 신규 API 요청을 시작하지 않음. `--only suite`와 함께 사용 |
 | `--out-dir` | `.local/eval-repeat/<시각>` | 결과 폴더 |
-| `--dry-run` | | 순서만 출력 |
+| `--dry-run` | | 예정 순서와 공개 문항 수 출력. 네트워크 요청 없음 |
 
 Preview 주소는 `EVAL_TRUSTED_PREVIEW_ORIGIN`으로 자동 지정해 `scripts/eval.mjs`에 넘긴다(그 회차의 대상 주소만).
 
@@ -71,3 +71,50 @@ Preview 주소는 `EVAL_TRUSTED_PREVIEW_ORIGIN`으로 자동 지정해 `scripts/
 ## 시간
 
 suite all(84문항, 문항 사이 6.5초)은 회차당 약 13분이다. 3회 × 2대상이면 약 80분, 변형 227문항 1회 × 2대상이면 약 90분 걸린다.
+
+
+## 12/01 집계 무결성 개선
+
+### A. 문항 식별 정보 보존
+
+- 압축 기록에서 원본 key, id, lang을 유지한다.
+- 질문 문장이 같아도 ID 또는 언어가 다른 문항은 구분한다.
+
+### B. 문제 건수 보존
+
+- timeout 판정에 필요한 answer와 fallback 판정에 필요한
+  generationStatus를 압축 기록에 유지한다.
+- 원본과 압축 기록의 요청 오류, timeout, fallback 건수가
+  일치하도록 검증한다.
+- 기존 문제 건수 제한(3건 초과 시 재실행)은 유지한다.
+
+### C. 불완전 회차 방지
+
+- 공개 문항의 key 목록을 실제 평가 도구에서 추출한다.
+- suite all은 공개 문항 84개 및 고유 key 84개를 확인한다.
+- 문항 누락, 중복, 예상하지 않은 문항은 무효 회차로 처리한다.
+- 확인된 RPC 불일치 회차는 집계에서 제외한다.
+- 재실행 후에도 유효하지 않은 회차는 평가를 중단한다.
+- 예정된 유효 회차가 모두 확보되지 않으면
+  다수결, 개선 및 악화 문항 판정을 보류한다.
+- 미완료 결과는 complete: false로 표시한다.
+
+### 마감 시간 보호
+
+- 마감 30초 전부터 새 probe 및 개별 문항 요청을 차단한다.
+- 기존 요청 timeout은 30초로 유지한다.
+- 마감 때문에 중단된 회차의 결과도 저장한다.
+- 불완전 평가의 종료 코드는 2다.
+- 마감 보호는 suite 평가에 적용한다.
+- 서버에서 이미 처리 중인 요청의 강제 종료는 보장하지 않는다.
+
+### 검증 범위
+
+- 관련 테스트 16/16 통과.
+- 전체 프로젝트 회귀 테스트 840/840 통과.
+- 공개 문항 84개, 고유 key 84개.
+- Dry Run으로 평가 순서 및 문항 목록 검증.
+- 실제 NCP 평가 호출 및 DB 변경 없음.
+
+전체 회귀 테스트는 PR #152의 b269fb7을 기준으로
+실행한 결과다. 실제 반복 평가의 통합 실행은 별도 검증한다.

@@ -105,7 +105,7 @@ const DELAY_MS = 6500;
 const EVAL_ENV = readEvalEnv(["ASK_EVAL_TOKEN", "VERCEL_AUTOMATION_BYPASS_SECRET"]);
 const EXTRA_HEADERS = {
   ...(EVAL_ENV.ASK_EVAL_TOKEN ? { "x-ask-eval-token": EVAL_ENV.ASK_EVAL_TOKEN } : {}),
-  ...(EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET ? { "x-vercel-protection-bypass": EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET } : {}),
+  ...(BASE !== "https://hufs-quest.vercel.app" && EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET ? { "x-vercel-protection-bypass": EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET } : {}),
 };
 
 // 터미널 환경 변수가 먼저, 없으면 .env에서 지정한 이름만 읽습니다.
@@ -275,6 +275,15 @@ const CASES = suite === "legacy"
     : [...CORE_1126, ...hiddenCases];
 
 if (listOnly) {
+  if (process.env.EVAL_REPEAT_MANIFEST === "1") {
+    if (hiddenFile || CASES.some(c => c.hidden)) {
+      throw new Error("숨긴 문항 목록 추출 금지");
+    }
+    const { questionKey } =
+      await import("./lib/evalRepeat.mjs");
+    console.log(JSON.stringify(CASES.map(questionKey)));
+    process.exit(0);
+  }
   console.log("평가 묶음:", suite);
   console.log("평가 데이터 기준:", dataset);
   console.log("전체 문항 수:", CASES.length);
@@ -386,7 +395,25 @@ console.log(`\n빠른 검색창 정확도 테스트 ${CASES.length}문항  (${BA
 console.log(`eval 토큰 ${EVAL_ENV.ASK_EVAL_TOKEN ? "사용" : "없음(IP 하루 한도 50에 걸릴 수 있음)"} · 배포 보호 우회 ${EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET ? "사용" : "없음"}\n`);
 
 const rows = [];
+
+const repeatDeadline = process.env.EVAL_REPEAT_DEADLINE
+  ? Number(process.env.EVAL_REPEAT_DEADLINE)
+  : null;
+
+if (
+  repeatDeadline !== null &&
+  !Number.isFinite(repeatDeadline)
+) throw new Error("잘못된 반복 평가 마감 시각");
+
+const { canStartEvalRequest } =
+  await import("./lib/evalRepeat.mjs");
+
 for (const [i, c] of CASES.entries()) {
+  if (!canStartEvalRequest(repeatDeadline)) {
+    console.log("마감 시간 보호: 남은 문항 호출 중단");
+    break;
+  }
+
   let r;
   try {
     r = await ask(c.q, c.lang || "ko");
