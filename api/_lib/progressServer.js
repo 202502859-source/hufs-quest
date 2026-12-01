@@ -155,6 +155,15 @@ export async function getCurrentTotalExp(supabase, userId) {
   return Number(data?.total_exp ?? 0);
 }
 
+// 12/2 새 표(daily_state · rally_booth_state)가 아직 없을 때(supabase/013_exp_rework.sql 실행 전)의 오류인지.
+// 그때는 진행 불러오기가 깨지지 않게 "기록 없음"으로 보고 옛 방식(reward_log의 스탬프)으로만 답합니다.
+const MISSING_TABLE_CODES = new Set(["42P01", "PGRST205"]);
+function rowsOrEmptyIfMissing(res) {
+  if (!res.error) return res.data ?? null;
+  if (MISSING_TABLE_CODES.has(res.error.code)) return null;
+  throw res.error;
+}
+
 export async function buildProgress(supabase, userId, email, now = new Date()) {
   await ensureProfile(supabase, userId, email);
 
@@ -162,7 +171,7 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
   const kstStart = `${today}T00:00:00+09:00`;
   const kstEnd = `${today}T23:59:59.999+09:00`;
 
-  const [profileRes, quizRes, questRes, rewardRes] = await Promise.all([
+  const [profileRes, quizRes, questRes, rewardRes, streakRes, boothRes] = await Promise.all([
     supabase.from("profiles").select("total_exp, points").eq("user_id", userId).single(),
     supabase
       .from("quiz_log")
@@ -181,6 +190,8 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
       .in("source", ["quiz", "stamp"])
       .gte("created_at", kstStart)
       .lte("created_at", kstEnd),
+    supabase.from("daily_state").select("quiz_streak").eq("user_id", userId).eq("kst_date", today).maybeSingle(),
+    supabase.from("rally_booth_state").select("building_id, held, locked, wrong_count").eq("user_id", userId).eq("kst_date", today),
   ]);
 
   if (profileRes.error) throw profileRes.error;
@@ -198,16 +209,25 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
   const todayRows = rewardRes.data ?? [];
   const todayQuizRows = todayRows.filter((row) => row.source === "quiz");
   const todayExp = todayQuizRows.reduce((sum, row) => sum + Number(row.exp ?? 0), 0);
-  // 일일 퀴즈 "맞춘 정답 n/DAILY_QUIZ_GOAL"(11/27부터 5)의 n = 오늘(한국 날짜) 퀴즈로 경험치를 받은 개수
+  // 일일 퀴즈 "맞춘 정답 n/DAILY_QUIZ_GOAL"(5)의 n = 오늘(한국 날짜) 퀴즈로 경험치를 받은 개수
   const quizCorrect = todayQuizRows.filter((row) => Number(row.exp ?? 0) > 0).length;
-  // 오늘 받은 스탬프(ref_id "YYYY-MM-DD:<buildingId>"), 표시 순서대로
-  const stamped = new Set(
+  const quizStreak = Number(rowsOrEmptyIfMissing(streakRes)?.quiz_streak ?? 0);
+  // 스탬프(12/2): 들고 있는지 · 잠금 · 틀린 횟수는 rally_booth_state가 정합니다(반납된 스탬프는 held = false).
+  // 그 표에 줄이 없는 부스는 옛 방식대로 reward_log의 오늘 스탬프 줄(ref_id "YYYY-MM-DD:<buildingId>")이 있으면 받은 것으로 봅니다
+  // (새 SQL 실행 전이거나, 배포한 날 옛 코드로 받은 스탬프).
+  const boothRows = rowsOrEmptyIfMissing(boothRes) ?? [];
+  const boothById = new Map(boothRows.map((row) => [row.building_id, row]));
+  const legacyStamped = new Set(
     todayRows
       .filter((row) => row.source === "stamp" && String(row.ref_id).startsWith(`${today}:`))
       .map((row) => String(row.ref_id).slice(today.length + 1)),
   );
-  const stamps = STAMP_RALLY_IDS.filter((id) => stamped.has(id));
-  // 일일 퀘스트 완료 기록("stampRally:날짜" · "dailyQuiz:날짜", 11/24 이전의 날짜 없는 "stampRally" 포함)은
+  const stamps = STAMP_RALLY_IDS.filter((id) => (boothById.has(id) ? boothById.get(id).held : legacyStamped.has(id)));
+  const locked = STAMP_RALLY_IDS.filter((id) => boothById.get(id)?.locked);
+  const boothTries = Object.fromEntries(
+    STAMP_RALLY_IDS.filter((id) => Number(boothById.get(id)?.wrong_count ?? 0) > 0).map((id) => [id, Number(boothById.get(id).wrong_count)]),
+  );
+  // 일일 퀘스트 완료 기록("stampRally:날짜" · 12/2 이전의 "dailyQuiz:날짜", 11/24 이전의 날짜 없는 "stampRally" 포함)은
   // completedQuests에 싣지 않고 daily로만 알립니다(옛 영구 기록이 새 일일 퀘스트를 "완료"로 보이게 하지 않도록).
   const questIds = (questRes.data ?? []).map((row) => row.quest_id);
   const completedQuests = questIds.filter((id) => !isDailyQuestRecord(id));
@@ -228,8 +248,10 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
       date: today,
       quizCorrect,
       quizGoal: DAILY_QUIZ_GOAL,
-      quizBonusDone: questIds.includes(dailyQuestKey("dailyQuiz", today)),
+      quizStreak,
       stamps,
+      locked,
+      boothTries,
       rallyDone: questIds.includes(dailyQuestKey("stampRally", today)),
     },
   };

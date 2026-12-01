@@ -1,11 +1,13 @@
 /*
  * Vercel 서버 함수: 퀘스트 완료 기록 및 보상 지급 (POST /api/quest-complete)
  * - 영구 퀘스트(REWARD_QUESTS): 퀘스트마다 한 번. 범위 밖(mockReg)은 400으로 거절합니다.
- * - 일일 퀘스트(DAILY_QUESTS, 11/27): "stampRally"는 오늘 스탬프 4곳, "dailyQuiz"는 오늘 정답 DAILY_QUIZ_GOAL개(11/27부터 5)를 서버가 직접 확인한 뒤
+ * - 일일 퀘스트(DAILY_QUESTS, 11/27): "stampRally"는 오늘 스탬프 4곳을 서버가 직접 확인한 뒤
  *   완료 기록 id에 한국 날짜를 붙여("stampRally:2026-11-27") complete_quest를 부릅니다. 하루 한 번(같은 날 다시 부르면 already),
  *   다음 날 다시 받을 수 있습니다. 조건을 못 채웠으면 400.
+ * - 12/2 경험치 개편: 포인트는 0(QUEST_REWARD · STAMP_RALLY_REWARD), 일일 퀴즈 보너스를 없애 "dailyQuiz"는 400(unknown_quest).
+ *   DB 함수 complete_quest는 그대로 씁니다.
  */
-import { DAILY_QUESTS, DAILY_QUIZ_GOAL, QUEST_REWARD, REWARD_QUESTS, dailyQuestKey, dailyQuestReward, kstToday, levelFromTotalExp } from "../shared/progressRules.js";
+import { DAILY_QUESTS, QUEST_REWARD, REWARD_QUESTS, dailyQuestKey, dailyQuestReward, kstToday, levelFromTotalExp } from "../shared/progressRules.js";
 import { rallyComplete } from "../shared/stampRally.js";
 import { authenticateStudent, logServerError, buildProgress, getCurrentTotalExp, readJsonBody } from "./_lib/progressServer.js";
 
@@ -33,8 +35,7 @@ export function createQuestCompleteHandler(deps = {}) {
       if (daily) {
         // 화면이 "완료했다"고 보낸 것을 믿지 않고, 오늘 기록으로 조건을 다시 확인합니다.
         const before = await buildProgress(auth.supabase, auth.userId, auth.email, now);
-        const met = questId === "stampRally" ? rallyComplete(before.daily.stamps) : before.daily.quizCorrect >= DAILY_QUIZ_GOAL;
-        if (!met) return res.status(400).json({ error: "quest_not_ready" });
+        if (!rallyComplete(before.daily.stamps)) return res.status(400).json({ error: "quest_not_ready" });
         recordId = dailyQuestKey(questId, kstToday(now));
         reward = dailyQuestReward(questId);
       }

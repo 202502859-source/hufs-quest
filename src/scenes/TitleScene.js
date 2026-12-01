@@ -143,7 +143,11 @@ export class TitleScene extends Phaser.Scene {
       const response = await checkIn();
       applyProgress(response.progress);
       // 출석 보상은 "ok"일 때만 알립니다. 캠퍼스에 들어가면 HUD가 띄웁니다.
-      if (response.result === "ok") notifyReward(response.gained, "checkInReward");
+      // 예: "출석 3일째 +10 · 연속 보너스 +10"(1일째는 "출석 1일째 +10")
+      if (response.result === "ok") {
+        const streak = response.streak ?? { day: 1, base: response.gained.exp, bonus: 0 };
+        notifyReward(response.gained, streak.bonus > 0 ? "checkInRewardStreak" : "checkInReward", streak);
+      }
     } catch (error) {
       // 출석 저장에 실패해도 게임은 시작합니다. 다음 접속 때 다시 받습니다.
       console.warn("[progress] 출석 보상을 저장하지 못했습니다", { status: error?.status ?? null });

@@ -1,31 +1,67 @@
 // PROGRESS_API.md 기준, 서버도 이 파일을 가져다 씀.
 // 보상 값이나 하루 상한을 바꾸려면 docs/PROGRESS_API.md를 먼저 PR로 고친 뒤 이 파일을 고칩니다.
 // 서버(api/*)와 화면(src/*)이 같은 값을 쓰도록, 이 파일에는 브라우저 전용 코드를 넣지 않습니다.
+// 2026-12-02 경험치 개편(PM 결정: 이종헌): 숫자는 전부 이 파일의 상수로 두고 화면 · 서버 · 가짜 진행 저장 · 안내 문구가 같이 씁니다.
+//   DB 함수(supabase/013_exp_rework.sql)는 숫자를 갖고 있지 않고, 서버가 이 상수를 인자로 넘깁니다.
 
-// 레벨 n에서 다음 레벨까지 필요한 경험치 = 10 × n (Lv.1 → 10, Lv.2 → 20, Lv.3 → 30 …). 2026-11-24 변경(이전: 레벨마다 100).
-export const EXP_STEP = 10;
-export const expToNextLevel = (level) => EXP_STEP * level;
-// Lv.L에 처음 닿는 누적 경험치 = 10 × (1 + 2 + … + (L − 1)) = 5 · L · (L − 1)
-export const totalExpForLevel = (level) => (EXP_STEP * level * (level - 1)) / 2;
+// 레벨 n에서 다음 레벨까지 필요한 경험치 = 50 + 20 × (n − 1) (Lv.1 50, Lv.2 70, Lv.3 90, Lv.4 110 …).
+// 12/2 변경(이전: 10 × n, 그 전: 레벨마다 100).
+export const EXP_BASE = 50;
+export const EXP_STEP = 20;
+export const expToNextLevel = (level) => EXP_BASE + EXP_STEP * (level - 1);
+// Lv.L에 처음 닿는 누적 경험치 = 50(L − 1) + 20 × (0 + 1 + … + (L − 2)) = (L − 1)(10L + 30)
+export const totalExpForLevel = (level) => (level - 1) * ((EXP_STEP / 2) * level + (EXP_BASE - EXP_STEP));
 
-// 퀴즈: 처음 맞힌 문제마다 경험치 10, 한국 시간 하루 100까지(하루 10문제 × 10). 2026-11-27 변경(이전: 50).
+// 퀴즈: 처음 맞힌 문제마다 경험치 10. 같은 날 연속 정답이면 2번째 +10(합 20), 3번째부터 +20(합 30, 상한). 틀리면 연속 0.
+// 경험치를 주는 정답은 한국 날짜 하루 5개, 하루 합계 120까지(10 + 20 + 30 + 30 + 30). 그 뒤로는 풀 수는 있지만 0.
 export const QUIZ_REWARD_EXP = 10;
-export const QUIZ_DAILY_CAP = 100;
+export const QUIZ_STREAK_STEP = 10;
+export const QUIZ_STREAK_MAX_BONUS = 20;
+export const QUIZ_DAILY_REWARD_COUNT = 5;
+export const QUIZ_DAILY_CAP = 120;
+// 연속 n번째 정답의 보너스(1번째 0, 2번째 10, 3번째부터 20)
+export const quizStreakBonus = (streak) => Math.max(0, Math.min(QUIZ_STREAK_MAX_BONUS, QUIZ_STREAK_STEP * (streak - 1)));
 
-// 일일 퀴즈(일일 퀘스트): 오늘(한국 날짜) 경험치를 받은 정답이 DAILY_QUIZ_GOAL개가 되면 하루 한 번 보너스 경험치.
-// 11/27 서버 리뷰(임현규): 퀴즈는 문제당 평생 1회만 경험치를 줘서 목표가 10이면 60문항으로 보너스가 1인당 6일뿐 → 5개로 낮춤(문항은 #120에서 100개로 늘어 목표 5개면 20일).
-export const DAILY_QUIZ_GOAL = 5;
-export const DAILY_QUIZ_BONUS_EXP = 50;
+// 일일 퀴즈(일일 퀘스트)의 진행 표시 "맞춘 정답 n/5". 12/2: 보너스 50(DAILY_QUIZ_BONUS_EXP)을 없애고 표시만 남겼습니다.
+// 목표는 하루에 경험치를 주는 정답 수와 같습니다.
+export const DAILY_QUIZ_GOAL = QUIZ_DAILY_REWARD_COUNT;
 
-// 캠퍼스 스탬프 랠리(일일 퀘스트): 오늘 부스 4곳(shared/stampRally.js) 스탬프를 다 모으면 하루 한 번 완주 보상.
-// 스탬프 자체는 경험치가 없습니다(reward_log source 'stamp', exp 0).
-export const STAMP_RALLY_REWARD = { exp: 50, points: 10 };
+/*
+ * 퀴즈 답 하나의 결과(서버 DB 함수 record_quiz_answer_v2와 같은 규칙 — 가짜 진행 저장 · 테스트용 가짜 DB가 이 함수를 씁니다).
+ * 입력: correct(정답인지), alreadyRewarded(이 문제로 예전에 경험치를 받았는지), streak(지금 연속 정답 수),
+ *       todayCount(오늘 경험치를 받은 정답 수), todayExp(오늘 퀴즈로 받은 경험치)
+ * 결과: { result: "ok" | "wrong" | "already" | "cap", exp(받은 합계), bonus(그중 연속 보너스), streak(이 답 뒤의 연속 수) }
+ * - 연속은 "경험치를 받은 정답"이 이어질 때만 오릅니다. 오답은 0으로, already · cap은 그대로 둡니다.
+ */
+export function quizAnswerOutcome({ correct, alreadyRewarded = false, streak = 0, todayCount = 0, todayExp = 0 }) {
+  if (!correct) return { result: "wrong", exp: 0, bonus: 0, streak: 0 };
+  if (alreadyRewarded) return { result: "already", exp: 0, bonus: 0, streak };
+  if (todayCount >= QUIZ_DAILY_REWARD_COUNT || todayExp >= QUIZ_DAILY_CAP) return { result: "cap", exp: 0, bonus: 0, streak };
+  const next = streak + 1;
+  const exp = Math.min(QUIZ_REWARD_EXP + quizStreakBonus(next), QUIZ_DAILY_CAP - todayExp);
+  return { result: "ok", exp, bonus: Math.max(0, exp - QUIZ_REWARD_EXP), streak: next };
+}
 
-// 퀘스트 완료: 퀘스트마다 한 번, 경험치 10 · 포인트 10.
-export const QUEST_REWARD = { exp: 10, points: 10 };
+// 캠퍼스 스탬프 랠리(일일 퀘스트): 스탬프 1개마다 경험치 10(같은 날 같은 부스는 1회, 반납됐다가 다시 받으면 0).
+// 오늘 부스 4곳(shared/stampRally.js) 스탬프를 다 모으면 하루 한 번 완주 보상 50. 포인트는 12/2부터 없습니다.
+export const STAMP_EXP = 10;
+export const STAMP_RALLY_REWARD = { exp: 50, points: 0 };
 
-// 출석(하루 첫 접속): 한국 시간 하루 한 번 포인트 5.
-export const CHECKIN_POINTS = 5;
+// 퀘스트 완료: 퀘스트마다 한 번, 경험치 10(포인트는 12/2부터 0).
+export const QUEST_REWARD = { exp: 10, points: 0 };
+
+// 출석(하루 첫 접속): 한국 날짜 하루 한 번 경험치 10. 연속 n일째 추가 경험치 5 × (n − 1), 7일째 +30이 상한, 8일째는 1일째로 다시 셉니다.
+// 12/2 변경(이전: 포인트 5).
+export const CHECKIN_EXP = 10;
+export const CHECKIN_STREAK_STEP = 5;
+export const CHECKIN_CYCLE_DAYS = 7;
+// 어제까지 거르지 않고 이어진 출석 일수(runBefore, 오늘 제외)로 오늘이 연속 며칠째(1~7)인지와 보상을 정합니다.
+// DB 함수 daily_check_in_v2와 같은 규칙입니다.
+export function checkInOutcome(runBefore = 0) {
+  const day = (Math.max(0, Math.floor(runBefore)) % CHECKIN_CYCLE_DAYS) + 1;
+  const bonus = CHECKIN_STREAK_STEP * (day - 1);
+  return { day, base: CHECKIN_EXP, bonus, exp: CHECKIN_EXP + bonus };
+}
 
 // 지도 신고("실제와 달라요")가 반영(accepted)되면 신고마다 1번(서로 다른 신고는 제한 없음).
 // 지급은 DB 트리거(supabase/010_map_reports.sql)가 하므로 값을 바꾸면 그 파일의 v_exp도 같이 바꿉니다(tests/mapReport.test.js가 확인).
@@ -37,21 +73,26 @@ export const MAP_REPORT_REWARD_EXP = 20;
 export const REWARD_QUESTS = ["doubleMajor"];
 
 // 일일 퀘스트: 완료 기록 id에 한국 날짜를 붙여(예: "stampRally:2026-11-27") 하루 한 번, 다음 날 다시 받습니다.
-// 조건(스탬프 4곳 · 정답 DAILY_QUIZ_GOAL개)은 서버가 직접 확인합니다(api/quest-complete.js).
-export const DAILY_QUESTS = ["stampRally", "dailyQuiz"];
+// 조건(스탬프 4곳)은 서버가 직접 확인합니다(api/quest-complete.js).
+// 12/2: 일일 퀴즈 보너스를 없애 "dailyQuiz"는 완료를 요청할 수 없습니다(서버 400). 옛 완료 기록만 아래에서 걸러 냅니다.
+export const DAILY_QUESTS = ["stampRally"];
+const DAILY_RECORD_IDS = ["stampRally", "dailyQuiz"];
 export const dailyQuestKey = (questId, kstDate) => `${questId}:${kstDate}`;
-// 일일 퀘스트의 완료 기록인지(날짜가 붙은 것 + 11/24 이전의 날짜 없는 옛 기록)
-export const isDailyQuestRecord = (recordId) => DAILY_QUESTS.includes(String(recordId).split(":")[0]);
-export const dailyQuestReward = (questId) =>
-  questId === "stampRally" ? { ...STAMP_RALLY_REWARD } : questId === "dailyQuiz" ? { exp: DAILY_QUIZ_BONUS_EXP, points: 0 } : null;
+// 일일 퀘스트의 완료 기록인지(날짜가 붙은 것 + 11/24 이전의 날짜 없는 옛 기록 + 12/2 이전의 dailyQuiz 기록)
+export const isDailyQuestRecord = (recordId) => DAILY_RECORD_IDS.includes(String(recordId).split(":")[0]);
+export const dailyQuestReward = (questId) => (questId === "stampRally" ? { ...STAMP_RALLY_REWARD } : null);
 
 // 누적 경험치(total_exp)로 레벨을 계산합니다. 필요량에 "도달하면" 레벨업하고 남은 경험치는 이월합니다.
-// level = 5·L·(L − 1) ≤ total인 가장 큰 L, exp = total − 5·L·(L − 1), expMax = 10·L
+// level = (L − 1)(10L + 30) ≤ total인 가장 큰 L, exp = total − 그 값, expMax = 50 + 20(L − 1)
 // 서버(api/*) · 가짜 진행 저장 · 게스트 모두 이 함수를 씁니다. DB에는 total_exp만 있어 규칙을 바꿔도 저장 데이터는 그대로입니다.
 export function levelFromTotalExp(totalExp) {
   const total = Math.max(0, Math.floor(Number(totalExp) || 0));
-  // 근의 공식으로 어림한 뒤 정수 계산으로 경계(예: 정확히 10, 30, 60)를 바로잡습니다.
-  let level = Math.max(1, Math.floor((1 + Math.sqrt(1 + (8 * total) / EXP_STEP)) / 2));
+  // 근의 공식으로 어림한 뒤 정수 계산으로 경계(예: 정확히 50, 120, 210)를 바로잡습니다.
+  // (EXP_STEP/2)·L² + (EXP_BASE − 1.5·EXP_STEP)·L − (EXP_BASE − EXP_STEP) = total
+  const a = EXP_STEP / 2;
+  const b = EXP_BASE - 1.5 * EXP_STEP;
+  const c = -(EXP_BASE - EXP_STEP) - total;
+  let level = Math.max(1, Math.floor((-b + Math.sqrt(b * b - 4 * a * c)) / (2 * a)));
   while (totalExpForLevel(level + 1) <= total) level += 1;
   while (level > 1 && totalExpForLevel(level) > total) level -= 1;
   return { level, exp: total - totalExpForLevel(level), expMax: expToNextLevel(level) };
@@ -62,4 +103,9 @@ const KST_OFFSET_MS = 9 * 60 * 60 * 1000; // 한국은 서머타임이 없어 �
 // 한국 시간(Asia/Seoul) 기준 날짜를 "YYYY-MM-DD"로 돌려줍니다. 하루의 기준은 한국 시간 자정입니다.
 export function kstToday(now = new Date()) {
   return new Date(now.getTime() + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+// "YYYY-MM-DD"에서 days일 전 날짜(출석 연속 일수를 셀 때 씁니다)
+export function kstDateMinus(kstDate, days) {
+  return new Date(Date.parse(`${kstDate}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
 }

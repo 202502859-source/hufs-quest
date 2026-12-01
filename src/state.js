@@ -21,14 +21,16 @@ export function onLangChange(fn) {
 }
 
 // 일일 퀘스트(스탬프 랠리 · 일일 퀴즈)의 오늘 상태. 재학생은 서버 응답(progress.daily), 게스트는 메모리(src/dailyQuests.js).
-export const emptyDaily = (date = kstToday()) => ({ date, quizCorrect: 0, quizGoal: DAILY_QUIZ_GOAL, quizBonusDone: false, stamps: [], rallyDone: false });
+// 12/2: quizStreak(연속 정답 수) · locked(오답으로 잠긴 부스) · boothTries(부스별 오답 횟수 → 보기 순서)를 더하고 quizBonusDone을 뺐습니다.
+export const emptyDaily = (date = kstToday()) => ({ date, quizCorrect: 0, quizGoal: DAILY_QUIZ_GOAL, quizStreak: 0, stamps: [], locked: [], boothTries: {}, rallyDone: false });
 
-// 재학생 값은 처음 불러올 때(getProgress) 서버 값으로 덮어씁니다. 새 계정은 Lv.1 · 경험치 0 · 포인트 0입니다.
+// 재학생 값은 처음 불러올 때(getProgress) 서버 값으로 덮어씁니다. 새 계정은 Lv.1 · 경험치 0입니다.
+// points는 12/2부터 화면에 보이지 않습니다(서버 응답 칸과 범위 밖 미니게임 때문에 값만 남김).
 export const session = {
   mode: "guest", // "student" 또는 "guest"
   level: 1,
   exp: 0,
-  expMax: expToNextLevel(1), // 레벨 n → n+1에 10·n (shared/progressRules.js)
+  expMax: expToNextLevel(1), // 레벨 n → n+1에 50 + 20(n − 1) (shared/progressRules.js)
   points: 0,
   completed: new Set(),
   quiz: null, // 서버의 퀴즈 기록(progress.quiz) 복사본. 다음 문제를 고를 때만 읽습니다.
@@ -37,6 +39,7 @@ export const session = {
   pendingLevelUp: null, // 캠퍼스 화면에서 알릴 레벨 업(마지막 레벨만, 저장 안 함)
   trackedQuest: null, // 목적지를 안내 중인 퀘스트 (저장 안 함)
   pendingReward: null, // 캠퍼스 화면에서 알릴 보상 (저장 안 함)
+  pendingStreak: null, // 퀴즈 창을 먼저 닫았을 때 HUD가 띄울 연속 정답 연출 { streak, exp } (저장 안 함)
 };
 
 // 서버 응답의 progress로 session을 덮어씁니다. 화면에서 경험치·포인트를 따로 더하거나 빼지 않습니다.
@@ -53,14 +56,23 @@ export function applyProgress(progress) {
   session.completed = new Set([...progress.completedQuests, ...localOnly]);
   session.quiz = { ...progress.quiz, rewarded: [...progress.quiz.rewarded], answered: [...progress.quiz.answered] };
   // 옛 응답(daily 없음)도 오류 없이 0으로 둡니다.
-  session.daily = progress.daily ? { ...emptyDaily(progress.daily.date), ...progress.daily, stamps: [...(progress.daily.stamps ?? [])] } : emptyDaily();
+  session.daily = progress.daily
+    ? {
+        ...emptyDaily(progress.daily.date),
+        ...progress.daily,
+        stamps: [...(progress.daily.stamps ?? [])],
+        locked: [...(progress.daily.locked ?? [])],
+        boothTries: { ...(progress.daily.boothTries ?? {}) },
+      }
+    : emptyDaily();
   if (session.completed.has(session.trackedQuest)) session.trackedQuest = null;
 }
 
 // 캠퍼스 화면(HUD)에서 알릴 보상을 쌓아 둡니다. label을 주면 그 문구로 알립니다(예: "checkInReward").
-export function notifyReward({ exp = 0, points = 0 }, label = null) {
-  const pending = session.pendingReward ?? { exp: 0, points: 0, label: null };
-  session.pendingReward = { exp: pending.exp + exp, points: pending.points + points, label: label ?? pending.label };
+// vars는 그 문구에 넣을 값입니다(예: 출석 { day, base, bonus }).
+export function notifyReward({ exp = 0, points = 0 }, label = null, vars = null) {
+  const pending = session.pendingReward ?? { exp: 0, points: 0, label: null, vars: null };
+  session.pendingReward = { exp: pending.exp + exp, points: pending.points + points, label: label ?? pending.label, vars: vars ?? pending.vars };
 }
 
 // 로그아웃하면 처음 상태(게스트, Lv.1 · 0)로 되돌립니다.
@@ -76,6 +88,7 @@ export function resetSession() {
     daily: emptyDaily(),
     trackedQuest: null,
     pendingReward: null,
+    pendingStreak: null,
     progressLoaded: false,
     pendingLevelUp: null,
   });
@@ -101,7 +114,7 @@ export function completeQuest(id) {
   if (session.trackedQuest === id) session.trackedQuest = null;
 }
 
-// 경험치를 더하고(게스트 · 메모리), 레벨이 올랐으면 true를 돌려줍니다. 서버와 같은 규칙(레벨 n → n+1에 10·n),
+// 경험치를 더하고(게스트 · 메모리), 레벨이 올랐으면 true를 돌려줍니다. 서버와 같은 규칙(레벨 n → n+1에 50 + 20(n − 1)),
 // 필요량에 닿으면 레벨업하고 남은 경험치는 이월, 한 번에 여러 레벨도 오릅니다.
 export function gainExp(amount) {
   session.exp += amount;
@@ -168,7 +181,7 @@ const STRINGS = {
   points: { ko: "포인트", en: "Points" },
   guestBadge: { ko: "게스트 모드", en: "Guest Mode" },
   guestLogin: { ko: "로그인하기", en: "Log in" },
-  guestNote: { ko: "레벨과 포인트는 재학생 전용", en: "Levels and points: students only" },
+  guestNote: { ko: "레벨과 경험치는 재학생 전용", en: "Levels and EXP: students only" },
   quests: { ko: "퀘스트", en: "Quests" },
   studentOnly: { ko: "재학생 전용", en: "Students only" },
   searchPlaceholder: { ko: "학사 정보를 물어보세요 (예: 이중전공 신청 기간은?)", en: "Ask about academics (e.g. double major application)" },
@@ -262,7 +275,10 @@ const STRINGS = {
   quizSource: { ko: "출처", en: "Source" },
   quizGuest: { ko: "게스트 모드에서는 경험치가 쌓이지 않아요.", en: "Guest mode doesn't earn EXP." },
   quizAlready: { ko: "이미 경험치를 받은 문제예요.", en: "You already earned EXP for this question." },
-  quizCap: { ko: "오늘 퀴즈로 받을 수 있는 경험치({cap})를 다 받았어요.", en: "You've reached today's quiz EXP limit ({cap})." },
+  quizCap: { ko: "오늘 퀴즈 경험치를 다 받았어요(정답 {count}개 · {cap} EXP까지). 문제는 계속 풀 수 있어요.", en: "You've earned today's quiz EXP ({count} answers, up to {cap} EXP). You can keep solving." },
+  // 연속 정답(12/2): 퀴즈 창의 경험치 줄과 화면 가운데 연출(src/ui/streakBurst.js)
+  quizStreakLabel: { ko: "연속 정답", en: "Streak" },
+  quizStreakLine: { ko: "+{exp} EXP (연속 정답 ×{n} 보너스 +{bonus} 포함)", en: "+{exp} EXP (incl. streak ×{n} bonus +{bonus})" },
   quizSaving: { ko: "저장하는 중…", en: "Saving…" },
   // 일일 퀘스트 창(HUD, 미니맵 바로 위) · 스탬프 랠리 부스 · 시설 안내문 팻말 (11/27)
   dailyTitle: { ko: "일일 퀘스트", en: "Daily Quests" },
@@ -272,20 +288,18 @@ const STRINGS = {
   dailyRallyDoneGuest: { ko: "완주!", en: "Complete!" },
   dailyQuiz: { ko: "일일 퀴즈", en: "Daily Quiz" },
   dailyQuizCount: { ko: "맞춘 정답: {n}/{goal}개", en: "Correct today: {n}/{goal}" },
-  dailyQuizDone: { ko: "완료! 보너스 +{exp} EXP", en: "Done! Bonus +{exp} EXP" },
-  dailyQuizDoneGuest: { ko: "완료!", en: "Done!" },
+  dailyQuizDone: { ko: "오늘 {goal}개 완료!", en: "{goal} done today!" },
   dailyGuestNote: { ko: "게스트는 경험치가 저장되지 않아요", en: "Guests don't keep EXP" },
-  dailyQuizBonus: { ko: "일일 퀴즈 완료! 보너스 +{exp} EXP", en: "Daily Quiz done! Bonus +{exp} EXP" },
   rallyDetailIntro: {
-    ko: "건물 앞 부스 4곳에서 문제를 맞히면 스탬프를 받아요. 답은 부스 옆 '시설 안내문' 팻말에 있어요. 매일 한국 시간 자정에 새로 시작해요.",
-    en: "Answer the question at each of the 4 booths to get a stamp. The answer is on the 'Facility Guide' sign by the booth. Resets daily at midnight (KST).",
+    ko: "건물 앞 부스 4곳에서 문제를 맞히면 스탬프를 받아요. 답은 부스 옆 '시설 안내문' 팻말에 있어요. 틀리면 가장 최근에 받은 스탬프 1개를 반납하고, 팻말을 다시 봐야 그 부스에 재도전할 수 있어요. 매일 한국 시간 자정에 새로 시작해요.",
+    en: "Answer the question at each of the 4 booths to get a stamp. The answer is on the 'Facility Guide' sign by the booth. A wrong answer returns your latest stamp, and you must read the sign again before retrying that booth. Resets daily at midnight (KST).",
   },
   rallyStopDone: { ko: "스탬프 받음", en: "Stamped" },
   rallyStopTodo: { ko: "아직", en: "Not yet" },
-  rallyReward: { ko: "4곳 완주 보상: +{exp} EXP, +{points} 포인트 (하루 한 번)", en: "Reward for all 4: +{exp} EXP, +{points} points (once a day)" },
+  rallyReward: { ko: "스탬프마다 +{stampExp} EXP · 4곳 완주 보상 +{exp} EXP (하루 한 번)", en: "+{stampExp} EXP per stamp · +{exp} EXP for all 4 (once a day)" },
   dailyQuizDetail: {
-    ko: "맵의 '?' 퀴즈 상자에서 정답 {goal}개를 맞히면 보너스 +{exp} EXP (하루 한 번)",
-    en: "Get {goal} correct answers from '?' quiz boxes for a +{exp} EXP bonus (once a day)",
+    ko: "맵의 '?' 퀴즈 상자에서 정답을 맞히면 +{base} EXP. 연속으로 맞히면 +{second}, 3번째부터 +{max} EXP(틀리면 처음부터). 경험치는 하루 정답 {goal}개 · {cap} EXP까지",
+    en: "A correct answer from a '?' quiz box gives +{base} EXP. In a row: +{second}, then +{max} EXP from the 3rd (a miss resets). EXP for up to {goal} answers / {cap} EXP a day",
   },
   boothPrompt: { ko: "스탬프 랠리", en: "Stamp Rally" },
   boothLabel: { ko: "[스탬프 랠리 부스]", en: "[Stamp Rally Booth]" },
@@ -293,17 +307,26 @@ const STRINGS = {
   boothTitle: { ko: "스탬프 랠리 부스", en: "Stamp Rally Booth" },
   boothHint: { ko: "답은 옆 '시설 안내문'에 있어요", en: "The answer is on the 'Facility Guide' sign next to the entrance" },
   boothKeys: { ko: "키보드 1 / 2 / 3 키로도 고를 수 있어요", en: "You can also press the 1, 2 or 3 key" },
-  boothWrong: { ko: "시설 안내문에서 다시 찾아보세요", en: "Check the Facility Guide sign and try again" },
+  // 부스 오답 규칙(12/2): 미리 경고 한 줄 · 반납 · 잠금
+  boothWarn: { ko: "틀리면 최근 스탬프 1개 반납", en: "A wrong answer returns your latest stamp" },
+  boothWrong: { ko: "아쉬워요, 오답이에요.", en: "Not quite." },
+  boothReturned: { ko: "{place} 스탬프를 반납했어요", en: "Returned the {place} stamp" },
+  boothLockedHint: { ko: "옆 '시설 안내문'을 다시 보고 오면 재도전할 수 있어요", en: "Read the 'Facility Guide' sign again to retry" },
+  boothUnlocked: { ko: "부스에 다시 도전할 수 있어요", en: "You can retry the booth now" },
   boothAlready: { ko: "오늘 이 부스 스탬프는 이미 받았어요", en: "You already got today's stamp here" },
   boothPreparing: { ko: "이 부스는 준비 중이에요", en: "This booth is coming soon" },
   stampCollected: { ko: "스탬프 획득! ({n}/{total})", en: "Stamp collected! ({n}/{total})" },
+  stampCollectedExp: { ko: "스탬프 획득! ({n}/{total})  +{exp} EXP", en: "Stamp collected! ({n}/{total})  +{exp} EXP" },
+  stampRegained: { ko: "되찾은 스탬프는 경험치가 없어요", en: "A regained stamp gives no EXP" },
   rallyComplete: { ko: "랠리 완주! +{exp} EXP", en: "Rally complete! +{exp} EXP" },
   rallyCompleteGuest: { ko: "랠리 완주!", en: "Rally complete!" },
   saveFailed: { ko: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.", en: "Couldn't save. Please try again in a moment." },
   // 지도 신고 보상 알림(src/data/rewardNotices.js · HudScene). 앞에 "+20 EXP" 칩이 붙습니다.
   mapRewardNotice: { ko: "신고한 지도 정보가 고쳐져서 경험치가 올랐어요", en: "Your map report was fixed!" },
   mapRewardNoticeMany: { ko: "신고한 지도 정보 {count}건이 고쳐져서 경험치가 올랐어요", en: "{count} map reports were fixed!" },
-  checkInReward: { ko: "출석 보상 +{points} 포인트", en: "Daily check-in +{points} points" },
+  // 출석(12/2): 경험치 + 연속 보너스. 예: "출석 3일째 +10 · 연속 보너스 +10"
+  checkInReward: { ko: "출석 {day}일째 +{base}", en: "Check-in day {day} +{base}" },
+  checkInRewardStreak: { ko: "출석 {day}일째 +{base} · 연속 보너스 +{bonus}", en: "Check-in day {day} +{base} · streak bonus +{bonus}" },
   progressLoading: { ko: "진행 기록을 불러오는 중…", en: "Loading your progress…" },
   progressLoadFailed: { ko: "진행 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", en: "Couldn't load your progress. Please try again in a moment." },
   quizClose: { ko: "닫기 (ESC)", en: "Close (ESC)" },
@@ -392,8 +415,8 @@ const ALL_QUESTS = [
     daily: true,
     name: { ko: "일일 퀴즈", en: "Daily Quiz" },
     description: {
-      ko: `맵의 '?' 퀴즈 상자에서 하루에 정답 ${DAILY_QUIZ_GOAL}개를 맞혀요.`,
-      en: `Get ${DAILY_QUIZ_GOAL} correct answers a day from the '?' quiz boxes on the map.`,
+      ko: `맵의 '?' 퀴즈 상자에서 하루에 정답 ${DAILY_QUIZ_GOAL}개를 맞혀요. 연속으로 맞히면 경험치가 늘어요.`,
+      en: `Get ${DAILY_QUIZ_GOAL} correct answers a day from the '?' quiz boxes on the map. Streaks earn more EXP.`,
     },
   },
   {
