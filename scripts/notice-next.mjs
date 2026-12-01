@@ -150,9 +150,10 @@ async function handle(candidate, issue) {
     while (!/^\d{4}-\d{2}-\d{2}$/.test(publishedAt ?? "")) publishedAt = await ask("게시일(YYYY-MM-DD)을 입력하세요: ");
 
     let { status, output } = runDraft(file, candidate, publishedAt);
-    // 개인정보 의심으로 버려지면: 메모장에서 담당자 이름 · 연락처 줄을 사람이 지운 뒤 같은 파일로 다시 실행(지시서 11/30-1의 5번)
+    // 전화번호 · 이메일 줄은 자동으로 가려집니다(12/1). 그래도 개인정보 의심으로 버려지면 담당자 이름 · 학번이 남은 것:
+    // 메모장에서 그 줄을 사람이 지운 뒤 같은 파일로 다시 실행(지시서 11/30-1의 5번)
     while (status !== 0 && !clipboardFile && /개인정보 의심/.test(output)) {
-      const key = (await ask("\n개인정보 의심 표현이 있어요. 메모장에서 담당자 이름 · 연락처 줄을 지우고 다시 실행 e · 그만 Enter: ")).toLowerCase();
+      const key = (await ask("\n개인정보 의심 표현이 있어요(전화번호 · 이메일은 자동으로 가렸어요). 메모장에서 담당자 이름 · 학번 줄을 지우고 다시 실행 e · 그만 Enter: ")).toLowerCase();
       if (key !== "e") break;
       openInEditor(file);
       ({ status, output } = runDraft(file, candidate, publishedAt));
