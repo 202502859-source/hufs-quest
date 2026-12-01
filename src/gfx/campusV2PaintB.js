@@ -1,5 +1,5 @@
 import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, cleanedTrees, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
-import { AREAS, CYBER_BACK_PX, DECK_STEPS_M, ELEVATION_LINE_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
+import { AREAS, CYBER_BACK_PX, DECK_STEPS_M, ELEVATION_LINE_M, FACULTY_WALK_PX, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
 import { PALETTE, paintRegion } from "./campusV2Paint.js";
 import { B_BUILDINGS, minervaGlass, wallColor } from "./campusV2BuildingsB.js";
 import { B_PALETTE } from "./campusV2PaletteB.js";
@@ -272,6 +272,17 @@ function* buildLayer() {
     fill(CB.path, CLS.pave);
     for (const r of [CB.apron, CB.stairs, CB.yard, CB.lobby]) fill(r, CLS.terrace);
   }
+  // 도서관 뒤편(12차 2단계): 교수연구동 동쪽 면을 따라 잔디 위에 보도 한 줄(일반 보도와 같은 벽돌무늬 · 경계석은 6단계에서 자동). 화단은 8-4에서
+  const facultyWalk = (() => {
+    const F = FACULTY_WALK_PX, [[ax, ay], [bx, by]] = F.along;
+    const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len, nx = uy, ny = -ux; // (nx, ny) = 건물 바깥쪽(화면 오른쪽 위)
+    const pt = (t, d) => [ax + (bx - ax) * t + nx * d, ay + (by - ay) * t + ny * d];
+    return { F, pt, len, poly: [pt(F.t0, F.gap), pt(F.t0, F.gap + F.width), pt(F.t1, F.gap + F.width), pt(F.t1, F.gap)], bedPoly: [pt(F.t0, F.gap + F.width + 1), pt(F.t0, F.gap + F.width + 1 + F.bed), pt(F.t1, F.gap + F.width + 1 + F.bed), pt(F.t1, F.gap + F.width + 1)] };
+  })();
+  const walkBuf = new Uint8Array(n);
+  fillPolygon(walkBuf, W, H, facultyWalk.poly, 1);
+  fillPolygon(walkBuf, W, H, facultyWalk.bedPoly, 2);
+  for (let j = 0; j < n; j++) if (walkBuf[j] === 1 && inRect[j] && cls[j] === CLS.lawn) { cls[j] = CLS.pave; baseCls[j] = CLS.pave; }
   // 높이 구역(경사로 · 계단 · 스탠드): 걸을 수 있는 열린 바닥 위에만
   for (const { z, x0, x1, y0, y1 } of elevBoxes) {
     for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) {
@@ -1063,6 +1074,28 @@ function* buildLayer() {
       // 길 반대편(도서관 쪽) 잔디 가장자리의 낮은 줄 울타리: 8px마다 짧은 말뚝 + 가는 줄(그림만, 걷기는 그대로)
       const Fc = CB.fence;
       for (let x = Fc.x0; x < Fc.x1; x++) { if ((x - Fc.x0) % 8 === 0) { px(x, Fc.y - 2, C.lampDark); px(x, Fc.y - 1, C.lampDark); px(x, Fc.y, C.lampDark); } else if (x % 2 === 0) px(x, Fc.y - 1, C.stoneDark); }
+    }
+  }
+  // 8-4) 도서관 뒤편 교수연구동 쪽 보도(12차 2단계): 가끔 섞인 흰 · 붉은 블록 + 보도 바깥쪽의 낮은 붉은 벽돌 화단 띠 + 다듬은 침엽수 · 둥근 관목(그림만)
+  {
+    const { F, pt } = facultyWalk;
+    const px = (x, y, c) => { if (ok(x, y) && inRect[at(x, y)] && cls[at(x, y)] !== CLS.building && cls[at(x, y)] !== CLS.none) set(at(x, y), c); };
+    for (let j = 0; j < n; j++) {
+      const x = j % W, y = (j - x) / W;
+      if (walkBuf[j] === 1 && cls[j] === CLS.pave && inRect[j]) {
+        const r = hash(x >> 2, (y >> 1) * 7 + 3);
+        if (r > 0.975) set(j, C.brick); else if (r < 0.04) set(j, C.paveLight);
+      } else if (walkBuf[j] === 2 && inRect[j] && cls[j] === CLS.lawn) {
+        // 화단: 붉은 벽돌 낮은 벽(테두리) 안에 흙 · 풀
+        const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !ok(x + dx, y + dy) || walkBuf[at(x + dx, y + dy)] !== 2);
+        set(j, edge ? ((x + y * 2) % 5 === 0 ? C.brickJoint : C.brick) : hash(x, y) > 0.7 ? C.lawnDark : C.soil);
+      }
+    }
+    for (const s of F.shrubs) {
+      const [cx, cy] = pt(s.t, F.gap + F.width + 1 + F.bed / 2).map(Math.round);
+      if (!ok(cx, cy) || !inRect[at(cx, cy)] || walkBuf[at(cx, cy)] !== 2 || baseCls[at(cx, cy)] !== CLS.lawn) continue; // 화단(잔디 위)에 들어오는 것만
+      if (s.kind === "round") { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= 10) px(cx + dx, cy - 2 + dy, dx + dy > 2 ? C.canopyDark : dx + dy < -2 ? C.canopyLight : C.canopyMid); }
+      else { for (let k = 0; k <= 9; k++) { const half = Math.round((k / 9) * 3.2); for (let dx = -half; dx <= half; dx++) px(cx + dx, cy - 9 + k, dx > 0 ? C.canopyDark : k < 3 || dx < -1 ? C.canopyLight : C.canopyMid); } px(cx, cy + 1, C.benchDark); }
     }
   }
   // 데크 계단 아래쪽 가장자리의 화분 몇 개(맨 아랫단 위)

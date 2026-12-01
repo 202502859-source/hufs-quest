@@ -426,6 +426,18 @@ export const CYBER_BACK_PX = {
   fence: { y: 1133, x0: 792, x1: 966 },
   lamps: [[872, 1151], [912, 1151]],
 };
+/**
+ * 도서관 뒤편 — 교수연구동 쪽 가장자리 보도(12차 2단계, 12/1 20:05 종헌 확인). 새 그림체 전용 · **그림만**(걷기 판정은 그대로: 원래 걸을 수 있는 잔디).
+ * 도서관 ~ 교수연구동 사이 찻길(아스팔트)은 그대로 두고, 교수연구동 동쪽 면을 따라 벽돌무늬 보도 + 화강석 연석 + 화단만 더합니다.
+ * 사진: 17-libback-path-to-cafe-2 · 17-libback-cafe-and-white-bldg-3(카페 · 맵 밖 건물은 그리지 않음). 단위는 월드 px.
+ * - along: 교수연구동 동쪽 면의 두 꼭짓점(북쪽 끝 → 남쪽 끝). 보도는 이 선에서 gap px 띄우고 폭 width px, 선의 t0 ~ t1 구간(0 = 북쪽 끝)에만.
+ * - bed: 보도 바깥쪽 화단 띠의 폭(px). shrubs: 화단에 심는 것 — 선 위의 자리 t와 종류("conifer" 다듬은 침엽수 · "round" 둥근 관목).
+ */
+export const FACULTY_WALK_PX = {
+  along: [[403, 1136], [458, 1257]],
+  gap: 3, width: 9, t0: -0.06, t1: 0.5, bed: 5,
+  shrubs: [{ t: -0.02, kind: "conifer" }, { t: 0.1, kind: "round" }, { t: 0.2, kind: "conifer" }, { t: 0.3, kind: "round" }, { t: 0.39, kind: "round" }, { t: 0.46, kind: "conifer" }],
+};
 export const DECK_STEPS_M = { e0: -4, e1: 8.6, n0: -64.3, n1: -30.6, steps: 7, rampN: 3.4, wallS: 1, glass: [2, 4, 5], block: { e0: 0.6, e1: 3, n0: -49.6, n1: -46.4 } };
 export const PARKING_RAMP_M = { e0: -27.4, e1: -4, n0: -78.9, n1: -69.6, depthPx: 12 };
 export const MINERVA_ENTRANCE_M = {
