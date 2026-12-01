@@ -106,9 +106,11 @@ const named = (id) => {
 };
 
 // (BUILDINGS를 만들 때 쓰려고 MAP_VARIANT와 같은 값을 여기서 먼저 계산합니다)
-// ★ 기본 전환 스위치(한 곳): 주소 문자열 → "b"(새 그림체) | "default". 그림을 고르는 쪽(src/gfx의 readMapStyle)도 이 함수를 씁니다.
-//   새 그림체를 기본으로 바꿀 때는 이 함수만 고치면 그림 · 걷기 판정 · 이름표 자리가 함께 바뀝니다(docs/GRAPHICS.md 14-8 기본 전환 체크리스트).
-export const mapVariantOf = (search = "") => (new URLSearchParams(search).get("mapStyle") === "b" ? "b" : "default");
+// ★ 기본 전환 스위치(한 곳): 주소 문자열 → "b"(새 그림체) | "default"(예전 그림). 그림을 고르는 쪽(src/gfx의 readMapStyle)도 이 함수를 씁니다.
+//   12/2 기본 전환 준비: 주소에 아무것도 없으면 새 그림체("b")입니다. 예전 그림 · 예전 걷기 판정은 ?mapStyle=classic 으로 봅니다(?mapStyle=b 도 그대로 새 그림체).
+//   되돌리려면 이 한 줄만 예전 식(=== "b" ? "b" : "default")으로 바꾸면 그림 · 걷기 판정 · 이름표 자리가 함께 돌아갑니다(docs/GRAPHICS.md 14-8 기본 전환 체크리스트).
+//   ("default"는 코드 안에서 예전 그림을 가리키는 이름으로 그대로 둡니다 — walkGridOf("default") 등. ?map=v1 은 이것과 별개인 옛 맵 전체 되돌리기입니다)
+export const mapVariantOf = (search = "") => (new URLSearchParams(search).get("mapStyle") === "classic" ? "default" : "b");
 const MAP_VARIANT_EARLY = mapVariantOf(typeof location !== "undefined" ? location.search : "");
 export const BUILDINGS = BUILDINGS_M.map((b, index) => {
   const polysPx = b.polys.map((p) => p.map(toWorld));

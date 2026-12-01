@@ -21,7 +21,7 @@ import {
   reachable,
   toWorld,
 } from "../src/data/campusV2.js";
-import { DOOR_OVERRIDES } from "../src/data/campusV2Data.js";
+import { DOOR_OVERRIDES, DOOR_OVERRIDES_B } from "../src/data/campusV2Data.js";
 import { DOOR_ART_BASE, DOOR_ART_SCALE, doorArtOffsets, doorArtRect } from "../src/data/campusV2.js";
 import { PALETTE, paintRegion } from "../src/gfx/campusV2Paint.js";
 import { WORLD } from "../src/data/world.js";
@@ -42,7 +42,9 @@ const guides = () => WORLD.buildings.filter((b) => b.guide);
 test("정문 고정값: 정해 둔 11개 건물만, 외벽 면은 11/25 종헌 확인대로", () => {
   assert.deepEqual([...FIXED_DOOR_IDS].sort(), [...ELEVEN].sort());
   for (const id of ELEVEN) assert.equal(DOOR_OVERRIDES[id].face, FACE[id], id);
-  for (const b of BUILDINGS) assert.equal(Boolean(doorOf(b)?.fixed), ELEVEN.includes(b.id), `${b.id}: 고정 입구 여부`);
+  // 12/2 기본 전환: 기본 화면이 새 그림체라 새 그림체 전용 고정 문(역사기념관, DOOR_OVERRIDES_B)도 고정 입구입니다. 예전 그림(11곳만)은 tests/mapClassic.test.js
+  assert.deepEqual(Object.keys(DOOR_OVERRIDES_B), ["history"]);
+  for (const b of BUILDINGS) assert.equal(Boolean(doorOf(b)?.fixed), ELEVEN.includes(b.id) || b.id in DOOR_OVERRIDES_B, `${b.id}: 고정 입구 여부`);
 });
 
 test("정문 고정값: 문 앞 자리는 걸을 수 있는 칸, 문은 그 건물 외벽이고 문 앞에서 3m 안", () => {
@@ -91,7 +93,9 @@ test("Minerva Complex 팻말은 정문 대신 맵 위 \"Minerva Complex\" 이름
   const { w, h } = estimateLabelSize(b.name, spot.scale, spot.lines);
   const dx = Math.max(spot.x - w / 2 - g.x, 0, g.x - (spot.x + w / 2));
   const dy = Math.max(spot.y - h / 2 - g.y, 0, g.y - (spot.y + h / 2));
-  assert.ok(Math.hypot(dx, dy) <= 48, `이름표에서 ${Math.round(Math.hypot(dx, dy))}px`);
+  // 12/2 기본 전환: 새 그림체에서는 이름표가 역사기념관 지붕 위(입구 바로 위), 팻말은 그 아래 꺼진 마당 바닥이라 예전(48px 안)보다 조금 멉니다(지금 49px). 64px 안이면 한 화면에서 함께 보입니다.
+  // 팻말이 마당 바닥 유리문 앞인지는 tests/terrainB.test.js, 예전 그림의 자리는 tests/mapClassic.test.js가 봅니다.
+  assert.ok(Math.hypot(dx, dy) <= 64, `이름표에서 ${Math.round(Math.hypot(dx, dy))}px`);
   assert.equal(nearestOfficePlace(WORLD.buildings, g.x, g.y + 8)?.id, "minerva");
 });
 

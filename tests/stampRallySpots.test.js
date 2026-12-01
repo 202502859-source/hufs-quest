@@ -26,6 +26,7 @@ import {
   reachable,
 } from "../src/data/campusV2.js";
 import { WORLD } from "../src/data/world.js";
+import { MAP_VARIANT, minervaPitM, toMetersM } from "../src/data/campusV2.js";
 import {
   BOOTH_BASE,
   BOOTH_FULL,
@@ -195,7 +196,12 @@ test("팻말 · 부스를 막아도 캠퍼스에서 끊기는 곳이 없음(모�
       queue.push([nx, ny]);
     }
   }
-  const lost = reachable().list.filter(({ x, y }) => !seen[key(x, y)] && !blockedByAll(x, y));
+  const lostAll = reachable().list.filter(({ x, y }) => !seen[key(x, y)] && !blockedByAll(x, y));
+  // 12/2 기본 전환(알려 둔 것): 새 그림체에서는 Minerva Complex 팻말이 꺼진 마당 바닥 유리문 앞에 서서, 팻말과 유리벽 사이의 격자점 2개가 팻말에 막혀 고립됩니다.
+  // 지나갈 길이 아니라 팻말 뒤 틈이라 동선은 끊기지 않습니다. 이 2점(마당 안, 정확히 이 자리)만 예외로 두고 그 밖의 끊긴 칸은 0이어야 합니다. 예전 그림은 예외 없이 0(tests/mapClassic.test.js)
+  const POCKET = ["1206,626", "1210,626"];
+  const lost = lostAll.filter(({ x, y }) => !(MAP_VARIANT === "b" && POCKET.includes(`${x},${y}`) && minervaPitM(...toMetersM(x, y))));
+  assert.ok(lostAll.length - lost.length <= POCKET.length);
   assert.equal(lost.length, 0, `끊긴 칸 ${lost.length}개, 예: ${JSON.stringify(lost.slice(0, 3))}`);
   for (const b of BUILDINGS) {
     const f = doorFrontOf(b);

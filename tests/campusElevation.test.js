@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BUILDINGS, BUILDING_BASE, GRID_H, GRID_W, MAT, SPAWN, WORLD_H, WORLD_W, doorOf, matAt, pointInPolygon, rasterize, toWorld, walkGrid } from "../src/data/campusV2.js";
+import { BUILDINGS, BUILDING_BASE, GRID_H, GRID_W, MAT, SPAWN, WORLD_H, WORLD_W, doorOf, matAt, pointInPolygon, rasterize, toWorld, walkGrid, walkGridOf } from "../src/data/campusV2.js";
 import { ELEVATION_LINE_M, MAP_B_ZONES_M, STAIR_ZONES_M } from "../src/data/campusV2Data.js";
 import { paintRegion } from "../src/gfx/campusV2Paint.js";
 import { B_BUILDING_IDS, B_PALETTE, GOALS_M, GOAL_PX, HOOP_PX, LEDGE_PX, WALL_MAX_RATIO, inZones, paintRegionB, pickPaintRegion, readMapStyle, releaseLayer, sampleLayer, stepLayer, toMeters, wallHeightOf } from "../src/gfx/campusV2PaintB.js";
@@ -89,11 +89,14 @@ test("역사관을 지나는 구간은 턱을 그리지 않는 구간으로 표�
   }
 });
 
-test("높이 데이터는 걷기 판정에 연결되지 않음: 판정 격자 · 재질 격자 · 시작 위치 · 도서관 문이 작업 전(main)과 같음", () => {
+test("높이 데이터는 걷기 판정에 연결되지 않음: 예전 판정 격자 · 재질 격자 · 시작 위치 · 도서관 문이 작업 전(main)과 같고, 기본 화면은 새 그림체 판정(12/2 기본 전환)", () => {
   // 작업 전 main(4aaed6a)에서 같은 식으로 잰 값. 맵 좌표 · 건물 · 길을 일부러 바꾼 PR이 아니면 이 값은 바뀌면 안 됩니다.
   assert.equal(GRID_W * GRID_H, 410 * 383);
-  assert.equal(fnv(walkGrid()), "67cdc6ba");
-  assert.equal(walkGrid().reduce((s, v) => s + v, 0), 61383);
+  assert.equal(fnv(walkGridOf("default")), "67cdc6ba");
+  assert.equal(walkGridOf("default").reduce((s, v) => s + v, 0), 61383);
+  // 12/2 기본 전환: 주소에 아무것도 없으면 새 그림체 판정(데크 계단 열림 · 미네르바 입구 유리벽과 옆벽 · 화단 막힘 — docs/GRAPHICS.md 14-8 예외 목록). 예전 값은 ?mapStyle=classic(tests/mapClassic.test.js)
+  assert.equal(fnv(walkGrid()), "879157a0");
+  assert.equal(walkGrid().reduce((s, v) => s + v, 0), 61657);
   assert.equal(fnv(rasterize().mat), "3907ad10");
   assert.deepEqual(SPAWN, { x: 998, y: 1378 });
   const door = doorOf(BUILDINGS.find((b) => b.id === "library"));
@@ -112,18 +115,22 @@ test("새 그림체를 칠해도 판정 격자 · 재질 격자는 그대로(그
   assert.equal(fnv(rasterize().mat), mat);
 });
 
-test("?mapStyle 이 없으면 기존 색칠 함수 그대로, ?mapStyle=b 일 때만 새 그림체", () => {
-  for (const search of ["", "?map=v2", "?mapStyle=", "?mapStyle=a", "?mapStyle=B", "?char=v1&charScale=1"]) {
+test("?mapStyle=classic 일 때만 기존 색칠 함수, 그 밖(없음 · b · 다른 값)은 새 그림체(12/2 기본 전환)", () => {
+  for (const search of ["?mapStyle=classic", "?map=v2&mapStyle=classic", "?mapStyle=classic&char=v1"]) {
     assert.equal(readMapStyle(search), null, search);
     assert.equal(pickPaintRegion(search), paintRegion, `${search}: 기존 함수가 아님`);
   }
-  assert.equal(pickPaintRegion(), paintRegion);
+  for (const search of ["", "?map=v2", "?mapStyle=", "?mapStyle=a", "?mapStyle=B", "?mapStyle=Classic", "?char=v1&charScale=1"]) {
+    assert.equal(readMapStyle(search), "b", search);
+    assert.equal(pickPaintRegion(search), paintRegionB, `${search}: 새 그림체가 아님`);
+  }
+  assert.equal(pickPaintRegion(), paintRegionB);
   assert.equal(readMapStyle("?mapStyle=b"), "b");
   assert.equal(pickPaintRegion("?mapStyle=b"), paintRegionB);
   assert.equal(pickPaintRegion("?map=v2&mapStyle=b&char=v1"), paintRegionB);
   // 기존 함수의 결과 자체도 그대로(같은 자리 두 번 칠해 같은 값 — 새 그림체를 먼저 불러도 영향 없음)
   paintRegionB(0, 0, WORLD_W, 8);
-  assert.deepEqual(paintRegion(600, 700, 96, 96), pickPaintRegion("")(600, 700, 96, 96));
+  assert.deepEqual(paintRegion(600, 700, 96, 96), pickPaintRegion("?mapStyle=classic")(600, 700, 96, 96));
 });
 
 test("?mapStyle=b: 새 그림체 구역 밖과 외관을 정하지 않은 건물은 기존 그림과 픽셀 하나 다르지 않고, 구역 안은 바뀜", () => {

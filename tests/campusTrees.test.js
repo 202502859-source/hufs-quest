@@ -45,11 +45,13 @@ test("지운 · 합친 나무 수: 원본 100그루 → 길 위 50그루 중 가
   assert.deepEqual([WORLD_W, WORLD_H], [1640, 1532], "원본 나무 좌표로 잡는 맵 범위가 바뀌지 않음");
 });
 
-test("걸을 수 있는 칸 · 충돌은 바뀌지 않음(나무는 그림만): 정리 전(11/27 오전)과 같은 걷기 칸 61383개 · 닿는 격자점 54823개", () => {
+test("걸을 수 있는 칸 · 충돌은 바뀌지 않음(나무는 그림만): 기본 화면(새 그림체, 12/2 기본 전환)의 걷기 칸 61657개 · 닿는 격자점 55100개", () => {
+  // 예전 그림의 값(정리 전 11/27 오전과 같은 61383칸 · 54823점)은 ?mapStyle=classic 기준으로 tests/mapClassic.test.js가 지킵니다.
+  // 늘어난 칸은 나무와 상관없이 본관 앞 데크 계단이 열려서입니다(docs/GRAPHICS.md 14-8).
   let walkable = 0;
   for (const v of walkGrid()) walkable += v;
-  assert.equal(walkable, 61383);
-  assert.equal(reachable().list.length, 54823);
+  assert.equal(walkable, 61657);
+  assert.equal(reachable().list.length, 55100);
 });
 
 test("그림: 지운 나무 자리에는 잎이 칠해지지 않고(가까운 남은 나무가 없는 자리), 남은 나무 자리에는 칠해짐", () => {

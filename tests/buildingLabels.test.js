@@ -18,7 +18,9 @@ for (const lang of ["ko", "en"]) {
   test(`모든 건물의 이름표 위치(가운데)가 그 건물 다각형 안 (${lang})`, () => {
     for (const b of BUILDINGS) {
       const spot = placeFor(b, lang);
-      assert.ok(own(b, spot.x, spot.y), `${b.id}: 이름표 (${Math.round(spot.x)}, ${Math.round(spot.y)})가 건물 밖`);
+      // 12/2 기본 전환: 새 그림체의 "Minerva Complex" 이름표는 지하 입구가 있는 역사기념관 지붕 위 고정 자리입니다(자기 건물 = 광장의 유리 천창이 아님)
+      const host = b.id === "minerva" && spot.fit === "fixed" ? BUILDINGS.find((x) => x.id === "history") : b;
+      assert.ok(own(host, spot.x, spot.y), `${b.id}: 이름표 (${Math.round(spot.x)}, ${Math.round(spot.y)})가 건물 밖`);
     }
   });
 }
@@ -54,16 +56,19 @@ for (const lang of ["ko", "en"]) {
       const door = doorOf(b);
       const d = Math.hypot(spot.x - door.x, spot.y - door.y);
       assert.ok(own(b, spot.x, spot.y), `${id}: 이름표 중심이 건물 밖`);
-      assert.equal(spot.fit, "roof", `${id}: 지붕에 못 들어가 가운데로 감`);
+      // 12/2 기본 전환: 역사기념관은 새 그림체에서 지붕 위 고정 자리("fixed")입니다. 지붕 그림 안인지는 tests/terrainB.test.js가 봅니다.
+      assert.ok(spot.fit === "roof" || (id === "history" && spot.fit === "fixed"), `${id}: 지붕에 못 들어가 가운데로 감`);
       assert.ok(d < 80, `${id}: 입구에서 ${Math.round(d)}px`);
     }
   });
 
-  test(`Minerva Complex 이름표는 유리 천창 위, Minerva Square 이름표와 겹치지 않음 (${lang})`, () => {
+  test(`Minerva Complex 이름표는 역사기념관 지붕 위(입구 바로 위 — 새 그림체), Minerva Square 이름표와 겹치지 않음 (${lang})`, () => {
     const complex = BUILDINGS.find((x) => x.id === "minerva");
     const square = OPEN_SPACES.find((x) => x.id === "square");
     const c = placeFor(complex, lang);
-    assert.ok(own(complex, c.x, c.y), "Complex 이름표가 유리 천창(건물) 밖");
+    // 12/2 기본 전환: 예전 그림에서는 광장의 유리 천창 위였습니다(tests/mapClassic.test.js)
+    assert.equal(c.fit, "fixed");
+    assert.ok(own(BUILDINGS.find((x) => x.id === "history"), c.x, c.y), "Complex 이름표가 역사기념관 지붕 밖");
     const cName = c.lines === 2 ? splitTwoLines((lang === "en" ? complex.nameEn : complex.name) ?? complex.name) : (lang === "en" ? complex.nameEn : complex.name) ?? complex.name;
     const cs = estimateLabelSize(cName, c.scale, c.lines);
     const ss = estimateLabelSize((lang === "en" ? square.nameEn : square.name) ?? square.name, 1, 1);
