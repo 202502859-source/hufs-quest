@@ -1,6 +1,7 @@
 import { isTouchDevice } from "../device.js";
 import { getLang, onLangChange, t } from "../state.js";
 import { SEARCH_BAR } from "./searchBarLayout.js";
+import { escapeLeaves, releaseAfterEmptySubmit, releaseFocus } from "./searchBarFocus.js";
 
 // HUD 기준(게임 좌표) 검색창 위치입니다. 숫자는 src/ui/searchBarLayout.js(HUD 배치 계산과 같이 씀)
 const { left: LEFT, top: TOP, height: HEIGHT, rightGap: RIGHT_GAP, minTouchPx: MIN_TOUCH_PX } = SEARCH_BAR;
@@ -31,15 +32,30 @@ export function createSearchBar(game, onSubmit) {
   applyText();
   onLangChange(applyText);
 
+  // 검색창 안(입력칸 · "질문" 버튼)에 남은 포커스를 뺍니다. 포커스가 남으면 아래 키 막기 때문에 방향키 · Esc가 게임에 닿지 않습니다.
+  const release = () => releaseFocus(form, document);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const question = input.value.trim();
-    if (!question) return;
-    input.blur();
+    if (!question) {
+      releaseAfterEmptySubmit(button, document);
+      return;
+    }
+    // 입력칸뿐 아니라 마우스로 누른 "질문" 버튼의 포커스도 뺍니다(12/1). 답변 창을 닫은 뒤 바로 방향키로 움직일 수 있게.
+    release();
     onSubmit(question);
+  });
+  // Esc: 검색창에서 빠져나옵니다. 입력한 글자는 지우지 않습니다(type="search"의 Esc 기본 동작 = 글자 지우기를 막음). 한글 조합 중에는 그대로 둡니다.
+  form.addEventListener("keydown", (event) => {
+    if (!escapeLeaves(event)) return;
+    event.preventDefault();
+    release();
   });
   // 입력 중인 키(방향키, 스페이스, M 등)가 게임 조작으로 넘어가지 않게 막습니다.
   ["keydown", "keyup", "keypress"].forEach((type) => form.addEventListener(type, (event) => event.stopPropagation()));
+  // 게임 화면(캔버스)을 누르거나 터치하면 검색창에서 빠져나옵니다. Phaser가 캔버스 mousedown의 기본 동작(포커스 옮기기)을 막아서
+  // 브라우저가 알아서 포커스를 빼 주지 않습니다. pointerdown이 없는 브라우저를 위해 mousedown · touchstart도 듣습니다(여러 번 불려도 같음).
+  ["pointerdown", "mousedown", "touchstart"].forEach((type) => game.canvas.addEventListener(type, release, { passive: true }));
 
   document.body.append(form);
 
@@ -65,7 +81,7 @@ export function createSearchBar(game, onSubmit) {
     setVisible(visible) {
       form.hidden = !visible;
       if (visible) place();
-      else input.blur();
+      else release();
     },
     clear() {
       input.value = "";

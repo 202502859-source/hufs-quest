@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { TILE_SIZE } from "../gfx/textures.js";
+import { scenePlayerLayout } from "../gfx/playerSprite.js";
 import { buildCampusLayers } from "../data/campus.js";
 import { WORLD, findPlace } from "../data/world.js";
 import { gateRects } from "../data/campusV2.js";
@@ -28,7 +29,6 @@ import { createMapReportOverlay } from "../ui/mapReportOverlay.js";
 import { nearestOfficePlace, officeSpot } from "../ui/officeView.js";
 
 const PLAYER_SPEED = 90;
-const IDLE_FRAME = { down: 0, up: 2, left: 4, right: 6 };
 // 이름표는 땅(-10) 바로 위: 캐릭터 · NPC · 퀴즈 상자(깊이 = y 좌표)보다 아래에 그려 가리지 않습니다.
 // "건물 소개 안내원" 글자도 땅 위 글자라 이름표 바로 위(-4), 캐릭터가 지나가면 캐릭터가 위에 그려집니다.
 const DEPTH = { NAME_TAG: -5, DEST_ARROW: 5002, QUIZ_PROMPT: 5003, OFFICE_PROMPT: 5004 };
@@ -69,9 +69,13 @@ export class CampusScene extends Phaser.Scene {
     this.events.once("shutdown", offLang);
     this.loggingOut = false;
 
-    this.player = this.physics.add.sprite(WORLD.spawn.x, WORLD.spawn.y, "player", IDLE_FRAME.down);
-    // 발 부분만 부딪히게 해 건물과 나무 사이를 자연스럽게 지나갑니다.
-    this.player.body.setSize(10, 7).setOffset(3, 9);
+    // 주인공 그림(새 시트 · ?char=v1 옛 그림 · ?charScale)에 맞춘 배율 · origin · 몸통 자리(src/gfx/playerSprite.js)
+    const look = scenePlayerLayout(this);
+    this.idleFrame = look.idle;
+    this.player = this.physics.add.sprite(WORLD.spawn.x, WORLD.spawn.y, "player", look.idle.down);
+    this.player.setScale(look.scale).setOrigin(look.originX, look.originY);
+    // 발 부분만 부딪히게 해 건물과 나무 사이를 자연스럽게 지나갑니다. 월드에서는 어떤 그림이든 10×7, 위치 기준 (-5, +1)입니다.
+    this.player.body.setSize(look.body.w, look.body.h).setOffset(look.body.ox, look.body.oy);
     this.player.setCollideWorldBounds(true);
     this.facing = "down";
 
@@ -559,7 +563,7 @@ export class CampusScene extends Phaser.Scene {
   stopPlayer() {
     this.player.setVelocity(0, 0);
     this.player.anims.stop();
-    this.player.setFrame(IDLE_FRAME[this.facing]);
+    this.player.setFrame(this.idleFrame[this.facing]);
   }
 
   // 목적지 건물 입구 위에 위아래로 움직이는 화살표를 띄웁니다.

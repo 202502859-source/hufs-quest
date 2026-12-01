@@ -337,8 +337,9 @@ function reviewableLine(
 ) {
   const text = line.trim();
 
+  // 줄 앞 번호("2. 신청기간:", "3) 접수 기간 :")가 있어도 읽는다.
   const label = text.match(
-    /^(?:[•*-]\s*)?(?:(\d+)\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료|기간)\s*[:：]\s*/
+    /^(?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?(?:(\d+)\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료|기간)\s*[:：]\s*/
   );
 
   const round = label?.[1]
@@ -346,9 +347,26 @@ function reviewableLine(
     : null;
 
   let body;
+  let aside = null;
 
   if (label) {
     body = text.slice(label[0].length);
+
+    // 같은 줄 뒤의 "※ 선발 완료시 마감" 같은 덧붙임은 떼어 두고
+    // 사람이 확인하도록 그대로 넘긴다. 덧붙임에 날짜나 시각이 있으면
+    // 다른 마감일 수 있으므로 이 줄을 해석하지 않는다.
+    const asideIndex = body.indexOf("※");
+
+    if (asideIndex !== -1) {
+      aside = body.slice(asideIndex).trim();
+      body = body.slice(0, asideIndex);
+
+      if (
+        /\d{1,2}\s*[./월-]\s*\d{1,2}|\d{1,2}:\d{2}|\d{1,2}\s*시/.test(aside)
+      ) {
+        return null;
+      }
+    }
   } else if (/까지\s*[.!]?$/.test(text)) {
     body = text;
   } else {
@@ -430,6 +448,7 @@ function reviewableLine(
     deadline: end.deadline,
     evidence: text,
     reviewNotes: [...new Set(notes)],
+    asides: aside ? [aside] : [],
   };
 }
 
@@ -473,14 +492,14 @@ export function extractReviewableDeadline(
     // 명시적인 마감 문장이 해석되지 않으면
     // 다른 마감만 선택하지 않고 검수를 요청한다.
     if (
-      /^(?:[•*-]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료)\s*[:：]/.test(line)
+      /^(?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료)\s*[:：]/.test(line)
     ) {
       return null;
     }
   }
 
   const roundLines = lines.filter(line =>
-    /^\s*(?:[•*-]\s*)?\d+\s*차\s*(?:신청\s*|접수\s*)?(?:마감|종료|기한|기간)/.test(line)
+    /^\s*(?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?\d+\s*차\s*(?:신청\s*|접수\s*)?(?:마감|종료|기한|기간)/.test(line)
   );
 
   // 일부 차수만 해석된 상태로 마지막 마감을
@@ -555,6 +574,7 @@ export function extractReviewableDeadline(
     deadline: last.deadline,
     evidence: last.evidence,
     reviewNotes: [...new Set(notes)],
+    asides: ordered.flatMap(candidate => candidate.asides),
   };
 }
 

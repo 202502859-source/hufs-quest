@@ -72,6 +72,9 @@ async function call({
     }
 
     if (u.includes("HCX-DASH-002")) {
+      if (scenario === "rewrite_failure") {
+        throw new Error("mock rewrite failure");
+      }
       return json({
         result: {
           message: {
@@ -187,6 +190,15 @@ test("인증된 eval 요청은 검색 조각 ID와 점수를 반환", async () =
 
   assert.equal(result.mode, "ai");
   assert.deepEqual(result.debug, {
+    rewriteSuccess: true,
+    rewriteFormat: "json",
+    retrievalMethod: "vector",
+    retrievalMethods: ["vector"],
+    rpc: "match_chunks",
+    generationStatus: "success",
+    fallbackReason: null,
+    finishReason: "stop",
+    fallbackIds: [],
     retrieved: [{ id: DOC.id, score: 0.9, method: "vector" }]
   });
 });
@@ -225,6 +237,8 @@ test("검색 결과가 없으면 retrieved 빈 배열", async () => {
 
   assert.equal(result.mode, "none");
   assert.deepEqual(result.debug.retrieved, []);
+  assert.equal(result.debug.generationStatus, "skipped");
+  assert.equal(result.debug.fallbackReason, "no_documents");
 });
 
 test("날짜 검증 실패 시에도 검색 조각 정보 유지", async () => {
@@ -271,4 +285,45 @@ test("일반 요청의 검색 실패 및 fallback에도 debug 미반환", async 
     const result = await call({ scenario });
     assert.equal(Object.hasOwn(result, "debug"), false);
   }
+});
+
+
+test("검색어 변환 실패와 원래 질문 검색을 구분", async () => {
+  const result = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "rewrite_failure"
+  });
+  assert.equal(result.debug.rewriteSuccess, false);
+  assert.equal(result.debug.rewriteFormat, "none");
+  assert.equal(result.debug.retrievalMethod, "vector");
+});
+
+test("생성 실패와 원문 대체 이유를 기록", async () => {
+  const result = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "failure"
+  });
+  assert.equal(result.mode, "evidence");
+  assert.equal(result.debug.generationStatus, "failed");
+  assert.equal(result.debug.fallbackReason, "generation_error");
+  assert.deepEqual(result.debug.fallbackIds, [DOC.id]);
+});
+
+test("날짜 검증 차단과 생성 실패를 구분", async () => {
+  const result = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "guard"
+  });
+  assert.equal(result.mode, "none");
+  assert.equal(result.debug.generationStatus, "success");
+  assert.equal(result.debug.fallbackReason, "ungrounded-date");
+});
+
+test("벡터 실패 후 키워드 검색을 기록", async () => {
+  const result = await call({
+    token: ENV.ASK_EVAL_TOKEN,
+    scenario: "keyword"
+  });
+  assert.equal(result.debug.retrievalMethod, "keyword");
+  assert.deepEqual(result.debug.retrievalMethods, ["keyword"]);
 });
