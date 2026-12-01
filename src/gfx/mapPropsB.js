@@ -30,8 +30,8 @@ export function fountainCenter() {
   const poly = water[1];
   return toWorld([poly.reduce((s, p) => s + p[0], 0) / poly.length, poly.reduce((s, p) => s + p[1], 0) / poly.length]).map(Math.round);
 }
-// 긴 의자 묶음(의자 2 + 화분 1): 정문 광장 위쪽 1곳(코드 의자 campusV2PaintB.js BENCHES 한 개를 덮는 자리).
-// 시작 위치(998, 1378) 바로 옆의 아래쪽 의자는 캐릭터가 의자 위에 서 보여서 묶음으로 바꾸지 않고 작은 코드 의자 그대로 둡니다.
+// 긴 의자 묶음(의자 2 + 화분 1): 정문 광장 위쪽 1곳. 정문 광장의 작은 코드 의자는 새 그림체에서 그리지 않습니다(campusV2PaintB.js BENCHES).
+// 시작 위치(998, 1378) 바로 옆에는 두지 않습니다(캐릭터가 의자 위에 서 보임).
 export const BENCH_SETS_PX = [[1059, 1352]];
 // 잔디광장 이름표(새 그림체에서만): "HUFS♥" 조형물이 스탠드 모서리 가운데에 서므로 이름표는 그 왼쪽 옆으로(월드 px 기준 이동량)
 export const LAWN_TAG_SHIFT = { x: -46, y: 14 };
