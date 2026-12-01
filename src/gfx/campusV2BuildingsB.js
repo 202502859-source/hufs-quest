@@ -188,11 +188,15 @@ export const B_BUILDINGS = {
   // 사회과학관 — 흰 · 회색 띠, 층마다 가로로 긴 유리 띠 + 얇은 처마(사진 99-social-side-ref)
   social: { h: 40, roof: ROOF.white, facade: socialBands },
 
-  // E 구역: 사이버관 — 회색 석재, 층마다 어두운 창 띠, 위쪽 세로 루버, 아래 두 층은 유리(사진 02-cyber-front)
+  // E 구역: 사이버관(12/1 다시 그림, 사진 02-cyber-corner-intersection-fins-glass-ref · 02-cyber-cantilever-glass-box-stairs-ref · 02-cyber-front-sign-wall-sculpture-ref).
+  // 화면에 보이는 벽은 두 덩어리의 아래쪽 면(둘 다 화면에서 반듯한 가로 면)입니다.
+  //   [0] 정문이 있는 덩어리의 아래쪽 면 = 입구 쪽: 위 몸통이 들려 있고(캔틸레버) 그 밑 그늘 + 진회색 기둥 + 옅은 청록 유리 상자(로비), 앞에 넓은 화강석 계단.
+  //   [1] 바깥 도로에 닿은 덩어리의 아래쪽 면 = 교차로 쪽: 가운데 큰 유리 커튼월 + 위쪽 세로 루버 + 깊은 네모 창 + 1층 진회색 석재 · 기둥 · 유리.
   cyber: {
     roof: ROOF.gray,
-    facade: grid({ ...GRAY, floorH: 6, ribbon: true, period: 10, win: "winBDark", winLight: "winB", extra: cyberFront, lower: { floors: 2, wall: "podium", side: "podiumDark", line: "podiumLine", ribbon: true, period: 8, win: "podium", winLight: "podiumLight", winSide: "podiumDark" } }),
-    parts: [{ h: 45 }, { h: 45 }],
+    frontPortico: { out: 0, half: 31, steps: 4, color: () => null, anyGround: true }, // 유리 상자 앞 넓은 화강석 계단(그림만)
+    plaza: { signWall: [-30, 24], sculpture: [42, 15] }, // 정면 광장의 화강석 간판 벽 · 은색 금속 조형물(정문에서 화면 px만큼 옆 · 아래)
+    parts: [{ h: 56, facade: cyberEntrance }, { h: 56, facade: cyberStreet }],
   },
   // 교수학습개발원 — 분홍 · 베이지 6층, 넓은 처마 지붕(사진 99-tlc-front-facade-stairs)
   // 대표 특징: 분홍 기둥 · 베이지 띠의 격자 안에 넓은 창 + 벽보다 넓은 어두운 처마 + 문 앞 계단
@@ -409,13 +413,76 @@ function unionGlass({ x, y, v, H, face, door, part, cornerX }) {
   if (Math.abs(dx) === 8 || dx === 0 || v % 6 === 0) return "glassBand";
   return (v + dx) % 5 === 0 ? "podiumLight" : "podium";
 }
-// 사이버관(사진 02-cyber-front): 맨 위 두 층은 세로 루버(밝은 세로 줄), 문 위로는 세로 유리 칸, 그 밖은 콘크리트 기둥 격자
-function cyberFront({ x, y, v, H, face, door }) {
-  if (face !== "front") return null;
-  if (v >= H - 15 && v <= H - 4) return x % 3 === 0 ? "grayFin" : "winBDark";
-  if (door && Math.abs(x - door.x) <= 6 && door.y - y >= 12) return Math.abs(x - door.x) === 6 ? "grayFin" : v % 6 === 0 ? "glassBand" : (x - door.x) % 3 === 0 ? "mullion" : "glass";
-  if (v >= 13 && x % 10 === 0) return "grayFin"; // 콘크리트 기둥
-  return null;
+// ── 사이버관. 층 높이 7px × 8층 = 56px. 벽 = 회백색 석재 타일(가로 7px · 세로 8px마다 줄눈) + 깊게 들어간 네모 창(창 위 · 왼쪽 1px 그늘로 깊이 표현)
+const CY = { floor: 7, liftH: 15 };
+function cyberTile(x, v) {
+  return v % CY.floor === CY.floor - 1 || ((x % 8) + 8) % 8 === 0 ? "cyJoint" : "cyWall";
+}
+// 깊은 네모 창: 한 칸(가로 8px) 안에 창 4×4px, 위 · 왼쪽에 그늘 1px, 아래에 밝은 창턱 1px
+function cyberPunch(x, v) {
+  const m = ((x % 8) + 8) % 8, fv = v % CY.floor;
+  if (m >= 3 && m <= 6 && fv >= 1 && fv <= 4) return fv === 4 || m === 3 ? "cyWinDeep" : "cyWin";
+  if (m >= 3 && m <= 6 && fv === 0) return "cyWinSill";
+  return cyberTile(x, v);
+}
+// [0] 입구 쪽 면. px0 · px1 = 이 덩어리의 화면 x 범위
+function cyberEntrance({ x, v, H, door, px0, px1 }) {
+  if (v >= H - 1) return "cyWinSill"; // 지붕 난간
+  if (v === H - 2) return "cyShade";
+  const dx = door ? x - door.x : x - (px0 + px1) / 2;
+  if (v <= CY.liftH) {
+    // 아래 두 층: 왼쪽은 옆에 붙은 진회색 석재 덩어리, 나머지는 위 몸통이 들려 비어 있는 자리(어두운 천장 그늘) + 진회색 기둥 2개 + 옅은 청록 유리 상자
+    if (x < px0 + 20) return v % 5 === 4 || x % 9 === 0 ? "cyStoneDark" : "cyStone";
+    if (v === CY.liftH) return "cySoffitEdge"; // 들린 몸통의 밑면 모서리(밝은 선)
+    if (dx === -37 || dx === -36 || dx === 37 || dx === 38) return v < 2 ? "cyStoneDark" : "cyStone"; // 기둥
+    if (dx >= -33 && dx <= 33 && v <= 11) {
+      // 유리 상자: 큰 유리판 격자(가로 6px · 세로 5px) + 밝은 틀
+      if (v === 11 || v === 0) return "cyBoxLine";
+      const mx = ((dx + 33) % 6 + 6) % 6;
+      if (mx === 0 || v === 6) return "cyBoxLine";
+      return (Math.floor((dx + 33) / 6) + (v > 6 ? 1 : 0)) % 3 === 0 ? "cyBoxLight" : v < 3 ? "cyBoxDark" : "cyBox";
+    }
+    return v >= 12 ? "cySoffit" : "cyStoneDark"; // 천장 그늘 · 유리 상자 옆 어두운 안쪽
+  }
+  // 몸통: 왼쪽 40%는 층마다 가로 유리 띠 + 진회색 가로 줄(모서리), 오른쪽은 석재 타일 + 깊은 네모 창
+  const u = v - CY.liftH - 1;
+  if (x < px0 + (px1 - px0) * 0.4) {
+    const fv = u % CY.floor;
+    if (x === Math.floor(px0 + (px1 - px0) * 0.4) - 1) return "cyShade";
+    if (fv === CY.floor - 1) return "cyStoneDark";
+    if (fv >= 2 && fv <= 4) return x % 5 === 0 ? "cyCurtainDark" : fv === 4 ? "cyCurtainLight" : "cyCurtain";
+    return "cyWall";
+  }
+  return cyberPunch(x, u);
+}
+// [1] 교차로 쪽 면
+function cyberStreet({ x, v, H, hash, px0, px1 }) {
+  if (v >= H - 1) return "cyWinSill";
+  if (v === H - 2) return "cyShade";
+  const mid = Math.round((px0 + px1) / 2), dx = x - mid;
+  if (v <= 10) {
+    // 1층: 진회색 석재 + 밝은 기둥 사이 어두운 유리
+    if (v === 10) return "cySoffitEdge";
+    if (v === 0) return "cyStoneDark";
+    const m = ((x - px0) % 14 + 14) % 14;
+    if (m < 3) return "cyWall";
+    return v >= 8 ? "cyStone" : m === 8 ? "cyStoneDark" : "cyWinDeep";
+  }
+  const u = v - 11;
+  // 가운데 여러 층에 걸친 큰 유리 커튼월: 청록 유리 2단계 + 반사 점 + 가는 멀리온 + 층 선
+  if (Math.abs(dx) <= 15 && v <= H - 9) {
+    if (Math.abs(dx) === 15) return "cyShade";
+    if (u % CY.floor === CY.floor - 1) return "cyCurtainDark";
+    if (((dx + 15) % 5) === 0) return "cyCurtainDark";
+    return hash(x, v) > 0.975 ? "cyBoxLine" : (Math.floor((dx + 15) / 5) + Math.floor(u / CY.floor)) % 2 ? "cyCurtainLight" : "cyCurtain";
+  }
+  // 왼쪽 위 4개 층: 회색 세로 루버(차양 핀)가 층마다 엇갈림
+  if (dx < -15 && v >= H - 31) {
+    const floor = Math.floor(u / CY.floor), fv = u % CY.floor;
+    if (fv === CY.floor - 1) return "cyJoint";
+    return ((x + floor * 2) % 4 + 4) % 4 < 2 ? "cyFin" : "cyFinDark";
+  }
+  return cyberPunch(x, u);
 }
 
 export const wallColor = (spec, part, ctx) => (part.facade ?? spec.facade)(ctx);

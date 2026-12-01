@@ -69,6 +69,11 @@ export const B_PALETTE = {
   rampP0: "#aeafab", rampP1: "#949592", rampP2: "#7b7c7a", rampP3: "#5f6060", tunnel: "#16181b", tunnelLamp: "#f6ecb4", warn: "#e3b935", signBand: "#3b4045", signP: "#f4c531",
   // 미네르바 입구: 꺼진 마당 바닥(어두운 화강석) · 금색 글자 · 대나무
   courtFloor: "#84827b", courtJoint: "#6e6c66", gold: "#c9a23a", bamboo: "#6aa63f", bambooDark: "#3f7a2e", soil: "#4f6a3c",
+  // 사이버관(12/1): 회백색 석재 타일 벽 · 깊은 창 · 진회색 석재 · 캔틸레버 아래 그늘 · 옅은 청록 유리 상자 · 유리 커튼월 · 세로 루버 · 은색 조형물
+  cyWall: "#ecebe6", cyJoint: "#dcdbd5", cyShade: "#bebdb7", cyWin: "#55778a", cyWinDeep: "#2f4656", cyWinSill: "#f7f6f2",
+  cyStone: "#62666a", cyStoneDark: "#4a4e52", cySoffit: "#2b3035", cySoffitEdge: "#8e9296",
+  cyBox: "#a8d5cd", cyBoxLight: "#d4ece7", cyBoxDark: "#7db5ae", cyBoxLine: "#eef7f4",
+  cyCurtain: "#4d98a4", cyCurtainLight: "#8fc8cd", cyCurtainDark: "#3a7c88", cyFin: "#cfd2d0", cyFinDark: "#70777a", cySilver: "#dfe6ea", cySilverDark: "#8f9aa2",
   // 역사관 남쪽 분수 수반: 검푸른 물 3단계 + 잔물결 · 물줄기(흰색 · 옅은 하늘색)
   fountainWater: "#24465c", fountainMid: "#2f5a73", fountainDeep: "#1a3446", fountainLight: "#5c8ea8", fountainSpark: "#cfe6f0", jet: "#f7fbfd", jetBlue: "#bfe0ef",
   // 운동장 골대(그물) · 농구 골대(기둥 · 백보드 · 링)

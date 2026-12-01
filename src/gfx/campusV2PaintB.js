@@ -603,6 +603,7 @@ function* buildLayer() {
     }
     const partAt = (x, y) => (x < X0 || y < Y0 || x > X1 || y > Y1 ? -1 : partBuf[(y - Y0) * bw + x - X0]);
     const heights = b.polysPx.map((_, i) => wallHeightOf(b, i));
+    const partX = b.polysPx.map((poly) => [Math.round(Math.min(...poly.map((q) => q[0]))), Math.round(Math.max(...poly.map((q) => q[0])))]); // 덩어리마다 화면 x 범위
     const lows = b.polysPx.map((poly) => Math.round(poly.reduce((p, q) => (q[1] > p[1] ? q : p))[0])); // 덩어리마다 화면 맨 아래 꼭짓점 x
     const partSpec = (i) => spec.parts?.[i] ?? spec.parts?.[0] ?? spec;
     // 덩어리 사이의 좁은 틈(NOTCH_PX 이하) 바로 위는 벽으로 그리지 않고 지붕으로 봅니다(둥근 동과 긴 동이 만나는 자리의 작은 삼각형 벽 방지).
@@ -708,7 +709,7 @@ function* buildLayer() {
         // 벽: v = 바닥에서 위로 몇 px
         let v = 0;
         while (v < Hh && partAt(x, y + v + 1) === p) v++;
-        const c = C[wallColor(spec, ps, { x, y, v, H: Hh, face: faceOf(x, y + v, p), cornerX: lows[p], hash, box: b.box, door: doorOf(b), part: p }) ?? "wallWhite"];
+        const c = C[wallColor(spec, ps, { x, y, v, H: Hh, face: faceOf(x, y + v, p), cornerX: lows[p], hash, box: b.box, door: doorOf(b), part: p, px0: partX[p][0], px1: partX[p][1] }) ?? "wallWhite"];
         set(j, c);
         if (v >= Hh - 2) eaves.push([x, y, c]);
       }
@@ -749,7 +750,7 @@ function* buildLayer() {
     // 줄마다 벽 바닥선을 그대로 따라 내려가므로 가로선이 정면 벽과 같은 기울기가 됩니다. 그림만 — 걷기 판정은 그대로
     if (spec.frontPortico) {
       const d = doorOf(b);
-      const { out, half, steps, color } = spec.frontPortico;
+      const { out, half, steps, color, anyGround } = spec.frontPortico;
       if (d) for (let dx = -half - steps * 2; dx <= half + steps * 2; dx++) {
         const x = d.x + dx;
         let yb = null;
@@ -757,12 +758,30 @@ function* buildLayer() {
         if (yb === null) continue;
         for (let k = 1; k <= out + steps * 3; k++) {
           const j = ok(x, yb + k) ? at(x, yb + k) : -1;
-          if (j < 0 || !mask[j] || keepOld[j] || !HARD.has(cls[j])) continue;
+          if (j < 0 || !mask[j] || keepOld[j] || !(anyGround ? OPEN_GROUND.has(cls[j]) : HARD.has(cls[j]))) continue;
           if (k <= out) { const c = color(dx, out - k); if (c) set(j, C[c]); continue; }
           const stepNo = Math.floor((k - out - 1) / 3);
           if (Math.abs(dx) > half + stepNo * 2) continue;
           set(j, (k - out - 1) % 3 === 2 ? C.graniteDark : C.graniteLight); // 단마다 밝은 디딤판 2px + 어두운 챌면 1px
         }
+      }
+    }
+    // 사이버관 정면 광장: 금색 글자 줄이 있는 화강석 간판 벽 + 은색 뾰족한 금속 조형물(작게 세워 놓는 물체, 그림만)
+    if (spec.plaza) {
+      const d = doorOf(b);
+      const spot = (x, y, c) => { if (ok(x, y) && mask[at(x, y)] && !keepOld[at(x, y)] && OPEN_GROUND.has(cls[at(x, y)])) set(at(x, y), c); };
+      if (d && spec.plaza.signWall) {
+        const [ox, oy] = [d.x + spec.plaza.signWall[0], d.y + spec.plaza.signWall[1]];
+        for (let yy = 0; yy < 7; yy++) for (let xx = 0; xx < 22; xx++) spot(ox + xx, oy - yy, yy === 6 ? C.graniteLight : yy === 0 ? C.graniteDark : xx === 21 ? C.graniteMid : yy >= 2 && yy <= 4 && xx >= 3 && xx <= 18 && (xx + yy) % 2 === 0 && yy !== 3 ? C.gold : yy === 3 && xx >= 3 && xx <= 18 && xx % 3 !== 2 ? C.gold : C.granite);
+        for (let xx = 0; xx < 23; xx++) if (ok(ox + xx, oy + 1) && mask[at(ox + xx, oy + 1)]) darken(at(ox + xx, oy + 1), 0.8);
+      }
+      if (d && spec.plaza.sculpture) {
+        const [ox, oy] = [d.x + spec.plaza.sculpture[0], d.y + spec.plaza.sculpture[1]];
+        // 받침 + 위로 갈수록 가늘어지는 은색 뾰족한 조형물(밝은 면 · 어두운 면)
+        for (let xx = -3; xx <= 3; xx++) { spot(ox + xx, oy, C.graniteDark); spot(ox + xx, oy - 1, C.granite); }
+        for (let k = 2; k <= 15; k++) { const wHalf = k < 6 ? 2 : k < 11 ? 1 : 0; for (let xx = -wHalf; xx <= wHalf; xx++) spot(ox + xx + (k > 9 ? 1 : 0), oy - k, xx > 0 ? C.cySilverDark : C.cySilver); }
+        spot(ox - 2, oy - 7, C.cySilverDark); spot(ox - 3, oy - 5, C.cySilver); spot(ox - 3, oy - 4, C.cySilverDark);
+        for (let xx = -3; xx <= 4; xx++) if (ok(ox + xx, oy + 1) && mask[at(ox + xx, oy + 1)]) darken(at(ox + xx, oy + 1), 0.8);
       }
     }
     if (spec.raised) raisedJobs.push({ b, spec });
