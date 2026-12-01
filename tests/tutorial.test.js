@@ -254,7 +254,7 @@ test("화면 연결: 처음 들어오면 자동, [?]로 다시 보기, 건너뛰
   const hud = read("../src/scenes/HudScene.js");
   assert.ok(hud.includes('this.scene.get("Campus").openTutorial()') && hud.includes('t("tutHelp")'), "[?] 버튼");
   const scene = read("../src/scenes/TutorialScene.js");
-  assert.ok(scene.includes('"keydown-SPACE"') && scene.includes('.on("pointerdown", () => this.press())'), "스페이스 · 화면 탭으로 넘기기");
+  assert.ok(scene.includes('"keydown-SPACE"') && scene.includes('this.tapZone.on("pointerdown", () => {'), "스페이스 · 화면 탭으로 넘기기");
   assert.ok(scene.includes('t("tutSkip")') && scene.includes('t("tutNext")') && scene.includes('"▼"'), "건너뛰기 · [→ (다음)] · ▼");
   assert.ok(scene.includes("markTutorialSeen(session.mode);"), "끝내거나 건너뛰면 본 기록 저장");
   assert.ok(!/innerHTML|insertAdjacentHTML/.test(scene));
