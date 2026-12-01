@@ -1,0 +1,511 @@
+// 이미지 공지 OCR(scripts/lib/noticeOcr.mjs · scripts/notice-ocr.mjs · notice-draft/notice-next --image) 시험
+// 픽스처 fixtures/ocr-poster-fake.json은 가짜 기관명 · 가짜 번호로 만든 OCR 응답입니다(실제 포스터 OCR 결과 아님).
+// 이 파일의 어떤 시험도 CLOVA OCR · HCX-007을 실제로 부르지 않습니다.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  DEFAULT_LINE_MODE,
+  LINE_MODES,
+  OCR_SOURCE_NOTE,
+  OcrError,
+  buildOcrRequest,
+  detectImageFormat,
+  linesByBreak,
+  linesByPosition,
+  loadOcrResponse,
+  maskSecrets,
+  ocrCacheKey,
+  ocrToText,
+  parseOcrResponse,
+  parseOcrSummary,
+  readOcrImage,
+  requestClovaOcr,
+} from "./noticeOcr.mjs";
+import { draftPrBody, draftReviewDoc } from "./noticeDraft.mjs";
+import { REDACTED_LINE, redactNoticeContacts } from "./noticeHcx007.mjs";
+import { extractHcx007Draft } from "./noticeHcx007Draft.mjs";
+
+const FIXTURE = fileURLToPath(new URL("./fixtures/ocr-poster-fake.json", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+const NOTICE_DRAFT = fileURLToPath(new URL("../notice-draft.mjs", import.meta.url));
+const NOTICE_OCR = fileURLToPath(new URL("../notice-ocr.mjs", import.meta.url));
+const fixture = () => JSON.parse(readFileSync(FIXTURE, "utf8"));
+const FAKE_PHONE = "02-0000-0000";
+// 가짜 키(실제 키 아님). 오류 메시지에 이 값이 나오면 안 됨
+const FAKE_ENV = { CLOVA_OCR_URL: "https://ocr-fake.invalid/custom/v1/0000/fakehash/general", CLOVA_OCR_SECRET: "fake-ocr-secret-0000" };
+// jpg 시작 바이트만 맞춘 가짜 이미지(실제 사진 아님)
+const FAKE_JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
+const URL_OK = "https://www.hufs.ac.kr/bbs/hufs/2182/999001/artclView.do";
+// 출처 문구의 괄호 "(OCR)"를 정규식 안에서 글자 그대로 찾기 위해
+const NOTE_RE = OCR_SOURCE_NOTE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const okResponse = (body) => ({ ok: true, status: 200, json: async () => body });
+const fakeFields = (items) => ({ images: [{ inferResult: "SUCCESS", fields: items }] });
+const field = (inferText, y, x = 0, extra = {}) => ({
+  inferText,
+  inferConfidence: 0.99,
+  lineBreak: false,
+  boundingPoly: { vertices: [{ x, y }, { x: x + 40, y }, { x: x + 40, y: y + 20 }, { x, y: y + 20 }] },
+  ...extra,
+});
+
+// ── 줄 묶기 ───────────────────────────────────────────────
+
+test("(a) break: OCR 순서대로 잇고 lineBreak에서 줄을 나눔(항목 이름과 값이 떨어져 나옴)", () => {
+  assert.deepEqual(linesByBreak(parseOcrResponse(fixture())), [
+    "2027년 1학기",
+    "가나다 예시재단 장학생 모집",
+    "QR로 신청",
+    "신청기간",
+    "신청방법",
+    "신청문의",
+    "2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시",
+    "예시재단 홈페이지에서 신청",
+    `예시재단 대표전화(${FAKE_PHONE})`,
+  ]);
+});
+
+test("(b) position: y가 겹치는 글자를 한 줄로 묶어 '신청기간 2026년 …'처럼 항목 이름과 값을 붙임", () => {
+  assert.deepEqual(linesByPosition(parseOcrResponse(fixture())), [
+    // 같은 높이의 오른쪽 단(QR 안내)까지 한 줄이 되는 것은 이 방식의 알려진 한계
+    "2027년 1학기 가나다 예시재단 장학생 모집 QR로 신청",
+    "신청기간 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시",
+    "신청방법 예시재단 홈페이지에서 신청",
+    `신청문의 예시재단 대표전화(${FAKE_PHONE})`,
+  ]);
+});
+
+test("(b) position: 큰 글자 줄이 높이가 다른 다음 줄을 삼키지 않고, 줄 안은 x 순서", () => {
+  const fields = parseOcrResponse(
+    fakeFields([
+      // 큰 제목(높이 100) 바로 아래 작은 글자(높이 20, 겹침 8 · 6 = 작은 쪽 높이의 0.4 · 0.3)
+      { ...field("큰제목", 0, 0), boundingPoly: { vertices: [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 100 }, { x: 0, y: 100 }] } },
+      field("오른쪽", 92, 300),
+      field("왼쪽", 94, 10),
+    ]),
+  );
+  assert.deepEqual(linesByPosition(fields), ["큰제목", "왼쪽 오른쪽"]);
+});
+
+test("(b) position: 글자 위치가 없으면 지어내지 않고 break로 다시 하라고 안내", () => {
+  const fields = parseOcrResponse(fakeFields([field("가", 0), { inferText: "나", inferConfidence: 0.99, lineBreak: true }]));
+  assert.throws(() => linesByPosition(fields), (e) => e instanceof OcrError && /boundingPoly/.test(e.message) && /--ocr-lines break/.test(e.message));
+});
+
+test("ocrToText: 두 방식 모두 같은 응답에서 만들고, 기본 방식은 LINE_MODES 안에 있음", () => {
+  assert.ok(LINE_MODES.includes(DEFAULT_LINE_MODE));
+  const a = ocrToText(fixture(), "break");
+  const b = ocrToText(fixture(), "position");
+  assert.equal(a.fieldCount, 26);
+  assert.equal(b.fieldCount, 26);
+  assert.equal(a.lines.length, 9);
+  assert.equal(b.lines.length, 4);
+  assert.equal(b.text, b.lines.join("\n"));
+  assert.deepEqual(a.notes, []);
+  assert.throws(() => ocrToText(fixture(), "column"), OcrError);
+});
+
+// ── 오류 안내(지어내지 않고 멈춤) ─────────────────────────
+
+test("빈 결과: 글자가 없으면 한국어 안내를 내고 멈춤", () => {
+  for (const data of [fakeFields([]), fakeFields([{ inferText: "  ", lineBreak: true }])]) {
+    assert.throws(() => ocrToText(data), (e) => e instanceof OcrError && /빈 결과/.test(e.message) && /지어내지 않고/.test(e.message));
+  }
+});
+
+test("인식 실패(inferResult FAILURE · ERROR) · 이미지 결과 없음이면 멈춤", () => {
+  assert.throws(() => ocrToText({ images: [{ inferResult: "FAILURE", fields: [] }] }), (e) => e instanceof OcrError && /FAILURE/.test(e.message));
+  assert.throws(() => ocrToText({ images: [{ inferResult: "ERROR" }] }), /ERROR/);
+  assert.throws(() => ocrToText({}), /이미지 결과가 없습니다/);
+});
+
+test("신뢰도 낮은 글자가 30%를 넘으면 멈추고, 그 이하면 '확인할 것' 메모만 남김", () => {
+  const many = fakeFields([field("가", 0, 0, { inferConfidence: 0.3 }), field("나", 0, 50, { inferConfidence: 0.5 }), field("다", 0, 100)]);
+  assert.throws(() => ocrToText(many), (e) => e instanceof OcrError && /신뢰도가 낮은 글자가 많습니다\(3개 중 2개/.test(e.message));
+
+  const few = fixture();
+  few.images[0].fields[0].inferConfidence = 0.4;
+  const result = ocrToText(few, "break");
+  assert.deepEqual(result.notes, ["OCR 신뢰도 낮은 글자 1개(전체 26개, 0.7 미만) — 원본 이미지와 특히 대조"]);
+  assert.equal(result.lowConfidence, 1);
+  assert.equal(result.lines[0], "2027년 1학기"); // 낮은 글자도 바꾸거나 지우지 않음
+});
+
+test("키 없음: OCR을 부르지 않고 한국어 안내", async () => {
+  let called = 0;
+  const fetchImpl = async () => (called++, okResponse(fixture()));
+  for (const env of [{}, { CLOVA_OCR_URL: FAKE_ENV.CLOVA_OCR_URL }, { CLOVA_OCR_SECRET: FAKE_ENV.CLOVA_OCR_SECRET }]) {
+    await assert.rejects(requestClovaOcr({ bytes: FAKE_JPG, format: "jpg" }, { env, fetchImpl }), (e) => e instanceof OcrError && /키가 없습니다/.test(e.message));
+  }
+  await assert.rejects(
+    requestClovaOcr({ bytes: FAKE_JPG, format: "jpg" }, { env: { ...FAKE_ENV, CLOVA_OCR_URL: "http://ocr-fake.invalid/general" }, fetchImpl }),
+    /https 주소가 아닙니다/,
+  );
+  assert.equal(called, 0);
+});
+
+test("HTTP 오류 · 연결 실패: 상태 · 코드만 안내하고 키 값 · 호출 주소는 메시지에 없음", async () => {
+  const image = { bytes: FAKE_JPG, format: "jpg" };
+  const cases = [
+    [async () => ({ ok: false, status: 401, json: async () => ({ code: "0002", message: `bad ${FAKE_ENV.CLOVA_OCR_SECRET}` }) }), /HTTP 401 · 코드 0002\(X-OCR-SECRET 검증 실패/],
+    [async () => ({ ok: false, status: 400, json: async () => ({ code: "0025" }) }), /HTTP 400 · 코드 0025\(호출 속도 제한 초과/],
+    [async () => ({ ok: false, status: 502, json: async () => { throw new Error("not json"); } }), /HTTP 502\. 원문을 지어내지/],
+    [async () => { throw new Error(`connect ECONNREFUSED ${FAKE_ENV.CLOVA_OCR_URL}`); }, /연결하지 못했습니다/],
+    [async () => ({ ok: true, status: 200, json: async () => { throw new SyntaxError("x"); } }), /JSON 아님/],
+  ];
+  for (const [fetchImpl, expected] of cases) {
+    await assert.rejects(requestClovaOcr(image, { env: FAKE_ENV, fetchImpl }), (e) => {
+      assert.ok(e instanceof OcrError);
+      assert.match(e.message, expected);
+      assert.ok(!e.message.includes(FAKE_ENV.CLOVA_OCR_SECRET), "비밀 값이 메시지에 들어감");
+      assert.ok(!e.message.includes("ocr-fake.invalid"), "호출 주소가 메시지에 들어감");
+      return true;
+    });
+  }
+});
+
+test("요청: POST · X-OCR-SECRET · V2 · lang ko · base64 이미지 1개, 표 추출 없음", async () => {
+  let seen = null;
+  const fetchImpl = async (url, init) => ((seen = { url, init }), okResponse(fixture()));
+  const data = await requestClovaOcr({ bytes: FAKE_JPG, format: "jpg" }, { env: FAKE_ENV, fetchImpl });
+  assert.equal(data.images[0].inferResult, "SUCCESS");
+  assert.equal(seen.url, FAKE_ENV.CLOVA_OCR_URL);
+  assert.equal(seen.init.method, "POST");
+  assert.equal(seen.init.redirect, "error");
+  assert.deepEqual(seen.init.headers, { "X-OCR-SECRET": FAKE_ENV.CLOVA_OCR_SECRET, "Content-Type": "application/json" });
+  const body = JSON.parse(seen.init.body);
+  assert.equal(body.version, "V2");
+  assert.equal(body.lang, "ko");
+  assert.equal(typeof body.requestId, "string");
+  assert.ok(Number.isInteger(body.timestamp));
+  assert.equal(body.images.length, 1);
+  assert.deepEqual(Object.keys(body.images[0]).sort(), ["data", "format", "name"]);
+  assert.equal(body.images[0].format, "jpg");
+  assert.equal(body.images[0].data, FAKE_JPG.toString("base64"));
+  assert.equal("enableTableDetection" in body, false);
+  assert.deepEqual(buildOcrRequest({ bytes: FAKE_JPG, format: "png" }, { requestId: "r", timestamp: 1 }).images[0].format, "png");
+});
+
+test("maskSecrets: 키 값이 섞인 메시지는 가림", () => {
+  const masked = maskSecrets(`x ${FAKE_ENV.CLOVA_OCR_SECRET} y ${FAKE_ENV.CLOVA_OCR_URL}`, FAKE_ENV);
+  assert.equal(masked, "x [가림] y [가림]");
+});
+
+// ── 이미지 · 캐시 ─────────────────────────────────────────
+
+test("이미지 형식은 파일 내용으로 판단(jpg · png만), 비거나 다른 형식이면 안내", async () => {
+  assert.equal(detectImageFormat(FAKE_JPG), "jpg");
+  assert.equal(detectImageFormat(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0])), "png");
+  assert.equal(detectImageFormat(Buffer.from("GIF89a....")), null);
+  const read = (bytes) => async () => bytes;
+  assert.equal((await readOcrImage("x.jpg", { read: read(FAKE_JPG) })).key, ocrCacheKey(FAKE_JPG));
+  await assert.rejects(readOcrImage("x.gif", { read: read(Buffer.from("GIF89a....")) }), /jpg · png 이미지만/);
+  await assert.rejects(readOcrImage("x.jpg", { read: read(Buffer.alloc(0)) }), /비어 있습니다/);
+  await assert.rejects(readOcrImage("없는파일.jpg", { read: async () => { throw Object.assign(new Error("x"), { code: "ENOENT" }); } }), /찾지 못했습니다/);
+});
+
+test("캐시: 같은 이미지는 OCR을 한 번만 부르고, 인식 실패 응답은 캐시하지 않음", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ocr-cache-"));
+  try {
+    const image = { bytes: FAKE_JPG, format: "jpg", key: ocrCacheKey(FAKE_JPG) };
+    let calls = 0;
+    const request = async () => (calls++, fixture());
+    const first = await loadOcrResponse(image, { cacheDir: dir, request });
+    const second = await loadOcrResponse(image, { cacheDir: dir, request });
+    assert.equal(calls, 1);
+    assert.deepEqual([first.called, first.cached, second.called, second.cached], [true, false, false, true]);
+    assert.equal(second.cacheFile, join(dir, `${image.key}.json`));
+    assert.deepEqual(second.response, fixture());
+
+    const other = { bytes: Buffer.concat([FAKE_JPG, Buffer.from([1])]), format: "jpg" };
+    other.key = ocrCacheKey(other.bytes);
+    const failing = async () => (calls++, { images: [{ inferResult: "FAILURE" }] });
+    await assert.rejects(loadOcrResponse(other, { cacheDir: dir, request: failing }), /FAILURE/);
+    assert.equal(existsSync(join(dir, `${other.key}.json`)), false);
+
+    writeFileSync(join(dir, `${other.key}.json`), "{깨짐");
+    await assert.rejects(loadOcrResponse(other, { cacheDir: dir, request }), /캐시 파일이 깨졌습니다/);
+    assert.equal(calls, 2); // 깨진 캐시를 보고 몰래 다시 부르지 않음
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("parseOcrSummary: 요약 JSON을 읽고, 줄바꿈 든 메모는 거부", () => {
+  const ok = `x\n\n=== OCR 요약 ===\n${JSON.stringify({ mode: "break", textFile: "a.txt", notes: ["n"] })}`;
+  assert.equal(parseOcrSummary(ok).mode, "break");
+  assert.throws(() => parseOcrSummary(ok.replace('"n"', '"a\\nb"')), /형식 오류/);
+  assert.throws(() => parseOcrSummary("요약 없음"), /찾지 못했습니다/);
+});
+
+// ── 연락처 줄 가림 유지 ───────────────────────────────────
+
+test("연락처 줄 가림: OCR 텍스트의 전화번호 줄은 HCX-007에 보내기 전에 줄 전체가 가려짐", async () => {
+  for (const mode of LINE_MODES) {
+    const { text } = ocrToText(fixture(), mode);
+    assert.ok(text.includes(FAKE_PHONE));
+    const redacted = redactNoticeContacts(text);
+    assert.equal(redacted.redactedLines, 1);
+    assert.ok(!redacted.text.includes(FAKE_PHONE));
+    assert.ok(redacted.text.split("\n").includes(REDACTED_LINE));
+  }
+
+  // 실제 흐름(extractHcx007Draft)에서 AI로 나가는 본문을 가로채 확인(가짜 키 · 가짜 응답, 네트워크 없음)
+  const saved = process.env.CLOVA_API_KEY;
+  process.env.CLOVA_API_KEY = "fake-hcx-key-for-test";
+  let sent = null;
+  const fetchImpl = async (url, init) => {
+    sent = JSON.parse(init.body);
+    const empty = { value: "", evidence: "" };
+    const content = JSON.stringify({ title: empty, dept: empty, category: empty, startsAt: empty, deadline: empty });
+    return okResponse({ status: { code: "20000" }, result: { message: { content }, finishReason: "stop", usage: null } });
+  };
+  try {
+    const result = await extractHcx007Draft(ocrToText(fixture(), "position").text, URL_OK, { publishedAt: "2026-11-26", fetchImpl });
+    assert.equal(result.redactedLines, 1);
+    const userText = sent.messages.find((m) => m.role === "user").content;
+    assert.ok(!userText.includes(FAKE_PHONE), "전화번호가 AI로 나감");
+    assert.ok(userText.includes(REDACTED_LINE));
+    assert.ok(userText.includes("신청기간 2026년 12월 1일"));
+  } finally {
+    if (saved === undefined) delete process.env.CLOVA_API_KEY;
+    else process.env.CLOVA_API_KEY = saved;
+  }
+});
+
+// ── 출처 문구 · 텍스트 입력 경로 불변 ─────────────────────
+
+// 12/1 이전 notice-draft.mjs 안에 있던 글자 그대로(텍스트 경로가 바뀌지 않았는지 비교하는 기준)
+const oldReviewDoc = (postId, url, table, problems) =>
+  `# 공지 초안 ${postId}\n\n원문: ${url}\n\n${table}\n\n## 확인할 것\n${problems.map((p) => `- ${p}`).join("\n")}\n`;
+const oldPrBody = (postId, table, problems) =>
+  [
+    "## 무엇을 했나요",
+    `공지 ${postId} 마감 초안을 notice:draft(공지 추출 도우미 + 원문 근거 검사)로 넣었습니다. **checked가 비어 있어 테스트가 실패하는 것이 정상**이고, 원문 대조 뒤 채웁니다.`,
+    "",
+    "## 원문 근거 문장 ↔ 입력값",
+    table,
+    "",
+    "## 확인할 것",
+    ...problems.map((p) => `- [ ] ${p}`),
+    "",
+    "## 작업 기록",
+    "- 작업한 사람: 임현규 (AI 초안: 공지 추출 도우미)",
+    "- 주 담당이 다른 파일: 없음",
+    "",
+    "## 체크",
+    "- [ ] 원문과 1건씩 대조하고 checked { on, by } 채움",
+    "- [ ] 신중혁 교차 검수",
+    "- [ ] `.env`나 API 키가 포함되지 않았다",
+  ].join("\n");
+
+test("텍스트 입력 경로 불변: 검수 문서 · PR 본문이 예전 글자와 똑같고 출처 문구가 없음", () => {
+  const table = "| 칸 | 입력값 |\n| --- | --- |";
+  const problems = ["부서(ko) 없음", "checked 비어 있음 — 원문 대조 뒤 { on, by } 채우기"];
+  assert.equal(draftReviewDoc({ postId: "999001", url: URL_OK, table, problems }), oldReviewDoc("999001", URL_OK, table, problems));
+  assert.equal(draftPrBody({ postId: "999001", table, problems }), oldPrBody("999001", table, problems));
+  assert.ok(!draftPrBody({ postId: "999001", table, problems }).includes("OCR"));
+});
+
+test("출처 문구: 이미지 공지면 검수 문서 · Draft PR 본문 맨 위에 들어감", () => {
+  const ocr = { textFile: ".local/notices/999001-ocr-position.txt", mode: "position" };
+  const problems = [OCR_SOURCE_NOTE, "부서(ko) 없음"];
+  const doc = draftReviewDoc({ postId: "999001", url: URL_OK, table: "|표|", problems, ocr });
+  assert.ok(doc.startsWith(`# 공지 초안 999001\n\n> ${OCR_SOURCE_NOTE}\n\nOCR 텍스트: ${ocr.textFile} (줄 묶기: position)\n\n원문: ${URL_OK}`));
+  assert.match(doc, new RegExp(`## 확인할 것\\n- ${NOTE_RE}\\n`));
+  const body = draftPrBody({ postId: "999001", table: "|표|", problems, ocr });
+  assert.equal(body.split("\n")[0], `> ${OCR_SOURCE_NOTE}`);
+  assert.match(body, new RegExp(`## 확인할 것\\n- \\[ \\] ${NOTE_RE}\\n`));
+  assert.match(body, /- \[ \] 원본 이미지와 직접 대조/);
+  assert.equal(OCR_SOURCE_NOTE, "원문 출처: 이미지(OCR) — 원본 이미지와 직접 대조 필수");
+});
+
+// ── 명령 연결(notice-ocr · notice-draft --image · notice-next --image) ──
+
+// 저장해 둔 도우미 출력 모양(가짜 공지, 실제 AI 출력 아님)
+function fakeExtractorOutput(postId) {
+  const url = `https://www.hufs.ac.kr/bbs/hufs/2182/${postId}/artclView.do`;
+  const extracted = {
+    title: "가나다 예시재단 장학생 모집",
+    dept: "",
+    category: "scholarship",
+    startsAt: null,
+    deadline: "2027-01-05T17:00:00+09:00",
+    evidence: { title: "가나다 예시재단 장학생 모집", deadline: "신청기간 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시" },
+    reviewNotes: [],
+    extraNotes: ["부서 수동 입력 필요"],
+    redactedLines: 1,
+  };
+  const draft = { id: `notice-${postId}`, title: { ko: extracted.title, en: "" }, dept: { ko: "", en: "" }, category: "scholarship", startsAt: null, deadline: extracted.deadline, url };
+  return `=== 공지 추출 JSON 초안 ===\n${JSON.stringify(extracted, null, 2)}\n\n=== shared/deadlines.js 입력용 초안 ===\n${JSON.stringify(draft, null, 2)}\n`;
+}
+
+// 자식 프로세스에 OCR · HCX 키가 새지 않게 지운 환경
+function envWithoutKeys() {
+  const env = { ...process.env };
+  for (const key of ["CLOVA_OCR_URL", "CLOVA_OCR_SECRET", "CLOVA_API_KEY"]) delete env[key];
+  return env;
+}
+
+test("notice:ocr 명령: 저장해 둔 응답으로 (a)·(b) 텍스트 파일을 만들고 화면에는 글자를 찍지 않음", () => {
+  const dir = mkdtempSync(join(tmpdir(), "notice-ocr-"));
+  try {
+    writeFileSync(join(dir, "poster.jpg"), FAKE_JPG);
+    for (const mode of LINE_MODES) {
+      const r = spawnSync(process.execPath, [NOTICE_OCR, "poster.jpg", "--lines", mode, "--response", FIXTURE], { cwd: dir, encoding: "utf8", env: envWithoutKeys() });
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /저장해 둔 OCR 응답 사용\(OCR 호출 없음\)/);
+      assert.ok(!r.stdout.includes(FAKE_PHONE), "OCR 글자를 화면에 찍음");
+      const summary = parseOcrSummary(r.stdout);
+      assert.equal(summary.mode, mode);
+      assert.equal(summary.called, false);
+      const text = readFileSync(join(dir, summary.textFile), "utf8");
+      assert.equal(text, `${ocrToText(fixture(), mode).text}\n`);
+    }
+    // 키 없이 실제 호출을 하려 하면 안내하고 실패
+    const noKey = spawnSync(process.execPath, [NOTICE_OCR, "poster.jpg"], { cwd: dir, encoding: "utf8", env: envWithoutKeys() });
+    assert.equal(noKey.status, 1);
+    assert.match(noKey.stderr, /CLOVA OCR 키가 없습니다/);
+    assert.equal(existsSync(join(dir, ".local", "ocr-cache")), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("notice:draft --image: OCR 텍스트를 원문으로 쓰고 '확인할 것' · 검수 문서 맨 위에 출처 문구", () => {
+  const dir = mkdtempSync(join(tmpdir(), "notice-draft-image-"));
+  try {
+    writeFileSync(join(dir, "poster.jpg"), FAKE_JPG);
+    writeFileSync(join(dir, "output.txt"), fakeExtractorOutput("999001"));
+    const r = spawnSync(
+      process.execPath,
+      [NOTICE_DRAFT, "--image", "poster.jpg", URL_OK, "--published-at", "2026-11-26", "--ocr-response", FIXTURE, "--from-output", "output.txt", "--dry-run"],
+      { cwd: dir, encoding: "utf8", env: envWithoutKeys() },
+    );
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /줄 묶기: position · 글자 26개 → 4줄 → \.local\/notices\/999001-ocr-position\.txt/);
+    assert.match(r.stdout, new RegExp(`=== 확인할 것 ===\\n- ${NOTE_RE}\\n`));
+    assert.ok(!r.stdout.includes(FAKE_PHONE), "OCR 글자(연락처)를 화면에 찍음");
+    assert.match(r.stdout, /\(--dry-run\) 파일을 고치지 않았습니다/);
+
+    const ocrText = readFileSync(join(dir, ".local", "notices", "999001-ocr-position.txt"), "utf8");
+    assert.match(ocrText, /^신청기간 2026년 12월 1일 \(화\) ~ 2027년 1월 5일 \(화\) 17시$/m);
+    const doc = readFileSync(join(dir, ".local", "notice-draft-999001.md"), "utf8");
+    assert.ok(doc.startsWith(`# 공지 초안 999001\n\n> ${OCR_SOURCE_NOTE}\n`));
+    assert.match(doc, new RegExp(`## 확인할 것\\n- ${NOTE_RE}\\n`));
+
+    // (a) 방식도 고를 수 있음
+    const a = spawnSync(
+      process.execPath,
+      [NOTICE_DRAFT, "--image", "poster.jpg", URL_OK, "--ocr-lines", "break", "--ocr-response", FIXTURE, "--from-output", "output.txt", "--dry-run"],
+      { cwd: dir, encoding: "utf8", env: envWithoutKeys() },
+    );
+    assert.equal(a.status, 0, a.stderr);
+    assert.ok(existsSync(join(dir, ".local", "notices", "999001-ocr-break.txt")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("notice:draft --image: 키 없음 · 빈 OCR 결과 · 잘못된 사용법이면 초안 없이 안내", () => {
+  const dir = mkdtempSync(join(tmpdir(), "notice-draft-image-err-"));
+  try {
+    writeFileSync(join(dir, "poster.jpg"), FAKE_JPG);
+    writeFileSync(join(dir, "empty.json"), JSON.stringify(fakeFields([])));
+    const run = (...args) => spawnSync(process.execPath, [NOTICE_DRAFT, ...args], { cwd: dir, encoding: "utf8", env: envWithoutKeys() });
+
+    const noKey = run("--image", "poster.jpg", URL_OK, "--dry-run");
+    assert.equal(noKey.status, 1);
+    assert.match(noKey.stderr, /이미지 OCR 실패:\nCLOVA OCR 키가 없습니다/);
+
+    const empty = run("--image", "poster.jpg", URL_OK, "--ocr-response", "empty.json", "--dry-run");
+    assert.equal(empty.status, 1);
+    assert.match(empty.stderr, /빈 결과/);
+
+    const both = run("--image", "poster.jpg", "body.txt", URL_OK, "--dry-run");
+    assert.equal(both.status, 1);
+    assert.match(both.stderr, /이미지 공지 사용법/);
+
+    const badMode = run("--image", "poster.jpg", URL_OK, "--ocr-lines", "column", "--dry-run");
+    assert.equal(badMode.status, 1);
+    assert.match(badMode.stderr, /--ocr-lines는 break · position 중 하나/);
+
+    assert.equal(existsSync(join(dir, ".local", "notice-draft-999001.md")), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("텍스트 입력 경로 불변: notice:draft 본문 파일 dry-run 검수 문서가 예전 글자 그대로이고 OCR을 부르지 않음", () => {
+  const dir = mkdtempSync(join(tmpdir(), "notice-draft-text-"));
+  try {
+    writeFileSync(join(dir, "output.txt"), fakeExtractorOutput("999001"));
+    const r = spawnSync(
+      process.execPath,
+      [NOTICE_DRAFT, "body.txt", URL_OK, "--published-at", "2026-11-26", "--from-output", "output.txt", "--dry-run"],
+      { cwd: dir, encoding: "utf8", env: envWithoutKeys() },
+    );
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(!r.stdout.includes("OCR"));
+    assert.ok(!r.stdout.includes(OCR_SOURCE_NOTE));
+    assert.equal(existsSync(join(dir, ".local", "notices")), false);
+    const doc = readFileSync(join(dir, ".local", "notice-draft-999001.md"), "utf8");
+    const table = r.stdout.split("=== 원문 근거 문장 ↔ 입력값 비교표 ===\n")[1].split("\n\n=== 확인할 것 ===")[0];
+    const problems = r.stdout.split("=== 확인할 것 ===\n")[1].split("\n\n(--dry-run)")[0].split("\n").map((line) => line.replace(/^- /, ""));
+    assert.equal(doc, oldReviewDoc("999001", URL_OK, table, problems));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("notice:next --image: 목록 페이지 · 클립보드 없이 이미지 OCR로 초안을 만들고 한 건 뒤 끝남", () => {
+  const dir = mkdtempSync(join(tmpdir(), "notice-next-image-"));
+  const postId = "900005";
+  const issueFile = join(dir, "issue.md");
+  writeFileSync(join(dir, "poster.jpg"), FAKE_JPG);
+  writeFileSync(join(dir, "output.txt"), fakeExtractorOutput(postId));
+  writeFileSync(
+    issueFile,
+    [
+      "## 새 공지",
+      `- [ ] 가나다 예시재단 장학생 모집(~1/5) 새글 (2026-11-26, 장학, 마감 후보) — [목록에서 열기](https://www.hufs.ac.kr/hufs/11283/subview.do) · 글 ${postId} · [원문 주소](https://www.hufs.ac.kr/bbs/hufs/2182/${postId}/artclView.do)`,
+      "",
+      `<!-- notice-seen: hufs/2182/${postId} -->`,
+    ].join("\n"),
+  );
+  const deadlinesBefore = readFileSync(join(ROOT, "shared", "deadlines.js"), "utf8");
+  try {
+    const r = spawnSync(
+      process.execPath,
+      [
+        "scripts/notice-next.mjs",
+        "--issue-file", issueFile,
+        "--image", join(dir, "poster.jpg"),
+        "--ocr-response", FIXTURE,
+        "--from-output", join(dir, "output.txt"),
+        "--pick", "1",
+        "--dry-run",
+      ],
+      { cwd: ROOT, encoding: "utf8", input: "", env: envWithoutKeys() },
+    );
+    const out = `${r.stdout}${r.stderr}`;
+    assert.equal(r.status, 0, out);
+    assert.match(out, new RegExp(`글 ${postId}의 원문으로 OCR합니다`));
+    assert.doesNotMatch(out, /목록 페이지/); // 목록 페이지 · 클립보드는 쓰지 않음
+    assert.match(out, new RegExp(`=== 확인할 것 ===\\n- ${NOTE_RE}`));
+    assert.match(out, new RegExp(`\\(시험\\) 이슈 #0의 글 ${postId} 줄을 체크했을 것입니다: → \\(dry-run\\)`));
+    assert.ok(!out.includes(FAKE_PHONE));
+    assert.equal(readFileSync(join(ROOT, "shared", "deadlines.js"), "utf8"), deadlinesBefore);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    for (const f of [`.local/notices/${postId}-ocr-position.txt`, `.local/notice-draft-${postId}.md`]) {
+      const file = join(ROOT, f);
+      if (existsSync(file)) rmSync(file);
+    }
+  }
+});
