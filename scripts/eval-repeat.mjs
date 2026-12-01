@@ -141,13 +141,36 @@ async function probe(t) {
   const rpc = body?.debug?.rpc ?? null;
   return { status: res.status, rpc, seed: body?.debug?.seed ?? null, at: kst() };
 }
+async function stopIncomplete(reason) {
+  state.stoppedEarly = true;
+  state.finishedAt = kst();
+  state.stopReason = reason;
+
+  console.error(`[멈춤] ${reason}`);
+
+  await saveState();
+  await writeSummary();
+
+  process.exit(2);
+}
+
 async function checkTarget(t, when) {
-  const p = await probe(t);
-  if (p.status !== 200 || p.rpc !== t.rpc) {
-    console.error(`[멈춤] ${when}: ${t.name} 확인 실패 — HTTP ${p.status}, rpc ${p.rpc ?? "(debug 없음: eval 토큰 확인)"} (예상 ${t.rpc})`);
-    await saveState();
-    process.exit(2);
+  let p;
+
+  try {
+    p = await probe(t);
+  } catch {
+    await stopIncomplete(
+      `${when}: ${t.name} 대상 확인 중 네트워크 오류`
+    );
   }
+
+  if (p.status !== 200 || p.rpc !== t.rpc) {
+    await stopIncomplete(
+      `${when}: ${t.name} 확인 실패 — HTTP ${p.status}, rpc ${p.rpc ?? "(debug 없음: eval 토큰 확인)"} (예상 ${t.rpc})`
+    );
+  }
+
   return p;
 }
 
@@ -344,20 +367,21 @@ async function writeSummary() {
       categories: null,
       regressions: null,
       improvements: null,
-      stoppedEarly: state.stoppedEarly
+      stoppedEarly: state.stoppedEarly,
+      stopReason: state.stopReason ?? null
     };
 
     await writeFile(
       path.join(OUT, "summary.md"),
-      "# 반복 평가 미완료\\n\\n" +
+      "# 반복 평가 미완료\n\n" +
       "예정된 유효 회차가 모두 완료되지 않아 " +
-      "다수결 및 채택 판정을 보류합니다.\\n\\n" +
-      JSON.stringify(partial, null, 2) + "\\n"
+      "다수결 및 채택 판정을 보류합니다.\n\n" +
+      JSON.stringify(partial, null, 2) + "\n"
     );
 
     await writeFile(
       path.join(OUT, "summary.json"),
-      JSON.stringify(partial, null, 2) + "\\n"
+      JSON.stringify(partial, null, 2) + "\n"
     );
 
     return;
