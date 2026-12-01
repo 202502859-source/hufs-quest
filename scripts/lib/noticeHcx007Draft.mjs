@@ -16,7 +16,8 @@ import {
   extractStandaloneDeadline,
   extractReviewableDeadline,
   validPublishedAt,
-  hasInvalidExplicitWeekday
+  hasInvalidExplicitWeekday,
+  hasUnresolvedNoticePeriod
 } from "./noticeHcx007Date.mjs";
 
 import {
@@ -186,6 +187,10 @@ export function validateHcx007Draft(
     return reject("명시 날짜와 요일 불일치");
   }
 
+  if (hasUnresolvedNoticePeriod(raw)) {
+    return reject("신청 기간 미확정: 원문 확인 필요");
+  }
+
   const reviewable = extractReviewableDeadline(
     raw, publishedAt
   );
@@ -227,7 +232,7 @@ export function validateHcx007Draft(
   // 신규 날짜 함수가 해석할 수 없는 별도 마감이
   // 존재하면 기존 단독 마감 파서로 우회하지 않는다.
   const explicitDeadlineLines = raw.split(/\r?\n/).filter(line =>
-    /^(?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료)\s*[:：]/.test(line.trim())
+    /^(?:[•*-]\s*)?(?:(?:\d+|[가-하])\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료|기간)\s*[:：]/.test(line.trim())
   );
 
   if (explicitDeadlineLines.length > 1 && !reviewable) {

@@ -23,10 +23,6 @@ const DEPT_SUFFIX =
 // 한 글자 끝말은 사람 이름의 끝 글자와 겹칠 수 있다(예: ○지원, ○○단).
 const SINGLE_CHAR_SUFFIX = /(?:처|과|실|원|단)$/;
 
-// 가장 흔한 성 10개. 2~3자 값이 이 글자로 시작하고 한 글자 끝말로만
-// 부서처럼 보이면 사람 이름일 수 있다고 본다.
-const COMMON_SURNAMES = "김이박최정강조윤장임";
-
 const PERSON_LABEL =
   "(?:담당자|작성자|문의자|담당교수|성명|이름)";
 
@@ -85,8 +81,7 @@ function looksLikePersonName(value, known) {
 
   return (
     value.length <= 3 &&
-    SINGLE_CHAR_SUFFIX.test(value) &&
-    COMMON_SURNAMES.includes(value[0])
+    SINGLE_CHAR_SUFFIX.test(value)
   );
 }
 
@@ -109,6 +104,39 @@ function lineHasOtherPerson(line, value) {
   ).test(rest);
 }
 
+// 인용문이 원문의 중간에서 시작하거나 끝나더라도
+// 해당 인용문에 걸친 실제 원문 줄 전체를 확인한다.
+function hasSafeEvidenceContext(raw, evidence, value) {
+  let offset = raw.indexOf(evidence);
+
+  while (offset !== -1) {
+    const start = offset === 0
+      ? 0
+      : raw.lastIndexOf("\n", offset - 1) + 1;
+
+    const next = raw.indexOf(
+      "\n", offset + evidence.length
+    );
+
+    const end = next === -1 ? raw.length : next;
+
+    const lines = raw.slice(start, end)
+      .split(/\r?\n/);
+
+    if (
+      lines.every(line =>
+        !lineHasOtherPerson(line, value)
+      )
+    ) {
+      return true;
+    }
+
+    offset = raw.indexOf(evidence, offset + 1);
+  }
+
+  return false;
+}
+
 function pickEvidence(raw, value, aiEvidence) {
   const usable = line =>
     squeeze(line).includes(squeeze(value)) &&
@@ -118,7 +146,8 @@ function pickEvidence(raw, value, aiEvidence) {
     typeof aiEvidence === "string" &&
     aiEvidence.trim() &&
     raw.includes(aiEvidence) &&
-    usable(aiEvidence)
+    usable(aiEvidence) &&
+    hasSafeEvidenceContext(raw, aiEvidence, value)
   ) {
     return aiEvidence;
   }
@@ -128,7 +157,7 @@ function pickEvidence(raw, value, aiEvidence) {
     .map(text => text.trim())
     .find(text => text && usable(text));
 
-  return line ?? value;
+  return line ?? null;
 }
 
 const blank = () => ({
@@ -165,9 +194,16 @@ export function resolveNoticeDept(raw, entry, knownDepts = []) {
 
   const found = findKnownDept(value, knownDepts);
   const known = found?.ambiguous ? null : found;
-  const nameLike = looksLikePersonName(value, known);
+  const personLabel = afterPersonLabel(raw, value);
 
-  if (nameLike && afterPersonLabel(raw, value)) {
+  const nameLike =
+    looksLikePersonName(value, known) &&
+    (
+      !DEPT_SUFFIX.test(value) ||
+      personLabel
+    );
+
+  if (nameLike && personLabel) {
     return { reject: true, value: "", evidence: null, notes: [] };
   }
 
@@ -177,6 +213,10 @@ export function resolveNoticeDept(raw, entry, knownDepts = []) {
   }
 
   const evidence = pickEvidence(raw, value, entry?.evidence);
+
+  if (!evidence || !raw.includes(evidence)) {
+    return blank();
+  }
 
   if (known) {
     return {
