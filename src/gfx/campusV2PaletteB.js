@@ -13,8 +13,8 @@ export const B_PALETTE = {
   // 바깥 도로(아스팔트)
   asphalt: "#8f9291", asphaltDark: "#878a89", asphaltDash: "#dcdcd4",
   // 경사로(계단 아님): 높은 쪽이 밝고 낮은 쪽이 어두운 또렷한 3단계(섞지 않음) + 단계마다 줄눈. roadRamp는 차도 위 경사로
-  ramp0: "#e4e0d5", ramp1: "#d3cec0", ramp2: "#b8b3a4", rampJoint0: "#cfcabd", rampJoint1: "#bfbaab", rampJoint2: "#a5a091",
-  roadRamp0: "#d2cdc0", roadRamp1: "#c2bdaf", roadRamp2: "#a8a395", roadRampJoint0: "#bdb8aa", roadRampJoint1: "#aea99b", roadRampJoint2: "#958f82",
+  ramp0: "#e8e4d9", ramp1: "#c9c3b3", ramp2: "#a39d8c", rampJoint0: "#d0cbbe", rampJoint1: "#b3ad9d", rampJoint2: "#8e8878",
+  roadRamp0: "#d6d1c4", roadRamp1: "#b9b3a4", roadRamp2: "#968f80", roadRampJoint0: "#bfbaac", roadRampJoint1: "#a49e8f", roadRampJoint2: "#827b6d",
   // 화강석: 경계석 · 계단 · 스탠드 · 턱
   curb: "#e6e3da", curbFace: "#aeaba0",
   granite: "#d7d4ca", graniteLight: "#ebe8df", graniteMid: "#b9b6ab", graniteDark: "#8f8d85",

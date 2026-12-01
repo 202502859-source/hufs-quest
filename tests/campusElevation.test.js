@@ -165,11 +165,12 @@ test("구역 목록: 표본 구역(잔디광장 + 도서관)이 첫 구역이고
   assert.ok(inZones(-5, -118) && inZones(20, -180), "잔디광장 · 도서관 자리는 새 그림체 구역");
 });
 
-test("높이 표현 크기: 턱은 6px 이하(2m의 완만한 단차), 새 그림체 건물의 벽은 덩어리 화면 높이의 45% 이하", () => {
-  assert.ok(LEDGE_PX >= 4 && LEDGE_PX <= 6);
+test("높이 표현 크기: 턱은 8px(13차 — 종헌 지시로 5px의 1.5배 안팎, 그림만), 새 그림체 건물의 벽은 덩어리 화면 높이의 45% 이하", () => {
+  // 13차(12/1 종헌): 경사로 · 계단 · 옹벽의 높이감을 1.5배 안팎으로 키움. 예전 기준(6px 이하)을 7~8px로 바꿉니다. 걷기 판정 · 경계선 위치는 그대로
+  assert.ok(LEDGE_PX >= 7 && LEDGE_PX <= 8);
   const { ledge } = sampleLayer();
   assert.ok(ledge.length > 0, "턱이 한 군데도 없음");
-  for (const [x, top, bottom] of ledge) assert.ok(bottom - top + 1 <= 6, `x ${x}: 턱 높이 ${bottom - top + 1}px`);
+  for (const [x, top, bottom] of ledge) assert.ok(bottom - top + 1 <= 8, `x ${x}: 턱 높이 ${bottom - top + 1}px`);
   assert.equal(WALL_MAX_RATIO, 0.45);
   for (const id of B_BUILDING_IDS) {
     const building = BUILDINGS.find((q) => q.id === id);

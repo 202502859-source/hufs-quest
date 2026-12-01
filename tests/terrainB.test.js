@@ -242,7 +242,12 @@ test("본관 앞 · Minerva 보완 데이터: 화단 상자 · 벤치 · 자갈�
   const L = MF.lawn;
   for (const [e, n] of MF.planters) assert.ok(e - MF.planter.e / 2 > L.e0 && e + MF.planter.e / 2 < L.e1 && n - MF.planter.n / 2 > L.n0 && n + MF.planter.n / 2 < L.n1, `화단 (${e}, ${n})`);
   for (const b of MF.benches) assert.ok(b.e0 >= L.e0 && b.e1 <= L.e1 && b.n0 >= L.n0 && b.n1 <= L.n1);
-  assert.ok(MF.gravel.e1 <= L.e1 && MF.gravel.e0 >= L.e0);
+  for (const g of MF.gravel) assert.ok(g.e1 <= L.e1 + 1e-9 && g.e0 >= L.e0 - 1e-9 && g.n1 <= L.n1 + 1e-9, "자갈 띠는 잔디 가장자리");
+  // 13차: 잔디는 종헌이 표시한 점선(N -31.3) 남쪽까지만. 스탬프 랠리 부스 · 분수 수반은 잔디 밖(예전 포장 그대로)
+  assert.equal(L.n1, -31.3);
+  const booth = (await import("../src/data/world.js")).WORLD.buildings.find((x) => x.id === "main").booth;
+  assert.ok(toMetersM(booth.x, booth.y)[1] > L.n1 + 3, "본관 부스는 잔디 밖");
+  assert.ok(F.n0 > L.n1, "분수 수반은 잔디 밖");
   assert.ok(MF.walk.e1 <= MF.grate.e0 + 1e-9 && MF.grate.e1 <= L.e0 + 1e-9, "보도 → 그레이팅 → 잔디 순서(서 → 동)");
   assert.ok(ME.lightwell.n0 > DECK_STEPS_M.n1 && ME.lightwell.n1 < HISTORY_FOUNTAIN_M.n0, "채광창은 데크 계단과 분수 수반 사이");
   // 이 자리들의 판정은 예전 그림과 같음(그림만 바꿈)

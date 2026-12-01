@@ -18,7 +18,7 @@ const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), pa
 const C = Object.fromEntries(Object.entries({ ...B_PALETTE, outline: PALETTE.outline }).map(([k, v]) => [k, hex(v)]));
 
 // 높이 표현 크기(px). 2m의 완만한 단차라 턱은 6px를 넘기지 않습니다(테스트가 확인).
-export const LEDGE_PX = 5;
+export const LEDGE_PX = 8; // 13차(12/1 종헌): 높이감을 1.5배 안팎으로(5 → 8px). 그림만 — 걷기 판정 · 경계선 위치는 그대로
 export const WALL_MAX_RATIO = 0.45; // 벽 높이는 그 건물 덩어리 화면 높이의 45% 이하
 const TIER_M = 2.3; // 스탠드 한 단의 깊이
 const TREAD_PX = 3; // 계단(④ 짧은 계단 한 덩어리) 디딤판 한 단: 밝은 줄 · 면 · 어두운 줄
@@ -158,7 +158,7 @@ const sideDist = (z, E, N, limit = 0.3, ends = false) => {
   }
   return side;
 };
-const STAIR_WALL_M = 1; // 계단 옆벽 폭(밝은 윗면 + 어두운 안쪽 선)
+const STAIR_WALL_M = 1.5; // 계단 옆벽 폭(밝은 윗면 + 어두운 안쪽 선). 13차: 1 → 1.5m(높이감 1.5배)
 const STAIR_WALL_EXTRA_M = 1.5; // 옆벽은 계단 위아래로 이만큼 더 이어짐
 // 계단 구역 안의 한 점이 계단 덩어리(디딤판 · 옆벽)인지. flight가 있으면 그 구간만 계단이고 나머지는 평평한 보행로
 const stairPart = (z, E, N) => {
@@ -292,7 +292,7 @@ function* buildLayer() {
     for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { const [E, N] = metersAt(x, y); if (inM(r, E, N)) fn(x, y, E, N, at(x, y)); }
   };
   const flat = (j) => inRect[j] && (cls[j] === CLS.pave || cls[j] === CLS.plaza || cls[j] === CLS.lawn);
-  eachM(MAIN_FRONT_M.lawn, (x, y, E, N, j) => { if (flat(j) && !inM(MAIN_FRONT_M.gravel, E, N)) { cls[j] = CLS.lawn; baseCls[j] = CLS.lawn; } });
+  eachM(MAIN_FRONT_M.lawn, (x, y, E, N, j) => { if (flat(j) && !MAIN_FRONT_M.gravel.some((g) => inM(g, E, N))) { cls[j] = CLS.lawn; baseCls[j] = CLS.lawn; } });
   // 높이 구역(경사로 · 계단 · 스탠드): 걸을 수 있는 열린 바닥 위에만
   for (const { z, x0, x1, y0, y1 } of elevBoxes) {
     for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) {
@@ -356,7 +356,8 @@ function* buildLayer() {
   const stairsColor = (E, N, z) => {
     // 양옆의 낮은 화강석 옆벽: 밝은 윗면 + 안쪽 어두운 선
     const side = sideDist(z, E, N);
-    if (side < STAIR_WALL_M - 0.25) return C.graniteLight;
+    if (side < STAIR_WALL_M - 0.6) return C.graniteLight;
+    if (side < STAIR_WALL_M - 0.3) return C.graniteMid; // 13차: 옆벽의 보이는 옆면(밝은 윗면 → 중간 → 어두운 선)
     if (side < STAIR_WALL_M) return C.graniteDark;
     const tp = Math.floor((E * z.down[0] + N * z.down[1] - z.t0 - (z.flight?.[0] ?? 0)) * PX_PER_M) % TREAD_PX;
     return tp === 0 ? C.graniteLight : tp === TREAD_PX - 1 ? C.graniteDark : C.granite;
@@ -376,12 +377,13 @@ function* buildLayer() {
     // 옆 변(내려가는 방향과 37도 안쪽으로 나란한 변)은 밝은 화강석 2px + 어두운 선 1px, 위 · 아래 끝 변은 어두운 선 1px
     const side = sideDist(z, E, N, 0.6);
     if (side < 0.5) return C.curb;
-    if (side < 0.78) return C.graniteDark;
+    if (side < 0.85) return C.graniteMid; // 13차: 경계석의 보이는 옆면
+    if (side < 1.15) return C.graniteDark;
     if (sideDist(z, E, N, 0.6, true) < 0.27) return C.graniteMid;
     const f3 = ((E * z.down[0] + N * z.down[1] - z.t0) / (z.t1 - z.t0 || 1)) * 3;
     const level = Math.max(0, Math.min(2, Math.floor(f3)));
     // 단계가 바뀌는 자리에 어두운 선 1px(색이 섞여 보이지 않게)
-    if (f3 >= 1 && f3 < 3 && (f3 - Math.floor(f3)) * (z.t1 - z.t0) / 3 < 0.27) return C.graniteMid;
+    if (f3 >= 1 && f3 < 3 && (f3 - Math.floor(f3)) * (z.t1 - z.t0) / 3 < 0.27) return C.graniteDark;
     const keys = onRoad ? ["roadRamp0", "roadRamp1", "roadRamp2"] : ["ramp0", "ramp1", "ramp2"];
     const base = C[keys[level]];
     return paveColor(x, y, base, base, base, C[(onRoad ? ["roadRampJoint0", "roadRampJoint1", "roadRampJoint2"] : ["rampJoint0", "rampJoint1", "rampJoint2"])[level]]);
@@ -490,13 +492,13 @@ function* buildLayer() {
       const r = hash(iE * 7 + 3, iN * 5 + 11);
       set(j, joint ? C.bandJoint : r > 0.9 ? C.granite : r < 0.12 ? C.stoneLight : C.band);
     });
-    eachM(MF.grate, (x, y, E, N, j) => {
+    eachM({ ...MF.grate, n1: Math.min(MF.grate.n1, MF.lawn.n1) }, (x, y, E, N, j) => {
       if (!inRect[j] || cls[j] === CLS.building || cls[j] === CLS.none) return;
       const t = (E - MF.grate.e0) / (MF.grate.e1 - MF.grate.e0);
       set(j, t < 0.22 || t > 0.78 ? C.graniteLight : frac(N, 0.9) < 0.35 ? C.stoneDark : C.rail); // 화강석 테두리 사이 짙은 쇠살
       if (cls[j] === CLS.lawn) { cls[j] = CLS.pave; baseCls[j] = CLS.pave; }
     });
-    eachM(MF.gravel, (x, y, E, N, j) => {
+    for (const gr of MF.gravel) eachM(gr, (x, y, E, N, j) => {
       if (!flat(j)) return;
       const r = hash(x * 3 + 1, y * 5 + 2);
       set(j, r > 0.8 ? C.graniteMid : r < 0.25 ? C.basin : C.curb);
@@ -692,7 +694,19 @@ function* buildLayer() {
         if (N < D.n0 + D.wallS) c = N > D.n0 + D.wallS - 0.3 ? C.rail : N < D.n0 + 0.3 ? C.wallStoneShade : C.wallStone; // 남쪽 낮은 옆벽 + 검은 난간
         else if (N >= D.n1 - D.rampN) {
           // 북쪽 끝 완만한 경사로(단 없음): 3단계 띠 + 계단 쪽 가장자리 옆벽 선
-          c = N < D.n1 - D.rampN + 0.3 ? C.rail : N < D.n1 - D.rampN + 0.6 ? C.wallStone : [C.ramp0, C.ramp1, C.ramp2][Math.min(2, Math.floor(((E - D.e0) / (D.e1 - D.e0)) * 3))];
+// 13차(12/1 종헌): 계단과 확실히 다르게 — 디딤판 줄 대신 위(서쪽 · 밝음) → 아래(동쪽 · 어두움)로 5단계 명암, 경사 방향과 직각인 가는 미끄럼 방지 줄(두 줄씩),
+          //   바깥쪽(북쪽) 가장자리에 검은 난간 + 화강석 옆벽: 옆벽의 보이는 면(남쪽 면)이 위에서 높고 아래로 갈수록 낮아지는 쐐기꼴
+          const t = (E - D.e0) / (D.e1 - D.e0), dn = D.n1 - N, ds = N - (D.n1 - D.rampN);
+          const wedge = (1 - t) * 1.5; // 옆벽 보이는 면의 높이(m): 위 1.5 → 아래 0
+          const lv = Math.min(4, Math.floor(t * 5)), mixc = (a, b) => a.map((v, i) => Math.round((v + b[i]) / 2));
+          const shade = [C.ramp0, mixc(C.ramp0, C.ramp1), C.ramp1, mixc(C.ramp1, C.ramp2), C.ramp2][lv];
+          const g = (((E - D.e0) % 1.6) + 1.6) % 1.6;
+          if (dn < 0.28) c = C.rail;
+          else if (dn < 0.7) c = C.curb;
+          else if (dn < 0.7 + wedge) c = dn > 0.7 + wedge - 0.3 ? C.wallStoneShade : C.wallStone;
+          else if (ds < 0.3) c = C.rail;
+          else if (ds < 0.6) c = C.wallStone;
+          else c = g < 0.24 || (g > 0.5 && g < 0.74) ? shade.map((v) => Math.round(v * 0.8)) : shade;
         } else if (E >= D.block.e0 && E < D.block.e1 && N >= D.block.n0 && N < D.block.n1) c = E > D.block.e1 - 0.7 ? C.concreteShade : C.concrete; // 가운데 콘크리트 블록(동쪽 면이 어두움)
         else if (f * runPx >= runPx - 2.4) c = C.deckDark; // 단의 앞면(동쪽 끝 2~3px)
         else if (f * runPx >= runPx - 3.4) c = C.deckLight; // 디딤판 모서리의 밝은 선
@@ -1084,9 +1098,10 @@ function* buildLayer() {
       }
       // 캔틸레버 아래 유리 로비 띠(위쪽 2px: 유리 + 멀리온 + 가운데 유리문) + 길 쪽으로 튀어나온 위층 지붕 윤곽(아래쪽 2px: 밝은 처마 + 지붕 가장자리). 로비 앞 마당 맨 아래 2px에도 유리가 비쳐 보이게 그림자 줄
       const L = { ...CB.lobby, x0: CB.yard.x0, x1: CB.yard.x1 }, doorX = Math.round((L.x0 + L.x1) / 2) + 14;
-      box(L, (x, y) => {
-        const v = y - L.y0;
-        if (v >= 2) return v === 2 ? C.eave : C.roofEdge;
+      const GL = CB.lobbyGlassPx ?? 2; // 처마 위로 보이는 유리 높이(px)
+      box({ ...L, y0: L.y1 - 2 - GL }, (x, y) => {
+        const v = y - (L.y1 - 2 - GL);
+        if (v >= GL) return v === GL ? C.eave : C.roofEdge;
         if (Math.abs(x - doorX) <= 4) return x === doorX ? C.doorGap : Math.abs(x - doorX) === 4 ? C.plinth : C.doorGlass;
         return (x - L.x0) % 6 === 0 ? C.plinth : v === 1 ? C.topGlass : hash(x >> 1, y) > 0.86 ? C.mainGlassLight : C.podium;
       });
@@ -1181,11 +1196,12 @@ function* buildLayer() {
     for (let i = 0; i + 1 < ME.bamboo.length; i++) {
       const [a, b] = [toWorld(ME.bamboo[i]), toWorld(ME.bamboo[i + 1])];
       const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
-      for (let k = 0; k <= steps; k++) { const x = Math.round(a[0] + ((b[0] - a[0]) * k) / steps), y = Math.round(a[1] + ((b[1] - a[1]) * k) / steps); for (let d = 9; d >= 3; d--) px(x, y - d, d === 9 ? C.curb : C.eave); px(x, y - 2, C.wallStone); }
+      for (let k = 0; k <= steps; k++) { const x = Math.round(a[0] + ((b[0] - a[0]) * k) / steps), y = Math.round(a[1] + ((b[1] - a[1]) * k) / steps); px(x, y - 1, C.eave); px(x, y, C.wallStone); } // 13차: 흰 옹벽은 낮은 띠만(대나무가 묻히지 않게)
     }
     for (const p of ME.bamboo) {
       const [cx, cy] = toWorld(p).map(Math.round);
-      for (const [dx, hgt] of [[-3, 9], [-1, 12], [1, 10], [3, 11], [5, 8]]) for (let k = 0; k <= hgt; k++) { px(cx + dx + (k > hgt - 3 ? 1 : 0), cy - k, k % 3 === 2 ? C.bambooDark : C.bamboo); if (k > hgt - 4 && k % 2) px(cx + dx + 2, cy - k, C.bambooDark); }
+      // 13차: 가는 줄기 대신 빽빽한 초록 덤불(대나무 숲) — 세로로 조금 긴 둥근 덩어리 + 밝은 잎 점
+      for (let dy = -9; dy <= 1; dy++) for (let dx = -5; dx <= 5; dx++) { if ((dx * dx) / 26 + ((dy + 4) * (dy + 4)) / 30 > 1) continue; px(cx + dx, cy + dy - 1, hash(cx + dx, cy + dy) > 0.78 ? C.ginkgoLight : dx + dy > -1 ? C.bambooDark : C.bamboo); }
     }
   }
   // 데크 계단 아래쪽 가장자리의 화분 몇 개(맨 아랫단 위)
