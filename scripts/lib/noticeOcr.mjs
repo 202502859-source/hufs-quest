@@ -43,6 +43,33 @@ export const MAX_LOW_CONFIDENCE_SHARE = 0.3;
 // position 방식: 두 글자 상자의 y 범위가 낮은 쪽 높이의 이 비율 이상 겹치면 같은 줄
 const SAME_LINE_OVERLAP = 0.5;
 
+/*
+ * 콜론 없는 항목 이름 줄(OCR 입력 전용, 12/1)
+ * 포스터 · 배너는 "신청기간" 같은 항목 이름을 색 상자로 나눠서 OCR 텍스트에 콜론이 없습니다.
+ * 기존 날짜 검사는 "신청기간: …"처럼 콜론이 있는 줄만 읽으므로, OCR 줄이
+ * "항목 이름 + 공백 + 날짜"로 시작할 때만 항목 이름 뒤에 ": "를 넣어 "항목 이름: 날짜"와 똑같이 읽게 합니다.
+ *  - 항목 이름은 날짜 검사(noticeHcx007Date.mjs reviewableLine)에 이미 있는 목록만 씁니다. 새 단어를 넣지 않습니다.
+ *    (신청 · 접수 · 제출 · 서류 제출)? + (마감 · 마감일 · 마감일시 · 기한 · 종료 · 기간), 줄 앞 표시(• * - · 번호 · n차)도 그 검사와 같은 모양만
+ *  - 항목 이름이 줄 맨 앞에 있고 바로 뒤(공백 다음)가 날짜일 때만. 문장 중간의 단어 · 날짜 없는 항목 이름은 그대로 둡니다.
+ *  - 숫자 · 글자는 바꾸지 않고 콜론만 넣습니다. 넣은 줄은 '확인할 것'에 적습니다.
+ *  - 텍스트 입력(본문 복사) 경로는 이 함수를 부르지 않습니다.
+ * 콜론 없는 날짜 줄이 여러 개면 콜론이 있는 줄 여러 개와 똑같이 기존 검사가 복수 마감으로 버립니다.
+ */
+const BARE_DATE_LABEL =
+  /^((?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료|기간))\s+(?=(?:\d{4}\s*(?:년|[./-])\s*)?\d{1,2}\s*(?:월|[./-])\s*\d{1,2}(?=\s*(?:일|[.(~∼～]|\s|$)))/;
+
+/** OCR 줄 중 "항목 이름 + 공백 + 날짜"로 시작하는 줄에만 항목 이름 뒤 콜론을 넣습니다. → { lines, labeled } */
+export function labelBareDateLines(lines) {
+  const labeled = [];
+  const out = lines.map((line) => {
+    const match = BARE_DATE_LABEL.exec(line);
+    if (!match) return line;
+    labeled.push(match[1].trim());
+    return `${match[1]}: ${line.slice(match[0].length)}`;
+  });
+  return { lines: out, labeled };
+}
+
 const STOP = "원문을 지어내지 않고 여기서 멈춥니다.";
 
 /** 사람이 읽을 수 있는 OCR 안내(이 오류의 메시지는 그대로 화면에 보여 줘도 됨) */
@@ -290,10 +317,14 @@ export function ocrToText(data, mode = DEFAULT_LINE_MODE) {
         `더 선명한 원본 이미지로 다시 하거나 손으로 넣어 주세요. ${STOP}`,
     );
   }
-  const lines = (mode === "position" ? linesByPosition(fields) : linesByBreak(fields)).filter((line) => line.trim());
+  const grouped = (mode === "position" ? linesByPosition(fields) : linesByBreak(fields)).filter((line) => line.trim());
+  const { lines, labeled } = labelBareDateLines(grouped);
   const notes = [];
   if (confidence.low > 0) {
     notes.push(`OCR 신뢰도 낮은 글자 ${confidence.low}개(전체 ${confidence.scored}개, ${LOW_CONFIDENCE_BELOW} 미만) — 원본 이미지와 특히 대조`);
+  }
+  if (labeled.length) {
+    notes.push(`OCR 줄의 항목 이름 뒤 콜론 보완(형식만, 원본 이미지엔 콜론 없음): ${labeled.join(" · ")}`);
   }
   return {
     text: lines.join("\n"),

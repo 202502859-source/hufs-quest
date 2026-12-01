@@ -28,7 +28,9 @@ import {
 } from "./noticeOcr.mjs";
 import { draftPrBody, draftReviewDoc } from "./noticeDraft.mjs";
 import { REDACTED_LINE, redactNoticeContacts } from "./noticeHcx007.mjs";
-import { extractHcx007Draft } from "./noticeHcx007Draft.mjs";
+import { extractHcx007Draft, validateHcx007Draft } from "./noticeHcx007Draft.mjs";
+import { extractReviewableDeadline } from "./noticeHcx007Date.mjs";
+import { labelBareDateLines } from "./noticeOcr.mjs";
 
 const FIXTURE = fileURLToPath(new URL("./fixtures/ocr-poster-fake.json", import.meta.url));
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -271,7 +273,7 @@ test("연락처 줄 가림: OCR 텍스트의 전화번호 줄은 HCX-007에 보�
     const userText = sent.messages.find((m) => m.role === "user").content;
     assert.ok(!userText.includes(FAKE_PHONE), "전화번호가 AI로 나감");
     assert.ok(userText.includes(REDACTED_LINE));
-    assert.ok(userText.includes("신청기간 2026년 12월 1일"));
+    assert.ok(userText.includes("신청기간: 2026년 12월 1일"));
   } finally {
     if (saved === undefined) delete process.env.CLOVA_API_KEY;
     else process.env.CLOVA_API_KEY = saved;
@@ -394,7 +396,8 @@ test("notice:draft --image: OCR 텍스트를 원문으로 쓰고 '확인할 것'
     assert.match(r.stdout, /\(--dry-run\) 파일을 고치지 않았습니다/);
 
     const ocrText = readFileSync(join(dir, ".local", "notices", "999001-ocr-position.txt"), "utf8");
-    assert.match(ocrText, /^신청기간 2026년 12월 1일 \(화\) ~ 2027년 1월 5일 \(화\) 17시$/m);
+    assert.match(ocrText, /^신청기간: 2026년 12월 1일 \(화\) ~ 2027년 1월 5일 \(화\) 17시$/m);
+    assert.match(r.stdout, /- OCR 줄의 항목 이름 뒤 콜론 보완\(형식만, 원본 이미지엔 콜론 없음\): 신청기간/);
     const doc = readFileSync(join(dir, ".local", "notice-draft-999001.md"), "utf8");
     assert.ok(doc.startsWith(`# 공지 초안 999001\n\n> ${OCR_SOURCE_NOTE}\n`));
     assert.match(doc, new RegExp(`## 확인할 것\\n- ${NOTE_RE}\\n`));
@@ -508,4 +511,129 @@ test("notice:next --image: 목록 페이지 · 클립보드 없이 이미지 OCR
       if (existsSync(file)) rmSync(file);
     }
   }
+});
+
+// ── 콜론 없는 항목 이름 줄(OCR 입력 전용, 12/1) ──────────────
+// 포스터 · 배너는 항목 이름을 색 상자로 나눠 OCR 텍스트에 콜론이 없음 → OCR 줄에만 "항목 이름: 날짜"로 보완
+
+const POSTED = "2026-11-26";
+const SCHEDULE_LINE = "신청기간 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시";
+
+// 가짜 AI 추출값(실제 AI 출력 아님): 제목은 원문 한 줄 전체, 부서는 빈 값, 날짜는 AI가 낸 마감만
+function fakeAi(text) {
+  const title = text.split("\n")[0];
+  return {
+    title: { value: title, evidence: title },
+    dept: { value: "", evidence: "" },
+    category: { value: "scholarship", evidence: "가나다 예시재단 장학생 모집" },
+    startsAt: { value: null, evidence: null },
+    deadline: { value: "2027-01-05T17:00:00+09:00", evidence: "2027년 1월 5일 (화) 17시" },
+  };
+}
+
+// 실제 흐름(extractHcx007Draft)처럼 연락처 줄을 가린 뒤 원문 근거 검사
+const check = (text, ai) =>
+  validateHcx007Draft(redactNoticeContacts(text).text, ai, URL_OK, { publishedAt: POSTED, knownDepts: [] });
+
+// 줄 목록 → 줄마다 글자 하나인 가짜 OCR 응답(위에서 아래로)
+function ocrOfLines(lines) {
+  return fakeFields(lines.map((text, i) => field(text, i * 60, 0, { lineBreak: true })));
+}
+
+test("콜론 보완: OCR 입력의 '신청기간 + 날짜' 줄은 날짜로 인정(17시 · (화) 그대로 읽힘, 시작 비움 · 부서 수동 입력)", () => {
+  const result = ocrToText(fixture(), "position");
+  assert.ok(result.lines.includes("신청기간: 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시"));
+  assert.ok(result.notes.includes("OCR 줄의 항목 이름 뒤 콜론 보완(형식만, 원본 이미지엔 콜론 없음): 신청기간"));
+  // 다른 줄(신청방법 · 신청문의)은 날짜가 아니라 그대로
+  assert.ok(result.lines.includes("신청방법 예시재단 홈페이지에서 신청"));
+
+  const period = extractReviewableDeadline(result.text, POSTED);
+  assert.equal(period.deadline, "2027-01-05T17:00:00+09:00"); // "17시" → 17:00, "(화)" 요일 확인
+  assert.equal(period.startsAt, null); // 시작 날짜에 시각이 없으면 비움(기존 규칙)
+
+  const verified = check(result.text, fakeAi(result.text));
+  assert.equal(verified.ok, true, verified.reason);
+  assert.equal(verified.draft.deadline, "2027-01-05T17:00:00+09:00");
+  assert.equal(verified.draft.startsAt, null);
+  assert.equal(verified.draft.category, "scholarship");
+  assert.equal(verified.draft.dept.ko, "");
+  assert.ok(verified.extraNotes.includes("부서 수동 입력 필요"));
+  assert.equal("checked" in verified.draft, false);
+  assert.equal(verified.evidence.deadline, "신청기간: 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시");
+});
+
+test("콜론 보완: 날짜 검사에 이미 있는 항목 이름만, 콜론을 직접 쓴 줄과 똑같이 읽힘", () => {
+  const known = ["마감", "마감일", "마감일시", "기한", "종료", "기간", "신청기간", "신청 기간", "접수기간", "제출기한", "신청마감", "서류 제출 마감", "1차 마감", "2. 신청기간", "- 접수기간", "• 마감"];
+  for (const label of known) {
+    const bare = `${label} 2026년 12월 9일 (수) 17:00`;
+    const { lines, labeled } = labelBareDateLines([bare]);
+    assert.equal(lines[0], `${label}: 2026년 12월 9일 (수) 17:00`, label);
+    assert.deepEqual(labeled, [label]);
+    const typed = extractReviewableDeadline(`${label}: 2026년 12월 9일 (수) 17:00`, POSTED);
+    assert.equal(typed?.deadline, "2026-12-09T17:00:00+09:00", `기존 검사가 '${label}:'을 읽지 않음`);
+    assert.deepEqual(extractReviewableDeadline(lines[0], POSTED), typed, label);
+  }
+  // 목록에 없는 단어는 넣지 않음
+  for (const word of ["모집기간", "행사기간", "신청일", "일시", "신청방법", "접수처", "운영기간", "발표"]) {
+    const line = `${word} 2026년 12월 9일 (수) 17:00`;
+    assert.deepEqual(labelBareDateLines([line]), { lines: [line], labeled: [] }, word);
+  }
+});
+
+test("콜론 보완 안 함: 텍스트 입력의 같은 줄은 지금처럼 날짜로 읽지 않음(경로 불변)", () => {
+  // 사람이 복사한 본문(텍스트 경로)에 같은 줄이 있어도 보완하지 않으므로 예전과 같은 이유로 버림
+  const pasted = linesByPosition(parseOcrResponse(fixture())).join("\n");
+  assert.ok(pasted.includes(SCHEDULE_LINE));
+  assert.equal(extractReviewableDeadline(pasted, POSTED), null);
+  const verified = check(pasted, fakeAi(pasted));
+  assert.equal(verified.ok, false);
+  assert.equal(verified.reason, "마감 날짜 또는 시각을 확정할 수 없음");
+
+  // 텍스트 경로 파일은 OCR 보완 함수를 쓰지 않음
+  for (const file of ["../extract-notice-hcx007.mjs", "./noticeHcx007.mjs", "./noticeHcx007Draft.mjs", "./noticeHcx007Date.mjs", "./noticeDate.mjs", "./noticeEvidence.mjs", "./noticeExtract.mjs", "./noticeDept.mjs"]) {
+    const code = readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8");
+    assert.doesNotMatch(code, /labelBareDateLines|noticeOcr/, file);
+  }
+  const draftCli = readFileSync(NOTICE_DRAFT, "utf8");
+  assert.doesNotMatch(draftCli, /labelBareDateLines/);
+});
+
+test("콜론 보완 안 함: 문장 중간의 항목 단어 · 날짜 없는 항목 이름", () => {
+  const untouched = [
+    "이번 신청기간 2026년 12월 1일 ~ 2027년 1월 5일 17시", // 문장 중간
+    "서류 마감 2026년 12월 9일 17:00", // "서류 마감"은 목록에 없음("서류 제출 마감"만)
+    "올해 마감 12/9(수) 17:00",
+    "신청기간", // 날짜 없는 항목 이름(break 방식에서 이름만 따로 나온 줄)
+    "신청기간 추후 공지",
+    "마감 선착순",
+    "기간 1.5배 연장",
+    "신청기간: 2026년 12월 1일 17:00", // 이미 콜론 있음
+  ];
+  assert.deepEqual(labelBareDateLines(untouched), { lines: untouched, labeled: [] });
+
+  // break 방식: 항목 이름과 값이 다른 줄이라 보완하지 않고 지금처럼 버림
+  const broken = ocrToText(fixture(), "break");
+  assert.ok(broken.lines.includes("신청기간"));
+  assert.ok(!broken.notes.some((note) => note.includes("콜론")));
+  const verified = check(broken.text, fakeAi(broken.text));
+  assert.equal(verified.reason, "마감 날짜 또는 시각을 확정할 수 없음");
+
+  // 문장 중간 줄로만 된 OCR도 지금처럼 버림
+  const middle = ocrToText(ocrOfLines(["가나다 예시재단 장학생 모집", "이번 신청기간 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시"]), "break");
+  const rejected = check(middle.text, fakeAi(middle.text));
+  assert.equal(rejected.ok, false);
+  assert.equal(rejected.reason, "마감 날짜 또는 시각을 확정할 수 없음");
+});
+
+test("콜론 보완 뒤에도 콜론 없는 마감 줄 2개는 지금처럼 복수 마감으로 버림", () => {
+  const lines = ["가나다 예시재단 장학생 모집", "신청마감 2026년 12월 5일 (토) 17:00", "제출마감 2026년 12월 9일 (수) 17:00"];
+  const result = ocrToText(ocrOfLines(lines), "break");
+  assert.deepEqual(result.lines.slice(1), ["신청마감: 2026년 12월 5일 (토) 17:00", "제출마감: 2026년 12월 9일 (수) 17:00"]);
+  const ai = { ...fakeAi(result.text), deadline: { value: "2026-12-09T17:00:00+09:00", evidence: "2026년 12월 9일 (수) 17:00" } };
+  const verified = check(result.text, ai);
+  assert.equal(verified.ok, false);
+  assert.equal(verified.reason, "복수 마감 문장: 원문 확인 필요");
+  // 사람이 콜론을 직접 쓴 본문과 같은 결과
+  const typed = check(result.lines.join("\n"), ai);
+  assert.equal(typed.reason, verified.reason);
 });
