@@ -62,6 +62,13 @@ export const B_PALETTE = {
   podium: "#2f7884", podiumLight: "#4a98a2", podiumDark: "#245f6b", podiumLine: "#9fcfd2", podiumCap: "#dfe8e6",
   terrace: "#d5dbd8", rail: "#8ea2a8", brace: "#e9eeec",
   core: "#bcc2c1", coreShade: "#99a1a0",
+  // 본관 앞 데크 계단(어두운 갈색 나무 데크) · 콘크리트 블록 · 회색 옆벽 · 검은 난간
+  deck: "#7b5b44", deckLight: "#96735a", deckDark: "#523b2d", deckLine: "#6a4d3a", deckDeep: "#664a38", deckDeeper: "#553d2f",
+  concrete: "#cfcec8", concreteShade: "#a3a29c", wallStone: "#bdbeb9", wallStoneShade: "#93948f", rail: "#23272b",
+  // 지하주차장 경사로(안쪽으로 갈수록 어두운 4단계) · 터널 · 간판
+  rampP0: "#aeafab", rampP1: "#949592", rampP2: "#7b7c7a", rampP3: "#5f6060", tunnel: "#16181b", tunnelLamp: "#f6ecb4", warn: "#e3b935", signBand: "#3b4045", signP: "#f4c531",
+  // 미네르바 입구: 꺼진 마당 바닥(어두운 화강석) · 금색 글자 · 대나무
+  courtFloor: "#84827b", courtJoint: "#6e6c66", gold: "#c9a23a", bamboo: "#6aa63f", bambooDark: "#3f7a2e", soil: "#4f6a3c",
   // 운동장 골대(그물) · 농구 골대(기둥 · 백보드 · 링)
   goalNet: "#dfe4e4", goalNetDark: "#9aa5a8", hoopPole: "#5b656b", backboard: "#f6f7f4", backboardShade: "#b9c2c4", hoopRim: "#e0702e",
   // 소품

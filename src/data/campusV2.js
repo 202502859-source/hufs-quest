@@ -1,4 +1,4 @@
-import { AREAS, BUILDINGS_M, DOOR_OVERRIDES, GATE_PILLARS_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
+import { AREAS, BUILDINGS_M, DECK_STEPS_M, DOOR_OVERRIDES, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
 import { buildingInfo } from "./buildingInfo.js";
 
 /*
@@ -105,16 +105,29 @@ const named = (id) => {
   return { name, mapName, nameEn };
 };
 
+// (BUILDINGS를 만들 때 쓰려고 MAP_VARIANT와 같은 값을 여기서 먼저 계산합니다)
+const MAP_VARIANT_EARLY = typeof location !== "undefined" && new URLSearchParams(location.search).get("mapStyle") === "b" ? "b" : "default";
 export const BUILDINGS = BUILDINGS_M.map((b, index) => {
   const polysPx = b.polys.map((p) => p.map(toWorld));
   const areaPolys = (b.footprint ? [b.footprint] : b.polys).map((p) => p.map(toWorld));
   const box = bboxOf(polysPx);
   const largest = areaPolys.reduce((p, q) => (polyArea(q) > polyArea(p) ? q : p));
-  return {
+  const built = {
     ...b, ...named(b.id), index, kind: "building", polysPx, areaPolys, box,
     tag: { x: (box.x0 + box.x1) / 2, y: box.y0 + 10 },
     mapLabel: offset(centroid(largest), b.mapLabelOffset),
   };
+  if (MAP_VARIANT_EARLY === "b" && b.id === "minerva") {
+    // 새 그림체: "Minerva Complex" 이름표 · 시설 안내문 팻말 · 미니맵 이름표를 역사관 밑 실제 입구 앞(꺼진 마당 바닥, 유리문 앞)으로(12/1 종헌).
+    // 이름표가 내려간 바닥 위라면 그 깊이만큼 내립니다. 팻말 자리는 4px 격자점에 맞춥니다.
+    const M = MINERVA_ENTRANCE_M;
+    const snap = (v) => Math.round((v - 2) / CELL_PX) * CELL_PX + 2;
+    const [lx, ly] = toWorld(M.label), [gx, gy] = toWorld(M.guide);
+    built.labelAt = { x: Math.round(lx), y: Math.round(ly) + groundDropB(lx, ly) };
+    built.guideAt = { x: snap(gx), y: snap(gy) };
+    built.mapLabel = toWorld(M.mapLabel);
+  }
+  return built;
 });
 export const OPEN_SPACES = OPEN_SPACES_M.map((s) => {
   const poly = s.poly.map(toWorld);
@@ -141,10 +154,64 @@ export const matAt = (x, y) => {
   return i < 0 || j < 0 || i >= WORLD_W || j >= WORLD_H ? MAT.outside : mat[j * WORLD_W + i];
 };
 
+// ── 지형 변형(새 그림체 전용) ─────────────────────────
+// 주소에 ?mapStyle=b 가 있을 때만 "b" — 본관 앞 데크 계단을 걸을 수 있게 열고, 역사관 앞 미네르바 입구의 유리벽 · 옆벽 · 화단을 막고,
+// "Minerva Complex" 이름표 · 안내 자리를 입구 앞으로 옮깁니다(12/1 종헌 승인). 기본 그림(?mapStyle 없음)은 판정 · 자리 모두 전과 같습니다.
+export const MAP_VARIANT = MAP_VARIANT_EARLY;
+// 새 그림체에서 그림이 크게 바뀐 자리(데크 계단 · 미네르바 입구 계단 · 마당 · 옆벽 · 화단): 퀴즈 상자를 두지 않습니다
+export function inTerrainB(x, y) {
+  const [E, N] = toMetersM(x, y);
+  const D = DECK_STEPS_M, M = MINERVA_ENTRANCE_M;
+  return inRectM(D, E, N) || (E >= M.e0 - 1 && E < M.e1 + 1 && N >= M.n0 - M.wall - 1 && N < M.planter.n1 + 1);
+}
+// 월드 픽셀 → 미터(E, N). toWorld의 역변환
+export function toMetersM(x, y) {
+  const sx = x / PX_PER_M + MIN_X, sy = y / PX_PER_M + MIN_Y;
+  return [sx * SIN + sy * COS, sx * COS - sy * SIN];
+}
+const inRectM = (r, E, N) => E >= r.e0 && E < r.e1 && N >= r.n0 && N < r.n1;
+// 새 그림체에서 판정이 바뀌는 칸: 칸 가운데(미터)가 어디에 드는지. "open" = 걸을 수 있게, "block" = 막음, null = 그대로
+export function terrainChangeB(E, N) {
+  const D = DECK_STEPS_M, M = MINERVA_ENTRANCE_M;
+  if (inRectM(D, E, N)) return N < D.n0 + D.wallS || inRectM(D.block, E, N) ? null : "open";
+  if (inRectM(M.planter, E, N)) return "block";
+  if (E >= M.e0 && E < M.e1) {
+    if ((N >= M.n0 - M.wall && N < M.n0) || (N >= M.n1 && N < M.n1 + M.wall)) return "block"; // 계단 · 마당 양옆 옆벽
+    if (N >= M.n0 && N < M.n1 && E < M.glassTo) return "block"; // 마당 안쪽 끝의 유리벽 · 유리문 줄
+  }
+  return null;
+}
+// 미네르바 입구 계단 · 마당에서 바닥이 땅보다 내려간 정도(화면 px, 새 그림체 전용). 캐릭터 그림을 그만큼 내려 그립니다(판정 좌표는 그대로).
+export function groundDropB(x, y) {
+  const M = MINERVA_ENTRANCE_M;
+  const [E, N] = toMetersM(x, y);
+  if (N < M.n0 || N >= M.n1 || E < M.e0 || E >= M.e1) return 0;
+  if (E < M.courtTo) return M.depthPx;
+  const run = (M.e1 - M.courtTo) / M.steps;
+  return Math.round((M.depthPx * Math.min(M.steps, Math.floor((M.e1 - E) / run) + 1)) / M.steps);
+}
+
 // ── 1m 판정 격자 ─────────────────────────────────────
-let grid = null;
-export function walkGrid() {
-  if (grid) return grid;
+const grids = new Map();
+// variant "default" = 기존 판정(모든 테스트 · 기본 그림), "b" = 새 그림체 지형 변경을 더한 판정
+export function walkGridOf(variant = "default") {
+  if (grids.has(variant)) return grids.get(variant);
+  const base = buildWalkGrid();
+  if (variant === "b") {
+    const minerva = BUILDING_BASE + BUILDINGS_M.findIndex((b) => b.id === "minerva");
+    const { mat } = rasterize();
+    for (let j = 0; j < GRID_H; j++) for (let i = 0; i < GRID_W; i++) {
+      const px = i * CELL_PX + 2, py = j * CELL_PX + 2;
+      const change = terrainChangeB(...toMetersM(px + 0.5, py + 0.5));
+      if (change === "open" && mat[py * WORLD_W + px] === minerva) base[j * GRID_W + i] = 1; // 데크 계단: 미네르바 유리 칸만 엶
+      else if (change === "block") base[j * GRID_W + i] = 0;
+    }
+  }
+  grids.set(variant, base);
+  return base;
+}
+export const walkGrid = () => walkGridOf(MAP_VARIANT);
+function buildWalkGrid() {
   const { mat } = rasterize();
   const walk = new Uint8Array(GRID_W * GRID_H);
   for (let j = 0; j < GRID_H; j++) {
@@ -155,8 +222,7 @@ export function walkGrid() {
   }
   // 정문 기둥 받침(그림은 텍스처 밖에 따로 세우므로 재질 격자는 그대로, 판정 격자에서만 막음)
   for (const p of GATE.pillars) for (const [i, j] of p.cells) walk[j * GRID_W + i] = 0;
-  grid = walk;
-  return grid;
+  return walk;
 }
 export const cellWalkable = (i, j) => i >= 0 && j >= 0 && i < GRID_W && j < GRID_H && walkGrid()[j * GRID_W + i] === 1;
 
@@ -402,6 +468,7 @@ export function quizSpots({ skipGate = true } = {}) {
       (y - 2) % 16 === 0 &&
       QUIZ_MATS.has(matAt(x, y + 4)) &&
       keep.every((k) => Math.hypot(k.x - x, k.y - y) >= 20) &&
+      !(MAP_VARIANT === "b" && inTerrainB(x, y)) &&
       !(skipGate && overlapsGate(x, y)),
   );
 }

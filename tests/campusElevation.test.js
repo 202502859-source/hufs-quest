@@ -27,22 +27,22 @@ const LINE = ELEVATION_LINE_M.points;
 test("높이 경계선 · 계단 구역은 모두 맵(캠퍼스) 범위 안", () => {
   assert.ok(LINE.length >= 2);
   for (const p of LINE) assert.ok(inMap(p), `경계선 점 ${p}가 캠퍼스 밖`);
-  assert.equal(STAIR_ZONES_M.length, 7);
-  assert.deepEqual(STAIR_ZONES_M.map((z) => z.no), [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(STAIR_ZONES_M.length, 8); // 12/1: ⑧ 본관 앞 데크 계단 추가
+  assert.deepEqual(STAIR_ZONES_M.map((z) => z.no), [1, 2, 3, 4, 5, 6, 7, 8]);
   for (const z of STAIR_ZONES_M) {
     assert.ok(z.poly.length >= 3, `구역 ${z.no} 다각형`);
     for (const p of z.poly) assert.ok(inMap(p), `구역 ${z.no} 꼭짓점 ${p}가 캠퍼스 밖`);
   }
 });
 
-test("구역 종류(12/1 종헌 확인): ① ② ③ ⑦ 완만한 경사로, ④ 계단, ⑤ ⑥ 계단식 스탠드", () => {
-  assert.deepEqual(STAIR_ZONES_M.map((z) => z.kind), ["ramp", "ramp", "ramp", "stairs", "seating", "seating", "ramp"]);
+test("구역 종류(12/1 종헌 확인): ① ② ③ ⑦ 완만한 경사로, ④ ⑧ 계단, ⑤ ⑥ 계단식 스탠드", () => {
+  assert.deepEqual(STAIR_ZONES_M.map((z) => z.kind), ["ramp", "ramp", "ramp", "stairs", "seating", "seating", "ramp", "stairs"]);
   for (const z of STAIR_ZONES_M) {
     if (z.kind === "seating") assert.ok(z.top.length >= 2, `구역 ${z.no} 윗단 선`);
     else assert.ok(Math.abs(Math.hypot(...z.down) - 1) < 0.01 && z.down[0] > 0, `구역 ${z.no}: 내려가는 방향은 동쪽(낮은 땅) 쪽 단위 벡터`);
   }
   // ④는 구역 전체가 아니라 짧은 계단 한 덩어리(flight)만 계단이고, 그 덩어리는 높이 경계선이 지나는 자리에 있음
-  const stairs = STAIR_ZONES_M.find((z) => z.kind === "stairs");
+  const stairs = STAIR_ZONES_M.find((z) => z.no === 4);
   const ts = stairs.poly.map(([E, N]) => E * stairs.down[0] + N * stairs.down[1]);
   const [from, to] = stairs.flight;
   assert.ok(from > 0 && to > from && to < Math.max(...ts) - Math.min(...ts), `계단 덩어리 ${stairs.flight}`);

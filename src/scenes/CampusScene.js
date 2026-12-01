@@ -7,6 +7,7 @@ import { gateRects } from "../data/campusV2.js";
 import { addCampusGate } from "../gfx/campusGate.js";
 import { GuidePrompt } from "../ui/guidePrompt.js";
 import { addCampusV2Ground, stats as campusStats } from "../gfx/campusV2Texture.js";
+import { MAP_VARIANT, groundDropB } from "../data/campusV2.js";
 import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps } from "../gfx/mapPropsB.js";
 import { liftClear, placeBuildingLabel, splitTwoLines } from "../data/buildingLabels.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
@@ -76,6 +77,8 @@ export class CampusScene extends Phaser.Scene {
     this.idleFrame = look.idle;
     this.player = this.physics.add.sprite(WORLD.spawn.x, WORLD.spawn.y, "player", look.idle.down);
     this.player.setScale(look.scale).setOrigin(look.originX, look.originY);
+    this.dropOrigin = MAP_VARIANT === "b" && WORLD.version === "v2" ? { x: look.originX, y: look.originY } : null;
+    this.dropNow = 0;
     // 발 부분만 부딪히게 해 건물과 나무 사이를 자연스럽게 지나갑니다. 월드에서는 어떤 그림이든 10×7, 위치 기준 (-5, +1)입니다.
     this.player.body.setSize(look.body.w, look.body.h).setOffset(look.body.ox, look.body.oy);
     this.player.setCollideWorldBounds(true);
@@ -465,7 +468,9 @@ export class CampusScene extends Phaser.Scene {
   // 팻말을 누르면(문구가 떠 있을 때) 시설 소개 창, 부스를 누르면(앞에 서 있을 때) 문제 창을 엽니다. 그림은 예전의 80%(SIGN_SCALE · BOOTH_SCALE).
   addRallyStop(place, solidLayer) {
     const { sign, booth } = place;
-    const signImage = this.add.image(sign.x, sign.y + SIGN_FOOT, "__DEFAULT").setDepth(sign.y).setInteractive({ useHandCursor: true });
+    // 새 그림체의 꺼진 마당(미네르바 입구)에 선 팻말은 바닥 깊이만큼 내려 그립니다(자리 · 판정은 그대로)
+    const signDrop = MAP_VARIANT === "b" && WORLD.version === "v2" ? groundDropB(sign.x, sign.y) : 0;
+    const signImage = this.add.image(sign.x, sign.y + SIGN_FOOT + signDrop, "__DEFAULT").setDepth(sign.y).setInteractive({ useHandCursor: true });
     signImage.on("pointerdown", () => {
       if (this.officePlace === place && this.officePrompt.visible) this.openOffice(place.id);
     });
@@ -619,6 +624,11 @@ export class CampusScene extends Phaser.Scene {
 
     this.movePlayer(delta);
     this.player.setDepth(this.player.y);
+    // 새 그림체: 미네르바 입구 계단 · 마당에서는 바닥이 내려가 있어 캐릭터 그림도 그만큼 내려 그립니다(걷기 좌표는 그대로)
+    if (this.dropOrigin) {
+      const drop = groundDropB(this.player.x, this.player.y);
+      if (drop !== this.dropNow) { this.dropNow = drop; this.player.setOrigin(this.dropOrigin.x, this.dropOrigin.y - drop / (this.player.height * this.player.scaleY)); }
+    }
   }
 
   movePlayer(delta = 16) {

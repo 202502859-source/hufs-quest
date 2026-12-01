@@ -68,6 +68,8 @@ function roofCenter(b) {
  * 결과: { x, y, scale, lines, fit } — fit이 "roof"면 지붕 안에 통째로 들어감, "center"면 대안(지붕 가운데).
  */
 export function placeBuildingLabel(b, measure, avoid = []) {
+  // 자리를 정해 둔 건물(새 그림체의 Minerva Complex: 역사관 밑 입구 앞 마당 — campusV2.js labelAt)
+  if (b.labelAt) return { x: b.labelAt.x, y: b.labelAt.y, scale: 0.8, lines: 1, fit: "fixed" };
   for (const [scale, lines] of [[1, 1], [0.8, 1], [1, 2], [0.8, 2]]) {
     const { w, h } = measure(scale, lines);
     const spot = nearestFit(b, w, h, avoid);

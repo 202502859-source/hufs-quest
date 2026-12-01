@@ -9,6 +9,9 @@
  *   ctx = { x(월드 px), y(월드 px), v(바닥에서 위로 px), H(벽 높이), face("front" 넓게 보이는 면 | "side" 좁게 보이는 면), cornerX(덩어리 맨 아래 꼭짓점 x), door, hash }
  */
 
+import { toWorld } from "../data/campusV2.js";
+import { MINERVA_ENTRANCE_M } from "../data/campusV2Data.js";
+
 // 창문 격자 벽: 아래부터 받침 → 층(floorH px)마다 [창 줄 + 층 선] → 처마 그늘 · 처마.
 // lower: 아래 몇 개 층을 다른 재질(분홍 화강암 · 유리)로. ribbon: 창이 가로로 이어지는 띠창(기둥만 period마다).
 function grid(o) {
@@ -156,7 +159,7 @@ export const B_BUILDINGS = {
   // 역사관 — 흰색 4층, 넓은 창 칸. 화면에 보이는 벽의 맨 아래 한 단은 미네르바 컴플렉스 입구(어두운 유리)(사진 99-history-hall-minerva-road)
   history: {
     h: 32, roof: ROOF.white,
-    facade: grid({ ...WHITE, floorH: 7, period: 8, w0: 1, w1: 6, lower: { floors: 1, wall: "recess", side: "recess", line: "podiumCap", win: "podium", winLight: "podiumLight", winSide: "podiumDark", period: 7, w0: 1, w1: 5 } }),
+    facade: grid({ ...WHITE, floorH: 7, period: 8, w0: 1, w1: 6, extra: historyMinerva, lower: { floors: 1, wall: "recess", side: "recess", line: "podiumCap", win: "podium", winLight: "podiumLight", winSide: "podiumDark", period: 7, w0: 1, w1: 5 } }),
   },
   // 미네르바 컴플렉스 — 지하 건물. 땅 위에는 유리 천창만(그리기는 campusV2PaintB.js가 따로)
   minerva: { h: 4, facade: () => "glass", roof: ROOF.white },
@@ -307,6 +310,26 @@ function mainTower({ x, v, H, face, cx, half }) {
   if (v % 7 === 6) return "mainIvoryMid"; // 층 띠
   return m === 6 ? "mainGlassLight" : v % 7 === 5 ? "mainGlassLight" : "mainGlass";
 }
+// 역사관 동쪽 벽 맨 아래(미네르바 입구 마당 앞, 사진 16-history-minerva-entrance-overview): 미네르바 1층 유리벽(진한 청록 유리 + 세로 멀리온 + 가운데 유리문 2짝
+// + 안쪽 불빛 점) → 그 위 흰 띠에 금색 "Minerva Complex" 글자(작아서 금색 짧은 선 무늬). 유리벽은 마당 깊이만큼 아래로 더 이어집니다(campusV2PaintB.js).
+const MINERVA_X = [toWorld([MINERVA_ENTRANCE_M.e0, MINERVA_ENTRANCE_M.n0])[0], toWorld([MINERVA_ENTRANCE_M.e0, MINERVA_ENTRANCE_M.n1])[0]].map(Math.round);
+export function minervaGlass(x, h, hash) {
+  // h: 마당 바닥에서 위로 몇 px. 가운데 문 2짝(진한 유리 + 가는 문틈), 그 밖은 세로 멀리온 4px 간격
+  const mid = Math.round((MINERVA_X[0] + MINERVA_X[1]) / 2);
+  const dx = x - mid;
+  if (Math.abs(dx) <= 4 && h <= 9) return dx === 0 ? "doorGap" : Math.abs(dx) === 4 || h === 9 ? "podiumLine" : "doorGlass";
+  if ((x - MINERVA_X[0]) % 4 === 0) return "podiumLine";
+  if (hash(x, h + 77) > 0.965) return "tunnelLamp"; // 안쪽 불빛
+  return h % 6 === 0 ? "podiumLight" : "podium";
+}
+function historyMinerva({ x, v, face, hash }) {
+  if (face !== "front" || x < MINERVA_X[0] || x > MINERVA_X[1] || v < 1 || v > 9) return null;
+  if (v <= 6) return minervaGlass(x, v + MINERVA_ENTRANCE_M.depthPx, hash);
+  if (v === 7 || v === 9) return "eave";
+  const dx = x - Math.round((MINERVA_X[0] + MINERVA_X[1]) / 2);
+  return Math.abs(dx) <= 13 && dx % 3 !== 0 ? "gold" : "eave"; // 금색 글자 줄
+}
+
 // 법학관(사진 99-law-front-entrance-lawn-ref): 문 위 둥근 아치 유리 + 그 위 가운데 세로 유리 칸 + 맨 위 작은 삼각 박공
 function lawFront({ x, y, v, H, face, door }) {
   if (face !== "front" || !door) return null;
