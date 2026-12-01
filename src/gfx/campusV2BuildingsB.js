@@ -353,15 +353,40 @@ export function minervaGlass(x, h, hash) {
   return h % 6 === 0 ? "podiumLight" : "podium";
 }
 // 역사관 벽 무늬에 더하는 부분: 동쪽 면(넓게 보이는 면) 아래 = 미네르바 유리벽 + 흰 띠의 금색 글자, 남쪽 면(좁게 보이는 면) 아래 = 분수 수반 쪽 미네르바 유리 띠
-const SIGN_V0 = 8; // 글자 띠가 시작하는 높이(벽 바닥선에서 위로 px)
+// 금색 "MINERVA COMPLEX": 글자 하나하나는 똑바로 선 3×5 픽셀 글꼴(진한 금색 + 아래 1px 옅은 그림자)이고, 글자의 자리만 벽 기울기를 따라
+// 계단처럼 한 칸씩 올라갑니다(12/1 종헌: 벽 기울기대로 글자를 눕히면 픽셀이 깨짐 — 회전 · 기울이기 · 늘이기 없음). 미네르바 유리문 바로 위 흰 띠의 가운데.
+const SIGN_V0 = 9, SIGN_ROWS = 10; // 흰 띠: 벽 바닥선에서 위로 9 ~ 17px
+const WALL_SLOPE = -1.652 / 3.643; // 이 벽의 바닥선은 화면에서 오른쪽으로 1px 갈 때 위로 약 0.45px
+// 글자마다 { x0(가운데 기준 시작 열), cols } — 열마다 5줄 비트
+const SIGN_GLYPHS = (() => {
+  const text = "MINERVA COMPLEX";
+  const GAP = 1; // 글자 사이 1px(2px이면 왼쪽 끝이 역사기념관 문 그림에 가려짐)
+  const width = [...text].reduce((s, ch) => s + GLYPHS[ch][0].length + GAP, -GAP);
+  let x = -Math.floor(width / 2);
+  return [...text].map((ch) => { const g = GLYPHS[ch]; const item = { x0: x, w: g[0].length, rows: g }; x += g[0].length + GAP; return item; });
+})();
+const SIGN_HALF = Math.ceil((SIGN_GLYPHS[SIGN_GLYPHS.length - 1].x0 + 3 - SIGN_GLYPHS[0].x0) / 2) + 4;
+function signPixel(dx, v) {
+  // 이 열이 속한 글자를 찾아, 그 글자 가운데 열에서의 벽 높이로 글자 전체를 반듯하게 놓음. 반환: "gold" | "shadow" | null
+  const on = (ddx, vv) => {
+    for (const g of SIGN_GLYPHS) {
+      if (ddx < g.x0 || ddx >= g.x0 + g.w) continue;
+      const lift = Math.round(WALL_SLOPE * (g.x0 + (g.w - 1) / 2 - ddx)); // 글자 가운데 열과 이 열의 벽 바닥선 높이 차
+      const row = SIGN_V0 + 7 - (vv + lift); // 0 = 글자 맨 윗줄
+      return row >= 0 && row < 5 && g.rows[row][ddx - g.x0] === "1";
+    }
+    return false;
+  };
+  if (on(dx, v)) return "gold";
+  return on(dx, v + 1) ? "shadow" : null; // 바로 위 칸이 글자면 그 아래 1px 그림자(글자가 흰 띠에서 또렷하게)
+}
 function historyMinerva({ x, v, face, hash }) {
   if (face === "side") return v >= 1 && v <= 7 ? (x % 3 === 0 ? "podiumLine" : v === 4 ? "podiumLight" : "podium") : v === 8 ? "eave" : null;
   const dx = x - MINERVA_CX;
   if (v >= 1 && v < SIGN_V0 && Math.abs(dx) <= MINERVA_HALF) return minervaGlass(x, v + ME.depthPx, hash);
-  const half = Math.floor(SIGN_COLS.length / 2) + 3;
-  if (v >= SIGN_V0 && v <= SIGN_V0 + 6 && Math.abs(dx) <= half) {
-    const col = SIGN_COLS[dx + Math.floor(SIGN_COLS.length / 2)], row = SIGN_V0 + 5 - v; // row 0 = 글자 맨 윗줄
-    return col && row >= 0 && row < 5 && col[row] ? "gold" : "eave";
+  if (v >= SIGN_V0 && v < SIGN_V0 + SIGN_ROWS && Math.abs(dx - 3) <= SIGN_HALF) {
+    const p = signPixel(dx - 3, v); // 왼쪽의 역사기념관 문 그림과 닿지 않게 3px 오른쪽
+    return p === "gold" ? "goldDeep" : p === "shadow" ? "goldShadow" : "eave";
   }
   return null;
 }
@@ -420,12 +445,23 @@ const CY = { floor: 7, liftH: 15 };
 function cyberTile(x, v) {
   return v % CY.floor === CY.floor - 1 || ((x % 8) + 8) % 8 === 0 ? "cyJoint" : "cyWall";
 }
-// 깊은 네모 창: 한 칸(가로 8px) 안에 창 4×4px, 위 · 왼쪽에 그늘 1px, 아래에 밝은 창턱 1px
+// 박스형 창(12/1 13:11 보충, 사진 02-cyber-campus-side-box-frames-stairs): 진회색 창틀 상자(6×5px)가 벽에서 1px 튀어나온 것처럼 — 틀 아래 · 오른쪽에 그늘 1px,
+// 층마다 반 칸(4px)씩 엇갈려 붙습니다. 틀 안은 유리. 한 칸은 가로 8px
 function cyberPunch(x, v) {
-  const m = ((x % 8) + 8) % 8, fv = v % CY.floor;
-  if (m >= 3 && m <= 6 && fv >= 1 && fv <= 4) return fv === 4 || m === 3 ? "cyWinDeep" : "cyWin";
-  if (m >= 3 && m <= 6 && fv === 0) return "cyWinSill";
+  const floor = Math.floor(v / CY.floor), fv = v % CY.floor;
+  const m = (((x + (floor % 2) * 4) % 8) + 8) % 8;
+  if (m >= 1 && m <= 6 && fv >= 1 && fv <= 5) {
+    if (m === 1 || m === 6 || fv === 1 || fv === 5) return "cyStone"; // 진회색 창틀
+    return fv === 4 ? "cyWinDeep" : "cyWin";
+  }
+  if ((m === 7 && fv >= 1 && fv <= 5) || (fv === 0 && m >= 2 && m <= 7)) return "cyShade"; // 틀 오른쪽 · 아래 그늘
   return cyberTile(x, v);
+}
+// 몸통 맨 아래층(2층 높이): 가로로 이어진 유리 띠 + 진회색 가로 줄
+function cyberRibbon(x, u) {
+  if (u >= CY.floor) return null;
+  if (u === CY.floor - 1 || u === 0) return "cyStoneDark";
+  return x % 6 === 0 ? "cyCurtainDark" : u >= 4 ? "cyCurtainLight" : "cyCurtain";
 }
 // 큰길 쪽 1층(저층부): 밝은 기둥 사이로 상점 유리가 이어짐(밤 사진의 밝은 1층 — 간판 글자 · 상점 이름은 그리지 않음), 그 위 진회색 석재 띠
 function cyberShopFloor(x, v, px0) {
@@ -458,7 +494,7 @@ function cyberGateSide({ x, v, H, px0, px1 }) {
     if (fv === CY.floor - 1) return "cyJoint";
     return ((x + floor * 2) % 4 + 4) % 4 < 2 ? "cyFin" : "cyFinDark";
   }
-  return cyberPunch(x, u); // 그 밖: 회백색 석재 타일 + 깊은 네모 창
+  return cyberRibbon(x, u) ?? cyberPunch(x, u); // 그 밖: 2층 높이 유리 띠 + 회백색 석재 타일 · 엇갈린 박스형 창
 }
 // [1] 도로를 따라 긴 면(큰길 쪽)
 function cyberStreet({ x, v, H, hash, px0, px1 }) {
@@ -480,7 +516,7 @@ function cyberStreet({ x, v, H, hash, px0, px1 }) {
     if (fv === CY.floor - 1) return "cyJoint";
     return ((x + floor * 2) % 4 + 4) % 4 < 2 ? "cyFin" : "cyFinDark";
   }
-  return cyberPunch(x, u);
+  return cyberRibbon(x, u) ?? cyberPunch(x, u);
 }
 
 export const wallColor = (spec, part, ctx) => (part.facade ?? spec.facade)(ctx);

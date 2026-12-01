@@ -12,7 +12,7 @@ const { placeBuildingLabel } = await import("../src/data/buildingLabels.js");
 const { signSpotOf } = await import("../src/data/stampRallySpots.js");
 const { CELL_PX, GRID_H, GRID_W, toWorld, toMetersM, walkGridOf } = v2;
 
-const EXPECTED_CELLS = { opened: 407, glass: 8, walls: 18, planter: 7, fountain: 98 };
+const EXPECTED_CELLS = { opened: 407, glass: 9, walls: 19, planter: 7, fountain: 98 };
 const fnv = (a) => {
   let h = 2166136261;
   for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619); }
@@ -82,21 +82,32 @@ test("데크 계단 · 미네르바 부채꼴 계단 · 마당은 시작 위치�
   }
   assert.deepEqual(v2.SPAWN, { x: 998, y: 1378 });
   const doors = v2.BUILDINGS.map((b) => [b.id, v2.doorOf(b)?.x, v2.doorOf(b)?.y].join(":")).join(" ");
-  assert.equal(doors, "main:1046:532 humanities:1222:251 tlc:1386:342 flc:1483:562 history:1162:638 minerva:934:807 law:674:527 union:570:588 social:510:670 library:618:1002 intl:1465:846 grad:1380:1170 press:1406:1415 cyber:894:1379 club:614:1216 faculty:430:1198 gatehouse:1070:1408");
+  // 문 자리는 역사기념관만 바뀜(12/1 13:03 종헌: 동쪽 면 남쪽 끝, 분수 수반 옆 — 기본 그림에서는 1162:638 그대로)
+  assert.equal(doors, "main:1046:532 humanities:1222:251 tlc:1386:342 flc:1483:562 history:1150:644 minerva:934:807 law:674:527 union:570:588 social:510:670 library:618:1002 intl:1465:846 grad:1380:1170 press:1406:1415 cyber:894:1379 club:614:1216 faculty:430:1198 gatehouse:1070:1408");
   // 역사관 문 앞 칸은 부채꼴 계단 · 옆벽과 겹치지 않음
   const history = v2.BUILDINGS.find((b) => b.id === "history");
   const front = v2.doorFrontOf(history);
   assert.ok(v2.fits(front.x, front.y) && v2.isReachable(front.x, front.y), "역사관 문 앞");
-  assert.equal(v2.inTerrainB(front.x, front.y), false, "역사관 문 앞이 미네르바 입구 범위 안");
+  assert.equal(v2.inTerrainB(front.x, front.y), false, "역사관 문 앞이 미네르바 입구 · 분수 수반 범위 안");
+  // 새 문은 동쪽 면(E -6.2)의 남쪽 끝: 분수 수반 쪽 모서리(N -0.8)에서 4m 안, 부채꼴 남쪽 끝보다 남쪽
+  const [dE, dN] = toMetersM(v2.doorOf(history).x, v2.doorOf(history).y);
+  assert.ok(Math.abs(dE - M.wallE) < 1.2 && dN > -0.8 && dN < 3.2, `역사관 문 (${dE.toFixed(1)}, ${dN.toFixed(1)})`);
+  assert.ok(dN < M.center[1] - (M.wallE - M.center[0]) * Math.tan((M.half * Math.PI) / 180) - M.wall - 2, "문이 부채꼴 계단 · 옆벽과 겹치지 않음");
+  // 부채꼴은 동쪽 면(N -0.8 ~ 28.4)의 남북 가운데
+  assert.ok(Math.abs(M.center[1] - (-0.8 + 28.4) / 2) < 0.1, "부채꼴 중심 N");
 });
 
-test("Minerva Complex 이름표는 부채꼴 계단 맨 위 바로 앞, 시설 안내문 팻말은 마당 바닥 유리문 앞, 미니맵 이름표도 새 자리", () => {
-  const minerva = v2.BUILDINGS.find((b) => b.id === "minerva");
-  const label = placeBuildingLabel(minerva, () => ({ w: 60, h: 14 }));
+test("이름표 2개는 역사기념관 지붕 위(역사기념관 위쪽 · Minerva Complex 아래쪽 입구 위), 시설 안내문 팻말은 마당 바닥 유리문 앞, 미니맵 이름표는 입구 자리", () => {
+  const minerva = v2.BUILDINGS.find((b) => b.id === "minerva"), history = v2.BUILDINGS.find((b) => b.id === "history");
+  const label = placeBuildingLabel(minerva, () => ({ w: 60, h: 14 })), hLabel = placeBuildingLabel(history, () => ({ w: 60, h: 14 }));
   assert.equal(label.fit, "fixed");
-  const [lE, lN] = toMetersM(label.x, label.y);
-  const top = M.center[0] + M.outerR; // 부채꼴 맨 위(큰길 쪽)의 E
-  assert.ok(lE >= top && lE < top + 4 && Math.abs(lN - M.center[1]) < 3, `이름표 자리 (${lE.toFixed(1)}, ${lN.toFixed(1)})`);
+  assert.equal(hLabel.fit, "fixed");
+  assert.ok(label.scale < hLabel.scale, "Minerva 이름표가 조금 작게");
+  // 지붕 위: 이름표 자리에서 벽 높이(32px)만큼 내려온 땅 위 점이 역사기념관 바닥 모양 안
+  const onRoof = (l) => { const [E, N] = toMetersM(l.x, l.y + 32); return E > -33.1 && E < -6.2 && N > -0.8 && N < 28.4; };
+  assert.ok(onRoof(label) && onRoof(hLabel), "이름표가 역사기념관 지붕 위가 아님");
+  assert.ok(label.y - hLabel.y >= 30, "역사기념관이 위, Minerva가 아래(겹치지 않음)");
+  assert.ok(Math.abs(toMetersM(label.x, label.y + 32)[1] - M.center[1]) < 1.5, "Minerva 이름표가 미네르바 입구 바로 위");
   const guide = guideSpotOf(minerva);
   assert.deepEqual(guide, minerva.guideAt);
   const g = v2.minervaPitM(...toMetersM(guide.x, guide.y));

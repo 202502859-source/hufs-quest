@@ -68,7 +68,7 @@ export const B_PALETTE = {
   // 지하주차장 경사로(안쪽으로 갈수록 어두운 4단계) · 터널 · 간판
   rampP0: "#aeafab", rampP1: "#949592", rampP2: "#7b7c7a", rampP3: "#5f6060", tunnel: "#16181b", tunnelLamp: "#f6ecb4", warn: "#e3b935", signBand: "#3b4045", signP: "#f4c531",
   // 미네르바 입구: 꺼진 마당 바닥(어두운 화강석) · 금색 글자 · 대나무
-  courtFloor: "#84827b", courtJoint: "#6e6c66", gold: "#c9a23a", bamboo: "#6aa63f", bambooDark: "#3f7a2e", soil: "#4f6a3c",
+  courtFloor: "#84827b", courtJoint: "#6e6c66", gold: "#c9a23a", goldDeep: "#a9801c", goldShadow: "#e0d4a8", bamboo: "#6aa63f", bambooDark: "#3f7a2e", soil: "#4f6a3c",
   // 사이버관(12/1): 회백색 석재 타일 벽 · 깊은 창 · 진회색 석재 · 캔틸레버 아래 그늘 · 옅은 청록 유리 상자 · 유리 커튼월 · 세로 루버 · 은색 조형물
   cyWall: "#ecebe6", cyJoint: "#dcdbd5", cyShade: "#bebdb7", cyWin: "#55778a", cyWinDeep: "#2f4656", cyWinSill: "#f7f6f2",
   cyStone: "#62666a", cyStoneDark: "#4a4e52", cySoffit: "#2b3035", cySoffitEdge: "#8e9296",

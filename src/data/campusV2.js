@@ -1,4 +1,4 @@
-import { AREAS, BUILDINGS_M, DECK_STEPS_M, DOOR_OVERRIDES, HISTORY_FOUNTAIN_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
+import { AREAS, BUILDINGS_M, DECK_STEPS_M, DOOR_OVERRIDES, DOOR_OVERRIDES_B, HISTORY_FOUNTAIN_M, HISTORY_LABEL_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
 import { buildingInfo } from "./buildingInfo.js";
 
 /*
@@ -126,9 +126,14 @@ export const BUILDINGS = BUILDINGS_M.map((b, index) => {
     const M = MINERVA_ENTRANCE_M;
     const snap = (v) => Math.round((v - 2) / CELL_PX) * CELL_PX + 2;
     const [lx, ly] = toWorld(M.label), [gx, gy] = toWorld(M.guide);
-    built.labelAt = { x: Math.round(lx), y: Math.round(ly) + groundDropB(lx, ly) };
+    built.labelAt = { x: Math.round(lx), y: Math.round(ly) - M.labelLift, scale: M.labelScale }; // 역사기념관 지붕 위(아래쪽 가장자리)
     built.guideAt = { x: snap(gx), y: snap(gy) };
     built.mapLabel = toWorld(M.mapLabel);
+  }
+  if (MAP_VARIANT_EARLY === "b" && b.id === "history") {
+    // 새 그림체: 역사기념관 이름표를 지붕 위쪽 가운데로(12/1 종헌) — 벽의 금색 글자 · 미네르바 입구를 가리지 않게
+    const [hx, hy] = toWorld(HISTORY_LABEL_M.at);
+    built.labelAt = { x: Math.round(hx), y: Math.round(hy) - HISTORY_LABEL_M.lift, scale: 1 };
   }
   return built;
 });
@@ -422,8 +427,7 @@ function computeDoors() {
 // 고정 입구: 문 앞 자리(미터)를 4px 격자점에 맞추고, 발 가운데에서 face 쪽 외벽으로 곧게 가다 처음 만나는 건물 픽셀을 문 자리로 씁니다.
 const TOWARD_WALL = { down: [0, -1], up: [0, 1], right: [-1, 0], left: [1, 0] };
 export const FIXED_DOOR_IDS = Object.keys(DOOR_OVERRIDES);
-function fixedDoor(b) {
-  const o = DOOR_OVERRIDES[b.id];
+function fixedDoor(b, o = (MAP_VARIANT_EARLY === "b" && DOOR_OVERRIDES_B[b.id]) || DOOR_OVERRIDES[b.id]) { // 새 그림체 전용 문 자리(역사기념관)가 있으면 그것
   if (!o) return null;
   const [wx, wy] = toWorld(o.front);
   const front = { x: snap(wx), y: snap(wy) };
@@ -436,6 +440,8 @@ function fixedDoor(b) {
   return null;
 }
 export const doorOf = (building) => computeDoors().get(building.id)?.door ?? null;
+// 새 그림체 그림(색칠 · 굽기)이 쓰는 문 자리: 주소와 상관없이 항상 새 그림체 기준(굽기는 주소 없이 Node에서 돌기 때문). 새 그림체 전용 문이 없는 건물은 doorOf와 같음
+export const doorOfB = (building) => (DOOR_OVERRIDES_B[building.id] ? fixedDoor(building, DOOR_OVERRIDES_B[building.id])?.door ?? null : doorOf(building));
 
 // ── 문 그림 칸(그리기는 src/gfx/campusV2Paint.js) ─────────────────
 // 문 자리(doorOf) 기준 px. 아래쪽 면은 7×8, 위쪽 면은 아래로, 옆면은 건물 안쪽으로 6×8. 자동 계산 입구는 아래쪽 면 모양.

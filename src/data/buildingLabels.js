@@ -69,7 +69,7 @@ function roofCenter(b) {
  */
 export function placeBuildingLabel(b, measure, avoid = []) {
   // 자리를 정해 둔 건물(새 그림체의 Minerva Complex: 역사관 밑 입구 앞 마당 — campusV2.js labelAt)
-  if (b.labelAt) return { x: b.labelAt.x, y: b.labelAt.y, scale: 0.8, lines: 1, fit: "fixed" };
+  if (b.labelAt) return { x: b.labelAt.x, y: b.labelAt.y, scale: b.labelAt.scale ?? 1, lines: 1, fit: "fixed" };
   for (const [scale, lines] of [[1, 1], [0.8, 1], [1, 2], [0.8, 2]]) {
     const { w, h } = measure(scale, lines);
     const spot = nearestFit(b, w, h, avoid);

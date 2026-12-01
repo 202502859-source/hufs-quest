@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, cleanedTrees, doorArtOffsets, doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
+import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, cleanedTrees, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
 import { AREAS, DECK_STEPS_M, ELEVATION_LINE_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
 import { PALETTE, paintRegion } from "./campusV2Paint.js";
 import { B_BUILDINGS, minervaGlass, wallColor } from "./campusV2BuildingsB.js";
@@ -772,7 +772,11 @@ function* buildLayer() {
       const spot = (x, y, c) => { if (ok(x, y) && mask[at(x, y)] && !keepOld[at(x, y)] && OPEN_GROUND.has(cls[at(x, y)])) set(at(x, y), c); };
       if (d && spec.plaza.signWall) {
         const [ox, oy] = [d.x + spec.plaza.signWall[0], d.y + spec.plaza.signWall[1]];
-        for (let yy = 0; yy < 7; yy++) for (let xx = 0; xx < 22; xx++) spot(ox + xx, oy - yy, yy === 6 ? C.graniteLight : yy === 0 ? C.graniteDark : xx === 21 ? C.graniteMid : yy >= 2 && yy <= 4 && xx >= 3 && xx <= 18 && (xx + yy) % 2 === 0 && yy !== 3 ? C.gold : yy === 3 && xx >= 3 && xx <= 18 && xx % 3 !== 2 ? C.gold : C.granite);
+        for (let yy = 0; yy < 7; yy++) for (let xx = 0; xx < 22; xx++) {
+          const mark = (xx - 4) ** 2 + (yy - 3) ** 2 <= 2.3; // 작은 남색 원형 마크
+          const line = (yy === 4 && xx >= 8 && xx <= 18) || (yy === 2 && xx >= 8 && xx <= 15); // 금색 가는 가로줄 2개(글자 대신)
+          spot(ox + xx, oy - yy, yy === 6 ? C.graniteLight : yy === 0 ? C.graniteDark : xx === 21 ? C.graniteMid : mark ? C.mainNavy : line ? C.gold : C.granite);
+        }
         for (let xx = 0; xx < 23; xx++) if (ok(ox + xx, oy + 1) && mask[at(ox + xx, oy + 1)]) darken(at(ox + xx, oy + 1), 0.8);
       }
       if (d && spec.plaza.sculpture) {

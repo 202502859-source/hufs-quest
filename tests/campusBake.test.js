@@ -92,3 +92,19 @@ test("prebuild: 굽다가 오류가 나도 경고 한 줄만 내고 종료 코�
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// 굽기는 주소 없이 Node에서 돌므로, 그림이 "주소에 따라 달라지는 값"(예: 새 그림체 전용 문 자리)을 읽으면 구운 그림만 옛 자리로 그려집니다.
+// 그림은 항상 새 그림체 기준 값을 써야 합니다(12/1: 역사기념관 문이 구운 그림에서만 옛 자리에 그려졌던 문제).
+test("구운 그림의 역사기념관 문은 새 그림체 문 자리(동쪽 면 남쪽 끝)에 그려진다", async () => {
+  const { BUILDINGS, doorOf, doorOfB } = await import("../src/data/campusV2.js");
+  const { B_PALETTE } = await import("../src/gfx/campusV2PaintB.js");
+  const history = BUILDINGS.find((b) => b.id === "history");
+  const now = doorOfB(history), old = doorOf(history); // 이 테스트 파일은 주소가 없어 doorOf = 기본 그림의 문 자리
+  assert.notDeepEqual([now.x, now.y], [old.x, old.y]);
+  const { rgba, w } = bakeCampusB();
+  const hexAt = (x, y) => "#" + [0, 1, 2].map((k) => rgba[(y * w + x) * 4 + k].toString(16).padStart(2, "0")).join("");
+  const doorColors = new Set([B_PALETTE.doorGlass, B_PALETTE.doorGap, B_PALETTE.topGlass, B_PALETTE.plinth]);
+  const isDoor = (d) => [[-2, -3], [2, -3], [-2, -5], [2, -5]].filter(([ax, ay]) => doorColors.has(hexAt(d.x + ax, d.y + ay))).length >= 3;
+  assert.ok(isDoor(now), "새 문 자리에 문 그림이 없음");
+  assert.ok(!isDoor(old), "옛 문 자리에 문 그림이 남아 있음");
+});

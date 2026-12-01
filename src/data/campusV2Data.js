@@ -275,6 +275,12 @@ export const DOOR_OVERRIDES = {
   main: { front: [-42.2, -9.4], face: "down" }, // 11/25 종헌 지정(스크린샷 11)
 };
 
+// 새 그림체(?mapStyle=b)에서만 쓰는 문 자리(12/1 13:03 종헌 Preview 확인): 역사기념관(history) 문을 동쪽 면의 남쪽 끝(분수 수반 바로 옆)으로.
+// 기본 그림에서는 예전처럼 자동 계산한 자리(동쪽 면 가운데쯤)입니다. 형식은 DOOR_OVERRIDES와 같음(front = 문 앞 자리)
+export const DOOR_OVERRIDES_B = {
+  history: { front: [-4.6, 1.6], face: "down" },
+};
+
 // ── 지형 높이(12/1, 그림 전용) ─────────────────────────────
 // 종헌이 항공사진 위에 표시한 내용을 미터 좌표로 옮긴 값입니다(보고 옮김, 오차 ±3~5m). 기준 설명은 docs/GRAPHICS.md 14장.
 // **그림에만 씁니다.** rasterize · walkGrid · isBlockedMat에 연결하지 않습니다(tests/campusElevation.test.js가 확인).
@@ -308,7 +314,7 @@ export const STAIR_ZONES_M = [
   { no: 2, kind: "ramp", name: "역사관 북쪽 동서 도로", down: [1,0], poly: [[-42,44.5],[2,44.5],[2,35.3],[-42,35.3]] },
   // ③ (12/1 12:24 종헌 정정) 미네르바 컴플렉스 입구로 내려가는 부채꼴 데크 계단 — 역사관 동쪽 면(큰길 쪽) 앞.
   //    kind "sunken": 땅보다 아래로 내려가는 계단(그림 · 걷기는 MINERVA_ENTRANCE_M이 맡음). down은 내려가는 방향(서쪽, 역사관 쪽).
-  { no: 3, kind: "sunken", name: "역사관 동쪽 면 미네르바 입구로 내려가는 부채꼴 계단", down: [-1,0], poly: [[-6.2,13.9],[1.9,8.3],[4.3,13],[5,18],[4.3,23],[1.9,27.7],[-6.2,22.1]] },
+  { no: 3, kind: "sunken", name: "역사관 동쪽 면 미네르바 입구로 내려가는 부채꼴 계단", down: [-1,0], poly: [[-6.2,9.7],[1.9,4.1],[4.3,8.8],[5,13.8],[4.3,18.8],[1.9,23.5],[-6.2,17.9]] },
   { no: 4, kind: "stairs", name: "잔디광장 맨 위(화강석 옆벽이 있는 짧은 계단, E -10 ~ -3)", down: [1,0], flight: [16,23], poly: [[-26,-79],[12,-79],[12,-86.5],[-26,-86.5]] },
   { no: 5, kind: "seating", name: "잔디광장 계단식 스탠드(북쪽, 굽은 모서리)", top: [[10.5,-89.5],[-19,-89.5],[-25,-95.5],[-29,-103]], poly: [[-19,-89.5],[10.5,-89.5],[11.5,-95],[10,-101],[-14,-101.5],[-21,-106],[-29,-103],[-25,-95.5]] },
   { no: 6, kind: "seating", name: "잔디광장 계단식 스탠드(서쪽, 남북으로 긺)", top: [[-29,-103],[-29,-134.5]], poly: [[-29,-103],[-21,-106],[-21,-113],[-20.5,-125],[-20,-134.5],[-29,-134.5]] },
@@ -386,16 +392,20 @@ export const MAP_B_ZONES_M = [
  *        좌우 half도, 마당 = 반지름 courtR 안, 계단 = courtR ~ outerR 사이 steps단(바깥 호가 맨 위). wallE = 역사관 동쪽 면.
  *   걷기: 계단 · 마당 바닥은 걸을 수 있고, 유리벽 · 유리문 줄(벽에서 glassDepth m) · 양옆 옆벽(wall m) · 북쪽 대나무 화단(planter)은 막습니다.
  *        역사관 문(N 6.3)은 부채꼴 남쪽 끝(N 8.3)보다 남쪽이라 겹치지 않습니다.
- *   label: "Minerva Complex" 이름표 — 부채꼴 계단 맨 위(큰길 쪽) 바로 앞. guide: 시설 안내문 팻말(마당 바닥, 유리문 앞 옆). mapLabel: 미니맵 · 전체 지도 이름표.
+ *   label: "Minerva Complex" 이름표 — 12/1 13:03부터 역사기념관 지붕 위 아래쪽 가장자리(입구 바로 위). guide: 시설 안내문 팻말(마당 바닥, 유리문 앞 옆). mapLabel: 미니맵 · 전체 지도 이름표.
  * HISTORY_FOUNTAIN_M — 역사관 남쪽 면 아래 분수 수반(12/1 종헌: 남쪽에는 계단이 아니라 분수). 항공사진의 역사기념관 바로 남쪽 서쪽 절반의 짙은 푸른 직사각형.
  *   사진 16-history-south-sunken-fountain-jets-ref. 수반은 물이라 막습니다. jets: 물줄기가 솟는 한 줄(시작점 · 끝점 · 개수) — 그림은 움직이는 스프라이트(mapPropsB.js).
  *   planter: 수반 동쪽 끝의 갈색 화분 상자 + 작은 나무(수반 안, 막힌 칸).
  */
+// 역사기념관 이름표(새 그림체에서만): 지붕 위쪽(화면 위쪽) 가운데 — 12/1 종헌 표시(파란 상자). lift: 지붕이 땅보다 위에 그려지는 px
+export const HISTORY_LABEL_M = { at: [-24.5, 13.8], lift: 32 };
 export const HISTORY_FOUNTAIN_M = { e0: -30, e1: -19, n0: -10.6, n1: -1.6, jets: { from: [-26.5, -9.4], to: [-26.5, -2.8], count: 8 }, planter: { e0: -21.4, e1: -19.6, n0: -8.2, n1: -4 } };
 export const DECK_STEPS_M = { e0: -4, e1: 8.6, n0: -64.3, n1: -30.6, steps: 7, rampN: 3.4, wallS: 1, glass: [2, 4, 5], block: { e0: 0.6, e1: 3, n0: -49.6, n1: -46.4 } };
 export const PARKING_RAMP_M = { e0: -27.4, e1: -4, n0: -78.9, n1: -69.6, depthPx: 12 };
 export const MINERVA_ENTRANCE_M = {
-  wallE: -6.2, center: [-12, 18], half: 35, courtR: 10.6, outerR: 17, steps: 6, depthPx: 9, glassDepth: 1, wall: 1,
-  planter: { e0: -6.2, e1: -3.4, n0: 24.6, n1: 27 },
-  label: [7.2, 18], guide: [-3.6, 20.4], mapLabel: [-1, 18],
+  // 12/1 13:03 종헌: 묶음 전체를 역사기념관 동쪽 면의 남북 가운데(N 13.8)로 옮김. 역사기념관 문은 남쪽 끝(N 1.6)으로 옮겨 겹치지 않음
+  wallE: -6.2, center: [-12, 13.8], half: 35, courtR: 10.6, outerR: 17, steps: 6, depthPx: 9, glassDepth: 1, wall: 1,
+  planter: { e0: -6.2, e1: -3.4, n0: 20.4, n1: 22.8 },
+  // label: "Minerva Complex" 이름표 — 역사기념관 지붕 위 아래쪽(입구 쪽) 가장자리, 미네르바 입구 바로 위(지붕은 땅보다 labelLift px 위에 그려짐). scale: 조금 작게
+  label: [-9.4, 13.8], labelLift: 32, labelScale: 0.8, guide: [-3.6, 16.2], mapLabel: [-1, 13.8],
 };
