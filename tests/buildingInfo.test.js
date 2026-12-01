@@ -158,6 +158,25 @@ test("도서관 자유열람실: 옛 시간 줄은 없고, 층별(홈페이지 �
   assert.deepEqual(noFloor, []);
 });
 
+// #174(12/1): 도서관 전체가 일요일에 닫는 것처럼 보이지 않게. 근거 libHoursFall2026(일요일 휴실은 자료실 · 스마트플라자 · 휴플레이스 · 스터디룸뿐, 로비 일요일 9:00 - 17:00, 자유열람실 매일)
+test("도서관 일요일 표시: 건물 안내는 '자료실 기준' + 로비 · 자유열람실 일요일 운영, 1층 안내실은 로비 시간, 일요일 휴실 공간은 그대로", () => {
+  const byName = Object.fromEntries(BUILDING_INFO.library.offices.map((office) => [office.name.ko, office]));
+  const guide = byName["서울캠퍼스 도서관 안내"];
+  assert.match(guide.hours.ko, /^자료실 기준: /);
+  for (const part of ["로비 일요일 09:00~17:00", "자유열람실은 일요일 · 공휴일도 운영"]) assert.ok(guide.hours.ko.includes(part), `도서관 안내: '${part}'`);
+  assert.match(guide.hours.en, /^Collection rooms: /);
+  for (const part of ["Lobby: Sundays 09:00-17:00", "Reading rooms also open on Sundays and holidays"]) assert.ok(guide.hours.en.includes(part), `도서관 안내(영어): '${part}'`);
+  assert.ok(officeSourceKeys(guide).includes("libHoursFall2026"), "도서관 안내 운영시간 출처에 libHoursFall2026");
+
+  const desk = byName["안내실"];
+  assert.equal(desk.hours.ko, "평일 09:00~21:00 · 토요일 · 일요일 09:00~17:00 · 공휴일 휴관");
+  assert.equal(desk.hours.en, "Weekdays 09:00-21:00 · Saturdays and Sundays 09:00-17:00 · Closed on holidays");
+  assert.deepEqual(desk.extraSrc, { hours: "libHoursFall2026" });
+
+  for (const name of ["일반자료실", "학술연구자료실", "스마트플라자"]) assert.match(byName[name].hours.ko, /일요일 · 공휴일 휴관$/, name);
+  for (const name of ["휴플레이스", "그룹스터디룸", "개인스터디룸(캐럴)"]) assert.match(byName[name].hours.ko, /일요일 · 공휴일 휴실$/, name);
+});
+
 test("도서관: 지하층 줄 없음, 건물 밖(OUT)은 빵명장 하나뿐이고 OUT은 도서관에만", () => {
   const library = allOffices(BUILDING_INFO.library.offices);
   assert.deepEqual(library.filter((office) => /B\d/.test(office.floor ?? "")).map((office) => office.name.ko), []);
