@@ -149,7 +149,7 @@ export function createOfficeOverlay(game, onClose) {
       .filter(Boolean)
       .forEach((source, i) => {
         if (i) sources.append(el("br"));
-        sources.append(source.url ? newTabLink(source.url, `${source.title} ↗`) : el("span", "ho-muted", source.title));
+        sources.append(source.url ? newTabLink(source.url, `${source.title} ↗`, "ho-link ho-src") : el("span", "ho-muted", source.title)); // ho-src: 긴 제목은 줄바꿈(hudOverlay.css)
       });
     row(list, "officeSource", sources);
     body.append(list);

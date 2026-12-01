@@ -1,5 +1,5 @@
 import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, cleanedTrees, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
-import { AREAS, DECK_STEPS_M, ELEVATION_LINE_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
+import { AREAS, CYBER_BACK_PX, DECK_STEPS_M, ELEVATION_LINE_M, FACULTY_WALK_PX, MAIN_FRONT_M, MINERVA_EXTRAS_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
 import { PALETTE, paintRegion } from "./campusV2Paint.js";
 import { B_BUILDINGS, minervaGlass, wallColor } from "./campusV2BuildingsB.js";
 import { B_PALETTE } from "./campusV2PaletteB.js";
@@ -265,6 +265,34 @@ function* buildLayer() {
       baseCls[j] = c;
     }
   }
+  // 사이버관 뒤편(12차): 잔디 띠에 곧은 보도 한 줄을 내고(일반 보도와 같은 벽돌무늬), 계단 · 높은 마당 · 상자 앞 띠 · 로비 자리는 화강석 바닥으로 둡니다(세부 그림은 8-3)
+  {
+    const CB = CYBER_BACK_PX;
+    const fill = (r, c) => { for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) { const j = at(x, y); if (ok(x, y) && inRect[j] && (cls[j] === CLS.lawn || cls[j] === CLS.grove)) { cls[j] = c; baseCls[j] = c; } } };
+    fill(CB.path, CLS.pave);
+    for (const r of [CB.apron, CB.stairs, CB.yard, CB.lobby]) fill(r, CLS.terrace);
+  }
+  // 도서관 뒤편(12차 2단계): 교수연구동 동쪽 면을 따라 잔디 위에 보도 한 줄(일반 보도와 같은 벽돌무늬 · 경계석은 6단계에서 자동). 화단은 8-4에서
+  const facultyWalk = (() => {
+    const F = FACULTY_WALK_PX, [[ax, ay], [bx, by]] = F.along;
+    const len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len, nx = uy, ny = -ux; // (nx, ny) = 건물 바깥쪽(화면 오른쪽 위)
+    const pt = (t, d) => [ax + (bx - ax) * t + nx * d, ay + (by - ay) * t + ny * d];
+    return { F, pt, len, poly: [pt(F.t0, F.gap), pt(F.t0, F.gap + F.width), pt(F.t1, F.gap + F.width), pt(F.t1, F.gap)], bedPoly: [pt(F.t0, F.gap + F.width + 1), pt(F.t0, F.gap + F.width + 1 + F.bed), pt(F.t1, F.gap + F.width + 1 + F.bed), pt(F.t1, F.gap + F.width + 1)] };
+  })();
+  const walkBuf = new Uint8Array(n);
+  fillPolygon(walkBuf, W, H, facultyWalk.poly, 1);
+  fillPolygon(walkBuf, W, H, facultyWalk.bedPoly, 2);
+  for (let j = 0; j < n; j++) if (walkBuf[j] === 1 && inRect[j] && cls[j] === CLS.lawn) { cls[j] = CLS.pave; baseCls[j] = CLS.pave; }
+  // 본관 앞(12차 3단계): 보도 동쪽은 잔디로(지금까지 블록 포장 광장으로 그렸던 자리 — 그림만, 걷기 판정은 그대로). 판석 보도 · 그레이팅 · 자갈은 5-2에서
+  const inM = (r, E, N) => E >= r.e0 && E < r.e1 && N >= r.n0 && N < r.n1;
+  const eachM = (r, fn) => {
+    const c = [[r.e0, r.n0], [r.e1, r.n0], [r.e1, r.n1], [r.e0, r.n1]].map(toWorld);
+    const xa = Math.max(0, Math.floor(Math.min(...c.map((p) => p[0]))) - 1), xb = Math.min(W - 1, Math.ceil(Math.max(...c.map((p) => p[0]))) + 1);
+    const ya = Math.max(0, Math.floor(Math.min(...c.map((p) => p[1]))) - 1), yb = Math.min(H - 1, Math.ceil(Math.max(...c.map((p) => p[1]))) + 1);
+    for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { const [E, N] = metersAt(x, y); if (inM(r, E, N)) fn(x, y, E, N, at(x, y)); }
+  };
+  const flat = (j) => inRect[j] && (cls[j] === CLS.pave || cls[j] === CLS.plaza || cls[j] === CLS.lawn);
+  eachM(MAIN_FRONT_M.lawn, (x, y, E, N, j) => { if (flat(j) && !inM(MAIN_FRONT_M.gravel, E, N)) { cls[j] = CLS.lawn; baseCls[j] = CLS.lawn; } });
   // 높이 구역(경사로 · 계단 · 스탠드): 걸을 수 있는 열린 바닥 위에만
   for (const { z, x0, x1, y0, y1 } of elevBoxes) {
     for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) {
@@ -451,6 +479,30 @@ function* buildLayer() {
   }
 
   yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
+  // 5-2) 본관 앞 판석 보도(짙은 회색 화강석 판석 + 띄엄띄엄 밝은 블록) · 배수 그레이팅 띠 · 흰 자갈 띠(12차 3단계). 본관 열주 계단은 뒤 단계에서 이 위에 그려집니다
+  {
+    const MF = MAIN_FRONT_M;
+    const frac = (v, s) => ((v % s) + s) % s;
+    eachM(MF.walk, (x, y, E, N, j) => {
+      if (!inRect[j] || (cls[j] !== CLS.pave && cls[j] !== CLS.plaza)) return;
+      const iE = Math.floor(E / 1.5), iN = Math.floor((N + (iE % 2) * 1.2) / 2.4);
+      const joint = frac(E, 1.5) < 0.3 || frac(N + (iE % 2) * 1.2, 2.4) < 0.3;
+      const r = hash(iE * 7 + 3, iN * 5 + 11);
+      set(j, joint ? C.bandJoint : r > 0.9 ? C.granite : r < 0.12 ? C.stoneLight : C.band);
+    });
+    eachM(MF.grate, (x, y, E, N, j) => {
+      if (!inRect[j] || cls[j] === CLS.building || cls[j] === CLS.none) return;
+      const t = (E - MF.grate.e0) / (MF.grate.e1 - MF.grate.e0);
+      set(j, t < 0.22 || t > 0.78 ? C.graniteLight : frac(N, 0.9) < 0.35 ? C.stoneDark : C.rail); // 화강석 테두리 사이 짙은 쇠살
+      if (cls[j] === CLS.lawn) { cls[j] = CLS.pave; baseCls[j] = CLS.pave; }
+    });
+    eachM(MF.gravel, (x, y, E, N, j) => {
+      if (!flat(j)) return;
+      const r = hash(x * 3 + 1, y * 5 + 2);
+      set(j, r > 0.8 ? C.graniteMid : r < 0.25 ? C.basin : C.curb);
+      cls[j] = CLS.pave; baseCls[j] = CLS.pave;
+    });
+  }
   // 6) 경계석: 길과 잔디 · 물 사이 밝은 화강석 1px, 잔디가 화면 아래쪽이면 그 아래 1px 옆면
   const curbs = [];
   for (let y = 0; y < H; y++) {
@@ -989,6 +1041,152 @@ function* buildLayer() {
       for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (dx * dx + dy * dy <= 17) putAt(tx + dx, ty - 9 + dy, dx + dy > 3 ? C.canopyDark : dx + dy < -3 ? C.canopyLight : C.canopyMid);
     }
     for (let i = treesB.length - 1; i >= 0; i--) { const [E, N] = toMeters(treesB[i].cx, treesB[i].cy); if (E > F.e0 - 2 && E < F.e1 + 2 && N > F.n0 - 2 && N < F.n1 + 2) treesB.splice(i, 1); }
+  }
+  // 8-3) 사이버관 뒤편(12차, CYBER_BACK_PX). 맵은 건물의 동 · 남쪽 면만 보여 사이버관 뒷면(서쪽 면) 자체는 보이지 않습니다.
+  //      보이는 방식으로만 그립니다: 계단 = 디딤판 줄무늬 + 옆 화강석 벽, 낮은 상자 = 짙은 회색 지붕(가로 줄무늬 돌) + 깊게 파인 출입구,
+  //      캔틸레버 = 길 쪽으로 튀어나온 지붕 윤곽 + 그 아래 유리 로비 띠, 탑과 상자 사이로 더 올라가는 좁은 계단 + 난간 · 문.
+  {
+    const CB = CYBER_BACK_PX;
+    const px = (x, y, c) => { if (ok(x, y) && inRect[at(x, y)]) set(at(x, y), c); };
+    const mul = (c, f) => c.map((v) => Math.round(v * f));
+    const box = (r, fn) => { for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) px(x, y, fn(x, y)); };
+    if (inRect[at(CB.stairs.x0, CB.stairs.y0)]) {
+      // 상자 앞 띠 · 높은 마당: 화강석 판석(8px마다 줄눈)
+      for (const r of [CB.apron, CB.yard]) box(r, (x, y) => ((x - r.x0) % 8 === 7 || (y - r.y0) % 6 === 5 ? C.graniteMid : hash(x >> 3, y >> 2) > 0.8 ? C.graniteLight : C.granite));
+      // 계단: 디딤판 2px(밝음) + 모서리 1px(어두움). 화면 아래쪽(사이버관 쪽)으로 올라가므로 챌면은 보이지 않고 디딤판 줄만 보입니다. 가운데는 층계참
+      const S = CB.stairs;
+      box(S, (x, y) => (y >= S.landing[0] && y < S.landing[1] ? ((x - S.x0) % 8 === 7 ? C.graniteMid : C.granite) : (y - S.y0) % 3 === 2 ? C.graniteDark : (y - S.y0) % 3 === 0 ? C.graniteLight : C.granite));
+      // 계단 양옆 낮은 화강석 옆벽(윗면 밝음)
+      for (let y = S.y0; y < S.y1; y++) for (const x of [S.x0 - 2, S.x0 - 1, S.x1, S.x1 + 1]) px(x, y, x === S.x0 - 2 || x === S.x1 ? C.curb : C.wallStone);
+      // 화단 상자 2개: 화강석 테두리(윗면 밝음 · 아래쪽 면 어두움) + 흙 · 풀. 둥근 관목 둘 / 늘어진 나무 하나(맵 나무색 그대로)
+      for (const P of CB.planters) {
+        box(P, (x, y) => (y === P.y1 - 1 ? C.graniteDark : x === P.x0 || x === P.x1 - 1 || y === P.y0 ? C.curb : y === P.y1 - 2 ? C.wallStone : C.lawnDark));
+        const cx = (P.x0 + P.x1) / 2, cy = P.y0 + 3;
+        const bush = (bx, by, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy <= r * r + 1) px(Math.round(bx + dx), Math.round(by + dy), dx + dy > r - 1 ? C.canopyDark : dx + dy < -r + 1 ? C.canopyLight : C.canopyMid); };
+        if (P.kind === "shrubs") { bush(cx - 4, cy, 3); bush(cx + 4, cy, 3); }
+        else {
+          // 늘어진 나무: 납작하게 퍼진 둥근 수관 + 아래로 처진 가지 끝(들쭉날쭉)
+          for (let dy = -5; dy <= 4; dy++) for (let dx = -7; dx <= 7; dx++) {
+            const inside = (dx * dx) / 49 + (dy * dy) / 20 <= 1;
+            const fringe = dy >= 2 && dy <= 4 && Math.abs(dx) <= 7 && (dx + 70) % 3 !== 1 && (dx * dx) / 56 + ((dy - 1) * (dy - 1)) / 12 <= 1;
+            if (!inside && !fringe) continue;
+            px(Math.round(cx + dx), Math.round(cy - 3 + dy), dy >= 2 ? C.canopyDark : dx + dy < -4 ? C.canopyLight : dx + dy > 5 ? C.canopyDark : C.canopyMid);
+          }
+        }
+      }
+      // 쌍등 가로등 기둥(빛 없음): 받침 + 가는 기둥 + 양쪽으로 뻗은 팔과 등갓
+      for (const [lx, ly] of CB.lamps) {
+        px(lx - 1, ly, C.lampDark); px(lx, ly, C.lampDark); px(lx + 1, ly, C.lampDark);
+        for (let k = 1; k <= 9; k++) px(lx, ly - k, k < 9 ? C.lampDark : C.lampPole);
+        for (const d of [-3, -2, -1, 1, 2, 3]) px(lx + d, ly - 9, C.lampDark);
+        for (const d of [-4, -3, 3, 4]) px(lx + d, ly - 8, C.lampPole);
+        if (ok(lx + 1, ly + 1)) darken(at(lx + 1, ly + 1), 0.82);
+      }
+      // 캔틸레버 아래 유리 로비 띠(위쪽 2px: 유리 + 멀리온 + 가운데 유리문) + 길 쪽으로 튀어나온 위층 지붕 윤곽(아래쪽 2px: 밝은 처마 + 지붕 가장자리). 로비 앞 마당 맨 아래 2px에도 유리가 비쳐 보이게 그림자 줄
+      const L = { ...CB.lobby, x0: CB.yard.x0, x1: CB.yard.x1 }, doorX = Math.round((L.x0 + L.x1) / 2) + 14;
+      box(L, (x, y) => {
+        const v = y - L.y0;
+        if (v >= 2) return v === 2 ? C.eave : C.roofEdge;
+        if (Math.abs(x - doorX) <= 4) return x === doorX ? C.doorGap : Math.abs(x - doorX) === 4 ? C.plinth : C.doorGlass;
+        return (x - L.x0) % 6 === 0 ? C.plinth : v === 1 ? C.topGlass : hash(x >> 1, y) > 0.86 ? C.mainGlassLight : C.podium;
+      });
+      // 낮은 상자(사이버관 지붕 위 낮은 덩어리): 짙은 회색 돌 지붕 — 가로 줄무늬(3px마다 줄눈) + 밝은 테두리. 본체 지붕과 만나는 아래쪽에 본체 지붕 가장자리 선
+      const B = CB.box;
+      box(B, (x, y) => (x === B.x0 || y === B.y0 || x === B.x1 - 1 ? C.cySoffitEdge : y >= B.y1 - 2 ? (y === B.y1 - 1 ? C.eave : C.roofEdge) : (y - B.y0) % 3 === 0 ? C.cyStoneDark : hash(x >> 2, y) > 0.9 ? mul(C.cyStone, 1.08) : C.cyStone));
+      // 상자의 작은 네모 창 줄(지붕 가장자리 가까이, 그림만) — 저녁 사진의 작은 가로창 4개
+      for (let k = 0; k < 4; k++) for (let dx = 0; dx < 4; dx++) for (let dy = 0; dy < 2; dy++) px(B.x0 + 10 + k * 9 + dx, B.y0 + 4 + dy, dy === 0 ? C.recess : C.doorGlass);
+      // 깊게 파인 출입구(상자가 마당과 만나는 쪽): 어두운 홈 + 유리문 + 위 처마 선
+      const Dr = CB.boxDoor;
+      box(Dr, (x, y) => (y === Dr.y0 ? C.cySoffitEdge : x === Dr.x0 || y === Dr.y1 - 1 ? C.cyStoneDark : x >= Dr.x1 - 3 ? (y % 2 ? C.doorGlass : C.topGlass) : C.cySoffit));
+      // 탑과 상자 사이로 더 올라가는 좁은 계단 + 위 끝의 검은 난간 · 문(그림만 — 건물 자리라 걸을 수 없음)
+      const U = CB.upperStair;
+      box(U, (x, y) => (x === U.x0 || x === U.x1 - 1 ? C.wallStone : y >= U.y1 - 2 ? C.rail : y >= U.y1 - 5 ? (x === U.x0 + 4 ? C.doorGap : C.doorGlass) : (y - U.y0) % 3 === 2 ? C.graniteDark : C.graniteLight));
+      // 본체 지붕 위 얇은 처마 틀(공식 사진): 탑 지붕 가장자리 안쪽 4px에 밝은 가는 선
+      const T = { x0: L.x0 + 14, x1: L.x1 - 4, y0: L.y1 + 4, y1: L.y1 + 40 };
+      for (let x = T.x0; x < T.x1; x++) { px(x, T.y0, C.eave); px(x, T.y1, C.roofEdge); }
+      for (let y = T.y0; y <= T.y1; y++) { px(T.x0, y, C.eave); px(T.x1 - 1, y, C.roofEdge); }
+      // 길 반대편(도서관 쪽) 잔디 가장자리의 낮은 줄 울타리: 8px마다 짧은 말뚝 + 가는 줄(그림만, 걷기는 그대로)
+      const Fc = CB.fence;
+      for (let x = Fc.x0; x < Fc.x1; x++) { if ((x - Fc.x0) % 8 === 0) { px(x, Fc.y - 2, C.lampDark); px(x, Fc.y - 1, C.lampDark); px(x, Fc.y, C.lampDark); } else if (x % 2 === 0) px(x, Fc.y - 1, C.stoneDark); }
+    }
+  }
+  // 8-4) 도서관 뒤편 교수연구동 쪽 보도(12차 2단계): 가끔 섞인 흰 · 붉은 블록 + 보도 바깥쪽의 낮은 붉은 벽돌 화단 띠 + 다듬은 침엽수 · 둥근 관목(그림만)
+  {
+    const { F, pt } = facultyWalk;
+    const px = (x, y, c) => { if (ok(x, y) && inRect[at(x, y)] && cls[at(x, y)] !== CLS.building && cls[at(x, y)] !== CLS.none) set(at(x, y), c); };
+    for (let j = 0; j < n; j++) {
+      const x = j % W, y = (j - x) / W;
+      if (walkBuf[j] === 1 && cls[j] === CLS.pave && inRect[j]) {
+        const r = hash(x >> 2, (y >> 1) * 7 + 3);
+        if (r > 0.975) set(j, C.brick); else if (r < 0.04) set(j, C.paveLight);
+      } else if (walkBuf[j] === 2 && inRect[j] && cls[j] === CLS.lawn) {
+        // 화단: 붉은 벽돌 낮은 벽(테두리) 안에 흙 · 풀
+        const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !ok(x + dx, y + dy) || walkBuf[at(x + dx, y + dy)] !== 2);
+        set(j, edge ? ((x + y * 2) % 5 === 0 ? C.brickJoint : C.brick) : hash(x, y) > 0.7 ? C.lawnDark : C.soil);
+      }
+    }
+    for (const s of F.shrubs) {
+      const [cx, cy] = pt(s.t, F.gap + F.width + 1 + F.bed / 2).map(Math.round);
+      if (!ok(cx, cy) || !inRect[at(cx, cy)] || walkBuf[at(cx, cy)] !== 2 || baseCls[at(cx, cy)] !== CLS.lawn) continue; // 화단(잔디 위)에 들어오는 것만
+      if (s.kind === "round") { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= 10) px(cx + dx, cy - 2 + dy, dx + dy > 2 ? C.canopyDark : dx + dy < -2 ? C.canopyLight : C.canopyMid); }
+      else { for (let k = 0; k <= 9; k++) { const half = Math.round((k / 9) * 3.2); for (let dx = -half; dx <= half; dx++) px(cx + dx, cy - 9 + k, dx > 0 ? C.canopyDark : k < 3 || dx < -1 ? C.canopyLight : C.canopyMid); } px(cx, cy + 1, C.benchDark); }
+    }
+  }
+  // 8-5) 본관 앞 잔디 위 물체(12차 3단계, 그림만): 코르텐 화단 상자 + 나무 한 그루, 낮은 화강석 벤치형 단, 원반 머리 흰 가로등
+  {
+    const MF = MAIN_FRONT_M;
+    const px = (x, y, c) => { if (ok(x, y) && inRect[at(x, y)] && cls[at(x, y)] !== CLS.building && cls[at(x, y)] !== CLS.none) set(at(x, y), c); };
+    const onLawn = ([E, N]) => { const [x, y] = toWorld([E, N]).map(Math.round); return ok(x, y) && inRect[at(x, y)] && cls[at(x, y)] === CLS.lawn; };
+    for (const [pe, pn] of MF.planters) {
+      if (!onLawn([pe, pn])) continue;
+      const r = { e0: pe - MF.planter.e / 2, e1: pe + MF.planter.e / 2, n0: pn - MF.planter.n / 2, n1: pn + MF.planter.n / 2 };
+      eachM(r, (x, y, E, N) => {
+        const d = Math.min(E - r.e0, r.e1 - E, N - r.n0, r.n1 - N);
+        px(x, y, r.e1 - E < 0.45 ? C.potDark : d < 0.4 ? C.pot : hash(x, y) > 0.6 ? C.lawnDark : C.soil); // 녹슨 철판 테두리(화면 아래쪽 면이 어두움) + 흙 · 풀
+      });
+      const [tx, ty] = toWorld([pe - 0.2, pn]).map(Math.round);
+      for (let k = 0; k <= 6; k++) px(tx, ty - k, C.benchDark);
+      for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dy * dy <= 27) px(tx + dx, ty - 11 + dy, dx + dy > 4 ? C.canopyDark : dx + dy < -4 ? C.canopyLight : C.canopyMid);
+      for (let i = treesB.length - 1; i >= 0; i--) if (Math.hypot(treesB[i].cx - tx, treesB[i].cy - ty) < 14) treesB.splice(i, 1);
+    }
+    for (const b of MF.benches) eachM(b, (x, y, E) => px(x, y, b.e1 - E < 0.35 ? C.graniteDark : C.graniteLight));
+    for (const [le, ln] of MF.lamps) {
+      const [lx, ly] = toWorld([le, ln]).map(Math.round);
+      if (!ok(lx, ly) || !inRect[at(lx, ly)] || cls[at(lx, ly)] === CLS.building) continue;
+      for (let k = 0; k <= 10; k++) px(lx, ly - k, k === 0 ? C.lampDark : C.basin);
+      for (let d = -3; d <= 3; d++) { px(lx + d, ly - 11, C.basin); if (Math.abs(d) <= 2) px(lx + d, ly - 12, C.lampPole); }
+      px(lx - 3, ly - 10, C.lampDark); px(lx + 3, ly - 10, C.lampDark);
+    }
+  }
+  // 8-6) Minerva Complex 보완(12차 4단계, 그림만): 인조잔디 채광창 · 난간 끝 갈색 화분 + 원뿔형 침엽수 · 입구 북쪽 흰 옹벽 + 대나무 줄
+  {
+    const ME = MINERVA_EXTRAS_M, LW = ME.lightwell;
+    const px = (x, y, c) => { if (ok(x, y) && inRect[at(x, y)] && cls[at(x, y)] !== CLS.building && cls[at(x, y)] !== CLS.none) set(at(x, y), c); };
+    // 높이 경계선의 E(이 구간에서는 거의 남북으로 곧음): 선 위의 두 점을 잇는 직선
+    const lineE = (N) => { const P = ELEVATION_LINE_M.points; for (let i = 0; i + 1 < P.length; i++) { const [e0, n0] = P[i], [e1, n1] = P[i + 1]; if ((N - n0) * (N - n1) <= 0 && n0 !== n1) return e0 + ((e1 - e0) * (N - n0)) / (n1 - n0); } return null; };
+    eachM({ e0: -8, e1: -1, n0: LW.n0, n1: LW.n1 }, (x, y, E, N) => {
+      const e = lineE(N);
+      if (e === null) return;
+      const d = E - e; // 옹벽(경계선)에서 동쪽으로
+      if (d < -0.5 || d >= LW.width) return;
+      const end = N - LW.n0 < 0.4 || LW.n1 - N < 0.4;
+      px(x, y, d < 0 ? C.graniteLight : end ? C.wallStone : d < 0.35 ? C.wallStone : d < 1.45 ? (hash(x, y) > 0.82 ? C.turfDark : C.turf) : d < 1.75 ? C.stoneLight : d < 2.1 ? (Math.floor(N * 2) % 3 === 0 ? C.mainGlassLight : C.mainGlass) : C.graniteLight);
+    });
+    for (const p of ME.pots) {
+      const [cx, cy] = toWorld(p).map(Math.round);
+      for (let dx = -3; dx <= 3; dx++) { px(cx + dx, cy, Math.abs(dx) === 3 ? C.potDark : C.pot); if (Math.abs(dx) <= 2) px(cx + dx, cy + 1, C.potDark); }
+      for (let k = 0; k <= 8; k++) { const half = Math.round((k / 8) * 3); for (let dx = -half; dx <= half; dx++) px(cx + dx, cy - 9 + k, dx > 0 ? C.canopyDark : k < 3 || dx < -1 ? C.ginkgoLight : C.ginkgoMid); }
+    }
+    // 흰 옹벽(대나무 뒤): 대나무 자리들을 잇는 선 바로 위에 밝은 띠
+    for (let i = 0; i + 1 < ME.bamboo.length; i++) {
+      const [a, b] = [toWorld(ME.bamboo[i]), toWorld(ME.bamboo[i + 1])];
+      const steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+      for (let k = 0; k <= steps; k++) { const x = Math.round(a[0] + ((b[0] - a[0]) * k) / steps), y = Math.round(a[1] + ((b[1] - a[1]) * k) / steps); for (let d = 9; d >= 3; d--) px(x, y - d, d === 9 ? C.curb : C.eave); px(x, y - 2, C.wallStone); }
+    }
+    for (const p of ME.bamboo) {
+      const [cx, cy] = toWorld(p).map(Math.round);
+      for (const [dx, hgt] of [[-3, 9], [-1, 12], [1, 10], [3, 11], [5, 8]]) for (let k = 0; k <= hgt; k++) { px(cx + dx + (k > hgt - 3 ? 1 : 0), cy - k, k % 3 === 2 ? C.bambooDark : C.bamboo); if (k > hgt - 4 && k % 2) px(cx + dx + 2, cy - k, C.bambooDark); }
+    }
   }
   // 데크 계단 아래쪽 가장자리의 화분 몇 개(맨 아랫단 위)
   for (let N = DECK_STEPS_M.n0 + 4; N < DECK_STEPS_M.n1 - DECK_STEPS_M.rampN - 2; N += 6.5) potAt(DECK_STEPS_M.e1 - 0.7, N);

@@ -12,7 +12,8 @@ const { placeBuildingLabel } = await import("../src/data/buildingLabels.js");
 const { signSpotOf } = await import("../src/data/stampRallySpots.js");
 const { CELL_PX, GRID_H, GRID_W, toWorld, toMetersM, walkGridOf } = v2;
 
-const EXPECTED_CELLS = { opened: 407, glass: 9, walls: 19, planter: 7, fountain: 98 };
+// cyberBack(12차): 사이버관 뒤편 캔틸레버 아래 유리 로비 띠 23칸 + 계단의 화단 상자 2개 16칸
+const EXPECTED_CELLS = { opened: 407, glass: 9, walls: 19, planter: 7, fountain: 98, cyberBack: 39 };
 const fnv = (a) => {
   let h = 2166136261;
   for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619); }
@@ -37,7 +38,7 @@ const fan = (r, deg) => [M.center[0] + r * Math.cos((deg * Math.PI) / 180), M.ce
 test("걷기 판정이 바뀌는 칸 = 데크 계단(열림) + 동쪽 미네르바 입구의 유리벽 줄 · 옆벽 · 화단(막힘) + 남쪽 분수 수반(막힘)뿐", () => {
   const base = walkGridOf("default"), b = walkGridOf("b");
   const D = DECK_STEPS_M;
-  let opened = 0, glass = 0, walls = 0, planter = 0, fountain = 0;
+  let opened = 0, glass = 0, walls = 0, planter = 0, fountain = 0, cyberBack = 0;
   for (let k = 0; k < base.length; k++) {
     if (base[k] === b[k]) continue;
     const [E, N] = cellM(k);
@@ -49,10 +50,11 @@ test("걷기 판정이 바뀌는 칸 = 데크 계단(열림) + 동쪽 미네르�
     else if (inRect(M.planter, E, N)) planter += 1;
     else if (v2.minervaSideWallM(E, N)) walls += 1;
     else if (v2.minervaPitM(E, N) && E < M.wallE + M.glassDepth) glass += 1;
+    else if (v2.cyberBackBlockPx((k % GRID_W) * CELL_PX + 2, Math.floor(k / GRID_W) * CELL_PX + 2)) cyberBack += 1;
     else assert.fail(`승인되지 않은 칸이 막힘 (${E.toFixed(1)}, ${N.toFixed(1)})`);
   }
   // 칸 수를 고정해 두어, 범위가 바뀌면 테스트가 알려 줍니다(보고서의 "바뀐 걷기 칸 수")
-  assert.deepEqual({ opened, glass, walls, planter, fountain }, EXPECTED_CELLS);
+  assert.deepEqual({ opened, glass, walls, planter, fountain, cyberBack }, EXPECTED_CELLS);
 });
 
 test("지하주차장 경사로 · 분수 수반 · 미네르바 유리벽 줄은 걸을 수 없다. 5차에 남쪽 면에 만들었던 계단 자리는 수반을 빼고 원래대로", () => {
@@ -202,4 +204,52 @@ test("전체 지도: 역사기념관 · Minerva Complex 이름표가 위 · 아�
   const src = readFileSync("src/scenes/MapScene.js", "utf8");
   assert.match(src, /if \(MAP_VARIANT === "b" && WORLD\.version === "v2"\) \{\s+const history = places\.findIndex/);
   assert.equal(src.match(/stackMapLabels\(/g).length, 1);
+});
+
+// 12차(12/1 20:05 종헌 확인): 사이버관 뒤편 — 잔디 띠에 낸 보도, 보도 옆 계단, 계단 위 높은 마당. 새 그림체에서만.
+test("사이버관 뒤편: 보도 · 계단 · 높은 마당은 시작 위치에서 걸어서 닿고, 유리 로비 띠 · 화단 상자는 막힘. 퀴즈 상자는 계단 · 마당에 생기지 않음", async () => {
+  const { CYBER_BACK_PX: CB } = await import("../src/data/campusV2Data.js");
+  const feet = (x, y) => [Math.round((x - 2) / 4) * 4 + 2, Math.round((y - 2) / 4) * 4 + 2];
+  const mid = (r) => feet((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2);
+  // 보도 양 끝과 가운데, 계단 위아래, 마당 가운데
+  for (const [x, y] of [feet(CB.path.x0 + 6, CB.path.y0 + 8), mid(CB.path), feet(CB.path.x1 - 6, CB.path.y0 + 8), feet(CB.stairs.x1 - 10, CB.stairs.y0 + 2), feet(CB.stairs.x1 - 10, CB.stairs.y1 - 2), feet((CB.yard.x0 + CB.yard.x1) / 2, CB.yard.y0)]) {
+    assert.ok(v2.fits(x, y) && v2.isReachable(x, y), `(${x}, ${y}) 에 갈 수 없음`);
+  }
+  // 보도 → 계단 → 마당이 한 줄로 이어짐(화단 상자가 없는 열)
+  const b = walkGridOf("b"), col = Math.floor((CB.stairs.x1 - 10) / CELL_PX);
+  for (let y = CB.path.y0 + 2; y < CB.lobby.y0; y += CELL_PX) assert.equal(b[Math.floor(y / CELL_PX) * GRID_W + col], 1, `y ${y} 에서 끊김`);
+  // 막힌 자리: 로비 띠 전체, 화단 상자 2개
+  for (let x = CB.lobby.x0 + 2; x < CB.lobby.x1; x += CELL_PX) for (let y = CB.lobby.y0 + 2; y < CB.lobby.y1; y += CELL_PX) assert.equal(b[Math.floor(y / CELL_PX) * GRID_W + Math.floor(x / CELL_PX)], 0, `로비 (${x}, ${y}) 열림`);
+  assert.equal(CB.planters.length, 2);
+  for (const p of CB.planters) for (let x = p.x0 + 2; x < p.x1; x += CELL_PX) for (let y = p.y0 + 2; y < p.y1; y += CELL_PX) assert.equal(b[Math.floor(y / CELL_PX) * GRID_W + Math.floor(x / CELL_PX)], 0, `화단 (${x}, ${y}) 열림`);
+  // 사각형은 4px 판정 칸에 맞춰져 있음(그림과 판정이 어긋나지 않게)
+  for (const r of [CB.lobby, ...CB.planters, CB.stairs, CB.yard, CB.path]) for (const v of [r.x0, r.x1, r.y0, r.y1]) assert.equal(v % 2, 0);
+  for (const r of [CB.lobby, ...CB.planters]) for (const v of [r.x0, r.x1, r.y0, r.y1]) assert.equal(v % CELL_PX, 0, "막는 사각형은 4px 칸 경계");
+  // 낮은 상자 · 위쪽 좁은 계단은 그림만: 원래 사이버관 건물 자리(막힘 그대로)
+  const cyber = v2.BUILDINGS.find((x) => x.id === "cyber");
+  for (const r of [CB.box, CB.upperStair]) assert.equal(v2.matAt(Math.floor((r.x0 + r.x1) / 2), Math.floor((r.y0 + r.y1) / 2)), v2.BUILDING_BASE + cyber.index);
+  // 퀴즈 상자 후보: 계단 · 마당 · 로비 · 상자 앞 띠에는 없음, 보도에는 있음
+  const spots = v2.quizSpots();
+  assert.equal(spots.filter((p) => v2.inCyberBackPx(p.x, p.y)).length, 0);
+  // 예전 그림의 판정은 그대로
+  const base = walkGridOf("default");
+  assert.equal(fnv(base), "67cdc6ba");
+});
+
+// 12차 3 · 4단계(그림만): 본관 앞 판석 보도 · 잔디 · 코르텐 화단, Minerva 채광창 · 화분 · 대나무. 걷기 판정은 바뀌지 않습니다(바뀐 칸은 위 "걷기 판정이 바뀌는 칸" 테스트가 셉니다).
+test("본관 앞 · Minerva 보완 데이터: 화단 상자 · 벤치 · 자갈은 잔디 범위 안, 채광창은 데크 계단 북쪽 · 분수 수반 남쪽, 그 자리의 걷기 판정은 예전 그대로", async () => {
+  const { MAIN_FRONT_M: MF, MINERVA_EXTRAS_M: ME } = await import("../src/data/campusV2Data.js");
+  const L = MF.lawn;
+  for (const [e, n] of MF.planters) assert.ok(e - MF.planter.e / 2 > L.e0 && e + MF.planter.e / 2 < L.e1 && n - MF.planter.n / 2 > L.n0 && n + MF.planter.n / 2 < L.n1, `화단 (${e}, ${n})`);
+  for (const b of MF.benches) assert.ok(b.e0 >= L.e0 && b.e1 <= L.e1 && b.n0 >= L.n0 && b.n1 <= L.n1);
+  assert.ok(MF.gravel.e1 <= L.e1 && MF.gravel.e0 >= L.e0);
+  assert.ok(MF.walk.e1 <= MF.grate.e0 + 1e-9 && MF.grate.e1 <= L.e0 + 1e-9, "보도 → 그레이팅 → 잔디 순서(서 → 동)");
+  assert.ok(ME.lightwell.n0 > DECK_STEPS_M.n1 && ME.lightwell.n1 < HISTORY_FOUNTAIN_M.n0, "채광창은 데크 계단과 분수 수반 사이");
+  // 이 자리들의 판정은 예전 그림과 같음(그림만 바꿈)
+  const base = walkGridOf("default"), b = walkGridOf("b");
+  for (let k = 0; k < base.length; k++) {
+    const [E, N] = cellM(k);
+    const here = (E >= MF.walk.e0 && E < L.e1 && N >= MF.walk.n0 && N < MF.walk.n1 && !inRect(DECK_STEPS_M, E, N)) || (N >= ME.lightwell.n0 && N < ME.lightwell.n1 && E > -8 && E < -3.5);
+    if (here && !inRect(F, E, N) && !v2.minervaPitM(E, N) && !v2.minervaSideWallM(E, N) && !inRect(M.planter, E, N)) assert.equal(b[k], base[k], `(${E.toFixed(1)}, ${N.toFixed(1)})`);
+  }
 });

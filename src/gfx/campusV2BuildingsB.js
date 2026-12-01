@@ -164,7 +164,8 @@ export const B_BUILDINGS = {
   // 역사관 — 흰색 4층, 넓은 창 칸. 화면에 보이는 벽의 맨 아래 한 단은 미네르바 컴플렉스 입구(어두운 유리)(사진 99-history-hall-minerva-road)
   history: {
     h: 32, roof: ROOF.white,
-    facade: grid({ ...WHITE, floorH: 7, period: 8, w0: 1, w1: 6, extra: historyMinerva, lower: { floors: 1, wall: "recess", side: "recess", line: "podiumCap", win: "podium", winLight: "podiumLight", winSide: "podiumDark", period: 7, w0: 1, w1: 5 } }),
+    // 12차 4단계: 창을 크고 어둡게(큰 검은 격자창 — 사진 16-minerva-court-from-parapet-2)
+    facade: grid({ ...WHITE, floorH: 7, period: 10, w0: 1, w1: 8, win: "recess", winLight: "doorGlass", extra: historyMinerva, lower: { floors: 1, wall: "recess", side: "recess", line: "podiumCap", win: "podium", winLight: "podiumLight", winSide: "podiumDark", period: 7, w0: 1, w1: 5 } }),
   },
   // 미네르바 컴플렉스 — 지하 건물. 땅 위에는 유리 천창만(그리기는 campusV2PaintB.js가 따로)
   minerva: { h: 4, facade: () => "glass", roof: ROOF.white },
@@ -347,6 +348,8 @@ export function minervaGlass(x, h, hash) {
   // h: 마당 바닥에서 위로 몇 px
   const dx = x - MINERVA_CX;
   if (Math.abs(dx) <= 5) return dx === 0 ? "doorGap" : Math.abs(dx) === 5 ? "podiumLine" : h >= 12 ? "podiumLine" : "doorGlass"; // 유리문 2짝
+  if (Math.abs(Math.abs(dx) - 15) <= 1 && h < 12) return Math.abs(dx) === 16 ? "eave" : "column"; // 유리벽 안쪽의 흰 원기둥(12차)
+  if (dx < -19 && dx > -34 && (((dx + h * 2) % 7) + 7) % 7 === 0) return "podiumLight"; // 유리에 비치는 안쪽 계단(비스듬한 밝은 줄, 12차)
   if (((dx % 4) + 4) % 4 === 0) return "podiumLine";
   if (hash(x, h + 77) > 0.965) return "tunnelLamp"; // 안쪽 불빛
   return h % 6 === 0 ? "podiumLight" : "podium";
@@ -379,8 +382,16 @@ function signPixel(dx, v) {
   if (on(dx, v)) return "gold";
   return on(dx, v + 1) ? "shadow" : null; // 바로 위 칸이 글자면 그 아래 1px 그림자(글자가 흰 띠에서 또렷하게)
 }
-function historyMinerva({ x, v, face, hash }) {
-  if (face === "side") return v >= 1 && v <= 7 ? (x % 3 === 0 ? "podiumLine" : v === 4 ? "podiumLight" : "podium") : v === 8 ? "eave" : null;
+function historyMinerva({ x, v, H, face, hash, cornerX }) {
+  if (face === "side") {
+    // 남쪽 면(12차 3단계 — 본관 옆 길 끝에서 보이는 "유리 상자"): 위아래로 이어진 유리 커튼월 + 모서리 쪽 흰 옆벽. 세로 멀리온 3px마다, 층 띠 7px마다
+    if (v < 1 || v > H - 4) return null;
+    if (cornerX !== undefined && cornerX - x <= 3) return null; // 넓은 면과 만나는 모서리 쪽은 흰 벽 그대로
+    return x % 3 === 0 ? "eave" : v % 7 === 0 ? "podiumLine" : v % 7 >= 5 ? "podiumLight" : v <= 7 ? "podium" : "mainGlass";
+  }
+  // 정면(12차 4단계): 금색 글자 띠 바로 위에 회색 화강석 띠 + 테라스의 검은 세로 난간
+  if (v === SIGN_V0 + SIGN_ROWS) return "grayStone";
+  if (v === SIGN_V0 + SIGN_ROWS + 1 || v === SIGN_V0 + SIGN_ROWS + 2) return x % 2 === 0 ? "rail" : v === SIGN_V0 + SIGN_ROWS + 2 ? "rail" : null;
   const dx = x - MINERVA_CX;
   if (v >= 1 && v < SIGN_V0 && Math.abs(dx) <= MINERVA_HALF) return minervaGlass(x, v + ME.depthPx, hash);
   if (v >= SIGN_V0 && v < SIGN_V0 + SIGN_ROWS && Math.abs(dx) <= SIGN_HALF) {
