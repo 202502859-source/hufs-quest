@@ -30,7 +30,7 @@ import { draftPrBody, draftReviewDoc } from "./noticeDraft.mjs";
 import { REDACTED_LINE, redactNoticeContacts } from "./noticeHcx007.mjs";
 import { extractHcx007Draft, validateHcx007Draft } from "./noticeHcx007Draft.mjs";
 import { extractReviewableDeadline } from "./noticeHcx007Date.mjs";
-import { COLUMN_GAP, MAX_HEIGHT_RATIO, labelBareDateLines } from "./noticeOcr.mjs";
+import { COLUMN_GAP, MAX_HEIGHT_RATIO, isSymbolOnly, labelBareDateLines } from "./noticeOcr.mjs";
 
 const FIXTURE = fileURLToPath(new URL("./fixtures/ocr-poster-fake.json", import.meta.url));
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -687,4 +687,58 @@ test("여러 칸 규칙 뒤에도 '항목 이름 + 날짜' 한 줄 붙이기와 
   );
   const result = ocrToText(fixture(), "position");
   assert.ok(result.lines.includes("신청기간: 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시"));
+});
+
+// ── 기호 조각(12/1 4차): 문장부호 · 기호만 된 조각은 높이 비교 없이 가장 가까운 줄에 ──────────────
+
+test("기호 조각 판정: 문장부호 · 기호로만 된 조각만(한글 · 숫자 · 영문이 섞이면 아님)", () => {
+  for (const text of ["~", "∼", "～", "-", "–", "—", ":", "·", ".", ",", "(", ")", "[", "]", "/", "※", "~~", "()"]) {
+    assert.equal(isSymbolOnly(text), true, text);
+  }
+  for (const text of ["(화)", "17시", "1.", "A", "가", "~5일", "", "  "]) {
+    assert.equal(isSymbolOnly(text), false, text);
+  }
+});
+
+test("기호 조각: 날짜 사이의 작은 '~'는 높이가 달라도 같은 줄에 붙음", () => {
+  // 실제 OCR처럼 "~" 상자 높이 9 · 날짜 조각 높이 30(3.3배 차이)
+  assert.deepEqual(
+    positionLines([boxField("2026년 12월 1일", 0, 200, 0, 30), boxField("~", 205, 10, 11, 9), boxField("2027년 1월 5일 17시", 220, 200, 0, 30)]),
+    ["2026년 12월 1일 ~ 2027년 1월 5일 17시"],
+  );
+  // 가짜 포스터 픽스처의 "~"도 낮은 상자(높이 9)인데 날짜 줄이 한 줄로 남고 콜론 보완 · 날짜 해석까지 됨
+  const tilde = parseOcrResponse(fixture()).find((f) => f.text === "~");
+  assert.equal(tilde.box.maxY - tilde.box.minY, 9);
+  const result = ocrToText(fixture(), "position");
+  assert.ok(result.lines.includes("신청기간: 2026년 12월 1일 (화) ~ 2027년 1월 5일 (화) 17시"));
+  assert.equal(extractReviewableDeadline(result.text, POSTED).deadline, "2027-01-05T17:00:00+09:00");
+});
+
+test("기호 조각: 높이 비교는 빼도 큰 제목과 작은 한글 안내문은 여전히 다른 줄", () => {
+  assert.deepEqual(
+    positionLines([boxField("큰 제목", 0, 300, 0, 60), boxField("작은 안내", 310, 60, 20, 20), boxField("·", 302, 6, 28, 4)]),
+    ["큰 제목 ·", "작은 안내"],
+  );
+  // "(화)"처럼 글자가 섞인 괄호 조각은 기호 조각이 아니라 높이 규칙을 그대로 받음
+  assert.deepEqual(positionLines([boxField("큰 제목", 0, 300, 0, 60), boxField("(화)", 310, 40, 20, 20)]), ["큰 제목", "(화)"]);
+});
+
+test("기호 조각: 가운데 y가 가장 가까운 줄에 붙고, 가로 간격 규칙은 그대로 받음", () => {
+  // 윗줄 가운데 15 ·아랫줄 가운데 115, "·" 가운데 82 → 아랫줄
+  assert.deepEqual(
+    positionLines([boxField("윗줄", 0, 100, 0, 30), boxField("앞", 0, 100, 100, 30), boxField("·", 105, 7, 80, 4), boxField("뒤", 120, 100, 100, 30)]),
+    ["윗줄", "앞 · 뒤"],
+  );
+  // 멀리 떨어진 "~"(간격 200 ≥ 글자 높이 30의 2배)는 다른 칸으로 나뉨
+  assert.deepEqual(positionLines([boxField("가나다", 0, 90, 0, 30), boxField("~", 290, 10, 11, 9)]), ["가나다", "~"]);
+  // 기호만 있는 이미지도 줄을 만듦
+  assert.deepEqual(positionLines([boxField("~", 0, 10, 0, 9)]), ["~"]);
+});
+
+test("기호 조각: 작은 기호 상자가 줄 평균 높이를 낮춰 가로 간격 기준을 바꾸지 않음", () => {
+  // 글자 높이 30 → 간격 기준 60. "." 두 개(높이 3)를 평균에 넣으면 기준이 33으로 내려가 간격 45에서 잘못 나뉨
+  assert.deepEqual(
+    positionLines([boxField("가", 0, 30, 0, 30), boxField(".", 32, 3, 26, 3), boxField(".", 37, 3, 26, 3), boxField("나", 85, 30, 0, 30)]),
+    ["가 . . 나"],
+  );
 });

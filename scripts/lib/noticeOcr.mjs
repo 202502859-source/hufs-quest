@@ -52,9 +52,21 @@ const SAME_LINE_OVERLAP = 0.5;
  *    1.6배로 둔 이유: 한 문장 안 글자 상자 높이 차이(받침 · 영문 · 숫자 · 괄호)는 보통 1.3배 안쪽이고,
  *    제목과 본문 · 안내문의 글자 크기 차이는 대개 그보다 큽니다.
  * 두 값은 273911 배너를 보기 전에 위 이유로 정했고, 그 포스터에 맞춰 조정하지 않습니다.
+ *
+ * 기호 조각(12/1 4차): 문장부호 · 기호는 원래 글자 상자가 작게 잡혀(예: "~"는 글자 높이의 1/3 안팎)
+ * 높이 비율 규칙에 걸려 줄에서 떨어져 나갑니다. 그래서 유니코드 문장부호(P) · 기호(S)로만 된 조각
+ * (예: ~ ∼ ～ - – — : · . , ( ) [ ] / ※)은 높이 비교 없이 세로 위치(가운데 y)가 가장 가까운 줄에 붙입니다.
+ * 한글 · 숫자 · 영문이 하나라도 있으면 기호 조각이 아닙니다(예: "(화)", "17시"). 가로 간격 규칙은 기호 조각에도 그대로 씁니다.
+ * 기호 조각은 줄의 평균 높이 · 중심 계산에 넣지 않습니다(작은 상자가 간격 기준을 낮추지 않게).
  */
 export const COLUMN_GAP = 2;
 export const MAX_HEIGHT_RATIO = 1.6;
+const SYMBOL_ONLY = /^[\p{P}\p{S}]+$/u;
+
+/** 문장부호 · 기호로만 된 글자 조각인가(높이 비율 규칙에서 뺌) */
+export function isSymbolOnly(text) {
+  return SYMBOL_ONLY.test(String(text ?? "").trim());
+}
 
 /*
  * 콜론 없는 항목 이름 줄(OCR 입력 전용, 12/1)
@@ -264,6 +276,7 @@ export function linesByBreak(fields) {
  * 줄의 기준 범위는 묶인 글자들의 평균 중심 · 평균 높이로 두어, 큰 글자 하나 때문에 줄이 넓어져 옆 줄을 삼키지 않게 합니다.
  * 여러 칸(12/1 3차): 높이가 MAX_HEIGHT_RATIO배 이상 다른 글자는 같은 줄로 묶지 않고,
  * 한 줄 안에서 가로 간격이 그 줄 글자 높이의 COLUMN_GAP배 이상이면 다른 줄로 나눕니다(같은 높이의 조각은 왼쪽부터).
+ * 문장부호 · 기호로만 된 조각(12/1 4차)은 높이 비교 없이 가운데 y가 가장 가까운 줄에 붙입니다(isSymbolOnly).
  */
 export function linesByPosition(fields) {
   if (fields.some((field) => !field.box)) {
@@ -277,7 +290,9 @@ export function linesByPosition(fields) {
     .sort((p, q) => p.cy - q.cy || p.box.minX - q.box.minX || p.order - q.order);
 
   const lines = [];
-  for (const item of items) {
+  // 기호 조각은 글자 줄을 다 만든 뒤 가장 가까운 줄에 붙입니다(높이 비교 없음).
+  const symbols = items.filter((item) => isSymbolOnly(item.text));
+  for (const item of items.filter((item) => !isSymbolOnly(item.text))) {
     let best = null;
     let bestRatio = 0;
     for (const line of lines) {
@@ -298,6 +313,16 @@ export function linesByPosition(fields) {
     best.members.push(item);
     best.cy = best.members.reduce((sum, m) => sum + m.cy, 0) / best.members.length;
     best.height = best.members.reduce((sum, m) => sum + m.height, 0) / best.members.length;
+  }
+
+  for (const symbol of symbols) {
+    let nearest = null;
+    for (const line of lines) {
+      if (!nearest || Math.abs(line.cy - symbol.cy) < Math.abs(nearest.cy - symbol.cy)) nearest = line;
+    }
+    // 글자 줄이 하나도 없으면(기호만 있는 이미지) 기호끼리 줄을 만듭니다.
+    if (nearest) nearest.members.push(symbol);
+    else lines.push({ members: [symbol], cy: symbol.cy, height: symbol.height });
   }
 
   // 한 줄 안에서 가로 간격이 넓은 곳(다른 칸)은 나눕니다.
