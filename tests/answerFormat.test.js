@@ -1,7 +1,7 @@
 // 검색창 답변 다듬기(api/_lib/answerFormat.js)와 api/ask.js 연결을 확인합니다. 네트워크는 부르지 않습니다. 실행: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "../api/_lib/answerFormat.js";
+import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "../api/_lib/answerFormat.js";
 
 test("stripListNumbers: 줄 맨 앞 목록 번호(1. · 2) · ①)만 지움", () => {
   assert.equal(stripListNumbers("1. 조기졸업 조건입니다. [1]\n2) 졸업 조건입니다. [2]\n  3. 들여쓴 번호\n① 동그라미 번호"),
@@ -94,7 +94,7 @@ test("trimTruncated: 끝난 문장이 하나도 없으면 sentences 0", () => {
 });
 
 // ask.js 연결: 가짜 fetch로 HCX-005의 finishReason을 바꿔 가며 확인
-async function askWith(reply, finishReason, ip) {
+async function askWith(reply, finishReason, ip, lang = "ko") {
   const ENV = { ASK_IP_SALT: "test-salt", SUPABASE_URL: "https://db.example.test", SUPABASE_SERVICE_KEY: "test-service-key", CLOVA_API_KEY: "test-clova-key" };
   const saved = Object.fromEntries(Object.keys(ENV).map((k) => [k, process.env[k]]));
   Object.assign(process.env, ENV);
@@ -126,7 +126,12 @@ async function askWith(reply, finishReason, ip) {
   try {
     const { default: handler } = await import("../api/ask.js");
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-    await handler({ method: "POST", headers: { "x-forwarded-for": ip }, body: { question: "휴학 신청 방법 알려줘", lang: "ko" } }, res);
+    await handler({ method: "POST", headers: { "x-forwarded-for": ip }, body: {
+      question: lang === "en"
+        ? "How do I apply for a leave of absence?"
+        : "휴학 신청 방법 알려줘",
+      lang
+    } }, res);
     return { body: res.body, log: JSON.parse(logs.at(-1)), maxTokens };
   } finally {
     globalThis.fetch = originalFetch;
@@ -250,4 +255,99 @@ test("ask.js: AI가 근거 번호 없이 거절만 하면 mode none으로 바꾸
       else process.env[k] = v;
     }
   }
+});
+
+
+// 12/1: URL 제거 시 괄호와 주변 문장을 보존합니다.
+const urlCases = [
+  [
+    "영어 괄호 URL 제거",
+    "Apply online via KOSAF (https://example.invalid/) during designated periods.",
+    "Apply online via KOSAF during designated periods."
+  ],
+  [
+    "문장 끝 마침표 보존",
+    "Apply online (https://example.invalid/).",
+    "Apply online."
+  ],
+  [
+    "한국어 조사 보존",
+    "장학금 신청은 홈페이지(https://example.invalid/)에서 가능합니다.",
+    "장학금 신청은 홈페이지에서 가능합니다."
+  ],
+  [
+    "일반 URL 제거 유지",
+    "Visit https://example.invalid/ for details.",
+    "Visit for details."
+  ],
+  [
+    "일반 설명 괄호 보존",
+    "Check the website (registration guide).",
+    "Check the website (registration guide)."
+  ],
+  [
+    "정상 인용 번호 보존",
+    "Apply online (https://example.invalid/). [1]",
+    "Apply online. [1]"
+  ],
+  [
+    "URL 여러 개 제거",
+    "See KOSAF (https://example.invalid/) and HUFS (https://example.invalid/guide).",
+    "See KOSAF and HUFS."
+  ],
+  [
+    "괄호 안 공백 및 쿼리 문자열",
+    "Apply online ( https://example.invalid/?id=123 ) today.",
+    "Apply online today."
+  ],
+  [
+    "URL 없는 기존 답변 유지",
+    "The application period is in April. [1]",
+    "The application period is in April. [1]"
+  ]
+];
+
+for (const [name, input, expected] of urlCases) {
+  test("stripAnswerUrls: " + name, () => {
+    const result = dropInvalidCitations(
+      stripAnswerUrls(input), 3
+    ).text.trim();
+
+    assert.equal(result, expected);
+    assert.equal(/https?:\/\//.test(result), false);
+  });
+}
+
+
+test("ask.js: 영어 URL 괄호 제거 후 문장과 출처 유지", async () => {
+  const r = await askWith(
+    "Apply through the university system (https://example.invalid/) before the semester begins. [1]",
+    "stop",
+    "203.0.113.113",
+    "en"
+  );
+
+  assert.equal(r.body.mode, "ai");
+  assert.equal(
+    r.body.answer,
+    "Apply through the university system before the semester begins. [1]"
+  );
+  assert.deepEqual(r.body.sources.map(s => s.refs), [[1]]);
+  assert.equal(/https?:\/\//.test(r.body.answer), false);
+});
+
+test("ask.js: 한국어 URL 괄호 제거 후 조사와 출처 유지", async () => {
+  const r = await askWith(
+    "휴학은 종합정보시스템(https://example.invalid/)에서 신청합니다. [1]",
+    "stop",
+    "203.0.113.114"
+  );
+
+  assert.equal(r.body.mode, "ai");
+  assert.equal(
+    r.body.answer,
+    "휴학은 종합정보시스템에서 신청합니다. [1]"
+  );
+  assert.deepEqual(r.body.sources.map(s => s.refs), [[1]]);
+  assert.equal(/https?:\/\//.test(r.body.answer), false);
 });
