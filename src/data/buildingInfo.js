@@ -377,9 +377,11 @@ function deptOffices(buildingId) {
 // 도서관 6층 공공인재개발원 연구실(고시반) 한 줄. 전화 · 운영시간은 넣지 않습니다(11/30 규칙).
 const lab = (ko, room, doesKo, doesEn, en = null) => o(ko, en, null, room, doesKo, doesEn, "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 });
 // 서울도서관 자료실(일반자료실 · 학술연구자료실 · 스마트플라자) 이용시간(lifeguide2026 26쪽)
+// 12/1: 일요일이 빠져 있어 더함. 근거 libHoursFall2026 "자료실 · 스마트플라자(PC존, 노트북존) · 휴플레이스 | 9:00 - 21:00 | 9:00 - 17:00 | 휴실"(평일 · 토요일 · 일요일 열)
+//   + "공휴일은 휴관입니다."(옮긴 표는 docs/booth-facilities-check.md 1장). 방학 중 시간은 기존 lifeguide2026 그대로.
 const LIB_HOURS = L(
-  "학기 중 평일 09:00~21:00 · 방학 중 평일 09:00~17:00 · 토요일 09:00~17:00 · 공휴일 폐실",
-  "Semester weekdays 09:00-21:00 · Vacation weekdays 09:00-17:00 · Saturdays 09:00-17:00 · Closed on holidays"
+  "학기 중 평일 09:00~21:00 · 방학 중 평일 09:00~17:00 · 토요일 09:00~17:00 · 일요일 · 공휴일 휴관",
+  "Semester weekdays 09:00-21:00 · Vacation weekdays 09:00-17:00 · Saturdays 09:00-17:00 · Closed on Sundays and holidays"
 );
 // 서울도서관 로비(라운지층 카페라운지 · 스터디라운지) 운영시간(libHoursFall2026 "2026년 2학기 도서관 운영시간 안내" 이미지의 로비 줄, 9/1~12/21, 11/30 확인)
 const LOBBY_HOURS = L("평일 09:00~21:00 · 토요일 · 일요일 09:00~17:00", "Weekdays 09:00-21:00 · Saturdays and Sundays 09:00-17:00");
@@ -996,12 +998,12 @@ export const BUILDING_INFO = {
       }),
       o("개인스터디룸(캐럴)", null, "5F", null, "1인 독실 스터디룸 8실, 컨퍼런스홀 입구 쪽 복도", "8 single-person study rooms in the hallway by the conference hall", "libStudyRoom", {
         ...OFFICE,
-        hours: L("학기 중 평일 09:00~17:00 · 토요일 · 공휴일 휴실", "Semester weekdays 09:00-17:00 · Closed Saturdays and holidays"),
+        hours: L("학기 중 평일 09:00~17:00 · 토요일 · 일요일 · 공휴일 휴실", "Semester weekdays 09:00-17:00 · Closed Saturdays, Sundays and holidays"),
         details: L(
           ["도서관 홈페이지 · 모바일 앱에서 예약 후 이용", "예약 시간에서 10분 지나도 이용하지 않으면 자동 취소"],
           ["Book on the library website or mobile app", "Bookings are cancelled if unused 10 minutes after the start time"]
         ),
-        extraSrc: { hours: "libHours" },
+        extraSrc: { hours: ["libHours", "libHoursFall2026"] },
         checkedAt: ADDED,
       }),
       o("컨퍼런스룸", null, "5F", null, "180석 규모", "About 180 seats", "libFloor", { ...OFFICE, checkedAt: ADDED }),
@@ -1049,8 +1051,8 @@ export const BUILDING_INFO = {
       }),
       o("그룹스터디룸", "Group study rooms", "1F", null, "16실(4 · 6 · 8 · 12인실), 예약 후 이용", "16 rooms for 4, 6, 8 or 12 people; booking required", "libFloor", {
         ...OFFICE,
-        hours: L("학기 중 평일 09:00~20:30 · 토요일 · 공휴일 휴실", "Semester weekdays 09:00-20:30 · Closed Saturdays and holidays"),
-        extraSrc: { hours: "libHours" },
+        hours: L("학기 중 평일 09:00~20:30 · 토요일 · 일요일 · 공휴일 휴실", "Semester weekdays 09:00-20:30 · Closed Saturdays, Sundays and holidays"),
+        extraSrc: { hours: ["libHours", "libHoursFall2026"] },
         checkedAt: ADDED,
       }),
       o("복사실", "Copy room", "1F", null, "복사", "Copying", "phone", {
@@ -1074,15 +1076,15 @@ export const BUILDING_INFO = {
           ]
         ),
         // 다섯째 줄(Adobe)은 S/W 페이지 "Premiere PRO, Photoshop … | 도서관 스마트플라자 | 지정 좌석에서 개인사용만 가능"
-        extraSrc: { details: ["lifeguide2026", "software"] },
+        extraSrc: { hours: ["lifeguide2026", "libHoursFall2026"], details: ["lifeguide2026", "software"] },
         checkedAt: ADDED_1130,
       }),
       o("휴플레이스", "Hyu Place (lounge)", "2F", null, "리클라인 소파 · 빈백 · 평상형 소파 휴게 공간", "Lounge with recliners, beanbags and floor sofas", "lifeguide2026", {
         ...AMENITY,
         phone: ["02-2173-2472"],
-        hours: L("학기 중 평일 09:00~21:00 · 토요일 09:00~17:00 · 공휴일 휴실", "Semester weekdays 09:00-21:00 · Saturdays 09:00-17:00 · Closed on holidays"),
+        hours: L("학기 중 평일 09:00~21:00 · 토요일 09:00~17:00 · 일요일 · 공휴일 휴실", "Semester weekdays 09:00-21:00 · Saturdays 09:00-17:00 · Closed on Sundays and holidays"),
         details: L(["휴게 열람실: 세미나 테이블 · 휴게 시설"], ["Rest and reading room with seminar tables and lounge furniture"]),
-        extraSrc: { hours: "libHours", details: "libFloor" },
+        extraSrc: { hours: ["libHours", "libHoursFall2026"], details: "libFloor" },
         checkedAt: ADDED,
       }),
       // 라운지층(LF). 운영시간은 자료실(LIB_HOURS)이 아니라 로비 줄: "로비 | 평일 9:00 - 21:00 | 토요일 9:00 - 17:00 | 일요일 9:00 - 17:00"(2026년 2학기 도서관 운영시간 안내, 11/30)
@@ -1105,7 +1107,7 @@ export const BUILDING_INFO = {
       o("일반자료실", "General collection", "2F · 3F", null, "정보봉사파트 자료실", "Information services collection", "phone", {
         ...OFFICE,
         hours: LIB_HOURS,
-        extraSrc: { hours: "libHours", floor: ["libFloor", "lifeguide2026"] },
+        extraSrc: { hours: ["libHours", "libHoursFall2026"], floor: ["libFloor", "lifeguide2026"] },
         checkedAt: ADDED_1130,
       }),
       // 길라잡이 51쪽(PDF 27쪽) "무인반납기 위치 •서울 | 도서관 로비층 및 1층 부출입구"
@@ -1126,7 +1128,7 @@ export const BUILDING_INFO = {
           ]
         ),
         hours: LIB_HOURS,
-        extraSrc: { phone: "phone", hours: "libHours", details: "lifeguide2026" },
+        extraSrc: { phone: "phone", hours: ["libHours", "libHoursFall2026"], details: "lifeguide2026" },
         checkedAt: ADDED,
       }),
       o("열람실 좌석 키오스크", null, "2F · 3F · 4F · 5F", null, "층마다 열람실 입구에 1대, 자유열람실 좌석 배정", "One per reading room entrance on each floor; seat assignment", "lifeguide2026", {
