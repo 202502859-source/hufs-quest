@@ -95,7 +95,7 @@ test("prebuild: 굽다가 오류가 나도 경고 한 줄만 내고 종료 코�
 
 // 굽기는 주소 없이 Node에서 돌므로, 그림이 "주소에 따라 달라지는 값"(예: 새 그림체 전용 문 자리)을 읽으면 구운 그림만 옛 자리로 그려집니다.
 // 그림은 항상 새 그림체 기준 값을 써야 합니다(12/1: 역사기념관 문이 구운 그림에서만 옛 자리에 그려졌던 문제).
-test("구운 그림의 역사기념관 문은 새 그림체 문 자리(동쪽 면 남쪽 끝)에 그려진다", async () => {
+test("구운 그림의 역사기념관 문은 새 그림체 문 자리(남쪽 면, 분수 수반 옆)에 그려진다", async () => {
   const { BUILDINGS, doorOf, doorOfB } = await import("../src/data/campusV2.js");
   const { B_PALETTE } = await import("../src/gfx/campusV2PaintB.js");
   const history = BUILDINGS.find((b) => b.id === "history");

@@ -82,16 +82,20 @@ test("데크 계단 · 미네르바 부채꼴 계단 · 마당은 시작 위치�
   }
   assert.deepEqual(v2.SPAWN, { x: 998, y: 1378 });
   const doors = v2.BUILDINGS.map((b) => [b.id, v2.doorOf(b)?.x, v2.doorOf(b)?.y].join(":")).join(" ");
-  // 문 자리는 역사기념관만 바뀜(12/1 13:03 종헌: 동쪽 면 남쪽 끝, 분수 수반 옆 — 기본 그림에서는 1162:638 그대로)
-  assert.equal(doors, "main:1046:532 humanities:1222:251 tlc:1386:342 flc:1483:562 history:1150:644 minerva:934:807 law:674:527 union:570:588 social:510:670 library:618:1002 intl:1465:846 grad:1380:1170 press:1406:1415 cyber:894:1379 club:614:1216 faculty:430:1198 gatehouse:1070:1408");
-  // 역사관 문 앞 칸은 부채꼴 계단 · 옆벽과 겹치지 않음
+  // 문 자리는 역사기념관만 바뀜(12/1 8차: 남쪽 면, 분수 수반 바로 옆 — 기본 그림에서는 1162:638 그대로)
+  assert.equal(doors, "main:1046:532 humanities:1222:251 tlc:1386:342 flc:1483:562 history:1120:614 minerva:934:807 law:674:527 union:570:588 social:510:670 library:618:1002 intl:1465:846 grad:1380:1170 press:1406:1415 cyber:894:1379 club:614:1216 faculty:430:1198 gatehouse:1070:1408");
+  // 역사기념관 문 앞 칸은 부채꼴 계단 · 옆벽과 겹치지 않음
   const history = v2.BUILDINGS.find((b) => b.id === "history");
   const front = v2.doorFrontOf(history);
   assert.ok(v2.fits(front.x, front.y) && v2.isReachable(front.x, front.y), "역사관 문 앞");
-  assert.equal(v2.inTerrainB(front.x, front.y), false, "역사관 문 앞이 미네르바 입구 · 분수 수반 범위 안");
-  // 새 문은 동쪽 면(E -6.2)의 남쪽 끝: 분수 수반 쪽 모서리(N -0.8)에서 4m 안, 부채꼴 남쪽 끝보다 남쪽
+  // 8차: 문이 수반과 맞닿는 자리라 문 앞 칸은 수반 둘레 1m 여유(inTerrainB, 퀴즈 상자 금지 범위) 안입니다. 대신 미네르바 입구 마당 · 계단 밖이고 수반 물 밖인지를 봅니다(아래)
+  assert.equal(v2.minervaPitM(...toMetersM(front.x, front.y)), null, "역사기념관 문 앞이 미네르바 입구 안");
+  // 새 문은 남쪽 면(N -0.8, 화면에서 건물 왼쪽의 좁은 면) 위, 분수 수반 동쪽 끝(E -19)에서 4m 안. 문 앞 칸은 수반 물 밖의 보도
   const [dE, dN] = toMetersM(v2.doorOf(history).x, v2.doorOf(history).y);
-  assert.ok(Math.abs(dE - M.wallE) < 1.2 && dN > -0.8 && dN < 3.2, `역사관 문 (${dE.toFixed(1)}, ${dN.toFixed(1)})`);
+  assert.ok(Math.abs(dN - -0.8) < 1 && dE > F.e1 && dE < F.e1 + 4, `역사기념관 문 (${dE.toFixed(1)}, ${dN.toFixed(1)})`);
+  assert.equal(v2.doorOf(history).face, "left");
+  const [fE, fN] = toMetersM(front.x, front.y);
+  assert.ok(fN < -0.8 && !(fE > F.e0 && fE < F.e1 && fN > F.n0 && fN < F.n1), "문 앞 칸이 건물 안이거나 수반 물 안");
   assert.ok(dN < M.center[1] - (M.wallE - M.center[0]) * Math.tan((M.half * Math.PI) / 180) - M.wall - 2, "문이 부채꼴 계단 · 옆벽과 겹치지 않음");
   // 부채꼴은 동쪽 면(N -0.8 ~ 28.4)의 남북 가운데
   assert.ok(Math.abs(M.center[1] - (-0.8 + 28.4) / 2) < 0.1, "부채꼴 중심 N");

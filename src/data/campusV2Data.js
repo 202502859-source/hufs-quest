@@ -275,10 +275,11 @@ export const DOOR_OVERRIDES = {
   main: { front: [-42.2, -9.4], face: "down" }, // 11/25 종헌 지정(스크린샷 11)
 };
 
-// 새 그림체(?mapStyle=b)에서만 쓰는 문 자리(12/1 13:03 종헌 Preview 확인): 역사기념관(history) 문을 동쪽 면의 남쪽 끝(분수 수반 바로 옆)으로.
+// 새 그림체(?mapStyle=b)에서만 쓰는 문 자리(12/1 8차 정정): 역사기념관(history) 문을 남쪽 면(화면에서 건물 왼쪽의 좁은 면), 분수 수반 동쪽 끝 바로 옆으로.
+// (7차의 "동쪽 면 남쪽 끝"은 지시를 잘못 옮긴 것 — 종헌 표시는 남쪽 면의 수반 옆, 사진 16-history-south-sunken-fountain-jets-ref)
 // 기본 그림에서는 예전처럼 자동 계산한 자리(동쪽 면 가운데쯤)입니다. 형식은 DOOR_OVERRIDES와 같음(front = 문 앞 자리)
 export const DOOR_OVERRIDES_B = {
-  history: { front: [-4.6, 1.6], face: "down" },
+  history: { front: [-18.4, -2.6], face: "left" },
 };
 
 // ── 지형 높이(12/1, 그림 전용) ─────────────────────────────
@@ -404,7 +405,7 @@ export const HISTORY_FOUNTAIN_M = { e0: -30, e1: -19, n0: -10.6, n1: -1.6, jets:
 export const DECK_STEPS_M = { e0: -4, e1: 8.6, n0: -64.3, n1: -30.6, steps: 7, rampN: 3.4, wallS: 1, glass: [2, 4, 5], block: { e0: 0.6, e1: 3, n0: -49.6, n1: -46.4 } };
 export const PARKING_RAMP_M = { e0: -27.4, e1: -4, n0: -78.9, n1: -69.6, depthPx: 12 };
 export const MINERVA_ENTRANCE_M = {
-  // 12/1 13:03 종헌: 묶음 전체를 역사기념관 동쪽 면의 남북 가운데(N 13.8)로 옮김. 역사기념관 문은 남쪽 끝(N 1.6)으로 옮겨 겹치지 않음
+  // 12/1 13:03 종헌: 묶음 전체를 역사기념관 동쪽 면의 남북 가운데(N 13.8)로 옮김. 역사기념관 문은 남쪽 면(수반 옆)이라 겹치지 않음
   wallE: -6.2, center: [-12, 13.8], half: 35, courtR: 10.6, outerR: 17, steps: 6, depthPx: 9, glassDepth: 1, wall: 1,
   planter: { e0: -6.2, e1: -3.4, n0: 20.4, n1: 22.8 },
   // labelPx: "Minerva Complex" 이름표 자리(월드 px) — 역사기념관 지붕 그림 안의 아래쪽(입구 쪽). 지붕 그림은 아래로 갈수록 좁아져(벽이 차지) 입구 바로 위보다 조금 왼쪽입니다.

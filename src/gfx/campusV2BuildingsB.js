@@ -332,18 +332,17 @@ function mainTower({ x, v, H, face, cx, half }) {
 const ME = MINERVA_ENTRANCE_M;
 const MINERVA_CX = Math.round(toWorld([ME.wallE, ME.center[1]])[0]); // 유리벽 가운데의 화면 x
 const MINERVA_HALF = Math.round((ME.wallE - ME.center[0]) * Math.tan((ME.half * Math.PI) / 180) * 3.64); // 마당이 벽에 닿는 폭의 절반(px)
+// 5×7 픽셀 글꼴(획 1px). 12/1 종헌 검토: 3×5 글꼴은 V가 U, O가 U처럼 읽혀("MINERUA CUMPLEX") 키웠습니다. I와 빈칸만 3px 폭
 const GLYPHS = {
-  M: ["10001", "11011", "10101", "10001", "10001"], I: ["1", "1", "1", "1", "1"], N: ["1001", "1101", "1011", "1001", "1001"], E: ["111", "100", "110", "100", "111"],
-  R: ["110", "101", "110", "101", "101"], V: ["101", "101", "101", "101", "010"], A: ["010", "101", "111", "101", "101"], C: ["011", "100", "100", "100", "011"],
-  O: ["010", "101", "101", "101", "010"], P: ["110", "101", "110", "100", "100"], L: ["100", "100", "100", "100", "111"], X: ["101", "101", "010", "101", "101"], " ": ["00", "00", "00", "00", "00"],
+  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"], I: ["111", "010", "010", "010", "010", "010", "111"],
+  N: ["10001", "11001", "10101", "10101", "10011", "10001", "10001"], E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"], V: ["10001", "10001", "10001", "10001", "01010", "01010", "00100"],
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"], C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"], P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"], X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+  " ": ["000", "000", "000", "000", "000", "000", "000"],
 };
-// "MINERVA COMPLEX"를 3×5 픽셀 글자로(가로 60px): cols[x] = 그 열의 5줄 비트
-const SIGN_COLS = (() => {
-  const cols = [];
-  for (const ch of "MINERVA COMPLEX") { const g = GLYPHS[ch]; for (let i = 0; i < g[0].length; i++) cols.push(g.map((row) => row[i] === "1")); cols.push([false, false, false, false, false]); }
-  cols.pop();
-  return cols;
-})();
+const GLYPH_H = 7;
 export function minervaGlass(x, h, hash) {
   // h: 마당 바닥에서 위로 몇 px
   const dx = x - MINERVA_CX;
@@ -353,27 +352,27 @@ export function minervaGlass(x, h, hash) {
   return h % 6 === 0 ? "podiumLight" : "podium";
 }
 // 역사관 벽 무늬에 더하는 부분: 동쪽 면(넓게 보이는 면) 아래 = 미네르바 유리벽 + 흰 띠의 금색 글자, 남쪽 면(좁게 보이는 면) 아래 = 분수 수반 쪽 미네르바 유리 띠
-// 금색 "MINERVA COMPLEX": 글자 하나하나는 똑바로 선 3×5 픽셀 글꼴(진한 금색 + 아래 1px 옅은 그림자)이고, 글자의 자리만 벽 기울기를 따라
+// 금색 "MINERVA COMPLEX": 글자 하나하나는 똑바로 선 5×7 픽셀 글꼴(진한 금색 + 아래 1px 옅은 그림자)이고, 글자의 자리만 벽 기울기를 따라
 // 계단처럼 한 칸씩 올라갑니다(12/1 종헌: 벽 기울기대로 글자를 눕히면 픽셀이 깨짐 — 회전 · 기울이기 · 늘이기 없음). 미네르바 유리문 바로 위 흰 띠의 가운데.
-const SIGN_V0 = 9, SIGN_ROWS = 10; // 흰 띠: 벽 바닥선에서 위로 9 ~ 17px
+const SIGN_V0 = 9, SIGN_ROWS = 11; // 흰 띠: 벽 바닥선에서 위로 9 ~ 19px(글자 7px + 기울기 여유 위아래 1px + 그림자 1px)
 const WALL_SLOPE = -1.652 / 3.643; // 이 벽의 바닥선은 화면에서 오른쪽으로 1px 갈 때 위로 약 0.45px
-// 글자마다 { x0(가운데 기준 시작 열), cols } — 열마다 5줄 비트
+// 글자마다 { x0(가운데 기준 시작 열), w, rows } — 전체 가로 85px(역사기념관 동쪽 면의 화면 가로 폭 약 106px 안)
 const SIGN_GLYPHS = (() => {
   const text = "MINERVA COMPLEX";
-  const GAP = 1; // 글자 사이 1px(2px이면 왼쪽 끝이 역사기념관 문 그림에 가려짐)
+  const GAP = 1; // 글자 사이 1px
   const width = [...text].reduce((s, ch) => s + GLYPHS[ch][0].length + GAP, -GAP);
   let x = -Math.floor(width / 2);
   return [...text].map((ch) => { const g = GLYPHS[ch]; const item = { x0: x, w: g[0].length, rows: g }; x += g[0].length + GAP; return item; });
 })();
-const SIGN_HALF = Math.ceil((SIGN_GLYPHS[SIGN_GLYPHS.length - 1].x0 + 3 - SIGN_GLYPHS[0].x0) / 2) + 4;
+const SIGN_HALF = Math.ceil((SIGN_GLYPHS[SIGN_GLYPHS.length - 1].x0 + 5 - SIGN_GLYPHS[0].x0) / 2) + 3;
 function signPixel(dx, v) {
   // 이 열이 속한 글자를 찾아, 그 글자 가운데 열에서의 벽 높이로 글자 전체를 반듯하게 놓음. 반환: "gold" | "shadow" | null
   const on = (ddx, vv) => {
     for (const g of SIGN_GLYPHS) {
       if (ddx < g.x0 || ddx >= g.x0 + g.w) continue;
       const lift = Math.round(WALL_SLOPE * (g.x0 + (g.w - 1) / 2 - ddx)); // 글자 가운데 열과 이 열의 벽 바닥선 높이 차
-      const row = SIGN_V0 + 7 - (vv + lift); // 0 = 글자 맨 윗줄
-      return row >= 0 && row < 5 && g.rows[row][ddx - g.x0] === "1";
+      const row = SIGN_V0 + GLYPH_H + 1 - (vv + lift); // 0 = 글자 맨 윗줄
+      return row >= 0 && row < GLYPH_H && g.rows[row][ddx - g.x0] === "1";
     }
     return false;
   };
@@ -384,8 +383,8 @@ function historyMinerva({ x, v, face, hash }) {
   if (face === "side") return v >= 1 && v <= 7 ? (x % 3 === 0 ? "podiumLine" : v === 4 ? "podiumLight" : "podium") : v === 8 ? "eave" : null;
   const dx = x - MINERVA_CX;
   if (v >= 1 && v < SIGN_V0 && Math.abs(dx) <= MINERVA_HALF) return minervaGlass(x, v + ME.depthPx, hash);
-  if (v >= SIGN_V0 && v < SIGN_V0 + SIGN_ROWS && Math.abs(dx - 3) <= SIGN_HALF) {
-    const p = signPixel(dx - 3, v); // 왼쪽의 역사기념관 문 그림과 닿지 않게 3px 오른쪽
+  if (v >= SIGN_V0 && v < SIGN_V0 + SIGN_ROWS && Math.abs(dx) <= SIGN_HALF) {
+    const p = signPixel(dx, v); // 유리문 바로 위 가운데(역사기념관 문이 남쪽 면으로 옮겨 가 이 면에는 문 그림이 없음)
     return p === "gold" ? "goldDeep" : p === "shadow" ? "goldShadow" : "eave";
   }
   return null;

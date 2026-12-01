@@ -555,6 +555,8 @@ export class HudScene extends Phaser.Scene {
     const order = [...WORLD.buildings].sort((a, b) => rank(a) - rank(b) || areaOf(b) - areaOf(a));
     const placed = [];
     const m = this.minimap;
+    // 스탬프 랠리 부스의 파란 점 자리(이름표보다 위에 그려짐). 새 그림체에서 자리를 다투는 두 이름표는 이 점도 피해 놓습니다(글자가 점에 가려 "Miner"처럼 잘려 보이지 않게)
+    const boothRects = WORLD.buildings.filter((b) => b.booth).map((b) => { const p = this.toMini(b.booth.x, b.booth.y); return { x: p.x - 3 * m.dot, y: p.y - 3 * m.dot, w: 6 * m.dot, h: 6 * m.dot }; });
     order.forEach((b) => {
       const name = (lang === "en" ? b.nameEn : null) ?? b.name;
       const { x, y } = this.toMini(b.mapLabel[0], b.mapLabel[1]);
@@ -569,23 +571,30 @@ export class HudScene extends Phaser.Scene {
       const { width: w, height: h } = label;
       const clampX = (v) => Phaser.Math.Clamp(v, m.x + w / 2 + 1, m.x + m.w - w / 2 - 1);
       const clampY = (v) => Phaser.Math.Clamp(v, m.y + h / 2 + 1, m.y + m.h - h / 2 - 1);
-      const overlaps = (r) => placed.some((o) => r.x < o.x + o.w + 1 && o.x < r.x + r.w + 1 && r.y < o.y + o.h + 1 && o.y < r.y + r.h + 1);
-      // 새 그림체에서 자리를 다투는 두 이름표(역사기념관 · Minerva Complex)는 비켜 볼 자리를 더 줍니다(아래 두 칸 · 대각선)
+      // 새 그림체에서 자리를 다투는 두 이름표(역사기념관 · Minerva Complex)는 비켜 볼 자리를 더 주고(아래 두 칸 · 대각선), 파란 부스 점도 피합니다
       const crowded = MAP_VARIANT === "b" && WORLD.version === "v2" && (b.id === "history" || b.id === "minerva");
+      const hits = (r, o) => r.x < o.x + o.w + 1 && o.x < r.x + r.w + 1 && r.y < o.y + o.h + 1 && o.y < r.y + r.h + 1;
+      const overlaps = (r) => placed.some((o) => hits(r, o)) || (crowded && boothRects.some((o) => hits(r, o)));
       const tries = crowded ? [[0, 0], [0, -h - 1], [0, h + 1], [-w / 2, 0], [w / 2, 0], [0, 2 * h + 2], [-w / 2, h + 1], [w / 2, h + 1], [-w / 2, 2 * h + 2], [w / 2, 2 * h + 2], [0, 3 * h + 3], [-w, h + 1], [w, h + 1], [-w, 0], [w, 0], [0, -2 * h - 2]] : [[0, 0], [0, -h - 1], [0, h + 1], [-w / 2, 0], [w / 2, 0]];
       let spot = tries
         .map(([dx, dy]) => ({ x: clampX(x + dx) - w / 2, y: clampY(y + dy) - h / 2, w, h }))
         .find((r) => !overlaps(r));
       if (!spot && crowded) {
-        // 새 그림체(?mapStyle=b)에서만: "Minerva Complex" 미니맵 이름표가 역사기념관 앞 입구 자리로 옮겨져 역사기념관 이름표가 겹쳐 빠집니다.
-        // 그래도 자리가 없으면 이 두 이름표만 두 줄(예: "Minerva / Complex") · 조금 작은 글자로 바꿔 다시 놓습니다. 기본 그림의 미니맵은 그대로입니다.
-        label.setText(splitTwoLines(name)).setFontSize(Math.max(6, Math.round(m.label * 0.85))).setAlign("center");
-        const w2 = label.width, h2 = label.height;
-        const cx2 = (v) => Phaser.Math.Clamp(v, m.x + w2 / 2 + 1, m.x + m.w - w2 / 2 - 1);
-        const cy2 = (v) => Phaser.Math.Clamp(v, m.y + h2 / 2 + 1, m.y + m.h - h2 / 2 - 1);
-        spot = [[0, 0], [0, h2 / 2], [0, -h2 - 1], [-w2 / 2, 0], [w2 / 2, 0], [0, h2 + 1], [-w2 / 2, h2], [w2 / 2, h2], [-w2, 0], [w2, 0], [0, -h2 * 2], [0, h2 * 2]]
-          .map(([dx, dy]) => ({ x: cx2(x + dx) - w2 / 2, y: cy2(y + dy) - h2 / 2, w: w2, h: h2 }))
-          .find((r) => !overlaps(r));
+        // 새 그림체(?mapStyle=b)에서만: 그래도 자리가 없으면 이 두 이름표만 조금 작은 글자로 바꿔 가까운 자리부터 다시 찾습니다.
+        // 먼저 한 줄, 안 되면 두 줄(빈칸에서만 나눔 — "Minerva" / "Complex"). 이름은 바꾸지 않습니다. 기본 그림의 미니맵은 그대로입니다.
+        let best = null;
+        for (const text of [name, splitTwoLines(name)]) {
+          label.setText(text).setFontSize(Math.max(6, Math.round(m.label * 0.85))).setAlign("center");
+          const w2 = label.width, h2 = label.height;
+          const cx2 = (v) => Phaser.Math.Clamp(v, m.x + w2 / 2 + 1, m.x + m.w - w2 / 2 - 1);
+          const cy2 = (v) => Phaser.Math.Clamp(v, m.y + h2 / 2 + 1, m.y + m.h - h2 / 2 - 1);
+          for (let dy = -3 * h2; dy <= 3 * h2; dy += h2 / 4) for (let dx = -w2; dx <= w2; dx += w2 / 8) {
+            const r = { x: cx2(x + dx) - w2 / 2, y: cy2(y + dy) - h2 / 2, w: w2, h: h2 };
+            const far = Math.hypot(r.x + w2 / 2 - x, r.y + h2 / 2 - y);
+            if ((!best || far < best.far - 0.01) && !overlaps(r)) best = { r, far, text };
+          }
+        }
+        if (best) { label.setText(best.text); spot = best.r; } // 한 줄 · 두 줄 가운데 원래 자리에 더 가까운 쪽
       }
       if (!spot) {
         label.destroy();
