@@ -1,5 +1,5 @@
-import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, cleanedTrees, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
-import { AREAS, CYBER_BACK_PX, DECK_STEPS_M, ELEVATION_LINE_M, FACULTY_WALK_PX, MAIN_FRONT_M, MINERVA_EXTRAS_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
+import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, breadKindPx, breadPt, cleanedTrees, libBackKindPx, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
+import { AREAS, CYBER_BACK_PX, DECK_STEPS_M, ELEVATION_LINE_M, FACULTY_WALK_PX, LIB_BACK_PX, MAIN_FRONT_M, MINERVA_EXTRAS_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
 import { PALETTE, paintRegion } from "./campusV2Paint.js";
 import { B_BUILDINGS, minervaGlass, wallColor } from "./campusV2BuildingsB.js";
 import { B_PALETTE } from "./campusV2PaletteB.js";
@@ -283,6 +283,23 @@ function* buildLayer() {
   fillPolygon(walkBuf, W, H, facultyWalk.poly, 1);
   fillPolygon(walkBuf, W, H, facultyWalk.bedPoly, 2);
   for (let j = 0; j < n; j++) if (walkBuf[j] === 1 && inRect[j] && cls[j] === CLS.lawn) { cls[j] = CLS.pave; baseCls[j] = CLS.pave; }
+  // 도서관 ~ 교수연구동 사이 길(14차): 찻길 옆 잔디 띠 · 맵 바깥 틈을 넓은 벽돌무늬 보도로, 찻길에 붙은 띠는 가로수 화단(잔디 바탕)으로. 빵명장 골목 · 정면 앞도 보도로
+  const libBack = new Uint8Array(n); // 1 보도 · 2 화단 · 3 빵명장 건물 · 4 데크 · 5 둥근 화단
+  {
+    const A = LIB_BACK_PX.area;
+    for (let y = Math.max(0, A.y0 - 140); y < Math.min(H, A.y1); y++) for (let x = Math.max(0, A.x0); x < Math.min(W, A.x1); x++) {
+      const j = at(x, y);
+      if (!inRect[j]) continue;
+      const bk = breadKindPx(x, y), k = bk ? null : libBackKindPx(x, y);
+      const outside = mat[j] === MAT.outside;
+      if (bk === "building") { if (outside) libBack[j] = 3; continue; }
+      if (bk === "planter") { libBack[j] = 5; if (outside || cls[j] === CLS.lawn) { cls[j] = CLS.pave; baseCls[j] = CLS.pave; } continue; }
+      if (bk === "deck") { if (outside) { libBack[j] = 4; cls[j] = CLS.pave; baseCls[j] = CLS.pave; } continue; }
+      if (bk === "alley" || bk === "front") { if (outside || cls[j] === CLS.lawn) { libBack[j] = 1; cls[j] = CLS.pave; baseCls[j] = CLS.pave; } continue; }
+      if (k === "walk") { libBack[j] = 1; cls[j] = CLS.pave; baseCls[j] = CLS.pave; }
+      else if (k === "bed") { libBack[j] = 2; cls[j] = CLS.lawn; baseCls[j] = CLS.lawn; }
+    }
+  }
   // 본관 앞(12차 3단계): 보도 동쪽은 잔디로(지금까지 블록 포장 광장으로 그렸던 자리 — 그림만, 걷기 판정은 그대로). 판석 보도 · 그레이팅 · 자갈은 5-2에서
   const inM = (r, E, N) => E >= r.e0 && E < r.e1 && N >= r.n0 && N < r.n1;
   const eachM = (r, fn) => {
@@ -1203,6 +1220,54 @@ function* buildLayer() {
       // 13차: 가는 줄기 대신 빽빽한 초록 덤불(대나무 숲) — 세로로 조금 긴 둥근 덩어리 + 밝은 잎 점
       for (let dy = -9; dy <= 1; dy++) for (let dx = -5; dx <= 5; dx++) { if ((dx * dx) / 26 + ((dy + 4) * (dy + 4)) / 30 > 1) continue; px(cx + dx, cy + dy - 1, hash(cx + dx, cy + dy) > 0.78 ? C.ginkgoLight : dx + dy > -1 ? C.bambooDark : C.bamboo); }
     }
+  }
+  // 8-7) 도서관 ~ 교수연구동 사이 길(14차): 넓힌 보도의 가끔 섞인 흰 · 붉은 블록, 찻길 옆 관목 화단 + 가로수(침엽수 · 활엽수 번갈아), 빵명장
+  {
+    const LB = LIB_BACK_PX, A = LB.area, B = LB.bread;
+    const raw = (x, y, c) => { if (ok(x, y) && inRect[at(x, y)]) set(at(x, y), c); };
+    for (let y = Math.max(0, A.y0 - 140); y < Math.min(H, A.y1); y++) for (let x = A.x0; x < A.x1; x++) {
+      const j = at(x, y), k = libBack[j];
+      if (k === 1 && cls[j] === CLS.pave) { const r = hash(x >> 2, (y >> 1) * 7 + 5); if (r > 0.978) set(j, C.brick); else if (r < 0.035) set(j, C.paveLight); }
+      else if (k === 2) set(j, hash(x >> 1, y >> 1) > 0.55 ? C.canopyMid : hash(x, y) > 0.8 ? C.canopyLight : C.canopyDark); // 낮은 관목(빽빽한 초록)
+      else if (k === 4) set(j, (x * 2 + y) % 5 === 0 ? C.deckDark : hash(x >> 2, y) > 0.9 ? C.deckLight : C.deck); // 나무 데크
+    }
+    // 가로수: 화단을 따라 treeEvery px마다(줄마다 화단이 이어진 구간의 가운데). 침엽수 · 활엽수 번갈아
+    let tn = 0;
+    for (let y = A.y0 + 6; y < A.y1 - 4; y += LB.treeEvery) {
+      for (let x = A.x0; x < A.x1; x++) {
+        if (libBack[at(x, y)] !== 2) continue;
+        let x1 = x; while (x1 + 1 < A.x1 && libBack[at(x1 + 1, y)] === 2) x1++;
+        const cx = Math.round((x + x1) / 2), conifer = tn++ % 2 === 0;
+        for (let k = 0; k <= 3; k++) raw(cx, y - k, C.benchDark);
+        if (conifer) { for (let k = 0; k <= 11; k++) { const half = Math.round((k / 11) * 4); for (let dx = -half; dx <= half; dx++) raw(cx + dx, y - 14 + k, dx > 1 ? C.canopyDark : k < 4 || dx < -1 ? C.canopyLight : C.canopyMid); } }
+        else { for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx * dx + dy * dy <= 28) raw(cx + dx, y - 8 + dy, dx + dy > 4 ? C.canopyDark : dx + dy < -4 ? C.ginkgoLight : C.ginkgoMid); }
+        if (ok(cx + 1, y + 1) && mask[at(cx + 1, y + 1)]) darken(at(cx + 1, y + 1), 0.85);
+        x = x1;
+      }
+    }
+    // 빵명장: 1층 붉은 벽돌 건물 — 짙은 지붕(처마) + 보이는 면(교수연구동 · 보도 쪽)에 붉은 벽돌 아랫벽 · 큰 유리창 · 유리문 · 짙은 처마. 간판 · 로고 · 현수막은 그리지 않음
+    const inB = (x, y) => ok(x, y) && libBack[at(x, y)] === 3;
+    const [dx0] = breadPt((B.rect.t0 + B.rect.t1) / 2, B.rect.d1 - 12); // 유리문 자리의 화면 x(정면 가운데쯤)
+    for (let y = Math.max(0, A.y0 - 140); y < A.y1; y++) for (let x = A.x0; x < A.x1; x++) {
+      if (!inB(x, y)) continue;
+      let v = 0; while (v < B.wallPx && inB(x, y + v + 1)) v++; // 바닥선에서 위로 몇 px
+      if (v >= B.wallPx) {
+        const edge = !inB(x - 1, y) || !inB(x + 1, y) || !inB(x, y - 1);
+        raw(x, y, edge ? C.cySoffitEdge : !inB(x, y + B.wallPx + 2) ? C.cySoffit : hash(x >> 2, y >> 1) > 0.9 ? C.cyStone : C.cyStoneDark);
+        continue;
+      }
+      const door = Math.abs(x - Math.round(dx0)) <= 3;
+      raw(x, y, v >= B.wallPx - 2 ? C.cySoffit : v <= 0 ? C.plinth : v <= 3 && !door ? ((x + v * 2) % 5 === 0 ? C.brickJoint : C.brick) : door ? (x === Math.round(dx0) ? C.doorGap : v === B.wallPx - 3 ? C.topGlass : C.doorGlass) : x % 6 === 0 ? C.plinth : v === B.wallPx - 3 ? C.topGlass : hash(x >> 1, v) > 0.85 ? C.mainGlassLight : C.podium);
+    }
+    // 정면 앞 붉은 벽돌 둥근 화단 + 큰 나무
+    const [pxc, pyc] = breadPt(B.planter.t, B.planter.d).map(Math.round);
+    for (let dy = -B.planter.r; dy <= B.planter.r; dy++) for (let dx = -B.planter.r; dx <= B.planter.r; dx++) {
+      const d2 = dx * dx + dy * dy, r = B.planter.r;
+      if (d2 > r * r + 1) continue;
+      raw(pxc + dx, pyc + dy, d2 >= (r - 1) * (r - 1) ? (dy > 1 ? C.brickJoint : C.brick) : hash(pxc + dx, pyc + dy) > 0.6 ? C.lawnDark : C.soil);
+    }
+    for (let k = 0; k <= 7; k++) { raw(pxc, pyc - k, C.benchDark); raw(pxc + 1, pyc - k, C.benchDark); }
+    for (let dy = -8; dy <= 8; dy++) for (let dx = -9; dx <= 9; dx++) if ((dx * dx) / 81 + (dy * dy) / 64 <= 1) raw(pxc + dx, pyc - 13 + dy, dx + dy > 6 ? C.canopyDark : dx + dy < -6 ? C.canopyLight : C.canopyMid);
   }
   // 데크 계단 아래쪽 가장자리의 화분 몇 개(맨 아랫단 위)
   for (let N = DECK_STEPS_M.n0 + 4; N < DECK_STEPS_M.n1 - DECK_STEPS_M.rampN - 2; N += 6.5) potAt(DECK_STEPS_M.e1 - 0.7, N);

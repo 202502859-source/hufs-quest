@@ -280,6 +280,8 @@ export const DOOR_OVERRIDES = {
 // 기본 그림에서는 예전처럼 자동 계산한 자리(동쪽 면 가운데쯤)입니다. 형식은 DOOR_OVERRIDES와 같음(front = 문 앞 자리)
 export const DOOR_OVERRIDES_B = {
   history: { front: [-18.4, -2.6], face: "left" },
+  // 14차: 교수연구동 문은 자동 계산이라, 옆 보도를 넓히면(걸을 수 있는 칸이 늘면) 자리가 달라집니다. 예전 자리(430, 1198 — 횡단보도 앞)에 그대로 두려고 고정합니다
+  faculty: { front: [45.22, -215.97], face: "right" },
 };
 
 // ── 지형 높이(12/1, 그림 전용) ─────────────────────────────
@@ -436,8 +438,9 @@ export const CYBER_BACK_PX = {
  */
 export const FACULTY_WALK_PX = {
   along: [[403, 1136], [458, 1257]],
-  gap: 3, width: 9, t0: -0.06, t1: 0.5, bed: 5,
-  shrubs: [{ t: -0.02, kind: "conifer" }, { t: 0.1, kind: "round" }, { t: 0.2, kind: "conifer" }, { t: 0.3, kind: "round" }, { t: 0.39, kind: "round" }, { t: 0.46, kind: "conifer" }],
+  // 14차: 이 좁은 보도 · 화단은 LIB_BACK_PX의 넓은 보도로 바뀌었습니다(width 0 = 그리지 않음). along은 빵명장 자리를 잡는 기준선으로 계속 씁니다
+  gap: 3, width: 0, t0: 0, t1: 0, bed: 0, shrubsOld: true,
+  shrubs: [],
 };
 /**
  * 본관 앞(잔디광장 ~ 본관 길, 12차 3단계) — 새 그림체 전용 · **그림만**(걷기 판정 그대로). 단위는 미터(E, N).
@@ -468,6 +471,34 @@ export const MINERVA_EXTRAS_M = {
   lightwell: { n0: -29.5, n1: -12.5, width: 2.4 },
   pots: [[2.6, 2.6], [2.6, 25], [-1.2, 0.6]],
   bamboo: [[-4.6, 24.2], [-2.6, 25.4], [-0.6, 26.4], [1.2, 27.2]],
+};
+/**
+ * 도서관 ~ 교수연구동 ~ 교수회관 사이 길 넓히기 + 가로수 화단 + 빵명장(14차, 12/1 21:36 종헌). 새 그림체 전용. 단위는 월드 px.
+ * 사진(보기만): 17-libback-cafe-path-DAY-ref-1 · -2 · cafe-front-DAY-ref-3 · NIGHT 4장(모양만), 종헌 게임 캡처 3장.
+ * - area: 이 사각형 안에서만 적용. 찻길(아스팔트) · 횡단보도 · 건물 자리는 그대로입니다.
+ * - 규칙(campusV2.js libBackKindPx): 찻길 옆 잔디 띠는 벽돌무늬 보도("walk")로, 찻길에 바로 붙은 bedPx 폭은 가로수 · 관목 화단("bed" — 막음)으로.
+ *   도서관 쪽은 찻길 동쪽으로 reachPx 안의 잔디, 교수연구동 쪽은 찻길 서쪽 잔디(facultyMaxY 위쪽만).
+ *   gap: 교수연구동 쪽 잔디와 찻길 사이의 "맵 바깥" 틈 — 새 그림체에서만 보도로 엽니다(같은 규칙으로 찻길 옆은 화단).
+ *   횡단보도에서 clearPx 안은 화단을 두지 않습니다(건너는 자리를 막지 않게).
+ * - treeEvery: 화단을 따라 이 간격(px)마다 가로수 한 그루(침엽수 · 활엽수 번갈아).
+ * - bread: 빵명장(1층 붉은 벽돌 카페) — 교수연구동 북쪽 끝 바로 옆. FACULTY_WALK_PX.along 선 기준 t(선 방향, 0 = 교수연구동 북쪽 끝 · 음수 = 그 북쪽) · d(건물 바깥쪽 +).
+ *   rect = 건물 자리(원래 맵 바깥이라 막혀 있음), alley = 교수연구동과 사이 좁은 벽돌 골목(엶), deck = 옆면 나무 데크(엶), front = 정면 앞 보도(엶),
+ *   planter = 정면 앞 붉은 벽돌 둥근 화단 + 큰 나무(막음, 반지름 r px). wallPx = 보이는 정면 벽 높이. label = 게임 이름표 자리(글자는 시설 안내의 이름 "빵명장").
+ */
+export const LIB_BACK_PX = {
+  area: { x0: 300, x1: 560, y0: 972, y1: 1304 },
+  reachPx: 60, bedPx: 6, clearPx: 10, facultyMaxY: 1264, treeEvery: 26,
+  facultyBedMaxY: 1200, // 교수연구동 쪽 화단은 횡단보도 북쪽에만: 남쪽은 건물과 찻길 사이가 3칸(12px)뿐이라 화단을 두면 보도가 끊깁니다
+  gap: [[426, 1104], [440, 1104], [464, 1160], [464, 1268], [450, 1268], [450, 1250], [440, 1204], [432, 1160]],
+  bread: {
+    rect: { t0: -0.42, t1: -0.14, d0: -36, d1: 0 },
+    alley: { t0: -0.14, t1: 0.0, d0: -40, d1: 34 },
+    deck: { t0: -0.42, t1: -0.14, d0: 0, d1: 9 },
+    front: { t0: -0.46, t1: 0.02, d0: 9, d1: 34 },
+    planter: { t: -0.07, d: 16, r: 5 },
+    wallPx: 11,
+    label: { t: -0.3, d: -18 },
+  },
 };
 export const DECK_STEPS_M = { e0: -4, e1: 8.6, n0: -64.3, n1: -30.6, steps: 7, rampN: 3.4, wallS: 1, glass: [2, 4, 5], block: { e0: 0.6, e1: 3, n0: -49.6, n1: -46.4 } };
 export const PARKING_RAMP_M = { e0: -27.4, e1: -4, n0: -78.9, n1: -69.6, depthPx: 12 };
