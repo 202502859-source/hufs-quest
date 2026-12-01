@@ -1,6 +1,9 @@
 import Phaser from "phaser";
 import { registerTextures } from "../gfx/textures.js";
 import { PLAYER_ATLAS, playerOptions, scenePlayerLayout } from "../gfx/playerSprite.js";
+import { bakedProps, preloadMapPropsB } from "../gfx/mapPropsB.js";
+import { preloadCampusBake, prepaintCampusV2 } from "../gfx/campusV2Texture.js";
+import { WORLD } from "../data/world.js";
 import { AUTH_MODE, restoreSession, signOut } from "../data/auth.js";
 import { checkIn, getProgress } from "../data/progressApi.js";
 import { applyProgress, notifyReward, onLangChange, session, t } from "../state.js";
@@ -21,12 +24,16 @@ export class TitleScene extends Phaser.Scene {
     if (playerOptions.version === "v2" && !this.textures.exists(PLAYER_ATLAS.key)) {
       this.load.atlas(PLAYER_ATLAS.key, PLAYER_ATLAS.png, PLAYER_ATLAS.json);
     }
+    preloadMapPropsB(this); // 새 그림체(?mapStyle=b)의 맵 물체 PNG — 그때만 불러옴
+    if (WORLD.version === "v2") preloadCampusBake(this); // 새 그림체의 미리 구운 맵 그림(없으면 브라우저에서 그림)
   }
 
   // data.openLogin: 캠퍼스 지도 신고 창의 "로그인하고 제보하기"에서 왔으면 true → 로그인 창을 바로 엽니다.
   create(data = {}) {
     // 로그아웃하고 타이틀로 돌아오면 이미 만든 그림을 다시 만들지 않습니다.
     if (!this.textures.exists("tiles")) registerTextures(this);
+    // 새 그림체(?mapStyle=b)의 맵: 미리 구운 그림을 못 불러왔을 때만, 타이틀 화면이 떠 있는 동안 조금씩 미리 그려 둡니다(기본 그림은 해당 없음)
+    if (WORLD.version === "v2") prepaintCampusV2(this, () => bakedProps(this));
     centerLayout(this);
     this.starting = false;
     this.statusKey = null; // 진행 기록을 불러오는 중이거나 실패했을 때 보여 줄 문구
