@@ -61,7 +61,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관 1층에서 '예약 후 이용'하는 시설은?", en: "Which facility on the Library's 1st floor has 'booking required'?" },
       options: [opt("그룹스터디룸", "Group study rooms", "library"), opt("보건실", "Health room", "union"), opt("우편취급국", "Post office", "humanities")],
       answer: 0,
-      basis: { office: "그룹스터디룸", field: "name · floor · does", src: ["libFloor", "libHours"] },
+      basis: { office: "그룹스터디룸", field: "name · floor · does", src: ["libFloor", "libHours", "libHoursFall2026"] },
     },
     {
       // 근거: library.offices "휴플레이스"(2F) does "리클라인 소파 · 빈백 · 평상형 소파 휴게 공간" — 출처 lifeguide2026 · libHours · libFloor
@@ -70,7 +70,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관에서 '리클라인 소파 · 빈백'이 있는 휴게 공간은?", en: "Which Library lounge has 'recliners and beanbags'?" },
       options: [opt("휴플레이스", "Hyu Place (lounge)", "library"), opt("보건실", "Health room", "union"), opt("학생 식당", "Student cafeteria", "humanities")],
       answer: 0,
-      basis: { office: "휴플레이스", field: "name · does", src: ["lifeguide2026", "libHours", "libFloor"] },
+      basis: { office: "휴플레이스", field: "name · does", src: ["lifeguide2026", "libHours", "libHoursFall2026", "libFloor"] },
     },
     {
       // 근거: library.offices "스마트플라자"(1F) 주요 기능 "Adobe 프로그램(Premiere Pro · Photoshop 등) 지정 좌석" — 출처 lifeguide2026 · software
@@ -79,7 +79,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관에서 'Adobe 프로그램(Premiere Pro · Photoshop 등)'을 쓸 수 있는 좌석이 있는 곳은?", en: "Where in the Library are there seats with 'Adobe apps (Premiere Pro, Photoshop, etc.)'?" },
       options: [opt("원스톱서비스센터", "One-Stop Service Center", "union"), opt("스마트플라자", "Smart Plaza", "library"), opt("문구점", "Stationery store", "humanities")],
       answer: 1,
-      basis: { office: "스마트플라자", field: "name · details", src: ["lifeguide2026", "software"] },
+      basis: { office: "스마트플라자", field: "name · details", src: ["lifeguide2026", "libHoursFall2026", "software"] },
     },
     {
       // 근거: library.offices "공공인재개발원"(6F) does "국가고시 준비 연구실(고시반) · 공공인재열람실 · 세미나실 · 운영팀" — 출처 libFloor · lifeguide2026
@@ -109,7 +109,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관에서 참고자료가 '관외 대출 불가'인 곳은?", en: "Where in the Library are reference materials 'not for checkout'?" },
       options: [opt("일반자료실", "General collection", "library"), opt("학술연구자료실", "Research collection", "library"), opt("스마트플라자", "Smart Plaza", "library")],
       answer: 1,
-      basis: { office: "학술연구자료실", field: "name · details", src: ["phone", "libHours", "lifeguide2026"] },
+      basis: { office: "학술연구자료실", field: "name · details", src: ["phone", "libHours", "libHoursFall2026", "lifeguide2026"] },
     },
   ],
   union: [
