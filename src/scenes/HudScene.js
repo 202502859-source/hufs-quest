@@ -13,7 +13,7 @@ import { MAP_REPORT_REWARD_EXP, STAMP_RALLY_REWARD } from "../../shared/progress
 import { STAMP_RALLY_STOPS } from "../../shared/stampRally.js";
 import { STAMP_TOTAL, dailyState, nextStop, refreshDailyIfNewDay, retryRallyComplete } from "../dailyQuests.js";
 import { buildingInfo } from "../data/buildingInfo.js";
-import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, STATUS_PANEL, STATUS_STUDENT, canGoToLogin, HELP_BUTTON, helpButtonRect, helpButtonTouchRect, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
+import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, STATUS_PANEL, STATUS_STUDENT, canGoToLogin, SIDE_BUTTON, attendButtonRect, helpButtonRect, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
 import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { STREAK_BURST_MS, addStreakBurst } from "../ui/streakBurst.js";
@@ -732,15 +732,16 @@ export class HudScene extends Phaser.Scene {
     this.plannerButton.forEach((o) => o.setVisible(show));
   }
 
-  // 상태창 바로 아래의 작은 [?] 버튼: 튜토리얼을 다시 봅니다(게스트 · 재학생 같은 자리, src/ui/hudLayout.js helpButtonRect).
+  // 상태창 바로 아래의 작은 버튼 둘(게스트 · 재학생 같은 자리, src/ui/hudLayout.js): [도움말] 튜토리얼 다시 보기 · [출석] 출석 창.
+  // 휴대폰은 버튼 자체가 44px(css) 이상으로 커집니다.
   renderHelpButton() {
-    const open = () => this.scene.get("Campus").openTutorial();
-    const r = helpButtonRect();
-    addButton(this, r.x, r.y, r.w, r.h, t("tutHelp"), open, { size: HELP_BUTTON.font, border: COLOR.line, color: "#f2c94c" });
-    if (isTouchDevice()) {
-      const touch = helpButtonTouchRect();
-      this.add.zone(touch.x, touch.y, touch.w, touch.h).setOrigin(0).setInteractive().on("pointerdown", open);
-    }
+    const campus = () => this.scene.get("Campus");
+    const screen = { touch: isTouchDevice(), displayScale: this.displayScale() };
+    const style = { size: SIDE_BUTTON.font, border: COLOR.line, color: "#f2c94c" };
+    const help = helpButtonRect(screen);
+    addButton(this, help.x, help.y, help.w, help.h, t("helpButton"), () => campus().openTutorial(), style);
+    const attend = attendButtonRect(screen);
+    addButton(this, attend.x, attend.y, attend.w, attend.h, t("attendButton"), () => campus().openCheckIn(), style);
   }
 
   renderStatus() {

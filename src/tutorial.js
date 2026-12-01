@@ -34,7 +34,7 @@ export const TUTORIAL_STEPS = [
   { id: "daily", target: "daily", body: "tutDaily", exp: "tutDailyExp" },
   { id: "minimap", target: "minimap", body: "tutMap", bodyTouch: "tutMapTouch" },
   { id: "deadline", target: "deadline", body: "tutDeadline", bodyTouch: "tutDeadlineTouch" },
-  { id: "checkin", target: "help", body: "tutCheckIn", exp: "tutCheckInExp", closing: "tutBye" },
+  { id: "checkin", target: "attend", body: "tutCheckIn", exp: "tutCheckInExp", closing: "tutBye" },
 ];
 
 // 문구에 넣는 숫자(모두 규칙 상수에서)
@@ -83,9 +83,13 @@ export function paginateLines(lines, perPage) {
  * press(): 스페이스 · 화면 탭 · [→ (다음)] 한 번.
  *   글이 나오는 중이면 한 번에 다 보여 주고("reveal"), 다 나온 뒤면 같은 단계의 다음 쪽("page") → 다음 단계("step") → 끝("done").
  * revealed(): 글이 다 나왔을 때 화면이 알려 줍니다(▼가 깜빡이기 시작).
+ * close(): 끝까지 봤거나 건너뛰었을 때. 닫은 뒤의 press()는 "closed"(아무 일도 하지 않음).
  */
 export function createTutorialFlow(stepCount, pagesOf) {
-  const state = { step: 0, page: 0, typing: true, done: false };
+  // closed: 창을 닫았는지(끝까지 봄 · 건너뜀). 이 상태는 열 때마다 새로 만들어야 합니다 —
+  // Phaser는 장면을 멈췄다 다시 띄워도 같은 장면 객체를 쓰므로, 닫힘 표시를 장면에 두고 되돌리지 않으면
+  // 다시 연 튜토리얼에서 탭 · 스페이스 · [건너뛰기]가 모두 먹지 않습니다(12/2 버그). 그래서 닫힘 표시도 여기 둡니다.
+  const state = { step: 0, page: 0, typing: true, done: false, closed: false };
   return {
     state,
     hasNextPage: () => state.page + 1 < pagesOf(state.step),
@@ -93,6 +97,7 @@ export function createTutorialFlow(stepCount, pagesOf) {
       state.typing = false;
     },
     press() {
+      if (state.closed) return "closed";
       if (state.done) return "done";
       if (state.typing) {
         state.typing = false;
@@ -115,6 +120,13 @@ export function createTutorialFlow(stepCount, pagesOf) {
     skip() {
       state.done = true;
       return "done";
+    },
+    // 창을 닫습니다. 처음 부를 때만 true(본 기록 저장 · 닫기를 한 번만 하게), 그 뒤로는 false.
+    close() {
+      if (state.closed) return false;
+      state.closed = true;
+      state.done = true;
+      return true;
     },
   };
 }

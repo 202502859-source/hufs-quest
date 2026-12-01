@@ -6,7 +6,6 @@ import { TUTORIAL_STEPS, createTutorialFlow, markTutorialSeen, paginateLines, tu
 import { MARGIN } from "../ui/hudLayout.js";
 import { TUTORIAL_DIALOG, TUTORIAL_SKIP, tutorialCardRect, tutorialDialogRect, tutorialDimRects, tutorialTargetRect } from "../ui/tutorialLayout.js";
 import { COLOR, FONT, addButton, addLabel, drawPanel } from "../ui/widgets.js";
-import { noteTutorialTouch } from "../ui/touchDebug.js";
 
 /*
  * 첫 접속 튜토리얼(12/2 경험치 개편 3/3). 순서 · 글 · 진행은 src/tutorial.js, 자리 계산은 src/ui/tutorialLayout.js.
@@ -31,8 +30,15 @@ export class TutorialScene extends Phaser.Scene {
     super("Tutorial");
   }
 
+  // Phaser는 장면을 멈췄다(stop) 다시 띄워도(launch) 같은 객체를 쓰고 create()만 다시 부릅니다.
+  // 그래서 이 장면이 쓰는 값은 모두 여기서 새로 만듭니다(앞에 열었을 때의 값이 남지 않게).
+  // 닫힘 여부는 장면이 아니라 열 때마다 새로 만드는 진행 상태(this.flow, src/tutorial.js)에 둡니다.
   create({ onClose } = {}) {
     this.onClose = onClose;
+    this.box = null;
+    this.bodyText = null;
+    this.fullText = "";
+    this.shown = 0;
     this.guest = isGuest();
     this.touch = isTouchDevice();
     this.pages = new Map(); // 단계 번호 → 쪽 목록(대화창 폭으로 줄을 나눈 뒤 3줄씩)
@@ -42,12 +48,7 @@ export class TutorialScene extends Phaser.Scene {
     this.flow = createTutorialFlow(TUTORIAL_STEPS.length, (index) => this.pagesFor(index).length);
 
     // 화면 어디를 눌러도 넘어갑니다(버튼은 이 위에 있어 따로 받음).
-    // tapZone은 ?debug=touch 진단 기록이 크기를 읽습니다(src/ui/touchDebug.js).
-    this.tapZone = this.add.zone(0, 0, this.scale.width, this.scale.height).setOrigin(0).setInteractive();
-    this.tapZone.on("pointerdown", () => {
-      noteTutorialTouch("hit");
-      this.press();
-    });
+    this.add.zone(0, 0, this.scale.width, this.scale.height).setOrigin(0).setInteractive().on("pointerdown", () => this.press());
     this.input.keyboard.on("keydown-SPACE", (event) => {
       event.preventDefault?.();
       this.press();
@@ -243,20 +244,17 @@ export class TutorialScene extends Phaser.Scene {
 
   // 스페이스 · 화면 탭 · [→ (다음)]
   press() {
-    if (this.closed) return;
-    noteTutorialTouch("press");
     const result = this.flow.press();
     if (result === "reveal") this.reveal();
     else if (result === "page") this.startPage();
     else if (result === "step") this.drawStep();
-    else this.finish();
+    else if (result === "done") this.finish();
+    // "closed": 이미 닫은 뒤에 늦게 온 입력 — 아무 일도 하지 않음
   }
 
   // 끝까지 봤거나 건너뛰었을 때: 본 기록을 남기고 닫습니다.
   finish() {
-    if (this.closed) return;
-    this.closed = true;
-    this.flow.skip();
+    if (!this.flow.close()) return; // 이미 닫았으면 한 번 더 닫지 않음
     markTutorialSeen(session.mode);
     const onClose = this.onClose;
     this.onClose = null;

@@ -144,7 +144,7 @@ test("자정 넘김(시간 주입): 게스트는 스탬프 · 잠금 · 일일 �
   assert.equal(await refreshDailyIfNewDay({ now: new Date("2026-11-27T14:59:59Z"), api: env.api }), false, "아직 같은 날");
   const after = new Date("2026-11-27T15:00:30Z"); // 한국 시간 11/28 00:00:30
   assert.equal(await refreshDailyIfNewDay({ now: after, api: env.api }), true);
-  assert.deepEqual(session.daily, { date: "2026-11-28", quizCorrect: 0, quizGoal: 5, quizStreak: 0, searchCount: 0, searchGoal: 3, stamps: [], locked: [], boothTries: {}, rallyDone: false });
+  assert.deepEqual(session.daily, { date: "2026-11-28", quizCorrect: 0, quizGoal: 5, quizStreak: 0, searchCount: 0, searchGoal: 3, checkIn: { done: false, day: 1, exp: 0 }, stamps: [], locked: [], boothTries: {}, rallyDone: false });
   afterQuizAnswer(QUIZ[0].id, "guest", { now: after });
   assert.equal(session.daily.quizCorrect, 1, "새 날에는 같은 문제도 다시 셈");
   assert.equal((await submitBoothAnswer("union", right("union", "2026-11-28"), { now: after, api: env.api })).result, "ok", "새 날에는 잠금도 풀려 있음");

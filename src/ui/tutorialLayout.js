@@ -3,7 +3,7 @@
  * 좌표는 HUD와 같은 게임 좌표(W × H)입니다. 실제 HUD 자리(src/ui/hudLayout.js · searchBarLayout.js · firstScreen.js)를 그대로 가져와
  * 버튼이 옮겨지면 밝게 하는 자리도 같이 옮겨집니다.
  */
-import { HUD_BUTTON, MARGIN, STATUS_PANEL, helpButtonRect } from "./hudLayout.js";
+import { HUD_BUTTON, MARGIN, STATUS_PANEL, attendButtonRect, helpButtonRect } from "./hudLayout.js";
 import { SEARCH_BAR, searchBarBottom } from "./searchBarLayout.js";
 
 export const TUTORIAL_PAD = 6; // 밝게 하는 자리를 실제 버튼보다 이만큼 넓게
@@ -46,7 +46,9 @@ export function tutorialRawRect(target, { W, H, touch = false, displayScale = 1,
       return { x: W - inset - size, y: y - badge, w: size + badge, h: size + badge + (touch ? 4 : 18) };
     }
     case "help":
-      return helpButtonRect();
+      return helpButtonRect({ touch, displayScale });
+    case "attend":
+      return attendButtonRect({ touch, displayScale });
     case "card":
       return tutorialCardRect({ W });
     default:

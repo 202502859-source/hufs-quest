@@ -120,6 +120,10 @@ export function createFakeSupabase({ users = {}, now = () => new Date(), missing
           return Promise.resolve({ data: p, error: p ? null : { message: "not found" } });
         },
         then(resolve) {
+          // 출석 연속 일수용 조회(.eq("source", "check-in")): 오늘 것만이 아니라 최근 출석 줄 전체
+          if (table === "reward_log" && filters.source === "check-in") {
+            return Promise.resolve({ data: rewardLog.filter((r) => r.user_id === filters.user_id && r.source === "check-in"), error: null }).then(resolve);
+          }
           if (table === "reward_log") {
             const today = kstToday(now());
             const rows = rewardLog.filter(

@@ -51,7 +51,7 @@ test("재학생 진행 조회 · 출석 · 퀴즈 · 퀘스트 전체 흐름 및
     points: 0,
     completedQuests: [],
     quiz: { rewarded: [], answered: [], todayExp: 0, dailyCap: QUIZ_DAILY_CAP },
-    daily: { date: kstToday(), quizCorrect: 0, quizGoal: 5, quizStreak: 0, searchCount: 0, searchGoal: 3, stamps: [], locked: [], boothTries: {}, rallyDone: false },
+    daily: { date: kstToday(), quizCorrect: 0, quizGoal: 5, quizStreak: 0, searchCount: 0, searchGoal: 3, checkIn: { done: false, day: 1, exp: 0 }, stamps: [], locked: [], boothTries: {}, rallyDone: false },
   });
 
   // 2. 출석 보상 (1회 ok -> 2회 already)

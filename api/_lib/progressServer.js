@@ -5,7 +5,7 @@
  * - 개인정보: 이메일·토큰·user_id를 로그나 오류 메시지에 남기지 않습니다.
  */
 import { createClient } from "@supabase/supabase-js";
-import { DAILY_QUIZ_GOAL, QUIZ_DAILY_CAP, SEARCH_DAILY_COUNT, dailyQuestKey, isDailyQuestRecord, kstToday, levelFromTotalExp } from "../../shared/progressRules.js";
+import { DAILY_QUIZ_GOAL, QUIZ_DAILY_CAP, SEARCH_DAILY_COUNT, checkInStatus, dailyQuestKey, kstDateMinus, isDailyQuestRecord, kstToday, levelFromTotalExp } from "../../shared/progressRules.js";
 import { STAMP_RALLY_IDS } from "../../shared/stampRally.js";
 
 const ALLOWED_DOMAIN = "@hufs.ac.kr";
@@ -171,7 +171,11 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
   const kstStart = `${today}T00:00:00+09:00`;
   const kstEnd = `${today}T23:59:59.999+09:00`;
 
-  const [profileRes, quizRes, questRes, rewardRes, streakRes, boothRes] = await Promise.all([
+  // 출석 연속 일수용: 출석 줄(12/2 출석 창). DB 함수 daily_check_in_v2가 세는 범위(400일)와 같게 읽어 같은 답이 나오게 합니다.
+  // (하루 한 줄이라 많아야 400줄. 범위를 더 좁히면 긴 연속에서 7일 주기가 어긋납니다.)
+  const checkInSince = `${kstDateMinus(today, 400)}T00:00:00+09:00`;
+
+  const [profileRes, quizRes, questRes, rewardRes, streakRes, boothRes, checkInRes] = await Promise.all([
     supabase.from("profiles").select("total_exp, points").eq("user_id", userId).single(),
     supabase
       .from("quiz_log")
@@ -192,12 +196,14 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
       .lte("created_at", kstEnd),
     supabase.from("daily_state").select("quiz_streak").eq("user_id", userId).eq("kst_date", today).maybeSingle(),
     supabase.from("rally_booth_state").select("building_id, held, locked, wrong_count").eq("user_id", userId).eq("kst_date", today),
+    supabase.from("reward_log").select("ref_id, exp").eq("user_id", userId).eq("source", "check-in").gte("created_at", checkInSince),
   ]);
 
   if (profileRes.error) throw profileRes.error;
   if (quizRes.error) throw quizRes.error;
   if (questRes.error) throw questRes.error;
   if (rewardRes.error) throw rewardRes.error;
+  if (checkInRes.error) throw checkInRes.error;
 
   const totalExp = Number(profileRes.data?.total_exp ?? 0);
   const points = Number(profileRes.data?.points ?? 0);
@@ -213,6 +219,8 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
   const quizCorrect = todayQuizRows.filter((row) => Number(row.exp ?? 0) > 0).length;
   // 오늘 검색 경험치를 받은 횟수(12/2 2/3, 화면 "+20 경험치 (오늘 2/3)")
   const searchCount = todayRows.filter((row) => row.source === "search" && Number(row.exp ?? 0) > 0).length;
+  // 오늘 출석 여부 · 연속 며칠째 · 오늘 받은 경험치. daily_check_in_v2와 같은 규칙(shared/progressRules.js checkInStatus), 새 SQL 없음.
+  const checkIn = checkInStatus((checkInRes.data ?? []).map((row) => ({ date: String(row.ref_id), exp: row.exp })), today);
   const quizStreak = Number(rowsOrEmptyIfMissing(streakRes)?.quiz_streak ?? 0);
   // 스탬프(12/2): 들고 있는지 · 잠금 · 틀린 횟수는 rally_booth_state가 정합니다(반납된 스탬프는 held = false).
   // 그 표에 줄이 없는 부스는 옛 방식대로 reward_log의 오늘 스탬프 줄(ref_id "YYYY-MM-DD:<buildingId>")이 있으면 받은 것으로 봅니다
@@ -253,6 +261,7 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
       quizStreak,
       searchCount,
       searchGoal: SEARCH_DAILY_COUNT,
+      checkIn,
       stamps,
       locked,
       boothTries,

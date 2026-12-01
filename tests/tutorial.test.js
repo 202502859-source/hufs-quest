@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { TUTORIAL_KEY, TUTORIAL_STEPS, createTutorialFlow, markTutorialSeen, paginateLines, shouldShowTutorial, tutorialText, tutorialVars } from "../src/tutorial.js";
 import { TUTORIAL_DIALOG, TUTORIAL_PAD, tutorialCardRect, tutorialDialogRect, tutorialDimRects, tutorialRawRect, tutorialTargetRect } from "../src/ui/tutorialLayout.js";
-import { HUD_BUTTON, MARGIN, STATUS_PANEL, helpButtonRect, helpButtonTouchRect, hudButtonRowRect, hudSideLayout, statusRect, guestLoginTouchRect } from "../src/ui/hudLayout.js";
+import { HUD_BUTTON, MARGIN, STATUS_PANEL, attendButtonRect, helpButtonRect, hudButtonRowRect, hudSideLayout, statusRect, guestLoginTouchRect } from "../src/ui/hudLayout.js";
 import { SEARCH_BAR, searchBarBottom } from "../src/ui/searchBarLayout.js";
 import { padLayout } from "../src/ui/firstScreen.js";
 import { WORLD_H, WORLD_W } from "../src/data/campusV2.js";
@@ -22,7 +22,7 @@ const both = (fn) => {
 
 test("순서: 9단계(이동 → 상태창 → 검색창 → 퀴즈 상자 → 팻말 · 부스 → 일일 퀘스트 → 미니맵 → 마감 공지 → 출석 · 끝인사), 돌림판 설명 없음", () => {
   assert.deepEqual(TUTORIAL_STEPS.map((s) => s.id), ["move", "status", "search", "quiz", "rally", "daily", "minimap", "deadline", "checkin"]);
-  assert.deepEqual(TUTORIAL_STEPS.map((s) => s.target), ["move", "status", "search", "card", "card", "daily", "minimap", "deadline", "help"]);
+  assert.deepEqual(TUTORIAL_STEPS.map((s) => s.target), ["move", "status", "search", "card", "card", "daily", "minimap", "deadline", "attend"]);
   assert.equal(new Set(TUTORIAL_STEPS.map((s) => s.id)).size, TUTORIAL_STEPS.length);
   assert.equal(TUTORIAL_STEPS.at(-1).closing, "tutBye", "마지막 단계에 끝인사");
   const all = JSON.stringify(TUTORIAL_STEPS) + read("../src/tutorial.js").replace(/\/\/.*$/gm, "");
@@ -62,7 +62,8 @@ test("괄호 숫자는 progressRules.js 상수에서: 20씩 · +20 하루 3번 �
   assert.ok(text.rally.endsWith("(스탬프마다 +10, 틀리면 최근 스탬프 반납)"));
   assert.ok(text.daily.endsWith("(4곳 완주 +50)"));
   assert.ok(text.checkin.includes("(매일 +10, 연속이면 최대 +30)"));
-  assert.ok(text.checkin.split("\n")[1].includes("[?]"), "끝인사는 다시 보는 방법을 알려 줌");
+  assert.ok(text.checkin.split("\n")[1].includes("[도움말]"), "끝인사는 다시 보는 방법을 알려 줌");
+  assert.ok(text.checkin.includes("[출석]"), "출석 설명은 [출석] 버튼을 알려 줌");
   // 문구에는 숫자를 직접 적지 않음(상수가 바뀌면 같이 바뀜)
   const strings = read("../src/state.js").split("\n").filter((line) => /^\s*tut\w+Exp:/.test(line) && !line.includes("tutGuestExp"));
   assert.equal(strings.length, 6);
@@ -104,7 +105,7 @@ test("쪽 나누기: 대화창에 들어가는 줄 수(3)씩 묶고, 한 쪽에 
 test("넘기기: 글이 나오는 중에 누르면 한 번에 다 보여 주고, 한 번 더 누르면 다음 쪽 → 다음 설명 → 끝", () => {
   const pages = [1, 2, 1]; // 둘째 설명만 두 쪽
   const flow = createTutorialFlow(pages.length, (i) => pages[i]);
-  assert.deepEqual(flow.state, { step: 0, page: 0, typing: true, done: false });
+  assert.deepEqual(flow.state, { step: 0, page: 0, typing: true, done: false, closed: false });
   assert.equal(flow.press(), "reveal", "나오는 중 → 다 보여 줌");
   assert.equal(flow.hasNextPage(), false);
   assert.equal(flow.press(), "step");
@@ -191,7 +192,8 @@ test("밝게 하는 자리가 실제 HUD 자리와 맞음: PC · 휴대폰 가�
     const row = hudButtonRowRect(ctx);
     const button = { x: ctx.W - HUD_BUTTON.inset - HUD_BUTTON.size, y: ctx.H - (ctx.touch ? HUD_BUTTON.inset : HUD_BUTTON.insetWithKey) - HUD_BUTTON.size, w: HUD_BUTTON.size, h: HUD_BUTTON.size };
     assert.ok(inside(button, raw("deadline")) && raw("deadline").y >= row.y, `${ctx.label}: 마감 공지 버튼`);
-    assert.deepEqual(raw("help"), helpButtonRect(), `${ctx.label}: [?] 버튼`);
+    assert.deepEqual(raw("help"), helpButtonRect(ctx), `${ctx.label}: [도움말] 버튼`);
+    assert.deepEqual(raw("attend"), attendButtonRect(ctx), `${ctx.label}: [출석] 버튼(출석 설명에서 밝게 하는 자리)`);
     if (ctx.touch) assert.deepEqual(raw("move"), ctx.pad, `${ctx.label}: 휴대폰은 방향 버튼`);
     else assert.ok(overlap(raw("move"), { x: ctx.W / 2 - 1, y: ctx.H / 2 - 1, w: 2, h: 2 }), `${ctx.label}: PC는 캐릭터(화면 가운데)`);
     assert.deepEqual(raw("card"), tutorialCardRect(ctx));
@@ -227,36 +229,78 @@ test("대화창 자리: 기본은 아래, 아래쪽 버튼(마감 공지 · 휴�
   assert.equal(tutorialDialogRect({ W: 960, H: 540 }, null).top, false);
 });
 
-test("[?] 버튼: 상태창 바로 아래, 게스트 · 재학생 같은 자리. 상태창 · [로그인하기] 누르는 칸 · 검색창과 겹치지 않음", () => {
-  const r = helpButtonRect();
-  assert.deepEqual(r, { x: MARGIN, y: MARGIN + 58 + 4 + 6, w: 28, h: 24 });
-  for (const guest of [true, false]) assert.ok(!overlap(r, statusRect(guest)), "상태창과 안 겹침");
-  const touch = helpButtonTouchRect();
-  assert.ok(inside(r, touch) && !overlap(touch, guestLoginTouchRect()) && !overlap(touch, statusRect(true)), "휴대폰 누르는 칸이 상태창을 침범하지 않음");
-  assert.ok(touch.x + touch.w < SEARCH_BAR.left);
-  // 휴대폰 방향 버튼(누르는 범위)과도 겹치지 않음
-  for (const sc of SCREENS.filter((s) => s.touch)) {
-    const zone = padLayout(sc).zone;
-    assert.ok(!overlap(touch, zone), `${sc.name}: 방향 버튼 누르는 범위와 안 겹침`);
+test("다시 열기(12/2 버그): 끝까지 본 뒤 [도움말]로 다시 열어도 넘기기 · 건너뛰기가 됨 — 닫힘 표시는 열 때마다 새로", () => {
+  // Phaser는 장면을 stop → launch해도 같은 장면 객체를 쓰고 create()만 다시 부릅니다. 장면 객체를 흉내 내 같은 일을 해 봅니다.
+  const scene = { closes: 0 };
+  const create = () => (scene.flow = createTutorialFlow(TUTORIAL_STEPS.length, () => 1)); // TutorialScene.create()가 하는 일
+  const press = () => {
+    const result = scene.flow.press();
+    if (result === "done") finish();
+    return result;
+  };
+  const finish = () => {
+    if (!scene.flow.close()) return false; // TutorialScene.finish()
+    scene.closes += 1;
+    return true;
+  };
+
+  // 열기 → 9단계를 끝까지
+  create();
+  for (let i = 0; i < TUTORIAL_STEPS.length; i++) {
+    assert.equal(press(), "reveal", `${i + 1}단계 글 다 보여 주기`);
+    assert.equal(press(), i + 1 < TUTORIAL_STEPS.length ? "step" : "done", `${i + 1}단계 넘기기`);
   }
+  assert.deepEqual([scene.closes, scene.flow.state.closed], [1, true]);
+  assert.equal(press(), "closed", "닫은 뒤에 늦게 온 탭은 무시");
+  assert.equal(finish(), false, "닫은 뒤의 [건너뛰기]도 한 번 더 닫지 않음");
+  assert.equal(scene.closes, 1);
+
+  // 다시 열기 → 넘어감
+  create();
+  assert.deepEqual(scene.flow.state, { step: 0, page: 0, typing: true, done: false, closed: false }, "다시 열면 처음 상태");
+  assert.equal(press(), "reveal");
+  assert.equal(press(), "step");
+  assert.equal(scene.flow.state.step, 1, "다시 연 뒤에도 탭 · 스페이스로 넘어감");
+  // 다시 연 튜토리얼에서 [건너뛰기]
+  assert.equal(finish(), true, "다시 연 뒤에도 [건너뛰기]가 됨");
+  assert.equal(scene.closes, 2);
+
+  // 세 번째(게스트로 본 뒤 로그인해서 자동으로 다시 뜨는 경우도 같은 길)
+  create();
+  assert.equal(press(), "reveal");
+  assert.equal(finish(), true);
+
+  // 장면 코드: 닫힘 표시를 장면 객체에 두지 않고, create()가 진행 상태를 새로 만듦
+  for (const file of ["../src/scenes/TutorialScene.js", "../src/scenes/CheckInScene.js"]) {
+    const code = read(file);
+    const body = code.slice(code.indexOf("  create({ onClose } = {}) {"));
+    assert.ok(code.includes("  create({ onClose } = {}) {"), file);
+    if (file.includes("Tutorial")) {
+      assert.ok(!/this\.closed\b/.test(code), "TutorialScene: 닫힘 표시를 장면에 두지 않음");
+      assert.ok(body.includes("this.flow = createTutorialFlow(") && code.includes("if (!this.flow.close()) return;"));
+    } else {
+      assert.ok(body.indexOf("this.closing = false;") > 0 && body.indexOf("this.closing = false;") < body.indexOf("this.add.zone("), "CheckInScene: create() 앞부분에서 닫힘 표시를 되돌림");
+    }
+  }
+  assert.ok(!read("../src/main.js").includes("touchDebug"), "?debug=touch 진단 기록은 지움");
 });
 
-test("화면 연결: 처음 들어오면 자동, [?]로 다시 보기, 건너뛰기 · 넘기기 · 입력 막기", () => {
+test("화면 연결: 처음 들어오면 자동, [도움말]로 다시 보기, 건너뛰기 · 넘기기 · 입력 막기", () => {
   const campus = read("../src/scenes/CampusScene.js");
-  assert.ok(campus.includes("if (shouldShowTutorial(session.mode)) this.time.delayedCall("), "처음 캠퍼스에 들어오면 자동으로");
-  const open = campus.slice(campus.indexOf("  openTutorial() {"), campus.indexOf("  // Phaser는 게임 위 HTML 창을 누른 클릭도"));
-  for (const needle of ["this.stopPlayer();", "this.input.keyboard.enabled = false;", "this.setHudInput(false);", 'this.searchBar.setTutorial("dim");', "this.scene.pause();", 'this.scene.launch("Tutorial"']) {
+  assert.ok(campus.includes("const firstVisit = shouldShowTutorial(session.mode);") && campus.includes("if (!firstVisit || !this.openTutorial()) this.showPendingCheckIn();"), "처음 캠퍼스에 들어오면 자동으로");
+  const open = campus.slice(campus.indexOf("  openHudModal(key, afterClose) {"), campus.indexOf("  // Phaser는 게임 위 HTML 창을 누른 클릭도"));
+  for (const needle of ["this.stopPlayer();", "this.input.keyboard.enabled = false;", "this.setHudInput(false);", 'this.searchBar.setTutorial("dim");', "this.scene.pause();", "this.scene.launch(key, {"]) {
     assert.ok(open.includes(needle), `튜토리얼 동안 막기: ${needle}`);
   }
   assert.ok(open.includes("this.anyOverlayOpen()"), "다른 창이 열려 있으면 열지 않음");
   const bar = read("../src/ui/searchBar.js");
   assert.ok(bar.includes("input.disabled = on;") && bar.includes("if (on) release();"), "검색창 입력을 끄고 포커스를 뺌(스페이스가 들어가지 않게)");
   const hud = read("../src/scenes/HudScene.js");
-  assert.ok(hud.includes('this.scene.get("Campus").openTutorial()') && hud.includes('t("tutHelp")'), "[?] 버튼");
+  assert.ok(hud.includes("campus().openTutorial()") && hud.includes('t("helpButton")'), "[도움말] 버튼");
   const scene = read("../src/scenes/TutorialScene.js");
-  assert.ok(scene.includes('"keydown-SPACE"') && scene.includes('this.tapZone.on("pointerdown", () => {'), "스페이스 · 화면 탭으로 넘기기");
+  assert.ok(scene.includes('"keydown-SPACE"') && scene.includes('.on("pointerdown", () => this.press())'), "스페이스 · 화면 탭으로 넘기기");
   assert.ok(scene.includes('t("tutSkip")') && scene.includes('t("tutNext")') && scene.includes('"▼"'), "건너뛰기 · [→ (다음)] · ▼");
   assert.ok(scene.includes("markTutorialSeen(session.mode);"), "끝내거나 건너뛰면 본 기록 저장");
   assert.ok(!/innerHTML|insertAdjacentHTML/.test(scene));
-  assert.ok(read("../src/main.js").includes("BoothScene, TutorialScene],"), "가장 위에 그려지도록 장면 목록 맨 끝");
+  assert.ok(read("../src/main.js").includes("BoothScene, TutorialScene, CheckInScene],"), "가장 위에 그려지도록 장면 목록 맨 끝");
 });
