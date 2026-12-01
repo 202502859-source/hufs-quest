@@ -11,8 +11,8 @@
 //   예외(11/30 결정: 이종헌): 어려움(level: "hard") 문제만 같은 건물의 헷갈리는 시설을 오답으로 씁니다(예: 정보지원팀 · 정보전략팀 · 정보시스템팀).
 //     쉬움 · 보통 문제에 같은 건물 오답이 들어가면 테스트가 실패합니다.
 // - 난이도(level): easy(한 가지 사실) · medium(용도와 시설 묶기) · hard(같은 건물의 헷갈리는 시설 구분).
-//   건물당 쉬움 3 · 보통 3 · 어려움 2(8문제), 인문과학관만 2 · 2 · 2(6문제, 공식 출처 시설이 7곳뿐이라 같은 시설을 두 번 묻지 않음). 모두 30문제.
-// - id는 바꾸지 않습니다(11/30 PM 결정으로 내용은 교육 목적에 맞게 교체). id 순서가 날짜별 출제 순서입니다.
+//   국제학사 · 본관은 쉬움 3 · 보통 3 · 어려움 2(8문제), 도서관은 3 · 3 · 1(7문제, 12/1 library-7 삭제), 인문과학관은 2 · 2 · 2(6문제, 공식 출처 시설이 7곳뿐이라 같은 시설을 두 번 묻지 않음). 모두 29문제.
+// - id는 바꾸지 않습니다(11/30 PM 결정으로 내용은 교육 목적에 맞게 교체). 문제를 빼도 남은 id는 당겨 쓰지 않습니다. 배열 순서가 날짜별 출제 순서입니다.
 // - 문제 속 따옴표 글귀는 근거 항목의 "하는 일"(does) 또는 "주요 기능"(details) 한 줄에 글자 그대로 있어야 합니다.
 // - 운영시간 · 전화번호 · 이메일은 묻지 않습니다.
 // - 출처가 외부 참고(SOURCES의 kind: "external")인 항목은 문제 · 정답 · 오답 보기에 쓰지 않습니다.
@@ -34,7 +34,7 @@ export const isRallyStop = (buildingId) => STAMP_RALLY_IDS.includes(buildingId);
 const opt = (ko, en, from) => ({ text: { ko, en: en ?? ko }, from });
 
 /*
- * 건물마다 3지선다 후보 8개(인문과학관 6개). answer는 options에서 정답의 번호(0부터)입니다.
+ * 건물마다 3지선다 후보 8개(도서관 7개 · 인문과학관 6개). answer는 options에서 정답의 번호(0부터)입니다.
  * 문제별 근거 원문은 docs/booth-facilities-check.md에 표로 있습니다.
  * 출처 링크(SOURCES): libFloor https://lib.hufs.ac.kr/service/facility/floor · phone https://www.hufs.ac.kr/hufs/11159/subview.do
  *   lifeguide2026 https://www.hufs.ac.kr/hufs/11415/subview.do · cert https://www.hufs.ac.kr/hufs/11304/subview.do
@@ -99,16 +99,8 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 1,
       basis: { office: "무인반납기", field: "name · does", src: ["lifeguide2026"] },
     },
-    {
-      // 근거: library.offices "제4자유열람실"(4F) 주요 기능 "노트북 사용 가능" — 출처 libFloor · libHours · team1124(노트북 줄의 근거는 libHours)
-      // 어려움: 오답은 같은 건물의 다른 열람실(제2 · 제3자유열람실 = "노트북 사용 금지"). 제1자유열람실도 가능하지만 보기에 없음
-      id: "library-7",
-      level: "hard",
-      question: { ko: "도서관 자유열람실 중 노트북을 쓸 수 있는 곳은?", en: "Which Library reading room allows laptops?" },
-      options: [opt("제2자유열람실", "Reading Room 2", "library"), opt("제3자유열람실", "Reading Room 3", "library"), opt("제4자유열람실", "Reading Room 4", "library")],
-      answer: 2,
-      basis: { office: "제4자유열람실", field: "name · details", src: ["libFloor", "libHours", "team1124"] },
-    },
+    // library-7(노트북을 쓸 수 있는 자유열람실)은 12/1에 뺐습니다: 리뷰(현규)에서 도서관 이용시간 페이지 · 길라잡이 · 수집본 어디에서도 근거 문구를 확인하지 못함.
+    // id는 당겨 쓰지 않습니다(library-8은 그대로). 근거(안내 그림)가 확인되면 같은 id로 되살립니다.
     {
       // 근거: library.offices "학술연구자료실"(4F) 주요 기능 "참고자료(백과사전 · 연감 · 통계 등), 관외 대출 불가" — 출처 phone · libHours · lifeguide2026
       // 어려움: 오답은 같은 건물의 다른 시설(일반자료실 · 스마트플라자)
@@ -338,7 +330,7 @@ export const STAMP_RALLY_QUESTIONS = {
 // "YYYY-MM-DD"(한국 날짜, progressRules.js kstToday) → 1970-01-01부터의 날 수
 const dayNumber = (kstDate) => Math.floor(Date.parse(`${kstDate}T00:00:00Z`) / 86_400_000);
 
-// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(8문제면 8일, 6문제면 6일에 한 바퀴).
+// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(8문제면 8일, 7문제면 7일, 6문제면 6일에 한 바퀴).
 // 후보가 0개면 null("준비 중"), 1개면 매일 그 문제.
 export function boothQuestionFor(buildingId, kstDate) {
   const list = STAMP_RALLY_QUESTIONS[buildingId];
