@@ -63,6 +63,20 @@ export function checkInOutcome(runBefore = 0) {
   return { day, base: CHECKIN_EXP, bonus, exp: CHECKIN_EXP + bonus };
 }
 
+// 검색 경험치(12/2): 로그인 학생이 빠른 검색창에서 근거 있는 답(mode "ai" · "evidence")을 받으면 경험치 20, 한국 날짜 하루 3번 · 60까지.
+// 못 찾음 · 되묻기 · 한도 · 로컬 · 같은 날 같은 질문 반복은 0. 판정은 서버가 서명 영수증으로 합니다(api/_lib/searchReceipt.js · api/search-reward.js).
+export const SEARCH_REWARD_EXP = 20;
+export const SEARCH_DAILY_COUNT = 3;
+export const SEARCH_DAILY_CAP = 60;
+export const SEARCH_REWARD_MODES = ["ai", "evidence"];
+// 검색 경험치 요청 하나의 결과(DB 함수 grant_search_reward와 같은 규칙 — 가짜 진행 저장 · 테스트용 가짜 DB가 씁니다).
+// alreadyAsked: 오늘 같은 질문으로 이미 받았는지, todayCount · todayExp: 오늘 검색으로 받은 횟수 · 경험치
+export function searchRewardOutcome({ alreadyAsked = false, todayCount = 0, todayExp = 0 }) {
+  if (alreadyAsked) return { result: "already", exp: 0, count: todayCount };
+  if (todayCount >= SEARCH_DAILY_COUNT || todayExp + SEARCH_REWARD_EXP > SEARCH_DAILY_CAP) return { result: "cap", exp: 0, count: todayCount };
+  return { result: "ok", exp: SEARCH_REWARD_EXP, count: todayCount + 1 };
+}
+
 // 지도 신고("실제와 달라요")가 반영(accepted)되면 신고마다 1번(서로 다른 신고는 제한 없음).
 // 지급은 DB 트리거(supabase/010_map_reports.sql)가 하므로 값을 바꾸면 그 파일의 v_exp도 같이 바꿉니다(tests/mapReport.test.js가 확인).
 export const MAP_REPORT_REWARD_EXP = 20;

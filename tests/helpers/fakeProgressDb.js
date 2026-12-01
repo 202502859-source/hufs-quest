@@ -3,7 +3,7 @@
 // (record_quiz_answer_v2 · daily_check_in_v2 · answer_rally_booth · record_sign_view)의 규칙을 흉내 냅니다.
 // 규칙 계산은 SQL과 같은 뜻의 shared 함수(quizAnswerOutcome · checkInOutcome · rallyBoothAnswer · rallySignView)를 씁니다.
 // ※ 이 가짜 DB는 서버 함수(api/*)의 연결만 확인합니다. SQL 자체는 Supabase에서 실행한 뒤 Preview로 확인합니다.
-import { checkInOutcome, kstDateMinus, kstToday, quizAnswerOutcome } from "../../shared/progressRules.js";
+import { checkInOutcome, kstDateMinus, kstToday, quizAnswerOutcome, searchRewardOutcome } from "../../shared/progressRules.js";
 import { emptyRallyState, rallyBoothAnswer, rallySignView } from "../../shared/stampRally.js";
 
 export function createMockRes() {
@@ -215,6 +215,18 @@ export function createFakeSupabase({ users = {}, now = () => new Date(), missing
           }
         }
         return { data: [{ result: outcome.result, gained_exp: gained, returned_building: outcome.returned }], error: null };
+      }
+
+      if (fn === "grant_search_reward") {
+        if (missingNewTables) return { data: null, error: { code: "PGRST202", message: "function not found" } };
+        const ref = `${today}:${params.p_question_hash}`;
+        const rows = rewardLog.filter((r) => r.user_id === uid && r.source === "search" && r.day === today);
+        const outcome = searchRewardOutcome({ alreadyAsked: rows.some((r) => r.ref_id === ref), todayCount: rows.length, todayExp: rows.reduce((s, r) => s + r.exp, 0) });
+        if (outcome.result === "ok") {
+          rewardLog.push({ user_id: uid, source: "search", ref_id: ref, exp: params.p_reward_exp, points: 0, day: today });
+          prof.total_exp += params.p_reward_exp;
+        }
+        return { data: [{ result: outcome.result, gained_exp: outcome.result === "ok" ? params.p_reward_exp : 0, today_count: outcome.count }], error: null };
       }
 
       if (fn === "record_sign_view") {
