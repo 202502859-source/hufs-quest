@@ -397,6 +397,13 @@ const LIB_HOURS = L(
 // 서울도서관 로비(라운지층 카페라운지 · 스터디라운지) 운영시간(libHoursFall2026 "2026년 2학기 도서관 운영시간 안내" 이미지의 로비 줄, 9/1~12/21, 11/30 확인)
 // 12/1: 공휴일 휴관이 빠져 있어 더함. 근거 libHoursFall2026 "※ 공휴일은 휴관입니다.(자유열람실 정상운영)" + libExamNotice2026 로비 줄 "휴실, 일요일 09:00~17:00"(공휴일 열)
 const LOBBY_HOURS = L("평일 09:00~21:00 · 토요일 · 일요일 09:00~17:00 · 공휴일 휴관", "Weekdays 09:00-21:00 · Saturdays and Sundays 09:00-17:00 · Closed on holidays");
+// 맨 위 "서울캠퍼스 도서관 안내" 운영시간(12/1, #174): 자료실 시간(LIB_HOURS)만 적으면 도서관 전체가 일요일에 닫는 것처럼 보여,
+// "자료실 기준"임을 밝히고 일요일에 여는 곳을 함께 적음. 근거 libHoursFall2026 로비 줄 "9:00 - 21:00 | 9:00 - 17:00 | 9:00 - 17:00"(일요일 열 09:00~17:00)
+//   · 자유열람실 줄(일요일 열 "24시간 운영" · "6:00 - 23:00") · "※ 공휴일은 휴관입니다.(자유열람실 정상운영)". 옮긴 표는 docs/booth-facilities-check.md 1장.
+const LIB_GUIDE_HOURS = L(
+  `자료실 기준: ${LIB_HOURS.ko} (로비 일요일 09:00~17:00 · 자유열람실은 일요일 · 공휴일도 운영)`,
+  `Collection rooms: ${LIB_HOURS.en} (Lobby: Sundays 09:00-17:00 · Reading rooms also open on Sundays and holidays)`
+);
 
 export const BUILDING_INFO = {
   main: {
@@ -935,7 +942,7 @@ export const BUILDING_INFO = {
         ...OFFICE,
         top: true,
         phone: ["02-2173-2472~4"],
-        hours: LIB_HOURS,
+        hours: LIB_GUIDE_HOURS,
         details: L(
           [
             "지상 6층, 60만 권 자료실 · 70만 권 보존서고",
@@ -957,7 +964,7 @@ export const BUILDING_INFO = {
           ]
         ),
         // 좌석 수(PC존 · 노트북존)는 도서관 홈페이지 층별안내 1F 값(11/30 종헌 결정: 길라잡이 90 · 129석보다 최신)
-        extraSrc: { hours: "team1124", details: ["lifeguide2026", "libFloor", "libExamBanner2026"] },
+        extraSrc: { hours: ["team1124", "libHoursFall2026"], details: ["lifeguide2026", "libFloor", "libExamBanner2026"] },
         checkedAt: ADDED_1201,
       }),
       // 6F (서울도서관 홈페이지 층별안내). 영어 이름은 examSite(공공인재개발원 홈페이지 첫 화면, 11/30)
