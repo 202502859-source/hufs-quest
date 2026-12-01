@@ -40,12 +40,12 @@ test("서버가 보낸 완료 기록에 화면 목록에 없는 퀘스트 id가 
 test("daily가 없는 옛 응답은 0으로, 있으면 그대로 session.daily에 들어감", () => {
   applyProgress(progress([]));
   assert.deepEqual([session.daily.quizCorrect, session.daily.stamps, session.daily.rallyDone], [0, [], false]);
-  const daily = { date: "2026-11-27", quizCorrect: 3, quizGoal: 5, quizStreak: 3, searchCount: 2, searchGoal: 3, stamps: ["library", "union"], locked: ["main"], boothTries: { main: 1 }, rallyDone: false };
+  const daily = { date: "2026-11-27", quizCorrect: 3, quizGoal: 5, quizStreak: 3, searchCount: 2, searchGoal: 3, checkIn: { done: true, day: 3, exp: 20 }, stamps: ["library", "union"], locked: ["main"], boothTries: { main: 1 }, rallyDone: false };
   applyProgress(progress([], daily));
   assert.deepEqual(session.daily, daily);
   // 12/2 이전 모양(locked · boothTries · quizStreak 없음)의 응답도 오류 없이 빈 값으로
   applyProgress(progress([], { date: "2026-11-27", quizCorrect: 1, quizGoal: 5, stamps: ["library"], rallyDone: false }));
-  assert.deepEqual([session.daily.locked, session.daily.boothTries, session.daily.quizStreak], [[], {}, 0]);
+  assert.deepEqual([session.daily.locked, session.daily.boothTries, session.daily.quizStreak, session.daily.checkIn], [[], {}, 0, { done: false, day: 1, exp: 0 }]);
 });
 
 test("문구(한/영): 일일 퀘스트 창 · 부스 · 팻말", () => {
@@ -72,9 +72,7 @@ test("문구(한/영): 일일 퀘스트 창 · 부스 · 팻말", () => {
   assert.deepEqual(both("boothReturned", { place: "도서관" }), ["도서관 스탬프를 반납했어요", "Returned the 도서관 stamp"]);
   assert.equal(both("boothLockedHint")[0], "옆 '시설 안내문'을 다시 보고 오면 재도전할 수 있어요");
   assert.deepEqual(both("stampCollectedExp", { n: 2, total: 4, exp: 10 }), ["스탬프 획득! (2/4)  +10 EXP", "Stamp collected! (2/4)  +10 EXP"]);
-  // 12/2 출석 · 연속 정답 알림
-  assert.deepEqual(both("checkInReward", { day: 1, base: 10 }), ["출석 1일째 +10", "Check-in day 1 +10"]);
-  assert.deepEqual(both("checkInRewardStreak", { day: 3, base: 10, bonus: 10 }), ["출석 3일째 +10 · 연속 보너스 +10", "Check-in day 3 +10 · streak bonus +10"]);
+  // 12/2 연속 정답 알림(출석 알림은 출석 창으로 바뀜 — tests/checkIn.test.js)
   assert.deepEqual(both("quizStreakLabel"), ["연속 정답", "Streak"]);
   assert.equal(both("quizCap", { cap: 120, count: 5 })[0], "오늘 퀴즈 경험치를 다 받았어요(정답 5개 · 120 EXP까지). 문제는 계속 풀 수 있어요.");
   assert.deepEqual(both("boothAlready"), ["오늘 이 부스 스탬프는 이미 받았어요", "You already got today's stamp here"]);

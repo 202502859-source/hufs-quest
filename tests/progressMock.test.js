@@ -28,7 +28,7 @@ test("새 계정은 Lv.1 · 경험치 0, 응답 모양이 문서와 같다", () 
     points: 0,
     completedQuests: [],
     quiz: { rewarded: [], answered: [], todayExp: 0, dailyCap: 120 },
-    daily: { date: progress.daily.date, quizCorrect: 0, quizGoal: 5, quizStreak: 0, searchCount: 0, searchGoal: 3, stamps: [], locked: [], boothTries: {}, rallyDone: false },
+    daily: { date: progress.daily.date, quizCorrect: 0, quizGoal: 5, quizStreak: 0, searchCount: 0, searchGoal: 3, checkIn: { done: false, day: 1, exp: 0 }, stamps: [], locked: [], boothTries: {}, rallyDone: false },
   });
 });
 

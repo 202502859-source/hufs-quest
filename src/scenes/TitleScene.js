@@ -6,7 +6,7 @@ import { preloadCampusBake, prepaintCampusV2 } from "../gfx/campusV2Texture.js";
 import { WORLD } from "../data/world.js";
 import { AUTH_MODE, restoreSession, signOut } from "../data/auth.js";
 import { checkIn, getProgress } from "../data/progressApi.js";
-import { applyProgress, notifyReward, onLangChange, session, t } from "../state.js";
+import { applyProgress, onLangChange, session, t } from "../state.js";
 import { createLoginOverlay } from "../ui/loginOverlay.js";
 import { COLOR, addButton, addLabel, addLangButtons, centerLayout } from "../ui/widgets.js";
 
@@ -142,12 +142,9 @@ export class TitleScene extends Phaser.Scene {
     try {
       const response = await checkIn();
       applyProgress(response.progress);
-      // 출석 보상은 "ok"일 때만 알립니다. 캠퍼스에 들어가면 HUD가 띄웁니다.
-      // 예: "출석 3일째 +10 · 연속 보너스 +10"(1일째는 "출석 1일째 +10")
-      if (response.result === "ok") {
-        const streak = response.streak ?? { day: 1, base: response.gained.exp, bonus: 0 };
-        notifyReward(response.gained, streak.bonus > 0 ? "checkInRewardStreak" : "checkInReward", streak);
-      }
+      // 그날 첫 로그인(출석 결과 "ok")이면 캠퍼스에 들어가자마자 출석 창을 한 번 띄웁니다(CampusScene.showPendingCheckIn).
+      // 12/2: 예전의 위쪽 알림("출석 n일째 +10")은 출석 창과 겹쳐 띄우지 않습니다.
+      session.pendingCheckIn = response.result === "ok";
     } catch (error) {
       // 출석 저장에 실패해도 게임은 시작합니다. 다음 접속 때 다시 받습니다.
       console.warn("[progress] 출석 보상을 저장하지 못했습니다", { status: error?.status ?? null });

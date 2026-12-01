@@ -87,5 +87,15 @@ export function createSearchBar(game, onSubmit) {
     clear() {
       input.value = "";
     },
+    // 튜토리얼(12/2) 동안: 입력을 막고("dim" · "lit" 둘 다) 스페이스 · 글자가 들어가지 않게 포커스를 뺍니다.
+    // "dim"은 다른 기능을 설명하는 동안 흐리게, "lit"은 검색창을 설명하는 동안 밝게, "off"는 평소대로.
+    setTutorial(state) {
+      const on = state === "dim" || state === "lit";
+      input.disabled = on;
+      button.disabled = on;
+      form.style.pointerEvents = on ? "none" : "";
+      form.style.opacity = state === "dim" ? "0.28" : "";
+      if (on) release();
+    },
   };
 }

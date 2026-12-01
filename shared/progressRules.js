@@ -63,6 +63,27 @@ export function checkInOutcome(runBefore = 0) {
   return { day, base: CHECKIN_EXP, bonus, exp: CHECKIN_EXP + bonus };
 }
 
+/*
+ * 오늘의 출석 상태(12/2 출석 창). rows = 이 사용자의 출석 기록 [{ date: "YYYY-MM-DD"(한국 날짜), exp }] — reward_log의 'check-in' 줄.
+ * → { done: 오늘 출석했는지, day: 오늘이 연속 며칠째(1~7), exp: 오늘 받은 경험치(아직이면 0) }
+ * 연속 일수는 DB 함수 daily_check_in_v2와 같은 방법으로 셉니다: 어제부터 거꾸로, 기록이 이어진 날 수 → checkInOutcome.
+ * 오늘 아직 출석하지 않았으면 day는 "지금 출석하면 며칠째인지"입니다.
+ */
+export function checkInStatus(rows, today) {
+  const byDate = new Map((rows ?? []).map((row) => [row.date, Number(row.exp ?? 0)]));
+  let run = 0;
+  while (run < 400 && byDate.has(kstDateMinus(today, run + 1))) run += 1;
+  const done = byDate.has(today);
+  return { done, day: checkInOutcome(run).day, exp: done ? byDate.get(today) : 0 };
+}
+
+// 오늘이 연속 day일째일 때, 오늘부터 매일 이어서 출석하면 받는 값 count일치: [{ day, base, bonus, exp }]
+// 7일째 다음 날은 1일째로 돌아갑니다(checkInOutcome의 주기).
+export function checkInWeek(day = 1, count = CHECKIN_CYCLE_DAYS) {
+  const start = Math.max(1, Math.floor(Number(day) || 1)) - 1;
+  return Array.from({ length: count }, (_, i) => checkInOutcome(start + i));
+}
+
 // 검색 경험치(12/2): 로그인 학생이 빠른 검색창에서 근거 있는 답(mode "ai" · "evidence")을 받으면 경험치 20, 한국 날짜 하루 3번 · 60까지.
 // 못 찾음 · 되묻기 · 한도 · 로컬 · 같은 날 같은 질문 반복은 0. 판정은 서버가 서명 영수증으로 합니다(api/_lib/searchReceipt.js · api/search-reward.js).
 export const SEARCH_REWARD_EXP = 20;

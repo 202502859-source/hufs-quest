@@ -83,6 +83,27 @@ export function hudButtonRowRect({ W, H, touch }) {
 export const statusCenterX = () => MARGIN + STATUS_PANEL.w / 2;
 export const statusRect = (guest) => ({ x: 0, y: 0, w: MARGIN + STATUS_PANEL.w + STATUS_PANEL.shadow, h: MARGIN + (guest ? STATUS_PANEL.guest : STATUS_PANEL.student) + STATUS_PANEL.shadow });
 
+// 상태창 바로 아래 왼쪽에 세로로 붙는 작은 버튼 둘: [도움말](튜토리얼 다시 보기) · 그 아래 [출석](출석 창). 게스트 · 재학생 같은 자리.
+// 상태창 안은 208×58로 줄여 자리가 없어(게스트 창은 [로그인하기] 누르는 칸이 창 높이 전체) 창 아래에 붙였습니다.
+// 12/2: [?] 28×24 · 글자 14 → [도움말] 66×28 · 글자 15(글자 +1px · 높이 +4px, 폭은 "도움말" 글자에 맞춤), 같은 크기의 [출석] 추가.
+// 휴대폰: 실제 화면에서 가로 · 세로 모두 44px(css) 이상이 되도록 버튼 자체를 키웁니다(누르는 칸 = 보이는 버튼).
+export const SIDE_BUTTON = { w: 66, h: 28, gap: 6, font: 15, minTouchPx: 44 };
+export function sideButtonSize({ touch = false, displayScale = 1 } = {}) {
+  const need = touch ? Math.ceil(SIDE_BUTTON.minTouchPx / (displayScale || 1)) : 0;
+  return { w: Math.max(SIDE_BUTTON.w, need), h: Math.max(SIDE_BUTTON.h, need) };
+}
+export const helpButtonRect = (screen) => ({ x: MARGIN, y: MARGIN + STATUS_PANEL.guest + STATUS_PANEL.shadow + SIDE_BUTTON.gap, ...sideButtonSize(screen) });
+export const attendButtonRect = (screen) => {
+  const help = helpButtonRect(screen);
+  return { ...help, y: help.y + help.h + PANEL_SHADOW + SIDE_BUTTON.gap };
+};
+// 두 버튼을 합친 자리(그림자 포함). 휴대폰 방향키 누르는 범위가 이 자리를 피합니다(src/ui/firstScreen.js padLayout).
+export const sideButtonsRect = (screen) => {
+  const help = helpButtonRect(screen);
+  const attend = attendButtonRect(screen);
+  return { x: help.x, y: help.y, w: help.w + PANEL_SHADOW, h: attend.y + attend.h + PANEL_SHADOW - help.y };
+};
+
 /*
  * 게스트 상태창 안 오른쪽의 [로그인하기] 버튼(12/1 종헌 요청). 12/2: 창 폭이 248 → 208로 줄어 버튼 폭 84 → 76 · 오른쪽 여백 16 → 12, 배지 글자 16 → 14로 맞췄습니다.
  * - 자리: 윗줄("게스트 모드") 오른쪽. 버튼 몸통 17~39, 그림자 4px까지 43 → 아랫줄 안내 문구(44~)와 겹치지 않음. 그래서 안내 문구는 줄이거나 나누지 않음.

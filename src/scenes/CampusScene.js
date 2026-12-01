@@ -17,10 +17,14 @@ import { QuizBoxes } from "../quizBoxes.js";
 import { nextQuestion } from "../quizProgress.js";
 import { signOut } from "../data/auth.js";
 import { resetProgressCache } from "../data/progressApi.js";
-import { getLang, onLangChange, resetSession, t } from "../state.js";
+import { getLang, onLangChange, resetSession, session, t } from "../state.js";
 import { BOOTH_SIZE, BOOTH_TEXTURE, registerRallyTextures, signTexture } from "../gfx/rallyTextures.js";
 import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothArtRect, boothTalkPoint, feetHitBooth, feetHitSign, signArtRect } from "../data/stampRallySpots.js";
 import { noteSignViewed } from "../dailyQuests.js";
+import { shouldShowTutorial } from "../tutorial.js";
+
+// 이 장면들이 떠 있으면 튜토리얼 · 출석 창을 열지 않습니다(창 위에 창이 겹치지 않게).
+const MODAL_SCENES = ["Quiz", "Booth", "Map", "QuestInfo", "MockReg", "Tutorial", "CheckIn"];
 import { placeName, trackedDestination } from "../ui/campusMap.js";
 import { createPlannerOverlay } from "../ui/plannerOverlay.js";
 import { SHOW_OUT_OF_SCOPE } from "../data/features.js";
@@ -177,6 +181,15 @@ export class CampusScene extends Phaser.Scene {
     // 건물 NPC 대신, 화면 맨 위 검색창으로 언제든 AI 학사 안내원에게 물어볼 수 있습니다.
     this.searchBar ??= createSearchBar(this.game, (question) => this.askQuestion(question));
     this.searchBar.setVisible(true);
+    this.searchBar.setTutorial("off");
+    // 첫 접속 튜토리얼(12/2): 처음 캠퍼스에 들어온 사람에게 한 번(본 기록은 localStorage). HUD가 한 번 그려진 뒤에 엽니다.
+    // 그날 첫 로그인이면 출석 창도 한 번 자동으로 뜹니다(12/2). 튜토리얼이 뜨는 날은 튜토리얼이 끝난 뒤에.
+    const firstVisit = shouldShowTutorial(session.mode);
+    if (firstVisit || session.pendingCheckIn) {
+      this.time.delayedCall(700, () => {
+        if (!firstVisit || !this.openTutorial()) this.showPendingCheckIn();
+      });
+    }
     this.events.on("wake", () => {
       this.input.keyboard.resetKeys();
       this.searchBar.setVisible(true);
@@ -393,6 +406,46 @@ export class CampusScene extends Phaser.Scene {
     this.scene.pause();
   }
 
+  // HUD 좌표로 그리는 창 장면(튜토리얼 · 출석 창)을 엽니다. 열었으면 true.
+  // 떠 있는 동안 캐릭터 이동 · 키 입력 · HUD 버튼(다른 창 열기)을 멈추고, 검색창은 보이되 입력을 끕니다(스페이스가 검색창에 들어가지 않게).
+  openHudModal(key, afterClose) {
+    if (this.loggingOut || this.anyOverlayOpen() || MODAL_SCENES.some((scene) => this.scene.isActive(scene))) return false;
+    this.stopPlayer();
+    this.quizPrompt.setVisible(false);
+    this.officePrompt.setVisible(false);
+    this.boothPrompt.setVisible(false);
+    this.input.keyboard.enabled = false;
+    this.setHudInput(false);
+    this.searchBar.setTutorial("dim");
+    this.scene.launch(key, {
+      onClose: () => {
+        this.searchBar.setTutorial("off");
+        this.closeOverlay();
+        afterClose?.();
+      },
+    });
+    this.scene.pause();
+    return true;
+  }
+
+  // 튜토리얼(TutorialScene). 처음 들어왔을 때 자동으로, 그 뒤에는 상태창 아래 [도움말] 버튼으로 다시 봅니다.
+  // 처음 접속한 날은 튜토리얼이 끝난 뒤에 출석 창이 이어서 뜹니다(닫는 장면이 완전히 내려간 다음에 열리게 조금 뒤에).
+  openTutorial() {
+    return this.openHudModal("Tutorial", () => this.time.delayedCall(80, () => this.showPendingCheckIn()));
+  }
+
+  // 출석 창(CheckInScene). 상태창 아래 [출석] 버튼으로 열고, 그날 첫 로그인이면 한 번 자동으로 뜹니다.
+  openCheckIn() {
+    const opened = this.openHudModal("CheckIn");
+    if (opened) session.pendingCheckIn = false;
+    return opened;
+  }
+
+  // 그날 첫 로그인(출석 결과 ok, TitleScene이 표시해 둠)이면 출석 창을 한 번 띄웁니다.
+  showPendingCheckIn() {
+    if (session.pendingCheckIn) this.openCheckIn();
+  }
+
   // Phaser는 게임 위 HTML 창을 누른 클릭도 같은 좌표의 게임 버튼으로 처리합니다.
   // HTML 창이 열려 있는 동안 HUD(미니맵 · 로그아웃 · 아이콘) 입력을 꺼서 뒤쪽 버튼이 눌리지 않게 합니다.
   setHudInput(enabled) {
@@ -439,7 +492,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.dialog?.isOpen) this.dialog.close();
     this.searchBar.setVisible(false);
     this.searchBar.clear();
-    ["Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
+    ["CheckIn", "Tutorial", "Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
     resetSession();
     this.scene.start("Title", { openLogin: true });
   }
@@ -457,7 +510,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.mapReportOverlay?.isOpen()) this.mapReportOverlay.hide();
     this.searchBar.setVisible(false);
     this.searchBar.clear();
-    ["Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
+    ["CheckIn", "Tutorial", "Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
     await signOut();
     resetProgressCache();
     resetSession();

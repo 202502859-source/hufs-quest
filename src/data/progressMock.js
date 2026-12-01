@@ -12,6 +12,7 @@ import {
   SEARCH_DAILY_COUNT,
   STAMP_EXP,
   checkInOutcome,
+  checkInStatus,
   dailyQuestKey,
   dailyQuestReward,
   isDailyQuestRecord,
@@ -63,7 +64,7 @@ export function createMockServer({ now = () => new Date(), seed = null, question
     answered: [], // 처음 푼 순서
     rewarded: new Map(), // 문제 ID → { day: 보상 받은 날(한국 시간), exp }
     quizStreak: { day: null, count: 0 }, // 오늘의 연속 정답 수(날짜가 바뀌면 0)
-    checkIns: new Set(), // 출석한 한국 날짜
+    checkIns: new Map(), // 출석한 한국 날짜 → 그날 받은 경험치
     searches: new Map(), // "YYYY-MM-DD:<질문>" → 받은 경험치 (reward_log source 'search'와 같은 모양, 진짜 서버는 질문 대신 해시)
     rally: { day: null, state: emptyRallyState() }, // 오늘의 스탬프 랠리 상태(날짜가 바뀌면 비움)
   };
@@ -112,7 +113,7 @@ export function createMockServer({ now = () => new Date(), seed = null, question
     STAMP_RALLY_IDS.slice(0, stops).forEach((id) => scoreBooth(id, true));
     questions.slice(0, seed === "daily" ? 3 : seed === "quiz9" ? DAILY_QUIZ_GOAL - 1 : seed === "streak" ? 1 : 0).forEach((q) => scoreQuiz(q.id, true));
   } else if (seed === "checkin6") {
-    for (let i = 1; i <= 6; i++) db.checkIns.add(kstDateMinus(today(), i));
+    for (let i = 1; i <= 6; i++) db.checkIns.set(kstDateMinus(today(), i), checkInOutcome(6 - i).exp);
   } else if (seed === "already") {
     const pastDay = kstDateMinus(today(), 1);
     questions.forEach((q) => {
@@ -125,7 +126,7 @@ export function createMockServer({ now = () => new Date(), seed = null, question
       db.completedQuests.push(id);
       db.totalExp += QUEST_REWARD.exp;
     });
-    db.checkIns.add(today());
+    db.checkIns.set(today(), checkInOutcome(0).exp);
     db.totalExp += checkInOutcome(0).exp;
   }
 
@@ -153,6 +154,7 @@ export function createMockServer({ now = () => new Date(), seed = null, question
         quizStreak: streak(),
         searchCount: todaySearches().length,
         searchGoal: SEARCH_DAILY_COUNT,
+        checkIn: checkInStatus([...db.checkIns].map(([date, exp]) => ({ date, exp })), today()),
         stamps: rallyHeld(state),
         locked: rallyLocked(state),
         boothTries: rallyTries(state),
@@ -239,7 +241,7 @@ export function createMockServer({ now = () => new Date(), seed = null, question
       let run = 0;
       while (run < 400 && db.checkIns.has(kstDateMinus(today(), run + 1))) run += 1;
       const { day, base, bonus, exp } = checkInOutcome(run);
-      db.checkIns.add(today());
+      db.checkIns.set(today(), exp);
       const leveledUp = grant(exp);
       return { result: "ok", gained: { exp, points: 0 }, streak: { day, base, bonus }, leveledUp, progress: progress() };
     },
