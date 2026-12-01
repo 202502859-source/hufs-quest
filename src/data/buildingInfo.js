@@ -86,6 +86,10 @@ export const SOURCES = {
   // 서울도서관 홈페이지(2026-11-24 확인). 층별 상세는 floor-detail?tabIndex=1(B1F)~8(6F). 로그인 없이 열리는 공개 메뉴입니다.
   libFloor: { title: "서울도서관 홈페이지 > 층별안내", url: "https://lib.hufs.ac.kr/service/facility/floor" },
   libHours: { title: "서울도서관 홈페이지 > 이용시간", url: "https://lib.hufs.ac.kr/service/facility/hours" },
+  // 같은 이용시간 페이지에 걸린 이번 학기 전용 안내 이미지입니다(11/30 이종헌이 캡처해 글자로 옮김, 이미지 파일은 저장소에 넣지 않음).
+  // 페이지의 공통 표는 "평일 · 토요일 · 공휴일" 열이고, 이 이미지는 "평일 · 토요일 · 일요일" 열 + "공휴일은 휴관입니다.(자유열람실 정상운영)" 주석입니다. 학기 전용 안내를 따릅니다.
+  // 자유열람실 일요일 운영 · 노트북 사용 여부, 라운지층(로비) 운영시간의 근거. 옮긴 표 전체는 docs/booth-facilities-check.md 1장에 있습니다. 12/21 뒤(방학)에는 시간이 바뀝니다.
+  libHoursFall2026: { title: "서울도서관 홈페이지 > 이용시간(2026년 2학기 운영시간 안내 이미지, 9/1~12/21, 2026-11-30 확인)", url: "https://lib.hufs.ac.kr/service/facility/hours" },
   // 개인스터디룸 이용안내는 홈페이지에서 팝업으로 열려 따로 주소가 없습니다(문구는 이종헌이 홈페이지에서 옮김).
   libStudyRoom: { title: "서울도서관 홈페이지 > 개인스터디룸 이용안내", url: "https://lib.hufs.ac.kr/" },
   // 11/25 추가(#71 피드백)
@@ -377,7 +381,7 @@ const LIB_HOURS = L(
   "학기 중 평일 09:00~21:00 · 방학 중 평일 09:00~17:00 · 토요일 09:00~17:00 · 공휴일 폐실",
   "Semester weekdays 09:00-21:00 · Vacation weekdays 09:00-17:00 · Saturdays 09:00-17:00 · Closed on holidays"
 );
-// 서울도서관 로비(라운지층 카페라운지 · 스터디라운지) 운영시간(libHours "2026년 2학기 도서관 운영시간 안내" 로비 줄, 11/30)
+// 서울도서관 로비(라운지층 카페라운지 · 스터디라운지) 운영시간(libHoursFall2026 "2026년 2학기 도서관 운영시간 안내" 이미지의 로비 줄, 9/1~12/21, 11/30 확인)
 const LOBBY_HOURS = L("평일 09:00~21:00 · 토요일 · 일요일 09:00~17:00", "Weekdays 09:00-21:00 · Saturdays and Sundays 09:00-17:00");
 
 export const BUILDING_INFO = {
@@ -980,14 +984,14 @@ export const BUILDING_INFO = {
         ...OFFICE,
         hours: L("24시간 개방(평일 · 토요일 · 일요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, Sundays, holidays)"),
         details: L(["노트북 사용 가능"], ["Laptops allowed"]),
-        extraSrc: { hours: "libHours", details: "libHours" },
+        extraSrc: { hours: "libHoursFall2026", details: "libHoursFall2026" },
         checkedAt: ADDED_1130,
       }),
       o("제5자유열람실", "Reading Room 5", "5F", null, "칸막이형 · 오픈형 열람테이블, 100석 규모", "Partitioned and open tables, about 100 seats", "libFloor", {
         ...OFFICE,
         hours: L("24시간 개방(평일 · 토요일 · 일요일 · 공휴일)", "Open 24 hours (weekdays, Saturdays, Sundays, holidays)"),
         details: L(["노트북 사용 금지"], ["No laptops"]),
-        extraSrc: { hours: "libHours", details: "libHours" },
+        extraSrc: { hours: "libHoursFall2026", details: "libHoursFall2026" },
         checkedAt: ADDED_1130,
       }),
       o("개인스터디룸(캐럴)", null, "5F", null, "1인 독실 스터디룸 8실, 컨퍼런스홀 입구 쪽 복도", "8 single-person study rooms in the hallway by the conference hall", "libStudyRoom", {
@@ -1006,7 +1010,7 @@ export const BUILDING_INFO = {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
         details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "노트북 사용 가능"], ["Note: open 24 hours during official exam periods", "Laptops allowed"]),
-        extraSrc: { hours: "libHours", details: ["team1124", "libHours"] },
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026"] },
         checkedAt: ADDED_1130,
       }),
       // 3F
@@ -1014,7 +1018,7 @@ export const BUILDING_INFO = {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
         details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "노트북 사용 금지"], ["Note: open 24 hours during official exam periods", "No laptops"]),
-        extraSrc: { hours: "libHours", details: ["team1124", "libHours"] },
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026"] },
         checkedAt: ADDED_1130,
       }),
       o("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "3F", null, "자료 대출 · 반납, 이용자 정보서비스", "Book loans and returns, user information services", "libFloor", {
@@ -1032,7 +1036,7 @@ export const BUILDING_INFO = {
         ...OFFICE,
         hours: L("06:00~23:00(평일 · 토요일 · 일요일 · 공휴일)", "06:00-23:00 (weekdays, Saturdays, Sundays, holidays)"),
         details: L(["비고: 학교 공식 시험기간에는 24시간 개방", "노트북 사용 금지"], ["Note: open 24 hours during official exam periods", "No laptops"]),
-        extraSrc: { hours: "libHours", details: ["team1124", "libHours"] },
+        extraSrc: { hours: "libHoursFall2026", details: ["team1124", "libHoursFall2026"] },
         checkedAt: ADDED_1130,
       }),
       o("세미나룸", null, "2F", null, "35석", "35 seats", "libFloor", { ...OFFICE, checkedAt: ADDED }),
@@ -1087,14 +1091,14 @@ export const BUILDING_INFO = {
         hours: LOBBY_HOURS,
         phone: ["02-2173-3376"],
         details: L(["커피 · 음료 · 베이커리(이문일공칠 인더북)"], ["Coffee, drinks and bakery (Imun 107 In the Book)"]),
-        extraSrc: { hours: "libHours", details: "welfare", phone: "lifeguide2026" },
+        extraSrc: { hours: "libHoursFall2026", details: "welfare", phone: "lifeguide2026" },
         checkedAt: ADDED_1130,
       }),
       o("스터디라운지", null, "LF", null, "개방형 열람실, 좌석 배정 없이 이용", "Open reading space; no seat booking", "libFloor", {
         ...AMENITY,
         hours: LOBBY_HOURS,
         details: L(["북토크 · 음악회 · 전시회 등 행사 공간"], ["Used for book talks, concerts and exhibitions"]),
-        extraSrc: { hours: "libHours" },
+        extraSrc: { hours: "libHoursFall2026" },
         checkedAt: ADDED_1130,
       }),
       // 층: 도서관 층별안내 "2F 일반자료실(500-900) · 3F 일반자료실(000-400)", 길라잡이 50쪽(PDF 27쪽) "서울 | 도서관 2~3층"(11/30 종헌 결정: 3F → 2F · 3F)
