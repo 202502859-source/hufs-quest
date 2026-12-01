@@ -83,6 +83,17 @@ export function hudButtonRowRect({ W, H, touch }) {
 export const statusCenterX = () => MARGIN + STATUS_PANEL.w / 2;
 export const statusRect = (guest) => ({ x: 0, y: 0, w: MARGIN + STATUS_PANEL.w + STATUS_PANEL.shadow, h: MARGIN + (guest ? STATUS_PANEL.guest : STATUS_PANEL.student) + STATUS_PANEL.shadow });
 
+// 상태창 바로 아래 왼쪽에 붙는 작은 [?] 버튼(12/2 튜토리얼 다시 보기). 게스트 · 재학생 같은 자리.
+// 상태창 안은 208×58로 줄여 자리가 없어(게스트 창은 [로그인하기] 누르는 칸이 창 높이 전체) 창 아래에 탭처럼 붙였습니다.
+export const HELP_BUTTON = { w: 28, h: 24, gap: 6, font: 14, touchGrow: 10 };
+export const helpButtonRect = () => ({ x: MARGIN, y: MARGIN + STATUS_PANEL.guest + STATUS_PANEL.shadow + HELP_BUTTON.gap, w: HELP_BUTTON.w, h: HELP_BUTTON.h });
+// 휴대폰에서 누르는 칸(보이지 않음): 사방으로 touchGrow만큼 넓힘(상태창은 침범하지 않게 위쪽은 그대로)
+export const helpButtonTouchRect = () => {
+  const r = helpButtonRect();
+  const g = HELP_BUTTON.touchGrow;
+  return { x: Math.max(0, r.x - g), y: r.y, w: r.w + g * 2, h: r.h + g };
+};
+
 /*
  * 게스트 상태창 안 오른쪽의 [로그인하기] 버튼(12/1 종헌 요청). 12/2: 창 폭이 248 → 208로 줄어 버튼 폭 84 → 76 · 오른쪽 여백 16 → 12, 배지 글자 16 → 14로 맞췄습니다.
  * - 자리: 윗줄("게스트 모드") 오른쪽. 버튼 몸통 17~39, 그림자 4px까지 43 → 아랫줄 안내 문구(44~)와 겹치지 않음. 그래서 안내 문구는 줄이거나 나누지 않음.

@@ -14,10 +14,11 @@ import { QuizBoxes } from "../quizBoxes.js";
 import { nextQuestion } from "../quizProgress.js";
 import { signOut } from "../data/auth.js";
 import { resetProgressCache } from "../data/progressApi.js";
-import { getLang, onLangChange, resetSession, t } from "../state.js";
+import { getLang, onLangChange, resetSession, session, t } from "../state.js";
 import { BOOTH_SIZE, BOOTH_TEXTURE, registerRallyTextures, signTexture } from "../gfx/rallyTextures.js";
 import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothArtRect, boothTalkPoint, feetHitBooth, feetHitSign, signArtRect } from "../data/stampRallySpots.js";
 import { noteSignViewed } from "../dailyQuests.js";
+import { shouldShowTutorial } from "../tutorial.js";
 import { placeName, trackedDestination } from "../ui/campusMap.js";
 import { createPlannerOverlay } from "../ui/plannerOverlay.js";
 import { SHOW_OUT_OF_SCOPE } from "../data/features.js";
@@ -165,6 +166,9 @@ export class CampusScene extends Phaser.Scene {
     // 건물 NPC 대신, 화면 맨 위 검색창으로 언제든 AI 학사 안내원에게 물어볼 수 있습니다.
     this.searchBar ??= createSearchBar(this.game, (question) => this.askQuestion(question));
     this.searchBar.setVisible(true);
+    this.searchBar.setTutorial("off");
+    // 첫 접속 튜토리얼(12/2): 처음 캠퍼스에 들어온 사람에게 한 번(본 기록은 localStorage). HUD가 한 번 그려진 뒤에 엽니다.
+    if (shouldShowTutorial(session.mode)) this.time.delayedCall(700, () => this.openTutorial());
     this.events.on("wake", () => {
       this.input.keyboard.resetKeys();
       this.searchBar.setVisible(true);
@@ -381,6 +385,26 @@ export class CampusScene extends Phaser.Scene {
     this.scene.pause();
   }
 
+  // 튜토리얼(TutorialScene)을 엽니다. 처음 들어왔을 때 자동으로, 그 뒤에는 상태창 아래 [?] 버튼으로 다시 봅니다.
+  // 떠 있는 동안 캐릭터 이동 · 키 입력 · HUD 버튼(다른 창 열기)을 멈추고, 검색창은 보이되 입력을 끕니다(스페이스가 검색창에 들어가지 않게).
+  openTutorial() {
+    if (this.loggingOut || this.anyOverlayOpen() || ["Quiz", "Booth", "Map", "QuestInfo", "MockReg", "Tutorial"].some((key) => this.scene.isActive(key))) return;
+    this.stopPlayer();
+    this.quizPrompt.setVisible(false);
+    this.officePrompt.setVisible(false);
+    this.boothPrompt.setVisible(false);
+    this.input.keyboard.enabled = false;
+    this.setHudInput(false);
+    this.searchBar.setTutorial("dim");
+    this.scene.launch("Tutorial", {
+      onClose: () => {
+        this.searchBar.setTutorial("off");
+        this.closeOverlay();
+      },
+    });
+    this.scene.pause();
+  }
+
   // Phaser는 게임 위 HTML 창을 누른 클릭도 같은 좌표의 게임 버튼으로 처리합니다.
   // HTML 창이 열려 있는 동안 HUD(미니맵 · 로그아웃 · 아이콘) 입력을 꺼서 뒤쪽 버튼이 눌리지 않게 합니다.
   setHudInput(enabled) {
@@ -427,7 +451,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.dialog?.isOpen) this.dialog.close();
     this.searchBar.setVisible(false);
     this.searchBar.clear();
-    ["Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
+    ["Tutorial", "Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
     resetSession();
     this.scene.start("Title", { openLogin: true });
   }
@@ -445,7 +469,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.mapReportOverlay?.isOpen()) this.mapReportOverlay.hide();
     this.searchBar.setVisible(false);
     this.searchBar.clear();
-    ["Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
+    ["Tutorial", "Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
     await signOut();
     resetProgressCache();
     resetSession();
