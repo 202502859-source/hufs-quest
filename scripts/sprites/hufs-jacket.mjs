@@ -2,7 +2,8 @@
 // - 입력: scripts/sprites/player-base.png (PixelLab 원본 시트 — 11/30에 Aseprite로 묶고 west 얼굴색만 고친 그대로)
 // - 출력: public/sprites/player/player.png (게임이 쓰는 시트. 프레임 자리 · 크기는 그대로라 player.json은 바꾸지 않습니다)
 // - 규칙: 프레임마다 "상의 픽셀"(몸통의 파란색 · 소매의 크림색)만 찾아 색을 바꾸고 작은 무늬를 얹습니다.
-//   얼굴 · 머리 · 바지 · 신발 · 외곽선 · 투명 영역은 한 픽셀도 바꾸지 않습니다(tests/playerJacket.test.js가 확인).
+//   얼굴 · 머리 · 바지 · 신발 · 가방 · 외곽선 · 투명 영역은 한 픽셀도 바꾸지 않습니다(tests/playerJacket.test.js가 확인).
+//   가방(옆모습에서 등에 멘 파란 가방)은 원본 색 그대로 둡니다 — 보이는 소매보다 등 쪽에 있는 파란 픽셀을 가방으로 봅니다.
 // - 학잠 사진(웹)은 보기만 했고, 글자 · 문양은 베끼지 않고 색 덩어리로만 넣었습니다. 새 패키지 없이 Node 기본 모듈만 씁니다.
 // 실행: node scripts/sprites/hufs-jacket.mjs            → 시트를 다시 만듭니다
 //       node scripts/sprites/hufs-jacket.mjs --compare <out.png>  → 전후 비교 그림(×8, 위 = 원본 · 아래 = 바꾼 뒤)
@@ -88,8 +89,11 @@ const isCream = ([h, s, l]) => l >= 84 && (s < 25 || (h >= 20 && h <= 240));
 // 소매 그늘의 옅은 갈색(원본이 크림 소매에 넣은 그늘): 소매에 붙어 있을 때만 소매로 봅니다
 const isTan = ([h, s, l]) => h >= 20 && h <= 60 && s >= 15 && s <= 75 && l >= 40 && l < 84;
 
-/** 프레임의 상의 마스크: 0 = 그대로, 1 = 몸통(남색), 2 = 소매(아이보리). get(x, y) → [r, g, b, a] */
-export function jacketMask(get, limit = BODY_BOTTOM) {
+/**
+ * 프레임의 상의 마스크: 0 = 그대로, 1 = 몸통(남색), 2 = 소매(아이보리), 3 = 소매 그늘. get(x, y) → [r, g, b, a]
+ * dir이 "left" · "right"면 등에 멘 가방을 상의에서 빼고 bag(1 = 가방)에 따로 표시합니다.
+ */
+export function jacketMask(get, limit = BODY_BOTTOM, dir = null) {
   const N = FRAME, kind = new Uint8Array(N * N), col = new Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [r, g, b, a] = get(x, y); col[y * N + x] = a < 128 ? null : hsl(r, g, b); }
   const comps = (ok, eight) => {
@@ -118,7 +122,7 @@ export function jacketMask(get, limit = BODY_BOTTOM) {
   //    외곽선에 끊겨 따로 떨어진 작은 파란 조각(밑단 · 앞섶의 1~2px)도 몸통에서 2px 안이면 몸통(limit 줄 아래는 처음부터 보지 않음)
   for (let pass = 0; pass < 3; pass++) for (const c of blueComps) if (c.list.some((k) => near(k, 1, 2))) for (const k of c.list) kind[k] = 1;
   let bottom = 0; for (let i = 0; i < N * N; i++) if (kind[i] === 1) bottom = Math.max(bottom, (i / N) | 0);
-  if (!bottom) return { kind, bottom: 0 };
+  if (!bottom) return { kind, bottom: 0, bag: new Uint8Array(N * N) };
   // 2) 소매: 몸통 높이 안의 크림 · 흰 덩어리 가운데 몸통에서 2px 안에 붙은 것(양말 · 신발의 흰색은 몸통 아래라 빠짐)
   const creamOk = (i) => { const y = (i / N) | 0; return y >= TORSO_TOP && y <= Math.min(bottom + 1, limit) && col[i] && isCream(col[i]); };
   for (const list of comps(creamOk, true)) if (list.some((k) => near(k, 1, 2))) for (const k of list) kind[k] = 2;
@@ -126,12 +130,20 @@ export function jacketMask(get, limit = BODY_BOTTOM) {
   const tan = [];
   for (let i = 0; i < N * N; i++) { const y = (i / N) | 0; if (!kind[i] && y >= TORSO_TOP + 1 && y <= bottom - 2 && col[i] && isTan(col[i]) && near(i, 2, 1) && near(i, 1, 2)) tan.push(i); }
   for (const i of tan) kind[i] = 3; // 3 = 소매 그늘
-  return { kind, bottom, col };
+  // 4) 가방(옆모습): 보이는 소매보다 등 쪽(왼쪽을 볼 때는 오른쪽, 오른쪽을 볼 때는 왼쪽)에 있는 파란 픽셀은 상의가 아니라 가방
+  //    — 원본에서 가방과 상의가 같은 파란색이라 색으로는 못 나누고 자리로 나눕니다. 앞 · 뒷모습에는 따로 보이는 가방이 없습니다.
+  const bag = new Uint8Array(N * N);
+  if (dir === "left" || dir === "right") {
+    let lo = N, hi = -1;
+    for (let i = 0; i < N * N; i++) if (kind[i] >= 2) { lo = Math.min(lo, i % N); hi = Math.max(hi, i % N); }
+    if (hi >= 0) for (let i = 0; i < N * N; i++) if (kind[i] === 1 && (dir === "left" ? i % N > hi : i % N < lo)) { kind[i] = 0; bag[i] = 1; }
+  }
+  return { kind, bottom, col, bag };
 }
 
 /** 프레임 하나를 학잠으로. dir = "down" | "up" | "left" | "right". get/set은 프레임 안 좌표 */
 export function paintJacket(dir, get, set, limit = BODY_BOTTOM) {
-  const N = FRAME, J = JACKET, { kind, col } = jacketMask(get, limit);
+  const N = FRAME, J = JACKET, { kind, col } = jacketMask(get, limit, dir);
   const at = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : kind[y * N + x]);
   const body = (x, y) => at(x, y) === 1, sleeve = (x, y) => at(x, y) >= 2;
   // 1) 바탕 색: 원본 밝기 단계를 따라 남색 · 아이보리 단계로
@@ -158,8 +170,12 @@ export function paintJacket(dir, get, set, limit = BODY_BOTTOM) {
     hemY[x] = y < y0 || y < y1 - 3 ? -1 : y; // 팔에 가려 몸통이 중간에서 끊긴 칸은 밑단이 아님
     if (hemY[x] >= 0) set(x, y, J.trim);
   }
+  //    뒷모습의 걷기 프레임은 원본에 밑단 크림 줄(몸통 바로 아래 1px)이 이미 있어 그 줄만 흰 줄로 남기고,
+  //    몸통 안쪽에는 흰 줄 대신 조금 밝은 남색을 둡니다(등 가운데에 흰 가로줄이 여러 개 생기지 않게, 12/2 종헌 검토)
+  const ownHem = dir === "up" && hemY.some((y, x) => y >= 0 && sleeve(x, y + 1));
   for (let x = x0; x <= x1; x++) {
     const y = hemY[x]; if (y < 0 || !body(x, y - 1) || !body(x, y - 2)) continue;
+    if (ownHem) { set(x, y - 1, J.navy[3]); continue; }
     const flat = (xx) => hemY[xx] >= 0 && Math.abs(hemY[xx] - y) <= 1;
     if ((flat(x - 1) && flat(x + 1)) || (flat(x - 1) && flat(x - 2)) || (flat(x + 1) && flat(x + 2))) set(x, y - 1, J.line);
   }
