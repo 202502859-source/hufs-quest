@@ -613,7 +613,7 @@ function* buildLayer() {
         } else if (E >= D.block.e0 && E < D.block.e1 && N >= D.block.n0 && N < D.block.n1) c = E > D.block.e1 - 0.7 ? C.concreteShade : C.concrete; // 가운데 콘크리트 블록(동쪽 면이 어두움)
         else if (f * runPx >= runPx - 2.4) c = C.deckDark; // 단의 앞면(동쪽 끝 2~3px)
         else if (f * runPx >= runPx - 3.4) c = C.deckLight; // 디딤판 모서리의 밝은 선
-        else if (D.glass.includes(i) && f * runPx < 1.6) c = hash(Math.floor(N * 2), i) > 0.7 ? C.glassLight : C.glass; // 단 안쪽의 얇은 청록 유리 띠(미네르바 천창)
+        else if (D.glass.includes(i) && f * runPx < 1.6) c = hash(Math.floor(N * 2), i) > 0.7 ? C.mainGlassLight : C.mainGlass; // 단 안쪽의 얇은 청록 유리 띠(미네르바 천창)
         else c = Math.abs(N * 0.7 - Math.round(N * 0.7)) < 0.09 && hash(Math.round(N * 0.7), i * 3 + 1) > 0.45 ? C.deckLine : C.deck; // 판자 결(드물게)
         set(j, c);
       }
