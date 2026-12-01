@@ -120,6 +120,9 @@ const STONE = { wall: "stoneWall", side: "stoneWallShade", line: "stoneWallLine"
 const GRAY = { wall: "grayStone", side: "grayShade", line: "grayLine" };
 const PINK_LOWER = (floors) => ({ floors, wall: "pinkStone", side: "pinkShade", line: "pinkLine" });
 
+// 본관 치수(px): 층 높이 · 가운데 블록 벽 높이 · 탑 꼭대기 높이 · 열주가 벽 앞으로 나온 정도 · 열주 반폭 · 기둥 간격 · 기둥 폭 · 기둥 높이 · 띠 · 박공 · 날개 기둥 간격
+export const MAIN = { floor: 8, blockH: 32, towerTop: 88, out: 3, half: 24, period: 9, col: 3, colH: 17, bandH: 4, pedH: 10, wing: 8 };
+
 export const B_BUILDINGS = {
   // 표본 구역
   library: {
@@ -129,16 +132,26 @@ export const B_BUILDINGS = {
   // A 구역: 정문안내실 — 낮은 단층, 회색 석재 벽 + 넓은 창, 흰 평지붕 슬래브(사진 03-gatehouse-front-corner)
   gatehouse: { h: 13, facade: grid({ ...GRAY, floorH: 9, period: 8, w0: 1, w1: 6, win: "podium", winLight: "podiumLight", winSide: "podiumDark", capShade: "eaveShade" }), roof: ROOF.white },
 
-  // B 구역: 본관 — 밝은 석재. 북쪽 동 · 12층 탑 · 남쪽 동. 탑의 넓은 면(동쪽 정면) 아래에 열주(기둥 + 삼각 박공)(사진 05-main-front-roundabout)
+  // B 구역: 본관(12/1 다시 그림, 대표 사진 05-main-front-symmetric-full-ref · 05-main-three-quarter-brown-steps-*-ref).
+  // 그리는 기준: 가로선(층 띠 · 처마 · 박공 밑변 · 계단 모서리 · 창 줄)은 정면 벽의 화면 기울기를 따르고, 세로선(기둥 · 탑 모서리 · 창틀)은 화면에 수직.
+  //   → 벽 무늬를 전부 "벽 바닥선에서 위로 몇 px(v)"로 정하면 저절로 그렇게 됩니다(다른 B방식 건물과 같은 시점). 박공 꼭짓점은 밑변 가운데의 수직 위.
+  // 덩어리: [0] 북쪽 동(항공사진 라벨 '중국학 대학' 쪽) · [1] 가운데 블록 = 본관 정면(정문 기준 좌우 대칭) · [2] 남쪽 동(항공사진 라벨 '일본학 대학', 따로 선 건물 — 낮은 일반 건물로).
+  // 가운데 블록 위에 raised(솟은 덩어리)로 12층 탑 · 양 끝 파빌리온을 올립니다. 탑은 랜드마크라 "벽 높이 ≤ 45%" 규칙의 예외입니다.
   main: {
-    frontSteps: { half: 31, rows: 4 }, // 열주 앞 넓은 계단(그림만)
+    frontPortico: { out: MAIN.out, half: MAIN.half + 4, steps: 3, color: mainPorticoColor },
     facade: grid({ ...STONE, floorH: 6, period: 6, w0: 2, w1: 3 }),
     parts: [
       { h: 34, roof: ROOF.gray },
-      // 12층 탑: 열주보다 높고 더 밝은 석재, 가운데는 세로로 이어진 창 줄(사진 05-main-front-stairs)
-      { h: 76, tower: true, roof: ROOF.white, facade: grid({ wall: "towerWall", side: "towerShade", line: "towerLine", cap: "stoneWallLight", capFace: "stoneWall", floorH: 6, period: 7, w0: 2, w1: 4, win: "towerWin", winLight: "winBLight", extra: mainPortico }) },
-      { h: 34, roof: ROOF.gray },
+      { h: MAIN.blockH, first: true, roof: ROOF.white, facade: mainFront },
+      { h: 26, roof: ROOF.gray, facade: grid({ ...STONE, floorH: 6, period: 8, w0: 2, w1: 5 }) },
     ],
+    // poly: 미터 사각형 [E0, E1, N0, N1], base · top: 땅에서 잰 벽 아래 · 위 높이(px)
+    raised: [
+      { poly: [-50, -42.5, -29.7, -25.5], base: MAIN.blockH, top: MAIN.blockH + 7, facade: mainPavilion, roof: ROOF.white },
+      { poly: [-50, -42.5, 6.7, 10.8], base: MAIN.blockH, top: MAIN.blockH + 7, facade: mainPavilion, roof: ROOF.white },
+      { poly: [-61, -45, -19.4, 0.6], base: MAIN.blockH, top: MAIN.towerTop, facade: mainTower, roof: ROOF.white, tower: true },
+    ],
+    flagpoles: [[-47, -23], [-47, -21.2], [-47, 2.6]], // 탑 옆 지붕 위 가는 국기 게양대(미터)
   },
   // 역사관 — 흰색 4층, 넓은 창 칸. 화면에 보이는 벽의 맨 아래 한 단은 미네르바 컴플렉스 입구(어두운 유리)(사진 99-history-hall-minerva-road)
   history: {
@@ -192,45 +205,107 @@ export const B_BUILDINGS = {
   press: { h: 16, roof: ROOF.gray, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4 }) },
 };
 
-// 본관 정면 열주(사진 05-main-colonnade-front-close · 05-main-front-stairs): 문 좌우로 흰 기둥 6개(밝은 세로 줄 + 사이 그늘) → 기둥머리 → 띠 → 삼각 박공.
-// 벽 바닥선이 화면에서 기울어 있어도 열주는 똑바로 서게, 문 바닥 높이(door.y)를 기준으로 화면 위쪽으로 잽니다.
-// 기준보다 아래에 남는 벽(문 왼쪽)은 열주 앞 넓은 계단으로 그립니다. 기둥 사이는 유리색이 아닌 따뜻한 그늘 색입니다.
-// 크기(12/1 3차): 폭 = 탑 정면 벽 폭(약 170px)의 약 1/3, 기둥 높이 = 창 줄 약 5~6개(실제 건물의 2개 층 높이 열주처럼 탑 아래쪽을 크게 차지)
-export const PORTICO = { half: 27, period: 10, col: 4, colH: 34, bandH: 5, pedH: 16 };
-function mainPortico({ x, y, v, face, door }) {
-  if (face !== "front" || !door) return null;
-  const P = PORTICO;
+// ── 본관 정면(가운데 블록의 동쪽 면). dx = 정문에서 화면 오른쪽으로 몇 px, v = 벽 바닥선에서 위로 몇 px
+// 좌우 대칭: 열주(|dx| ≤ 24) → 날개(1층 기둥 회랑 + 위층 네모 창) → 양 끝 파빌리온(raised) / 그 뒤 가운데에 탑(raised)
+// 열주: 기단 2px → 흰 기둥 6개(폭 3px: 밝은 면 2 + 그늘 면 1, 받침 · 기둥머리는 1px씩 넓음) → 가로 띠 → 삼각 박공(둥근 장식 1개).
+// vv = 열주 바닥에서 위로 몇 px. 열주는 벽보다 화면 아래로 MAIN.out px 나와 있어, 벽에서는 vv = v + out, 벽 앞 땅에서는 vv = out - (땅 줄 번호).
+export function mainPorticoColor(dx, vv) {
+  const P = MAIN;
+  const band0 = 2 + P.colH, ped0 = band0 + P.bandH, top = ped0 + P.pedH;
+  if (vv < 0 || vv >= top) return null;
+  if (vv < 2) return dx < -P.half - 1 || dx > P.half ? null : vv === 1 ? "mainColumn" : "mainIvoryMid";
+  if (vv < band0) {
+    if (dx < -P.half || dx >= P.half) return null;
+    const m = (dx + P.half) % P.period; // 0~1 기둥 밝은 면, 2 그늘 면, 3~8 기둥 사이
+    if (vv < 4 || vv >= band0 - 2) return m <= P.col || m === P.period - 1 ? (vv === 2 ? "mainIvoryMid" : "mainColumn") : "mainRecess"; // 받침 · 기둥머리
+    if (m < P.col - 1) return "mainColumn";
+    if (m === P.col - 1) return "mainIvoryMid";
+    return vv < 12 && (m === 5 || m === 6) ? "mainGlassDark" : "mainRecess"; // 기둥 사이 안쪽: 그늘 + 아래쪽에 청록 유리문
+  }
+  if (vv < ped0) {
+    if (dx < -P.half - 2 || dx > P.half + 1) return null;
+    return vv === band0 ? "mainIvoryMid" : vv === ped0 - 1 ? "mainColumn" : "mainIvory";
+  }
+  const hw = ((top - vv) / P.pedH) * (P.half + 3);
+  const c = dx + 0.5;
+  if (Math.abs(c) > hw) return null;
+  if (Math.abs(c) > hw - 2.2 || vv === ped0) return "mainColumn";
+  if (Math.abs(c) < 1.6 && vv >= ped0 + 3 && vv <= ped0 + 5) return "mainColumn"; // 둥근 장식
+  return "mainIvoryShade";
+}
+function mainFront({ x, v, H, face, door }) {
+  if (v >= H - 1) return "mainColumn"; // 처마
+  if (v === H - 2) return "mainIvoryMid";
+  if (face === "side" || !door) {
+    // 좁게 보이는 면(남쪽): 같은 무늬를 한 단계 어둡게
+    if (v === 0) return "plinth";
+    if (v === H - 3) return x % 2 ? "mainIvoryShade" : "mainIvoryMid";
+    const fv = (v - 1) % MAIN.floor;
+    if (fv === MAIN.floor - 1) return "mainIvoryMid";
+    return fv >= 2 && fv <= 5 && ((x % 6) + 6) % 6 >= 3 ? "mainGlassDark" : "mainIvoryShade";
+  }
   const dx = x - door.x;
-  if (Math.abs(dx) > P.half + 4) return null;
-  const u = door.y - y; // 문 바닥에서 화면 위로 몇 px
-  const band0 = P.colH, ped0 = band0 + P.bandH, top = ped0 + P.pedH;
-  if (u >= top) return null;
-  if (u < 0) {
-    // 열주 앞 넓은 계단: 밝은 디딤판 + 어두운 챌면, 양 끝은 낮은 옆벽
-    if (Math.abs(dx) > P.half + 2) return null;
-    if (Math.abs(dx) > P.half) return "graniteLight";
-    return v === 0 ? "graniteDark" : -u % 3 === 1 ? "graniteLight" : -u % 3 === 2 ? "granite" : "graniteDark";
+  const p = mainPorticoColor(dx, v + MAIN.out);
+  if (p) return p;
+  if (v === 0) return "mainIvoryShade";
+  if (v === H - 3) return x % 2 ? "mainIvoryMid" : "mainIvory"; // 얇은 난간
+  const m = (((dx % MAIN.wing) + MAIN.wing) % MAIN.wing);
+  if (v < 16) {
+    // 1~2층: 기둥 회랑(열주 반복) — 아이보리 기둥 사이에 세로로 긴 청록 유리(가운데 열주의 짙은 그늘과 구분되게 한 단계 밝게)
+    if (v >= 14) return v === 15 ? "mainIvory" : "mainIvoryMid";
+    if (m < 2) return "mainIvory";
+    if (m === 2) return "mainIvoryMid";
+    if (v >= 12) return "mainIvoryShade";
+    return m >= 4 && m <= 6 ? (v === 11 ? "mainGlassLight" : "mainGlassDark") : "mainIvoryShade";
   }
-  if (u < band0) {
-    if (Math.abs(dx) > P.half) return null;
-    if (u < 2) return u === 1 ? "column" : "columnShade"; // 기단
-    const m = (((dx + P.half) % P.period) + P.period) % P.period; // 0 ~ col-2 기둥(밝음), col-1 기둥 그늘, 나머지 기둥 사이 그늘
-    if (u >= band0 - 3) return m <= P.col || m === P.period - 1 ? "column" : "columnShade"; // 기둥머리(양옆으로 1px 넓음)
-    if (u < 4) return m <= P.col || m === P.period - 1 ? "columnShade" : "porticoShade"; // 기둥 받침
-    if (m < P.col - 1) return "column";
-    if (m === P.col - 1) return "columnShade";
-    return u >= band0 - 10 ? "porticoDeep" : "porticoShade";
+  // 위층: 네모난 청록 창 한 줄씩
+  const fv = (v - 16) % 7;
+  if (fv === 6) return "mainIvoryMid";
+  if (fv >= 1 && fv <= 4 && m >= 3 && m <= 6) return fv === 1 ? "mainGlassLight" : "mainGlass";
+  return "mainIvory";
+}
+// 양 끝 파빌리온(날개보다 한 단 높은 네모 덩어리): 창 한 줄 + 처마
+function mainPavilion({ x, v, H, face }) {
+  if (v >= H - 1) return "mainColumn";
+  if (v === H - 2) return "mainIvoryMid";
+  const side = face === "side";
+  if (v >= 1 && v <= 3 && ((x % 5) + 5) % 5 >= 2 && ((x % 5) + 5) % 5 <= 3) return side ? "mainGlassDark" : "mainGlass";
+  return side ? "mainIvoryShade" : "mainIvory";
+}
+// 탑(열주 뒤 가운데, 땅에서 약 12층): 양 모서리 석재 기둥 + 가운데 6칸의 "세로 기둥띠 + 청록 유리 세로 줄" + 맨 위 크라운(세로 기둥 줄) + 남색 마크 · 간판 띠 + 처마.
+// dx = 탑 정면 가운데에서 화면 오른쪽으로 몇 px, half = 정면 폭의 절반
+function mainTower({ x, v, H, face, cx, half }) {
+  if (v >= H - 1) return "mainColumn";
+  if (v === H - 2) return "mainIvoryMid";
+  const crown0 = H - 17, sign0 = H - 7;
+  if (face === "side") {
+    const m = ((x % 6) + 6) % 6;
+    if (v >= sign0) return "mainIvoryShade";
+    if (v >= crown0) return v === crown0 ? "mainIvoryMid" : m < 2 ? "mainIvoryMid" : "mainRecess";
+    if (m < 2 || v % 7 === 6) return "mainIvoryShade";
+    return "mainGlassDark";
   }
-  if (u < ped0) {
-    if (Math.abs(dx) > P.half + 2) return null; // 띠(엔타블러처): 기둥보다 양옆으로 2px 넓음
-    return u === band0 ? "columnShade" : u === ped0 - 1 ? "column" : "pediment";
+  const dx = x - cx;
+  if (v >= sign0) {
+    // 꼭대기 정면: 남색 학교 마크(왼쪽 둥근 점) + 남색 간판 띠(글자는 밝은 점으로만)
+    if (dx >= -19 && dx <= -16 && v <= H - 3) return (dx === -19 || dx === -16) && (v === sign0 || v === H - 3) ? "mainIvory" : "mainNavy";
+    if (dx >= -13 && dx <= 17 && v >= sign0 + 1 && v <= H - 4) return v === sign0 + 2 && dx % 3 === 0 && dx > -12 && dx < 16 ? "mainIvory" : "mainNavy";
+    return "mainIvory";
   }
-  // 삼각 박공: 밝은 테두리 + 안쪽 한 단 어두운 면 + 가운데 둥근 문장 점
-  const hw = ((top - u) / P.pedH) * (P.half + 4);
-  if (Math.abs(dx) > hw) return null;
-  if (Math.abs(dx) > hw - 2.5 || u === ped0) return "column";
-  if (Math.abs(dx) <= 1.5 && u >= ped0 + 4 && u <= ped0 + 6) return "porticoShade";
-  return "columnShade";
+  const pier = Math.abs(dx) > half - 6;
+  if (v >= crown0) {
+    // 크라운: 한 단 들어간 최상층 — 세로 기둥 줄 + 그늘
+    if (v === crown0) return "mainColumn";
+    if (v === crown0 + 1) return "mainIvoryMid";
+    if (pier) return "mainIvory";
+    return (((dx + half) % 5) + 5) % 5 < 2 ? "mainColumn" : "mainRecess";
+  }
+  if (pier) return v % 7 === 6 ? "mainIvoryMid" : Math.abs(dx) === half - 6 ? "mainIvoryMid" : "mainIvory";
+  const m = (((dx + half - 6) % 10) + 10) % 10; // 0~2 세로 기둥띠, 3~9 유리
+  if (m < 2) return "mainIvory";
+  if (m === 2) return "mainIvoryMid";
+  if (v % 7 === 6) return "mainIvoryMid"; // 층 띠
+  return m === 6 ? "mainGlassLight" : v % 7 === 5 ? "mainGlassLight" : "mainGlass";
 }
 // 법학관(사진 99-law-front-entrance-lawn-ref): 문 위 둥근 아치 유리 + 그 위 가운데 세로 유리 칸 + 맨 위 작은 삼각 박공
 function lawFront({ x, y, v, H, face, door }) {

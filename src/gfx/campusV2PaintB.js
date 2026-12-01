@@ -552,6 +552,7 @@ function* buildLayer() {
     }
   };
 
+  const raisedJobs = []; // 솟은 덩어리는 모든 건물을 그린 뒤에 그립니다(다른 건물에 덮이지 않게)
   for (const id of B_BUILDING_IDS) {
     yield; // 건물 하나마다 쉼
     const b = BUILDINGS.find((q) => q.id === id);
@@ -561,7 +562,8 @@ function* buildLayer() {
     const X0 = Math.max(0, Math.floor(b.box.x0) - 1), Y0 = Math.max(0, Math.floor(b.box.y0) - 1), X1 = Math.min(W - 1, Math.ceil(b.box.x1) + 1), Y1 = Math.min(H - 1, Math.ceil(b.box.y1) + 1);
     const bw = X1 - X0 + 1;
     // 덩어리(다각형) 번호: 탑처럼 솟은 덩어리(tower)가 겹치는 자리를 먼저 차지
-    const order = b.polysPx.map((_, i) => i).sort((p, q) => Number(Boolean(spec.parts?.[q]?.tower)) - Number(Boolean(spec.parts?.[p]?.tower)));
+    const first = (i) => Number(Boolean(spec.parts?.[i]?.tower || spec.parts?.[i]?.first)); // first: 겹치는 자리를 먼저 차지하는 덩어리(본관 가운데 블록 = 정면)
+    const order = b.polysPx.map((_, i) => i).sort((p, q) => first(q) - first(p));
     const partBuf = new Int8Array(bw * (Y1 - Y0 + 1)).fill(-1);
     // 덩어리가 하나뿐이면 어느 픽셀이든 그 덩어리입니다(다각형 판정을 건너뜀 — 결과는 같음)
     const single = order.length === 1;
@@ -697,23 +699,83 @@ function* buildLayer() {
         }
       }
     }
-    // 정면 앞 넓은 계단(본관): 문 앞 땅에 화강석 단(밝은 디딤판 2px + 어두운 챌면 1px). 그림만 — 걷기 판정은 그대로
-    if (spec.frontSteps) {
+    // 본관 열주: 벽보다 화면 아래로 out px 튀어나온 부분(기단 · 기둥 아랫부분)과 그 앞 밝은 화강석 낮은 계단 steps단을 벽 앞 땅에 그립니다.
+    // 줄마다 벽 바닥선을 그대로 따라 내려가므로 가로선이 정면 벽과 같은 기울기가 됩니다. 그림만 — 걷기 판정은 그대로
+    if (spec.frontPortico) {
       const d = doorOf(b);
-      const { half, rows } = spec.frontSteps;
-      if (d) for (let dx = -half; dx <= half; dx++) {
+      const { out, half, steps, color } = spec.frontPortico;
+      if (d) for (let dx = -half - steps * 2; dx <= half + steps * 2; dx++) {
         const x = d.x + dx;
         let yb = null;
-        for (let y = d.y + 30; y >= d.y - 30; y--) if (same(x, y) && !same(x, y + 1)) { yb = y; break; }
+        for (let y = d.y + 40; y >= d.y - 40; y--) if (same(x, y) && !same(x, y + 1)) { yb = y; break; }
         if (yb === null) continue;
-        for (let k = 1; k <= rows * 2; k++) {
+        for (let k = 1; k <= out + steps * 3; k++) {
           const j = ok(x, yb + k) ? at(x, yb + k) : -1;
           if (j < 0 || !mask[j] || keepOld[j] || !HARD.has(cls[j])) continue;
-          set(j, Math.abs(dx) >= half - 1 ? C.curb : (yb + k) % 3 === 0 ? C.graniteDark : (yb + k) % 3 === 1 ? C.graniteLight : C.granite); // 단은 화면에서 가로로 반듯하게
+          if (k <= out) { const c = color(dx, out - k); if (c) set(j, C[c]); continue; }
+          const stepNo = Math.floor((k - out - 1) / 3);
+          if (Math.abs(dx) > half + stepNo * 2) continue;
+          set(j, (k - out - 1) % 3 === 2 ? C.graniteDark : C.graniteLight); // 단마다 밝은 디딤판 2px + 어두운 챌면 1px
         }
       }
     }
+    if (spec.raised) raisedJobs.push({ b, spec });
   }
+  // 8-1) 솟은 덩어리(본관 탑 · 파빌리온): 건물 지붕 위에 선 더 높은 상자. 바닥 모양 T를 위로 base · top px 올려 벽(그 사이)과 지붕(top)을 그립니다.
+  //      건물 바닥 모양 밖(뒤쪽 땅 · 다른 덩어리 지붕)까지 덮을 수 있고, 덮은 자리는 나무 · 소품이 그려지지 않게 건물로 표시합니다.
+  for (const { b, spec } of raisedJobs) {
+    for (const rv of spec.raised) {
+      const [e0, e1, n0, n1] = rv.poly;
+      const T = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]].map(toWorld);
+      const xa = Math.floor(Math.min(...T.map((p) => p[0]))), xb = Math.ceil(Math.max(...T.map((p) => p[0])));
+      const ya = Math.floor(Math.min(...T.map((p) => p[1]))), yb2 = Math.ceil(Math.max(...T.map((p) => p[1])));
+      const topY = new Map(), botY = new Map();
+      for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb2; y++) if (pointInPolygon([x + 0.5, y + 0.5], T)) { if (!topY.has(x)) topY.set(x, y); botY.set(x, y); }
+      const [fcx] = toWorld([e1, (n0 + n1) / 2]); // 정면(동쪽 면) 가운데의 화면 x
+      const cx = Math.round(fcx), half = Math.round(((n1 - n0) * PX_PER_M * Math.sin((65.6 * Math.PI) / 180)) / 2);
+      const Hh = rv.top - rv.base;
+      const kind = (x, y) => { // 0 없음 · 1 벽 · 2 지붕
+        if (!botY.has(x)) return 0;
+        const bot = botY.get(x), top = topY.get(x);
+        if (y + rv.top >= top && y + rv.top <= bot) return 2;
+        if (y + rv.top > bot && y + rv.base <= bot) return 1;
+        return 0;
+      };
+      const roof = rv.roof ?? {};
+      for (let x = xa; x <= xb; x++) {
+        if (!botY.has(x)) continue;
+        const bot = botY.get(x), top = topY.get(x);
+        const slope = ((botY.get(x + 2) ?? bot) - (botY.get(x - 2) ?? bot)) / 4;
+        const face = slope > 0.9 ? "side" : "front";
+        for (let y = top - rv.top; y <= bot - rv.base; y++) {
+          const k = kind(x, y);
+          if (!k || !ok(x, y) || !inRect[at(x, y)]) continue;
+          const j = at(x, y);
+          let c;
+          if (!kind(x - 1, y) || !kind(x + 1, y) || !kind(x, y - 1)) c = C.outline;
+          else if (k === 2) {
+            const lowEdge = kind(x, y + 1) !== 2 || kind(x, y + 2) !== 2;
+            const rim = [[2, 0], [-2, 0], [0, -2]].some(([ax, ay]) => kind(x + ax, y + ay) !== 2);
+            c = lowEdge ? C[roof.eave ?? "eave"] : rim ? C[roof.rim ?? "roofRim"] : hash(x, y) < 0.05 ? C[roof.speck ?? "roofSpeck"] : C[roof.base ?? "roofBase"];
+          } else c = C[rv.facade({ x, y, v: bot - rv.base - y, H: Hh, face, cx, half, hash }) ?? "mainIvory"];
+          set(j, c);
+          cls[j] = CLS.building;
+        }
+      }
+    }
+    // 지붕 위 가는 국기 게양대(작게): 흰 깃대 + 2px 깃발. 지난번에 뺀 깃발 PNG와는 다른, 지붕 위 장식입니다.
+    const blockH = wallHeightOf(b, 1);
+    (spec.flagpoles ?? []).forEach(([E, N], i) => {
+      const [fx, fy0] = toWorld([E, N]).map(Math.round);
+      const fy = fy0 - blockH;
+      for (let k = 0; k <= 9; k++) if (ok(fx, fy - k)) set(at(fx, fy - k), C.lampPole);
+      const flag = [C.fieldLine, C.mainNavy, C.fieldLine][i % 3], flag2 = [C.heart, C.mainNavy, C.mainGlass][i % 3];
+      for (const [ax, ay, col] of [[1, -9, flag], [2, -9, flag], [3, -9, flag2], [1, -8, flag], [2, -8, flag2], [3, -8, flag]]) if (ok(fx + ax, fy + ay)) set(at(fx + ax, fy + ay), col);
+    });
+  }
+
+  yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
+  // 9) 소품  }
 
   yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 9) 소품 · 나무(걷기에 영향 없음, 바닥 그림에 같이 굽습니다)

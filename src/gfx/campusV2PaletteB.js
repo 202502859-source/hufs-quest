@@ -52,6 +52,9 @@ export const B_PALETTE = {
   // 본관: 열주(흰 기둥 · 기둥 사이 그늘) · 탑의 밝은 석재 · 세로 창 줄
   column: "#fbf8ef", columnShade: "#d9d3c4", porticoShade: "#8d8677", porticoDeep: "#6f695c", pediment: "#ece7da",
   towerWall: "#f1ede2", towerShade: "#d5cfc0", towerLine: "#e2ddd0", towerWin: "#6f93a6",
+  // 본관(12/1 다시 그림): 아이보리 석재 3단계 · 흰 기둥 · 기둥 사이 그늘 · 청록 유리 3단계 · 남색 마크
+  mainIvory: "#f4efe2", mainIvoryMid: "#ddd6c4", mainIvoryShade: "#bdb5a1", mainColumn: "#fffdf6", mainRecess: "#5e5a51",
+  mainGlass: "#3d8f98", mainGlassLight: "#74bcc0", mainGlassDark: "#2f6f79", mainNavy: "#23366f",
   grayStone: "#c3c8c7", grayShade: "#a4abaa", grayLine: "#b3b9b8", grayFin: "#dfe3e1",
   // 도서관: 유리 커튼월(하늘색 3단계 + 흰 멀리온 · 층 띠) · 받침층(진한 청록) · 석재 코어
   glass: "#6fb0d2", glassLight: "#93c9e2", glassDark: "#5596bd", glassShine: "#c6e6f2", glassBand: "#f1f5f3", mullion: "#cfe4ec",
