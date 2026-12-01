@@ -112,6 +112,12 @@ const BAND_W_M = 0.7;
 
 // 소품 자리(미터) — 사진을 보고 어림한 값. 사람 · 차량 · 버스 · 천막 · 현수막처럼 사진에 찰나에 찍힌 것은 그리지 않습니다(12/1 종헌).
 const YOUNG_TREES = [[8.5, -108, 1.3], [9, -119.5, 1.3], [-10, -110.5, 1.2], [-14, -121, 1.2], [2, -126, 1.2], [-45, -78, 1.3], [-64, -93, 1.3], [-46, -105, 1.3], [-62, -76, 1.2]];
+// 대운동장 축구 골대: 양쪽 골라인(AREAS의 운동장 끝 선) 가운데. [E, N, 화면에서 위쪽 골대인지]. 폭 7.32m = 29px, 그림만(걷기 판정 없음)
+export const GOALS_M = [[66.2, -21.05, true], [138.6, -54.05, false]];
+export const GOAL_PX = { width: 29, height: 8, depth: 5 }; // 기둥 사이 폭 · 가로대 높이 · 그물이 뒤로 뻗는 깊이
+// 농구장(정문안내실 옆 코트): 실제 규격을 맵 축척(1m = 4px)으로 — 키 5.8 × 4.9m, 자유투 · 센터 서클 반지름 1.8m, 3점 라인 반지름 6.75m, 링은 끝선에서 1.575m, 백보드는 1.2m
+export const HOOP_PX = { key: 23, keyHalf: 10, circle: 7, three: 27, rim: 6, board: 5, inset: 5 };
+const COURT = AREAS.findIndex(([k]) => k === "court");
 const LAMPS = [[11.4, -110], [-27, -137.2], [140, -93], [134.5, -111], [-52, 47.5], [-78, 59.5], [-34, -20], [-12, -45], [70, -140], [-88, -142]];
 // 긴 의자(그림만). 정문 광장에는 코드 의자를 그리지 않습니다: 큰 의자 묶음 PNG(mapPropsB.js)가 놓이고, 그 옆의 작은 코드 의자는 크기가 달라 어색해서 뺌(12/1 종헌)
 const BENCHES = [[-58, 66.5], [-73, 53], [-20, -55]];
@@ -818,6 +824,58 @@ function* buildLayer() {
         const land = [[-2, -1], [-1, -1], [-1, 0], [0, 1], [1, -2], [2, -2], [2, -1], [-2, 2], [1, 2]].some(([lx, ly]) => lx === dx && ly === dy);
         dot(cx + dx, cy - 10 + dy, land ? C.globeLand : dx + dy > 3 ? C.globeShade : C.globe);
       }
+    }
+  }
+  // 대운동장 축구 골대 2개(3/4 시점): 흰 기둥 2개 + 가로대 + 회색 그물 격자(1px 선, 칸 사이로 바닥이 보임) + 바닥 그림자.
+  // 위쪽 골대는 정면(경기장 쪽)이 보이고 그물이 뒤(화면 위)로, 아래쪽 골대는 뒤에서 보여 그물이 화면 아래(경기장 바깥)로 내려옵니다.
+  for (const [E, N, far] of GOALS_M) {
+    const [gx, y0] = toWorld([E, N]).map(Math.round);
+    const { width, height: gh, depth: gd } = GOAL_PX;
+    const x0 = gx - Math.floor(width / 2), x1 = x0 + width;
+    const top = y0 - gh - (far ? gd : 0), bottom = far ? y0 : y0 + gd;
+    for (let y = top; y <= bottom; y++) for (let x = x0; x <= x1; x++) {
+      const post = x === x0 || x === x1;
+      const grid = (x - x0) % 3 === 0 || (y0 - y + 300) % 3 === 0;
+      if (y === y0 - gh) dot(x, y, C.fieldLine); // 가로대
+      else if (y < y0 - gh) { if (post || y === top) dot(x, y, C.goalNetDark); else if (grid) dot(x, y, C.goalNet); } // 위쪽 골대의 그물 윗면
+      else if (y <= y0) { if (post) dot(x, y, C.fieldLine); else if (grid) dot(x, y, far ? C.goalNet : C.goalNetDark); } // 기둥 + 그물
+      else if (post || y === bottom) dot(x, y, C.goalNetDark); // 아래쪽 골대의 뒤 그물 테두리
+      else if (grid) dot(x, y, C.goalNet);
+    }
+    for (let x = x0; x <= x1 + 1; x++) if (clsAt(x, bottom + 1) !== CLS.line) shadow(x, bottom + 1, 0.8); // 흰 골라인은 어둡게 하지 않음
+  }
+  // 농구장: 기존 바깥 경계선 · 가운데 선(재질 line) 위에 센터 서클 · 양쪽 키 · 자유투 반원 · 3점 라인(흰색 1px)과 골대 2개를 더합니다.
+  if (COURT >= 0) {
+    const px = AREAS[COURT][1].map(toWorld);
+    const X0 = Math.round(Math.min(...px.map((p) => p[0]))), X1 = Math.round(Math.max(...px.map((p) => p[0])));
+    const Y0 = Math.round(Math.min(...px.map((p) => p[1]))), Y1 = Math.round(Math.max(...px.map((p) => p[1])));
+    const H = HOOP_PX;
+    const L = X0 + H.inset + 1, Rr = X1 - H.inset - 1; // 끝선 안쪽 첫 칸
+    const cx = Math.round((X0 + X1) / 2), cy = Math.round((Y0 + Y1) / 2);
+    const onCourt = (x, y) => canDraw(x, y) && (cls[at(x, y)] === CLS.court || cls[at(x, y)] === CLS.line);
+    const mark = (x, y) => { x = Math.round(x); y = Math.round(y); if (onCourt(x, y)) set(at(x, y), C.fieldLine); };
+    const arc = (ox, oy, r, a0, a1) => { for (let a = a0; a <= a1; a += 0.5 / r) mark(ox + Math.cos(a) * r, oy + Math.sin(a) * r); };
+    arc(cx, cy, H.circle, 0, Math.PI * 2); // 센터 서클
+    for (const s of [1, -1]) {
+      const base = s === 1 ? L : Rr; // 끝선 안쪽
+      const rimX = base + s * H.rim;
+      // 키(직사각형) + 자유투 반원(코트 가운데 쪽)
+      for (let k = 0; k <= H.key; k++) { mark(base + s * k, cy - H.keyHalf); mark(base + s * k, cy + H.keyHalf); }
+      for (let dy = -H.keyHalf; dy <= H.keyHalf; dy++) mark(base + s * H.key, cy + dy);
+      arc(base + s * H.key, cy, H.circle, s === 1 ? -Math.PI / 2 : Math.PI / 2, s === 1 ? Math.PI / 2 : (Math.PI * 3) / 2);
+      // 3점 라인: 링을 중심으로 한 호 + 끝선까지 곧은 선
+      const A = 1.36; // 약 78도
+      arc(rimX, cy, H.three, s === 1 ? -A : Math.PI - A, s === 1 ? A : Math.PI + A);
+      const sy = Math.round(Math.sin(A) * H.three), ex = Math.round(Math.cos(A) * H.three);
+      for (let k = 0; k <= H.rim + ex; k++) { mark(base + s * k, cy - sy); mark(base + s * k, cy + sy); }
+      // 골대(3/4 시점, 옆에서 본 모양): 끝선 밖 기둥 → 코트 안쪽으로 뻗은 팔 → 백보드(끝선 안 1.2m) → 주황 링 + 짧은 그물
+      const poleX = base - s * 3, boardX = base + s * H.board;
+      for (let x = Math.min(poleX, base + s * (H.rim + 4)); x <= Math.max(poleX, base + s * (H.rim + 4)); x++) shadow(x, cy + 1, 0.8);
+      for (let dy = 0; dy <= 11; dy++) dot(poleX, cy - dy, C.hoopPole);
+      for (let k = 0; Math.abs(k) <= Math.abs(boardX - poleX); k += s) dot(poleX + k, cy - 11, C.hoopPole);
+      for (let dy = 8; dy <= 14; dy++) { dot(boardX, cy - dy, C.backboard); dot(boardX - s, cy - dy, C.backboardShade); }
+      for (let k = 1; k <= 4; k++) dot(boardX + s * k, cy - 10, C.hoopRim);
+      dot(boardX + s * 2, cy - 9, C.goalNet); dot(boardX + s * 3, cy - 9, C.goalNet); dot(boardX + s * 2, cy - 8, C.goalNet); dot(boardX + s * 3, cy - 8, C.goalNetDark);
     }
   }
   // 긴 의자(나무 좌판 + 다리 그림자)

@@ -59,6 +59,8 @@ export const B_PALETTE = {
   podium: "#2f7884", podiumLight: "#4a98a2", podiumDark: "#245f6b", podiumLine: "#9fcfd2", podiumCap: "#dfe8e6",
   terrace: "#d5dbd8", rail: "#8ea2a8", brace: "#e9eeec",
   core: "#bcc2c1", coreShade: "#99a1a0",
+  // 운동장 골대(그물) · 농구 골대(기둥 · 백보드 · 링)
+  goalNet: "#dfe4e4", goalNetDark: "#9aa5a8", hoopPole: "#5b656b", backboard: "#f6f7f4", backboardShade: "#b9c2c4", hoopRim: "#e0702e",
   // 소품
   lampPole: "#dfe2e0", lampDark: "#4a5258",
   letter: "#f6f4ec", letterShade: "#5f6166", heart: "#d9443f", heartLight: "#ee7a70",

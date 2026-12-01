@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { BUILDINGS, BUILDING_BASE, GRID_H, GRID_W, MAT, SPAWN, WORLD_H, WORLD_W, doorOf, matAt, pointInPolygon, rasterize, toWorld, walkGrid } from "../src/data/campusV2.js";
 import { ELEVATION_LINE_M, MAP_B_ZONES_M, STAIR_ZONES_M } from "../src/data/campusV2Data.js";
 import { paintRegion } from "../src/gfx/campusV2Paint.js";
-import { B_BUILDING_IDS, B_PALETTE, LEDGE_PX, WALL_MAX_RATIO, inZones, paintRegionB, pickPaintRegion, readMapStyle, releaseLayer, sampleLayer, stepLayer, toMeters, wallHeightOf } from "../src/gfx/campusV2PaintB.js";
+import { B_BUILDING_IDS, B_PALETTE, GOALS_M, GOAL_PX, HOOP_PX, LEDGE_PX, WALL_MAX_RATIO, inZones, paintRegionB, pickPaintRegion, readMapStyle, releaseLayer, sampleLayer, stepLayer, toMeters, wallHeightOf } from "../src/gfx/campusV2PaintB.js";
 import { B_BUILDINGS } from "../src/gfx/campusV2BuildingsB.js";
 
 const fnv = (a) => {
@@ -210,3 +210,34 @@ test("새 그림체: 타이틀 화면에서 나눠 그려도(stepLayer) 한 번�
   releaseLayer();
 });
 
+test("새 그림체: 운동장 축구 골대 2개와 농구장 라인 · 골대는 그림만 더한다(걷기 판정 그대로)", () => {
+  const { W } = rasterize();
+  const full = paintRegionB(0, 0, WORLD_W, WORLD_H);
+  const colorAt = (x, y) => "#" + [0, 1, 2].map((k) => full[(y * W + x) * 4 + k].toString(16).padStart(2, "0")).join("");
+  // 축구 골대: 폭은 실제 7.32m(= 29px, 1m = 4px), 골라인 가운데 위에 흰 가로대 + 양쪽 흰 기둥
+  assert.equal(GOAL_PX.width, Math.round(7.32 * 4));
+  assert.equal(GOALS_M.length, 2);
+  for (const [E, N] of GOALS_M) {
+    const [gx, gy] = toWorld([E, N]).map(Math.round);
+    assert.equal(matAt(gx, gy), MAT.line, "골대는 골라인 위");
+    const x0 = gx - Math.floor(GOAL_PX.width / 2);
+    for (let x = x0; x <= x0 + GOAL_PX.width; x++) assert.equal(colorAt(x, gy - GOAL_PX.height), B_PALETTE.fieldLine, "가로대");
+    for (const x of [x0, x0 + GOAL_PX.width]) assert.equal(colorAt(x, gy - 3), B_PALETTE.fieldLine, "기둥");
+    // 골대가 트랙 바깥(잔디 · 길)까지 나가지 않음
+    for (const dy of [-GOAL_PX.height - GOAL_PX.depth, GOAL_PX.depth]) assert.ok([MAT.field, MAT.track, MAT.line].includes(matAt(gx, gy + dy)), "트랙 안쪽");
+  }
+  // 농구장: 코트 재질 위에 흰 선(센터 서클)과 주황 링 2개
+  const court = [];
+  for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < W; x++) if (matAt(x, y) === MAT.court) court.push([x, y]);
+  assert.ok(court.length > 5000, "코트 칸");
+  const xs = court.map((p) => p[0]), ys = court.map((p) => p[1]);
+  const cx = Math.round((Math.min(...xs) + Math.max(...xs)) / 2), cy = Math.round((Math.min(...ys) + Math.max(...ys)) / 2);
+  assert.equal(colorAt(cx + HOOP_PX.circle, cy + 3) === B_PALETTE.fieldLine || colorAt(cx + HOOP_PX.circle, cy + 2) === B_PALETTE.fieldLine || colorAt(cx + HOOP_PX.circle - 1, cy + 3) === B_PALETTE.fieldLine, true, "센터 서클");
+  let rims = 0, drawn = 0;
+  for (const [x, y] of court) { const c = colorAt(x, y); if (c === B_PALETTE.hoopRim) rims += 1; if (c === B_PALETTE.fieldLine) drawn += 1; }
+  assert.equal(rims, 8, "링 2개(4px씩)");
+  assert.ok(drawn > 400, "코트 위 흰 선 픽셀: " + drawn);
+  // 바닥색은 그대로(참고 사진에서 코트 바닥이 확인되지 않아 바꾸지 않음)
+  assert.equal(colorAt(cx + 30, cy + 30), B_PALETTE.court);
+  releaseLayer();
+});
