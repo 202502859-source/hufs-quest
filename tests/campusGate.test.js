@@ -34,7 +34,7 @@ import { estimateLabelSize, liftClear, placeBuildingLabel } from "../src/data/bu
 import { guideTextRects } from "../src/data/guides.js";
 import { WORLD } from "../src/data/world.js";
 import { MARGIN, STATUS_PANEL, hudButtonRowRect, langButtonsRect, statusCenterX, statusRect } from "../src/ui/hudLayout.js";
-import { CAMERA_OFFSET_MAX, PAD_LIFT, cameraOffsetX, firstCamera, gateThings, padLayout, signThings, rectGap, sideHudRects, toScreen } from "../src/ui/firstScreen.js";
+import { CAMERA_OFFSET_MAX, PAD_LIFT, campusView, cameraOffsetX, firstCamera, gateThings, padLayout, signThings, rectGap, sideHudRects, toScreen } from "../src/ui/firstScreen.js";
 
 import { CAMERA_ZOOM } from "../src/ui/firstScreen.js"; // src/scenes/CampusScene.js와 같은 값
 import { rasterOf, walkGridOf, WORLD_W as WORLD_W_PX } from "../src/data/campusV2.js";
@@ -122,7 +122,7 @@ function hudRects(sc, { guest, collapsed }) {
 }
 const gateScreenThings = (sc) => {
   const gh = { x: gatehouse.box.x0, y: gatehouse.box.y0, w: gatehouse.box.x1 - gatehouse.box.x0, h: gatehouse.box.y1 - gatehouse.box.y0, name: "정문안내실" };
-  return [...gateThings(), gh];
+  return [...gateThings(campusView(sc.W, sc.H)), gh]; // 이름표는 그 화면의 이름표 배율(12/3)로 키운 크기 · 옮긴 자리(한/영)
 };
 
 test("첫 화면(SPAWN, 카메라 3배 + 가로 오프셋): 두 기둥 · 현수막 · 정문안내실 · '정문 안내실' · '정문 & 진입광장' 이름표가 화면 안이고 어떤 HUD(상태창 · 오른쪽 위 미니맵 · 일일 퀘스트 창 · 버튼 · 방향키)에도 안 가림(8px 여유)", () => {
@@ -142,8 +142,8 @@ test("첫 화면(SPAWN, 카메라 3배 + 가로 오프셋): 두 기둥 · 현수
 });
 
 test("첫 화면: 사이버관 '시설 안내문' 팻말(11/27 오후: 안내원 NPC 대신)이 화면 안이고 어떤 HUD(상태창 · 오른쪽 위 HUD · 방향키)에도 안 가림(8px 여유)", () => {
-  const { art } = signThings();
   for (const sc of SCREENS) {
+    const { art } = signThings(campusView(sc.W, sc.H).k); // 팻말은 그 화면의 글자 보정 비율로 키운 크기(12/3)
     const cam = firstCam(sc);
     assert.ok(inside(art, cam), `${sc.name}: ${art.name}이(가) 첫 화면 밖`);
     const s = toScreen(art, cam);
@@ -154,7 +154,7 @@ test("첫 화면: 사이버관 '시설 안내문' 팻말(11/27 오후: 안내원
   }
 });
 
-test("카메라 가로 오프셋: '가리는 만큼 + 8px'(1px 덜 옮기면 가림), 120px 이하, 안 가리는 화면(휴대폰 844×390 · 21:9)은 0", () => {
+test("카메라 가로 오프셋: '가리는 만큼 + 8px'(1px 덜 옮기면 가림), 120px 이하, 12/3 배율(지도 640×342가 보이게)에서는 어느 화면도 정문을 가리지 않아 0", () => {
   const byName = Object.fromEntries(SCREENS.map((sc) => [sc.name, offsetOf(sc)]));
   for (const sc of SCREENS) {
     const off = offsetOf(sc);
@@ -163,10 +163,11 @@ test("카메라 가로 오프셋: '가리는 만큼 + 8px'(1px 덜 옮기면 가
     // 한 칸(1px) 덜 옮기면 정문 쪽 무엇인가가 펼친 일일 퀘스트 창 · 미니맵과 8px 안으로 붙어야 함(필요한 만큼만 옮김)
     const less = firstCamera({ W: sc.W, H: sc.H, offset: off - 1 });
     const huds = sideHudRects({ ...sc, guest: true, collapsed: false });
-    const tight = gateThings().some((t) => huds.some((h) => rectGap(toScreen(t, less), h) < 8));
+    const tight = gateThings(campusView(sc.W, sc.H)).some((t) => huds.some((h) => rectGap(toScreen(t, less), h) < 8));
     assert.ok(tight, `${sc.name}: 오프셋 ${off}px가 필요보다 큼`);
   }
-  assert.ok(byName["PC 960×540"] > 0, "PC는 오른쪽 위 HUD가 정문 동쪽을 가려 오프셋이 필요");
+  // 12/3 전(배율 3 고정)에는 PC 960×540에서 오른쪽 위 HUD가 정문 동쪽을 가려 오프셋이 필요했음. 지금은 배율 1.5로 지도가 넓게 보여 0
+  assert.equal(byName["PC 960×540"], 0);
   assert.equal(byName["휴대폰 가로 844×390(게임 1169×540)"], 0);
   assert.equal(byName["휴대폰 21:9"], 0);
 });

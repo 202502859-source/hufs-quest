@@ -33,7 +33,8 @@ export class QuizBoxes {
     spot ??= Phaser.Utils.Array.GetRandom(this.candidates);
 
     const { x, y } = spot;
-    const sprite = this.scene.add.image(x, y, "quiz-box").setDepth(y).setInteractive({ useHandCursor: true });
+    // 지도 위 표식이라 넓게 보는 화면에서는 글자처럼 k배(CampusScene.view.k, 화면에서 같은 크기). 여는 거리(OPEN_RANGE)는 그대로
+    const sprite = this.scene.add.image(x, y, "quiz-box").setDepth(y).setScale(this.scene.view?.k ?? 1).setInteractive({ useHandCursor: true });
     const box = { x, y, sprite, question: null };
     this.scene.tweens.add({ targets: sprite, y: y - 2, duration: 500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     // 터치 화면에서는 가까이 간 상자를 눌러서 엽니다.
@@ -42,6 +43,11 @@ export class QuizBoxes {
     });
     this.boxes.push(box);
     return box;
+  }
+
+  // 카메라 배율이 바뀌면(창 크기) 상자 그림 크기를 맞춥니다.
+  setScale(k) {
+    this.boxes.forEach((box) => box.sprite.setScale(k));
   }
 
   // 캐릭터와 가장 가까운, 열 수 있는 거리 안의 상자입니다. 없으면 null입니다.

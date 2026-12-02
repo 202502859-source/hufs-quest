@@ -11,7 +11,7 @@ import { createProgressHandler } from "../api/progress.js";
 import { createCheckInHandler } from "../api/check-in.js";
 import { MARGIN, PANEL_SHADOW, SIDE_BUTTON, attendButtonRect, helpButtonRect, guestLoginTouchRect, sideButtonSize, sideButtonsRect, statusRect, STATUS_STUDENT } from "../src/ui/hudLayout.js";
 import { SEARCH_BAR } from "../src/ui/searchBarLayout.js";
-import { cameraOffsetX, firstCamera, padLayout, signThings, toScreen } from "../src/ui/firstScreen.js";
+import { campusView, cameraOffsetX, firstCamera, padLayout, signThings, toScreen } from "../src/ui/firstScreen.js";
 import { createFakeSupabase, createMockRes } from "./helpers/fakeProgressDb.js";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -193,7 +193,7 @@ test("버튼이 상태창 · 검색창 · 방향키 · 첫 화면 팻말과 겹�
     assert.ok(both.y + both.h < sc.H / 2, `${sc.name}: 화면 위쪽 절반 안(아래 끝 ${both.y + both.h})`);
     // 첫 화면의 사이버관 "시설 안내문" 팻말(그림)을 가리지 않음
     const cam = firstCamera({ W: sc.W, H: sc.H, offset: cameraOffsetX(sc) });
-    const sign = toScreen(signThings().art, cam);
+    const sign = toScreen(signThings(campusView(sc.W, sc.H).k).art, cam); // 팻말은 그 화면의 글자 보정 비율로 키운 크기(12/3)
     assert.ok(!overlap(both, sign), `${sc.name}: 첫 화면 팻말 (${Math.round(sign.x)},${Math.round(sign.y)} ${Math.round(sign.w)}×${Math.round(sign.h)})과 안 겹침`);
     if (!sc.touch) continue;
     // 휴대폰: 실제 화면(css px)에서 가로 · 세로 44px 이상, 방향키(그림 · 누르는 범위)와 안 겹침

@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BASE, doorOf, matAt } from "./campusV2.js";
+import { BUILDINGS, BUILDING_BASE, doorOf, matAt, pointInPolygon } from "./campusV2.js";
 
 /*
  * 맵 v2에서 건물 이름표를 놓을 자리를 정합니다(브라우저 API 없음 → 테스트 가능).
@@ -94,14 +94,52 @@ export function liftClear(x, y, w, h, rects, maxLift = 64) {
 
 // 화면에 그리는 건물 이름표 칸의 어림(글자 크기는 estimateLabelSize). CampusScene.layoutNameTag와 같은 순서:
 // 지붕 안 자리(avoid 피함) → liftRects(정문 그림)에 가리면 위로. lang: "ko" | "en". 반환 { x0, y0, x1, y1 }
-export function buildingTagRect(b, lang, avoid = [], liftRects = []) {
+// k: 이름표 배율(12/3 캠퍼스 시야 — src/ui/firstScreen.js campusView().tag, PC 전체 화면은 1)
+export function buildingTagRect(b, lang, avoid = [], liftRects = [], k = 1) {
   const name = (lang === "en" ? b.nameEn : null) ?? b.name;
   const two = lang === "en" ? name : b.mapName ?? name;
-  const measure = (scale, lines) => estimateLabelSize(lines === 2 ? two : name, scale, lines);
+  const measure = (scale, lines) => {
+    const m = estimateLabelSize(lines === 2 ? two : name, scale, lines);
+    return { w: m.w * k, h: m.h * k };
+  };
   const spot = placeBuildingLabel(b, measure, avoid);
   const { w, h } = measure(spot.scale, spot.lines);
   const y = liftClear(spot.x, spot.y, w, h, liftRects);
   return { x0: spot.x - w / 2, x1: spot.x + w / 2, y0: y - h / 2, y1: y + h / 2 };
+}
+
+/*
+ * 열린 공간(정문 & 진입광장 · 잔디광장 등) 이름표 자리(12/3). 넓게 보는 화면(휴대폰 · 작은 창)에서는 팻말 · 이름표가 커져
+ * '정문 & 진입광장'이 사이버관 팻말에 가리고 건물 이름표와 붙었습니다. 기본 자리(base, 가운데)가 피할 칸(avoid, { x0, y0, x1, y1 })과
+ * gap 이상 떨어져 있으면 그대로, 아니면 1px 단위로 가장 가까운 빈자리(위아래 · 좌우 reach까지)로 옮깁니다.
+ * 칸마다 r.gap이 있으면 그 칸은 그 거리로(팻말 · 부스 그림 칸은 이미 넉넉한 어림이라 0).
+ * inside(다각형 목록)가 있으면 이름표 가운데가 그 공간 안인 자리만 씁니다. 빈자리가 없으면 기본 자리. 반환 { x, y }(가운데)
+ */
+export const OPEN_LABEL_REACH = 48;
+const offsetCache = new Map();
+function offsetsWithin(reach) {
+  if (offsetCache.has(reach)) return offsetCache.get(reach);
+  const list = [];
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) if (dx || dy) list.push([dx, dy]);
+  // 가까운 순서, 같은 거리면 세로로 덜 움직이는 쪽(이름표가 공간 가운데 줄에 남게) → 위쪽 → 왼쪽
+  list.sort((p, q) => p[0] * p[0] + p[1] * p[1] - (q[0] * q[0] + q[1] * q[1]) || Math.abs(p[1]) - Math.abs(q[1]) || p[1] - q[1] || p[0] - q[0]);
+  offsetCache.set(reach, list);
+  return list;
+}
+export function placeOpenLabel(base, size, avoid, { gap = 0, reach = OPEN_LABEL_REACH, inside = null } = {}) {
+  const hw = size.w / 2;
+  const hh = size.h / 2;
+  const g = (r) => r.gap ?? gap;
+  const near = avoid.filter((r) => r.x1 + g(r) > base.x - reach - hw && r.x0 - g(r) < base.x + reach + hw && r.y1 + g(r) > base.y - reach - hh && r.y0 - g(r) < base.y + reach + hh);
+  const free = (x, y) => !near.some((r) => x - hw < r.x1 + g(r) && r.x0 - g(r) < x + hw && y - hh < r.y1 + g(r) && r.y0 - g(r) < y + hh);
+  if (free(base.x, base.y)) return { x: base.x, y: base.y };
+  const within = (x, y) => !inside?.length || inside.some((poly) => pointInPolygon([x, y], poly));
+  for (const [dx, dy] of offsetsWithin(reach)) {
+    const x = base.x + dx;
+    const y = base.y + dy;
+    if (free(x, y) && within(x, y)) return { x, y };
+  }
+  return { x: base.x, y: base.y };
 }
 
 // 이름을 두 줄로 나눕니다. buildingInfo.js mapName처럼 이미 줄바꿈("\n")이 있으면 그 자리에서,
