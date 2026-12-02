@@ -55,6 +55,8 @@
  * - team1202cyber: 사이버관 종합안내도(12/2 종헌 촬영)와 종헌 현장 정정. 사이버관의 호실 · 이름은 이 자료가 기존 값보다 우선이고, [정정]이 안내도보다 우선입니다.
  *   학생이 찾아갈 일이 있는 부서 · 센터 · 강의실 묶음만 넣고, 새 사무실은 경영대학 · 경영대학원 소속만(종헌 결정). 사이버한국외국어대학교 시설과
  *   회의실 · 비서실 · 서버실 · 교수연구실 · 7~8층 · 지하층은 넣지 않습니다(대조표 7장).
+ * - team1202main: 본관 층별 안내판(12/2 종헌 촬영)과 종헌 현장 정정(정정이 안내판보다 우선). 학부생이 자주 찾을 곳으로 종헌이 고른 목록만 넣고(대조표 8장),
+ *   안내판에 영어 표기가 없어 새 줄 영어 이름은 null(근거 페이지의 공식 영어 표기만 예외). 강의실은 층마다 한 줄로 묶습니다.
  * - 위 규칙은 tests/buildingInfo.test.js가 확인합니다(npm test).
  */
 
@@ -140,6 +142,11 @@ export const SOURCES = {
   team1202cyber: { title: "팀 현장 확인(이종헌, 2026-12-02): 사이버관 종합안내도(종헌 촬영) · 종헌 현장 정정", url: null },
   // 12/2 추가: 사이버관 경영대학원 사무실의 하는 일 근거(2026-12-02 확인). 위치는 안내도(team1202cyber)를 따르고 대조표에 적었습니다.
   bizMba: { title: "경영대학 · 경영대학원 > 경영대학원 > 소개", url: "https://biz.hufs.ac.kr/biz/7873/subview.do" },
+  // 12/2 추가: 본관 층별 안내판(종헌 촬영, 사진은 저장소에 넣지 않음)과 종헌 현장 정정. 본관 호실 · 이름은 이 자료가 기존 값보다 우선(대조표 8장)
+  team1202main: { title: "팀 현장 확인(이종헌, 2026-12-02): 본관 층별 안내판(종헌 촬영) · 종헌 현장 정정", url: null },
+  // 12/2 추가: 본관 새 줄의 하는 일 근거(2026-12-02 확인)
+  flexSite: { title: "FLEX 센터 홈페이지 첫 화면(하단 위치: FLEX CENTER 본관 709호)", url: "https://flex.hufs.ac.kr/" },
+  hufsQna: { title: "대학 생활 > HUFS 문의 > 1:1 문의(문의 부서별 업무)", url: "https://www.hufs.ac.kr/hufs/11287/subview.do" },
   // 외부 참고: 종헌이 직접 준 주소만(학교 공식 사이트가 아님)
   oliveyoung: { title: "올리브영(외부 참고) > 매장 안내", url: "https://www.oliveyoung.co.kr/store/store/store-detail.do?strNo=B205", kind: "external" },
   naverArtisee: { title: "네이버 지도(외부 참고) > 아티제", url: "https://map.naver.com/p/entry/place/33860204", kind: "external" },
@@ -382,7 +389,8 @@ function clubRooms(buildingId) {
 // [단과대학, 학과, 위치(표기 그대로), 호실, 전화 4자리]. 대학본부 = 본관(main)
 const DEPTS = [
   ["영어대학", "ELLT학과", "대학본부", "415", "2266"],
-  ["영어대학", "영미문학·문화학과", "대학본부", "416", "2267"],
+  // 12/2: 길라잡이 80p는 416호, 종헌 확인 415호(ELLT학과장실과 같은 415호, 안내판의 416 "영문학과장실"은 옛 표기) → 415호(DEPT_1202)
+  ["영어대학", "영미문학·문화학과", "대학본부", "415", "2267"],
   ["영어대학", "영어통번역학과", "대학본부", "417", "2268"],
   ["서양어대학", "프랑스어학부", "대학본부", "325", "2282"],
   ["서양어대학", "독일어과", "대학본부", "323", "2283"],
@@ -440,13 +448,14 @@ const DEPT_EN = {
 };
 // 12/2 현장 자료로 호실 · 화면 이름을 바꾼 학과(부) 사무실과 그 근거(길라잡이 표기는 DEPTS 줄 주석과 대조표에)
 // 경영학부: 사이버관 종합안내도 513호 "경영대학 사무실"(종헌 확인) — 줄 이름도 안내도 표기로
-const DEPT_1202 = { 경영학부: { name: "경영대학 사무실", src: "team1202cyber" } };
+// 영미문학·문화학과: 본관 415호(종헌 확인) — 이름은 그대로, 호실만
+const DEPT_1202 = { 경영학부: { name: "경영대학 사무실", src: "team1202cyber" }, "영미문학·문화학과": { src: "team1202main" } };
 const dept = ([, name, , room, tel]) =>
   o(DEPT_1202[name]?.name ?? name, DEPT_EN[name] ?? null, null, `${room}호`, "학과(부) 사무실", "Department office", "lifeguide2026", {
     ...OFFICE,
     phone: [`02-2173-${tel}`],
     details: L(["해당 학과의 행정 업무 처리 및 학과 운영 지원"], ["Administrative work and support for the department"]),
-    ...(DEPT_1202[name] ? { extraSrc: { room: DEPT_1202[name].src, name: DEPT_1202[name].src } } : {}),
+    ...(DEPT_1202[name] ? { extraSrc: { room: DEPT_1202[name].src, ...(DEPT_1202[name].name ? { name: DEPT_1202[name].src } : {}) } } : {}),
     checkedAt: DEPT_1202[name] ? ADDED_1202 : ADDED_1125,
   });
 // 그 건물의 학과 사무실을 층 → 단과대학 묶음으로. 같은 단과대학이 여러 층에 있으면 층마다 따로(그 층 학과만)
@@ -501,6 +510,47 @@ const CYBER_1202 = [
   cyberSpace("경영대학원 사무실", "512", "경영대학원(MBA) 행정 사무실", "Graduate School of Business (MBA) office", { extraSrc: { does: "bizMba" } }),
   cyberSpace("강의실(514~515호)", null, "강의실", "Classrooms", { floor: "5F" }),
 ];
+// ── 12/2 본관 층별 안내판(종헌 촬영) · 종헌 현장 정정(team1202main)으로 넣은 공간 ──
+// 학부생이 자주 찾을 곳으로 종헌이 고른 목록만(이 밖의 방은 넣지 않음). 하는 일은 공식 페이지에서 찾은 것만, 못 찾으면 공간 종류만.
+const mainSpace = (ko, room, doesKo, doesEn, extra = {}) => space(ko, room, doesKo, doesEn, { src: "team1202main", ...extra });
+const DEAN = ["단과대학 학장실", "College dean's office"];
+const MAIN_1202 = [
+  // 1층. 재무회계팀은 1:1 문의 페이지(hufsQna)에 "재무회계팀 — 등록, 분할등록"이 있어 넣음(입학팀 102 · 교무행정팀 112는 학생 대상 업무 근거가 없어 넣지 않음, 대조표 8장)
+  mainSpace("융합전공 공용사무실", "114-2", "융합전공 공용 사무실", "Shared office for interdisciplinary majors"),
+  mainSpace("윤강로 LAI/SSAI LAB", "117", "실습 공간(LAB)", "Lab"),
+  mainSpace("재무회계팀", "120", "등록 · 분할등록 문의", "Tuition payment and installment payment inquiries", { extraSrc: { does: "hufsQna" } }),
+  mainSpace("강의실(115 · 118호)", null, "115호 윤덕병 강의실 · 118호 멀티미디어강의실", "Room 115 (named classroom) and Room 118 (multimedia classroom)", { floor: "1F" }),
+  // 2층
+  mainSpace("일본학대학장실", "207", ...DEAN),
+  mainSpace("중국학대학장실", "209", ...DEAN),
+  mainSpace("강의실(211 · 225호)", null, "211호 양인모 강의실 · 225호 전성철 강의실", "Rooms 211 and 225 (named classrooms)", { floor: "2F" }),
+  // 3층. 교육혁신원 상담실: 교육혁신원(303호)의 상담 공간. 무엇을 상담하는지 306호와 이어 적은 공식 근거가 없어 공간 종류만
+  mainSpace("교육혁신원 상담실", "306", "교육혁신원 상담 공간", "Counseling room of the Institute for Educational Innovation"),
+  mainSpace("아시아언어문화대학장실", "317", ...DEAN),
+  mainSpace("서양어대학장실", "327", ...DEAN),
+  mainSpace(
+    "강의실(328~330 · 333 · 338호)",
+    null,
+    "328호 장세헌 · 329호 조규철 · 330호 서범기 강의실, 333호 멀티미디어강의실, 338호 정은아 동문강의실",
+    "Rooms 328-330 (named classrooms), Room 333 (multimedia classroom) and Room 338 (alumni classroom)",
+    { floor: "3F" }
+  ),
+  // 4층
+  mainSpace("영어대학장실", "401", ...DEAN),
+  mainSpace("사범대학장실", "405", ...DEAN),
+  mainSpace("AI융합대학 학장실", "412", ...DEAN),
+  mainSpace("강의실(403 · 404 · 425 · 426호)", null, "403 · 425 · 426호 멀티미디어강의실, 404호 김종국 강의실", "Rooms 403, 425 and 426 (multimedia classrooms) and Room 404 (named classroom)", { floor: "4F" }),
+  // 6층
+  mainSpace("멀티미디어 강의실", "605", "강의실", "Classroom"),
+  // 7층: FLEX 센터 위치는 FLEX 센터 홈페이지 "FLEX CENTER (본관 709호)"(flexSite). 졸업 외국어인증과 FLEX를 잇는 공식 문장은 찾지 못해 적지 않음
+  mainSpace("FLEX평가실", "704", "FLEX 평가 공간", "FLEX test room"),
+  mainSpace("FLEX평가실", "706", "FLEX 평가 공간", "FLEX test room"),
+  mainSpace("FLEX센터 운영팀", "709", "FLEX(Foreign Language EXamination) 외국어능력시험 운영", "Runs FLEX (Foreign Language EXamination)", { src: "flexSite", extraSrc: { room: ["flexSite", "team1202main"] } }),
+  // 8층. 학생상담센터 상담실: 센터(국제학사 345호, counseling)의 본관 상담 공간. 하는 일은 센터 줄과 어긋나지 않게 공간 종류만
+  mainSpace("미네르바 교양대학 학장실", "807", ...DEAN),
+  mainSpace("멀티미디어 강의실", "809", "강의실", "Classroom"),
+  mainSpace("학생상담센터 상담실", "811", "학생상담센터 상담 공간(센터는 국제학사 345호)", "Student Counseling Center room (the center is in Room 345, International Dormitory)", { extraSrc: { does: "counseling" } }),
+];
 // 도서관 6층 공공인재개발원 연구실(고시반) 한 줄. 전화 · 운영시간은 넣지 않습니다(11/30 규칙).
 const lab = (ko, room, doesKo, doesEn, en = null) => o(ko, en, null, room, doesKo, doesEn, "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 });
 // 서울도서관 자료실(일반자료실 · 학술연구자료실 · 스마트플라자) 이용시간(lifeguide2026 26쪽)
@@ -527,11 +577,12 @@ export const BUILDING_INFO = {
     name: "본관",
     nameEn: "Main Hall",
     use: {
-      ko: "1층 안내실, 교육혁신원(303호), 정보지원팀(443호), 정보전략팀 · 정보시스템팀(446호)과 여러 학과(부) 사무실이 있어요.",
-      en: "Home to the 1st-floor information desk, the Institute for Educational Innovation (Room 303), the IT Support Team (Room 443), the Information Strategy Team and Information Systems Team (Room 446) and many department offices.",
+      ko: "1층 안내실(101호) · 재무회계팀, 교육혁신원(303호), 정보지원팀(443호), 정보전략팀 · 정보시스템팀(446호), 7층 FLEX센터와 단과대학 학장실, 여러 학과(부) 사무실 · 강의실이 있어요.",
+      en: "Home to the 1st-floor information desk (Room 101), the Finance and Accounting Team, the Institute for Educational Innovation (Room 303), the IT Support Team (Room 443), the Information Strategy Team and Information Systems Team (Room 446), the FLEX Center on the 7th floor, college deans' offices, and many department offices and classrooms.",
     },
     offices: [
-      o("안내실", "Information desk", "1F", null, "건물 안내", "Building information", "health", OFFICE),
+      // 12/2: 호실 101호는 본관 층별 안내판(team1202main)
+      o("안내실", "Information desk", "1F", "101호", "건물 안내", "Building information", "health", { ...OFFICE, extraSrc: { room: "team1202main" }, checkedAt: ADDED_1202 }),
       o("4층 안내실", "4th-floor information desk", "4F", null, "층 안내", "Floor information", "phone", OFFICE),
       o("교육혁신원", "Institute for Educational Innovation", null, "303호", "교육과정 개선 · 원격교육 지원", "Curriculum improvement and remote-learning support", "iei", {
         ...OFFICE,
@@ -611,9 +662,10 @@ export const BUILDING_INFO = {
         ...OFFICE,
         checkedAt: ADDED_1130,
       }),
+      ...MAIN_1202,
       ...deptOffices("main"),
     ],
-    checkedAt: ADDED_1130,
+    checkedAt: ADDED_1202,
   },
   humanities: {
     ...empty,
