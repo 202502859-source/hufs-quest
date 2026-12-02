@@ -3,7 +3,6 @@
  * - 빈 도장: 옅은 회색 점선 원(테두리만)
  * - 찍힌 도장: 빨간 인주 원 + 안쪽 건물 약칭, 약간 기울어진 각도, 가장자리에 인주가 번진 작은 점 몇 개
  * - 찍힐 때(animate): 위에서 살짝 크게(1.3배) 내려와 꾹 눌리고(0.25초) 아주 짧게 흔들립니다.
- * - 반납될 때(addStampDrop, 12/2): 찍혀 있던 도장이 잠깐 떨리다가 기울어지며 아래로 떨어져 사라집니다.
  */
 import { FONT } from "./widgets.js";
 
@@ -86,35 +85,6 @@ export function addStampMark(scene, x, y, radius, label, { animate = false, seed
     });
   }
   return container;
-}
-
-// 반납되는 도장: 찍힌 도장을 그린 뒤 잠깐 떨리고(0.3초) 기울어지며 아래로 떨어져 사라집니다(0.7초). 끝나면 onDone.
-export const STAMP_DROP_MS = 1000;
-export function addStampDrop(scene, x, y, radius, label, { seed = label, onDone = null } = {}) {
-  const mark = addStampMark(scene, x, y, radius, label, { seed });
-  const shake = Math.max(1, radius / 10);
-  scene.tweens.add({
-    targets: mark,
-    x: x + shake,
-    duration: 50,
-    yoyo: true,
-    repeat: 2,
-    onComplete: () => {
-      scene.tweens.add({
-        targets: mark,
-        y: y + radius * 3.2,
-        angle: mark.angle + (mark.angle < 0 ? -70 : 70),
-        alpha: 0,
-        duration: STAMP_DROP_MS - 300,
-        ease: "Quad.easeIn",
-        onComplete: () => {
-          mark.destroy();
-          onDone?.();
-        },
-      });
-    },
-  });
-  return mark;
 }
 
 // 작은 색종이(완주 축하). (x, y) 둘레에서 흩날리다 사라집니다.

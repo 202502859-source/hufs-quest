@@ -93,10 +93,10 @@
 | 출석 | **경험치 10**(이전: 포인트 5). 연속 n일째 추가 경험치 **5 × (n − 1)**, 7일째 +30이 상한, **8일째는 1일째로** 다시 셉니다. 하루를 거르면 1일째부터. 12/2 이전의 출석 기록(포인트 5)도 연속 일수에 셉니다 | `CHECKIN_EXP` 10 · `CHECKIN_STREAK_STEP` 5 · `CHECKIN_CYCLE_DAYS` 7 |
 | 포인트 | **전부 없앰**: 퀘스트 · 완주 보상의 포인트 0, 상태창 "★ 포인트" 줄 삭제. DB 칸과 이미 쌓인 값은 그대로 | `QUEST_REWARD` · `STAMP_RALLY_REWARD`의 `points: 0` |
 | 스탬프 | 스탬프 1개마다 ~~경험치 10~~ **경험치 20**(같은 날 같은 부스는 1회). 완주 보상은 ~~50~~ **80** — **12/2 개발팀 결정(하루 2문제)**: 부스마다 두 문제를 모두 맞혀야 스탬프라 보상을 올림. 첫날 최대: 출석 10 + 퀴즈 120 + 검색 60 + 스탬프 80 + 완주 80 = **350**(Lv.5, 누적 320부터) | `STAMP_EXP` 20 · `STAMP_RALLY_REWARD.exp` 80 |
-| 부스 오답 | ① **오늘 가장 최근에 받은 스탬프 1개 반납**(없으면 반납 없음) ② **그 부스 잠금** — 그 건물 팻말(시설 안내문)을 다시 열어 본 기록이 서버에 생겨야 다시 도전 ③ 다시 열면 **보기 순서를 섞음**(채점은 번호가 아니라 보기 id) | `rallyBoothAnswer` · `rallySignView` · `boothOptions` |
-| 반납된 스탬프 | 다시 맞히면 도장은 돌려받지만 **경험치는 0**. 이미 받은 경험치는 깎지 않습니다 | `reward_log` UNIQUE(날짜 · 부스) |
+| 부스 오답 | ① ~~오늘 가장 최근에 받은 스탬프 1개 반납~~ → **12/2 23시 PM 결정: 반납 없음.** 틀려도 이미 받은 스탬프 · 경험치는 그대로(`supabase/015_booth_no_return.sql`, 응답의 `returned`는 늘 `null`) ② **그 부스 잠금** — 그 건물 팻말(시설 안내문)을 다시 열어 본 기록이 서버에 생겨야 다시 도전 ③ 다시 열면 **보기 순서를 섞음**(채점은 번호가 아니라 보기 id) | `rallyBoothAnswer` · `rallySignView` · `boothOptions` |
+| 스탬프 경험치 1회 | 경험치는 날짜 · 부스당 한 번. 12/2 낮의 옛 규칙으로 반납됐던 스탬프를 같은 날 다시 받으면 도장만 돌려받고 **경험치는 0**(이미 받았으므로) | `reward_log` UNIQUE(날짜 · 부스) |
 | 오늘의 부스 문제 | **12/2 개발팀 결정: 부스마다 하루 2문제**(`boothQuestionsFor`). 12/3(베타) ~ 12/9(발표일)은 사람이 정한 고정표(`BOOTH_FIXED_WEEK`), 그 밖의 날(12/10부터)은 한국 날짜 · 부스로 정해지는 섞기(어느 쪽이든 그날 모두 같은 2문제, 재도전해도 같은 문제. 틀리면 섞이는 것은 보기 순서뿐). 두 문제는 근거 시설 · 정답 글자가 다르고 어려움은 많아야 1개(`canPairBoothQuestions`). 1/2 · 2/2를 차례로 풀고 **한 번에 채점**, 둘 다 맞아야 스탬프 | `BOOTH_QUESTION_COUNT` 2 · `BOOTH_FIXED_WEEK` · `BOOTH_CYCLE_START` |
-| 게스트 | 서버를 부르지 않고 같은 규칙을 메모리로(반납 · 잠금 · 보기 섞기 · n/5). 경험치는 지금처럼 없음 | `src/dailyQuests.js` |
+| 게스트 | 서버를 부르지 않고 같은 규칙을 메모리로(잠금 · 보기 섞기 · n/5). 경험치는 지금처럼 없음 | `src/dailyQuests.js` |
 | 검색 경험치 (12/2 2/3) | 로그인 학생이 빠른 검색창에 물어 **근거 있는 답**(`mode` `ai` 또는 `evidence`)을 받으면 **경험치 20**, 하루 **3번 · 60**까지. 못 찾음(`none`) · 되묻기(`clarify`) · 한도(`busy` · `limit`) · 로컬(`local`) · **같은 날 같은 질문 반복**은 0. 게스트는 없음. 판정 · 지급은 서버(아래 ⑤) | `SEARCH_REWARD_EXP` 20 · `SEARCH_DAILY_COUNT` 3 · `SEARCH_DAILY_CAP` 60 |
 | ~~다트 · 돌림판~~ | 12/2 PM 결정으로 **이번 대회에서 뺌**(만들지 않음) | — |
 
@@ -116,7 +116,7 @@
   - **12/2 출석 창 추가:** `checkIn: { done, day, exp }` — 오늘 출석했는지, 오늘이 연속 며칠째(1~7, 아직 출석 전이면 "지금 출석하면 며칠째"), 오늘 받은 경험치. `reward_log`의 `check-in` 줄(최근 400일)로 계산하고 DB 함수 `daily_check_in_v2`와 같은 규칙(`shared/progressRules.js` `checkInStatus`)이라 **새 SQL이 없습니다.** 화면의 출석 창(`src/scenes/CheckInScene.js`)이 이 값으로 오늘부터 7일 칸을 만듭니다(`checkInWeek`).
   - **12/2 2/3 추가:** `searchCount`(오늘 검색 경험치를 받은 횟수) · `searchGoal`(3).
   - **12/2 추가:** `quizStreak`(지금 연속 정답 수), `locked`(오답으로 잠긴 부스 건물 ID — 팻말을 다시 열면 풀림), `boothTries`(오늘 부스별 오답 횟수 — 화면이 이 값으로 보기 순서를 정함). **12/2 삭제:** `quizBonusDone`.
-  - `stamps`는 **지금 들고 있는** 스탬프입니다(반납된 것은 빠짐).
+  - `stamps`는 **지금 들고 있는** 스탬프입니다(12/2 23시부터 반납이 없어 오늘 받은 스탬프 전부).
   - `quizCorrect`: 오늘 `reward_log`에서 `source = 'quiz'`로 경험치를 받은 개수(= 일일 퀴즈 "맞춘 정답 n/5"). `quizGoal`은 5(`DAILY_QUIZ_GOAL`, 11/27 서버 리뷰로 10 → 5: 문제당 평생 1회만 경험치를 줘서 목표 10이면 60문항으로 보너스가 1인당 6일뿐. #120에서 100문항이 되어 목표 5개면 20일). 하루 상한(10문제)까지는 5를 넘어 계속 셉니다.
   - ~~`quizBonusDone`: 오늘 일일 퀴즈 보너스를 받았는지(`quest_log`에 `dailyQuiz:<날짜>`).~~ 12/2 삭제
   - `stamps`: 오늘 받은 스탬프 랠리 건물 ID(표시 순서: `library` · `union` · `main` · `humanities`). `rallyDone`: 오늘 완주 보상을 받았는지(`stampRally:<날짜>`).
@@ -184,10 +184,10 @@
 - `choiceIds`(12/2 하루 2문제)는 **오늘의 두 문제에서 고른 보기 id를 문제 순서대로** 적은 배열입니다(`shared/stampRally.js` `boothOptions`가 주는 `"o0"` · `"o1"` · `"o2"` — 문제 은행에 적힌 순서의 번호). 화면에서 보기 순서를 섞어도 id는 같아 서버 채점이 달라지지 않습니다. 서버가 오늘의 두 문제를 다시 골라 한 번에 채점합니다(`gradeBoothChoices`, 화면이 보낸 문제 내용은 받지 않음).
 - `correct`는 **둘 다 정답**일 때만 `true`이고, 이 값이 DB 함수 `answer_rally_booth`의 `p_correct`로 갑니다(DB 함수는 그대로). `results`는 문제별 정답 여부로, 결과 창이 "1번 정답 · 2번 오답"을 보여 주는 데 씁니다.
 - `result`
-  - `ok`: 두 문제를 모두 맞혀 스탬프를 받음. 그 날짜 · 그 부스에서 처음이면 `gained.exp` 20, 반납됐다가 다시 받은 것이면 0.
+  - `ok`: 두 문제를 모두 맞혀 스탬프를 받음. 그 날짜 · 그 부스에서 처음이면 `gained.exp` 20.
   - `already`: 지금 이 부스 스탬프를 들고 있음.
-  - `wrong`: 하나라도 틀림. `returned`에 반납된 스탬프의 건물 ID(오늘 가장 최근에 받은 것, 없으면 `null`). 이 부스는 잠깁니다.
-  - `locked`: 잠긴 부스(채점하지 않음, 반납 없음). 팻말을 다시 열어야 풀립니다.
+  - `wrong`: 하나라도 틀림. 이 부스는 잠깁니다. **받은 스탬프는 그대로**이고 `returned`는 늘 `null`입니다(12/2 23시 PM 결정. 칸은 옛 화면과 맞물리게 남김).
+  - `locked`: 잠긴 부스(채점하지 않음). 팻말을 다시 열어야 풀립니다.
 - `409` `{ "error": "booth_refresh_required", "message": "…새로고침…" }`: 배포 직후 **옛 화면이 보내는 보기 1개짜리 요청**(`choiceId` · `choiceIndex`, `choiceIds` 없음). 채점하지 않고 DB 함수도 부르지 않아 스탬프 · 잠금이 그대로입니다. 화면을 새로고침하면 됩니다.
 - `400`: 대상 4곳이 아닌 `buildingId`, 배열이 아니거나 2개가 아닌 `choiceIds`, 없는 보기 id.
 
@@ -283,9 +283,10 @@ SQL은 `supabase/` 폴더에 저장합니다.
 | `rally_booth_state` | `user_id`, `kst_date`, `building_id`, `held`(지금 들고 있는지), `earned_at`, `locked`, `wrong_count`, `sign_viewed_at` · PK(`user_id`, `kst_date`, `building_id`). RLS 켬(본인 조회만) |
 | `record_quiz_answer_v2` | 연속 보너스 · 하루 5개 · 120 상한. 숫자는 서버가 인자로 넘김 |
 | `daily_check_in_v2` | 출석 경험치 + 연속 보너스(연속 일수는 `reward_log` `check-in` 줄의 날짜로 셈) |
-| `answer_rally_booth` | 스탬프 지급(경험치는 날짜 · 부스당 1회) · 오답 시 최근 스탬프 반납 + 부스 잠금 |
+| `answer_rally_booth` | 스탬프 지급(경험치는 날짜 · 부스당 1회) · 오답 시 부스 잠금. ~~오답 시 최근 스탬프 반납~~은 `supabase/015_booth_no_return.sql`(12/2 23시)에서 뺌 |
 | `record_sign_view` | 팻말 열어 본 기록 · 잠금 해제 |
 
+- **12/2 23시 추가(`supabase/015_booth_no_return.sql`, 실행 전):** `answer_rally_booth`를 같은 인자 · 같은 반환 모양으로 다시 정의해 반납 단계만 뺍니다(새 표 · 새 함수 없음, `returned_building`은 늘 NULL). 인자 · 반환 모양이 같아 지금 실서비스 코드와도 그대로 맞물리므로 **015 실행 → Preview 확인 → Merge** 순서로 합니다. 015 실행 전에 새 화면이 먼저 나가면 화면은 "스탬프 그대로"인데 DB는 반납해, 새로 불러오면 스탬프가 줄어 보입니다.
 - **12/2 2/3 추가(`supabase/014_search_reward.sql`, 실행 전):** 함수 `grant_search_reward` 1개만(새 표 없음, `service_role` 전용). 013과 같은 때에 이어서 실행합니다.
 - 기존 함수(`record_quiz_answer` · `daily_check_in` · `complete_quest`)는 **지우지도 바꾸지도 않습니다**. SQL을 먼저 실행해도 Merge 전 실서비스(옛 코드)는 그대로 동작합니다. `complete_quest`는 새 코드도 그대로 씁니다(포인트 인자만 0).
 - 새 함수 4개는 `service_role`만 실행할 수 있습니다(`anon` · `authenticated` 권한 회수).
@@ -303,7 +304,7 @@ SQL은 `supabase/` 폴더에 저장합니다.
 | 파일 | 담당 | 내용 |
 | --- | --- | --- |
 | `shared/progressRules.js` (새로 만듦) | 임현규 | 레벨 계산식, 퀴즈 보상 · 연속 보너스 · 하루 상한, 퀘스트 완료 보상, 출석 보상 · 연속 보너스, 스탬프 경험치, 퀘스트 목록(12/2 경험치 개편). **서버와 화면이 같이 씀** |
-| `shared/stampRally.js` (11/27 새로 만듦) | 이종헌 | 스탬프 랠리 대상 4곳 · 부스 문제 은행 · 오늘의 문제 고르기 · 채점 · 보기 id와 섞기 · 반납 · 잠금 규칙(12/2). **서버와 화면이 같이 씀** |
+| `shared/stampRally.js` (11/27 새로 만듦) | 이종헌 | 스탬프 랠리 대상 4곳 · 부스 문제 은행 · 오늘의 문제 고르기 · 채점 · 보기 id와 섞기 · 잠금 규칙(12/2, 23시부터 반납 없음). **서버와 화면이 같이 씀** |
 | `api/progress.js`, `api/quiz-answer.js`, `api/quest-complete.js`, `api/check-in.js` | 임현규 | 위 API (**11/19 구현 완료, 11/19 확인 완료**) |
 | `supabase/*.sql` | 임현규 | 테이블, RLS |
 | `src/data/progressApi.js` (새로 만듦) | 이종헌 | API 호출 함수. **처음엔 가짜 응답으로 만들고, 서버가 되면 진짜로 교체** |

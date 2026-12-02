@@ -20,7 +20,7 @@ import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { STREAK_BURST_MS, addStreakBurst } from "../ui/streakBurst.js";
 import { SMALL_TOAST_LABELS, stampRewardText } from "../rewardText.js";
-import { BOOTH_DOT, DAILY_LEGEND, HERE_COLOR, QUIZ_DOT, QUIZ_DOT_RADIUS, drawBoothDot, drawQuizDot } from "../ui/quizDot.js";
+import { BOOTH_DOT, DAILY_LEGEND, HERE_COLOR, QUIZ_DOT, QUIZ_DOT_RADIUS, boothLegendK, drawBoothDot, drawQuizDot } from "../ui/quizDot.js";
 
 // 미니맵 · 일일 퀘스트 창 자리는 src/ui/hudLayout.js hudSideLayout(11/27: 오른쪽 위, 미니맵 PC 232px · 휴대폰 194px).
 // 휴대폰 방향키 자리는 src/ui/firstScreen.js padLayout(왼쪽 위 상태창의 가로 정중앙 x에 맞춤).
@@ -392,14 +392,16 @@ export class HudScene extends Phaser.Scene {
     const guest = isGuest();
     const done = daily.rallyDone || daily.stamps.length >= STAMP_TOTAL;
 
-    // 범례(12/2 19차): 줄 이름 옆에 지도(미니맵)와 같은 표식을 하나씩 — 스탬프 랠리 = 부스 점(파란 네모), 일일 퀴즈 = 노란 원. 미니맵과 같은 함수 · 같은 배율.
+    // 범례(12/2 19차): 줄 이름 옆에 지도(미니맵)와 같은 표식을 하나씩 — 스탬프 랠리 = 부스 점(빨간 원), 일일 퀴즈 = 노란 원. 미니맵과 같은 함수.
+    // 부스 점은 미니맵 것의 1.5배(12/2 23시), 줄 글자 높이를 넘지 않게.
     const legend = this.add.graphics().setAlpha(DAILY_TEXT_ALPHA);
     body.add(legend);
     const dotK = this.minimap?.dot ?? layout.dot ?? 1;
     const legendAt = (label, half) => ({ x: Math.round(label.x + label.width + DAILY_LEGEND.gap + half), y: Math.round(label.y + label.height / 2) });
     const rallyLabel = put(rows.rallyLabel.x, rows.rallyLabel.y, t("dailyRally"), { size: DAILY_FONT.row, color: "#ffffff" });
-    const rallyMark = legendAt(rallyLabel, (BOOTH_DOT.edgeSize * dotK) / 2);
-    drawBoothDot(legend, rallyMark.x, rallyMark.y, dotK);
+    const boothK = boothLegendK(dotK, rallyLabel.height);
+    const rallyMark = legendAt(rallyLabel, BOOTH_DOT.radius * boothK);
+    drawBoothDot(legend, rallyMark.x, rallyMark.y, boothK);
     const next = nextStop();
     const nextInfo = next ? buildingInfo(next) : null;
     const nextText = done
@@ -424,7 +426,7 @@ export class HudScene extends Phaser.Scene {
     const quizLabel = put(rows.quizLabel.x, rows.quizLabel.y, t("dailyQuiz"), { size: DAILY_FONT.row, color: "#ffffff" });
     const quizMark = legendAt(quizLabel, QUIZ_DOT_RADIUS * dotK + QUIZ_DOT.edgePx);
     drawQuizDot(legend, quizMark.x, quizMark.y, dotK);
-    this.dailyLegend = { rally: rallyMark, quiz: quizMark, k: dotK };
+    this.dailyLegend = { rally: rallyMark, quiz: quizMark, k: dotK, boothK };
     // 12/2: 보너스(+50)를 없애 진행 표시(n/5)만 남깁니다. 다 채우면 "오늘 5개 완료!"
     const quizDone = daily.quizCorrect >= daily.quizGoal;
     const quizText = quizDone ? t("dailyQuizDone", { goal: daily.quizGoal }) : t("dailyQuizCount", { n: daily.quizCorrect, goal: daily.quizGoal });
@@ -485,7 +487,7 @@ export class HudScene extends Phaser.Scene {
     if (!outcome?.stamped) return;
     this.stampAnim = { id: outcome.buildingId, until: this.time.now + 1500 };
     const y = isTouchDevice() ? 110 : 74;
-    // 처음 받은 스탬프면 "+10 EXP"를 같이 알립니다(반납됐다가 되찾은 스탬프 · 게스트는 경험치 없음).
+    // 처음 받은 스탬프면 "+10 EXP"를 같이 알립니다(게스트는 경험치 없음).
     const stamp = stampRewardText({ exp: outcome.stampExp, count: outcome.count, total: STAMP_TOTAL });
     this.showToast(t(stamp.key, stamp.vars), { y, size: DAILY_TOAST.stamp });
     if (outcome.completedNow) {
@@ -547,15 +549,15 @@ export class HudScene extends Phaser.Scene {
       this.minimapDestination = null;
     }
 
-    // 스탬프 랠리 부스 위치(파란 점, 오늘 아직 안 받은 곳만)와 다음 부스 깜빡임 표시
+    // 스탬프 랠리 부스 위치(빨간 원, 오늘 아직 안 받은 곳만)와 다음 부스 깜빡임 표시(원을 둘러싼 노란 고리)
     const boothDots = this.add.graphics();
     WORLD.buildings
       .filter((b) => b.booth && !session.daily.stamps.includes(b.id))
       .forEach((b) => {
         const p = this.toMini(b.booth.x, b.booth.y);
-        drawBoothDot(boothDots, p.x, p.y, k); // 흰 네모 안 파란 네모(src/ui/quizDot.js, 일일 퀘스트 창 범례와 같은 함수)
+        drawBoothDot(boothDots, p.x, p.y, k); // 흰 테두리 빨간 원(src/ui/quizDot.js, 일일 퀘스트 창 범례와 같은 함수)
       });
-    this.boothBlink = this.add.rectangle(0, 0, 12 * k, 12 * k).setStrokeStyle(2, 0xffe14d).setVisible(false);
+    this.boothBlink = this.add.circle(0, 0, BOOTH_DOT.radius * k + BOOTH_DOT.blinkGap).setStrokeStyle(2, 0xffe14d).setVisible(false);
 
     // 퀴즈 상자 위치(샛노란 작은 원, 깜빡이지 않음). 상자가 풀리고 다시 생길 때마다 매 프레임 다시 그립니다.
     this.quizDots = this.add.graphics();

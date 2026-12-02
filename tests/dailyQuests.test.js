@@ -88,7 +88,7 @@ test("게스트: 서버 호출 없이 메모리로 스탬프 · 완주(경험치
   assert.equal((await submitBoothAnswer("library", ["o0", "o7"], opts)).result, "error", "없는 보기 id");
 });
 
-test("게스트도 같은 오답 규칙: 최근 스탬프 반납 → 부스 잠금 → 팻말을 열어야 재도전 → 보기 순서가 섞임", async () => {
+test("게스트도 같은 오답 규칙(12/2 23시: 반납 없음): 받은 스탬프는 그대로 → 부스 잠금 → 팻말을 열어야 재도전 → 보기 순서가 섞임", async () => {
   const now = asGuest();
   const env = fakeApi(DAY1);
   const opts = { now, api: env.api };
@@ -98,10 +98,10 @@ test("게스트도 같은 오답 규칙: 최근 스탬프 반납 → 부스 잠�
   assert.deepEqual(before, ["o0", "o1", "o2"], "틀리기 전에는 문제 은행에 적힌 순서");
 
   const miss = await submitBoothAnswer("main", wrong("main"), opts);
-  assert.deepEqual([miss.result, miss.returned, miss.count], ["wrong", "union", 1], "가장 최근에 받은 학생회관 스탬프를 반납");
-  assert.deepEqual([hasStamp("library"), hasStamp("union"), isBoothLocked("main")], [true, false, true]);
+  assert.deepEqual([miss.result, miss.returned, miss.count], ["wrong", null, 2], "틀려도 받은 스탬프 2개는 그대로");
+  assert.deepEqual([hasStamp("library"), hasStamp("union"), isBoothLocked("main")], [true, true, true]);
   assert.equal((await submitBoothAnswer("main", right("main"), opts)).result, "locked", "잠긴 부스는 정답을 골라도 locked");
-  assert.deepEqual(session.daily.stamps, ["library"], "잠긴 부스에서는 더 반납하지 않음");
+  assert.deepEqual(session.daily.stamps, ["library", "union"], "잠긴 부스에서도 스탬프는 그대로");
 
   assert.equal(await noteSignViewed("library", opts), false, "다른 건물 팻말로는 풀리지 않음");
   assert.equal(await noteSignViewed("cyber", opts), false, "랠리 대상이 아닌 건물");
@@ -141,7 +141,7 @@ test("자정 넘김(시간 주입): 게스트는 스탬프 · 잠금 · 일일 �
   await submitBoothAnswer("library", right("library"), { now, api: env.api });
   await submitBoothAnswer("union", wrong("union"), { now, api: env.api });
   afterQuizAnswer(QUIZ[0].id, "guest", { now });
-  assert.deepEqual([session.daily.stamps, session.daily.locked, session.daily.quizCorrect], [[], ["union"], 1], "오답으로 도서관 스탬프를 반납하고 학생회관이 잠김");
+  assert.deepEqual([session.daily.stamps, session.daily.locked, session.daily.quizCorrect], [["library"], ["union"], 1], "오답이어도 도서관 스탬프는 그대로이고 학생회관만 잠김");
 
   assert.equal(await refreshDailyIfNewDay({ now: new Date("2026-11-27T14:59:59Z"), api: env.api }), false, "아직 같은 날");
   const after = new Date("2026-11-27T15:00:30Z"); // 한국 시간 11/28 00:00:30
@@ -172,7 +172,7 @@ test("재학생: 부스 답(보기 id)은 서버로, 스탬프마다 +20, 4번�
   assert.equal(env.calls.filter((c) => c === "completeQuest").length, 1, "이미 완주했으면 다시 요청하지 않음");
 });
 
-test("재학생 오답: 최근 스탬프 반납 + 잠금. 팻말 열어 본 기록은 잠겨 있을 때만 서버로, 되찾은 스탬프는 경험치 0", async () => {
+test("재학생 오답(12/2 23시: 반납 없음): 받은 스탬프는 그대로 + 잠금. 팻말 열어 본 기록은 잠겨 있을 때만 서버로", async () => {
   const env = fakeApi(DAY1);
   asStudent(env);
   const opts = { now: env.now(), api: env.api };
@@ -181,8 +181,8 @@ test("재학생 오답: 최근 스탬프 반납 + 잠금. 팻말 열어 본 기�
   assert.ok(!env.calls.includes("viewSign"), "잠기지 않은 부스의 팻말은 서버에 보내지 않음");
 
   const miss = await submitBoothAnswer("main", wrong("main"), opts);
-  assert.deepEqual([miss.result, miss.returned, miss.count, miss.stampExp, miss.results], ["wrong", "library", 0, 0, [true, false]], "둘 중 하나만 틀려도 오답");
-  assert.deepEqual([session.daily.stamps, session.daily.locked, session.daily.boothTries], [[], ["main"], { main: 1 }]);
+  assert.deepEqual([miss.result, miss.returned, miss.count, miss.stampExp, miss.results], ["wrong", null, 1, 0, [true, false]], "둘 중 하나만 틀려도 오답, 받은 스탬프는 그대로");
+  assert.deepEqual([session.daily.stamps, session.daily.locked, session.daily.boothTries], [["library"], ["main"], { main: 1 }]);
   assert.deepEqual([session.level, session.exp], [1, 20], "이미 받은 경험치(20)는 깎지 않음");
   assert.equal((await submitBoothAnswer("main", right("main"), opts)).result, "locked");
 
@@ -192,8 +192,8 @@ test("재학생 오답: 최근 스탬프 반납 + 잠금. 팻말 열어 본 기�
   assert.notDeepEqual(todayBoothOptions("main", todayBoothQuestions("main")[0]).map((o) => o.id), ["o0", "o1", "o2"], "다시 열면 보기 순서가 섞임");
   const main = await submitBoothAnswer("main", right("main"), opts);
   assert.deepEqual([main.result, main.stampExp], ["ok", 20]);
-  const regain = await submitBoothAnswer("library", right("library"), opts);
-  assert.deepEqual([regain.result, regain.stampExp, session.daily.stamps], ["ok", 0, ["library", "main"]], "되찾은 스탬프는 경험치 0");
+  const again = await submitBoothAnswer("library", right("library"), opts);
+  assert.deepEqual([again.result, again.stampExp, session.daily.stamps], ["already", 0, ["library", "main"]], "도서관 스탬프는 계속 들고 있음");
   assert.equal(session.exp, 40);
 });
 

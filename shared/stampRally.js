@@ -36,13 +36,16 @@
 // - 각 문제의 basis: 정답이 적힌 곳(BUILDING_INFO[건물].offices의 이름 · 칸)과 그 줄의 출처 키(SOURCES).
 //   출처 링크는 buildingInfo.js SOURCES[키].url 입니다.
 
-// 표시 순서. label은 도장 안에 찍히는 약칭입니다.
+// 표시 순서. label은 도장 안에 찍히는 약칭, booth는 부스 이름표 · 부스 창 머리에 붙는 건물 이름입니다
+// (12/2 23시 PM 결정: "[도서관 스탬프 랠리 부스]"처럼 건물마다 다르게. 영어는 시설 안내의 건물 영어 이름, 국제학사만 International Dormitory).
 export const STAMP_RALLY_STOPS = [
-  { buildingId: "library", label: { ko: "도서관", en: "Library" } },
-  { buildingId: "union", label: { ko: "학생회관", en: "Union" } },
-  { buildingId: "main", label: { ko: "본관", en: "Main" } },
-  { buildingId: "humanities", label: { ko: "인문", en: "Human." } },
+  { buildingId: "library", label: { ko: "도서관", en: "Library" }, booth: { ko: "도서관", en: "Library" } },
+  { buildingId: "union", label: { ko: "학생회관", en: "Union" }, booth: { ko: "국제학사", en: "International Dormitory" } },
+  { buildingId: "main", label: { ko: "본관", en: "Main" }, booth: { ko: "본관", en: "Main Hall" } },
+  { buildingId: "humanities", label: { ko: "인문", en: "Human." }, booth: { ko: "인문과학관", en: "Humanities Hall" } },
 ];
+// 부스 이름에 붙는 건물 이름(대상이 아니면 빈 글자)
+export const boothPlaceName = (buildingId, lang = "ko") => STAMP_RALLY_STOPS.find((stop) => stop.buildingId === buildingId)?.booth[lang] ?? "";
 
 export const STAMP_RALLY_IDS = STAMP_RALLY_STOPS.map((stop) => stop.buildingId);
 export const isRallyStop = (buildingId) => STAMP_RALLY_IDS.includes(buildingId);
@@ -855,19 +858,16 @@ export function gradeBoothChoices(buildingId, kstDate, choiceIds) {
 export const emptyRallyState = () => ({ seq: 0, booths: {} });
 const boothState = (state, buildingId) => (state.booths[buildingId] ??= { held: false, earnedSeq: 0, locked: false, wrong: 0, paid: false });
 
-// 결과: { result: "ok" | "already" | "locked" | "wrong", pay(경험치를 줄지), returned(반납된 건물 id 또는 null) }
+// 결과: { result: "ok" | "already" | "locked" | "wrong", pay(경험치를 줄지), returned }
+// 12/2 23시 PM 결정: 오답이어도 이미 받은 스탬프는 반납하지 않습니다(그 부스만 잠김). returned는 응답 모양을 지키려고 남긴 칸이고 늘 null입니다.
 export function rallyBoothAnswer(state, buildingId, correct) {
   const booth = boothState(state, buildingId);
   if (booth.held) return { result: "already", pay: false, returned: null };
   if (booth.locked) return { result: "locked", pay: false, returned: null };
   if (!correct) {
-    const latest = Object.entries(state.booths)
-      .filter(([, b]) => b.held)
-      .sort(([, a], [, b]) => b.earnedSeq - a.earnedSeq)[0];
-    if (latest) latest[1].held = false;
     booth.locked = true;
     booth.wrong += 1;
-    return { result: "wrong", pay: false, returned: latest ? latest[0] : null };
+    return { result: "wrong", pay: false, returned: null };
   }
   state.seq += 1;
   booth.held = true;

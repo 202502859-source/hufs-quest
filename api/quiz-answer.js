@@ -7,7 +7,7 @@
  * - 스탬프 랠리 부스: { kind: "booth", buildingId, choiceIds: [보기 id, 보기 id] } (12/2 개발팀 결정: 하루 2문제)
  *   서버가 shared/stampRally.js로 오늘(한국 날짜)의 두 문제를 다시 골라 보기 id로 채점합니다(화면에서 보기 순서를 섞어도 같음).
  *   두 문제를 모두 맞아야 정답(p_correct)입니다. DB 함수(answer_rally_booth, 그대로)가 스탬프 지급(경험치 20, 날짜 · 부스당 1회) ·
- *   오답 시 최근 스탬프 반납 + 부스 잠금을 한 번에 처리합니다. 응답의 results는 문제별 정답 여부입니다.
+ *   오답 시 부스 잠금을 한 번에 처리합니다(12/2 23시: 반납 없음, supabase/015_booth_no_return.sql. returned는 늘 null). 응답의 results는 문제별 정답 여부입니다.
  *   배포 직후 옛 화면이 보내는 보기 1개짜리 요청(choiceId · choiceIndex)은 스탬프를 건드리지 않고 409 booth_refresh_required(새로고침 안내)로 돌려보냅니다.
  *   완주 보상은 api/quest-complete.js("stampRally")가 줍니다.
  * - 팻말(시설 안내문) 열어 봄: { kind: "sign", buildingId } → DB 함수(record_sign_view)가 기록하고 잠긴 부스를 풉니다.

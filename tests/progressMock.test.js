@@ -168,21 +168,21 @@ test("퀘스트 완료는 경험치 10 · 포인트 0, 두 번째는 already, �
   assert.throws(() => server.completeQuest({ questId: "dailyQuiz" }), (e) => e.status === 400, "일일 퀴즈 보너스는 12/2에 없앰");
 });
 
-test("부스(하루 2문제): 둘 다 정답이면 스탬프 +20, 하나라도 틀리면 최근 스탬프 반납 + 잠금, 팻말을 열면 풀리고 되찾은 스탬프는 0", () => {
+test("부스(하루 2문제): 둘 다 정답이면 스탬프 +20, 하나라도 틀리면 잠금(받은 스탬프는 그대로), 팻말을 열면 풀림", () => {
   const { server } = setup();
   const day = "2026-11-19";
   const ok = (id) => server.answerBooth({ buildingId: id, choiceIds: boothRight(id, day) });
   assert.deepEqual([ok("library").gained.exp, ok("union").gained.exp], [20, 20]);
 
   const wrong = server.answerBooth({ buildingId: "main", choiceIds: boothWrong("main", day) });
-  assert.deepEqual([wrong.result, wrong.returned, wrong.gained.exp, wrong.results], ["wrong", "union", 0, [true, false]]);
-  assert.deepEqual([wrong.progress.daily.stamps, wrong.progress.daily.locked, wrong.progress.daily.boothTries], [["library"], ["main"], { main: 1 }]);
+  assert.deepEqual([wrong.result, wrong.returned, wrong.gained.exp, wrong.results], ["wrong", null, 0, [true, false]]);
+  assert.deepEqual([wrong.progress.daily.stamps, wrong.progress.daily.locked, wrong.progress.daily.boothTries], [["library", "union"], ["main"], { main: 1 }]);
   assert.equal(wrong.progress.exp, 40, "받은 경험치는 깎지 않음");
 
   assert.equal(ok("main").result, "locked");
   assert.deepEqual(server.viewSign({ buildingId: "main" }).result, "unlocked");
   assert.equal(server.viewSign({ buildingId: "main" }).result, "ok");
-  assert.deepEqual([ok("main").gained.exp, ok("union").gained.exp], [20, 0], "본관은 처음이라 20, 학생회관은 되찾은 것이라 0");
+  assert.deepEqual([ok("main").gained.exp, ok("union").result], [20, "already"], "본관은 처음이라 20, 학생회관은 계속 들고 있어 already");
   assert.equal(server.getProgress().progress.exp, 10, "누적 60 → Lv.2 10/70");
   assert.throws(() => server.answerBooth({ buildingId: "library", choiceIds: ["o0", "o9"] }), (e) => e.status === 400);
   assert.throws(() => server.viewSign({ buildingId: "cyber" }), (e) => e.status === 400);

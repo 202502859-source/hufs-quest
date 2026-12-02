@@ -1,13 +1,13 @@
 import Phaser from "phaser";
-import { STAMP_RALLY_STOPS } from "../../shared/stampRally.js";
+import { STAMP_RALLY_STOPS, boothPlaceName } from "../../shared/stampRally.js";
 import { STAMP_RALLY_REWARD, STAMP_TOTAL, hasStamp, isBoothLocked, stampCount, submitBoothAnswer, todayBoothOptions, todayBoothQuestions } from "../dailyQuests.js";
 import { getLang, isGuest, t } from "../state.js";
 import { COLOR, addButton, addLabel, addShade, centerLayout, drawPanel } from "../ui/widgets.js";
-import { addConfetti, addStampDrop, addStampMark, addStampSlot } from "../ui/stampMark.js";
+import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { stampRewardText } from "../rewardText.js";
 
 // 960x540 기준 배치. O/X 퀴즈 창(QuizScene)보다 작은 창이고, 글자는 HUD 글자(12~16px)에 맞춥니다.
-// 12/2: 경고 한 줄("틀리면 최근 스탬프 1개 반납")이 들어가 창을 16px 키웠습니다.
+// 12/2: 경고 한 줄("하나라도 틀리면 팻말을 다시 봐야 재도전")이 들어가 창을 16px 키웠습니다.
 const PANEL = { x: 200, y: 120, w: 560, h: 312 };
 const TAB = { x: 220, y: 84, h: 34 };
 const LEFT = PANEL.x + 24;
@@ -17,11 +17,13 @@ const CLOSE = { w: 112, h: 34 };
 export const BOOTH_FONT = { title: 15, question: 15, option: 14, hint: 12, result: 15 };
 const STAMP_BIG = 44; // 문제 창에 크게 보여 주는 도장 반지름
 const WARN_COLOR = "#ffb86b";
+// 창 머리 이름: "도서관 스탬프 랠리 부스"(건물마다 다름, 12/2 23시)
+const boothTitle = (buildingId) => t("boothTitle", { place: boothPlaceName(buildingId, getLang()) });
 
 // 스탬프 랠리 부스에서 Enter를 누르면 뜨는, 부스 사람이 문제를 내는 작은 창입니다.
 // 12/2 개발팀 결정(하루 2문제): 오늘의 두 문제를 차례로 풀고(1/2 → 2/2) 한 번에 채점합니다. 둘 다 맞아야 스탬프를 받고,
 // 결과 화면 맨 위에 문제별 정답 · 오답을 보여 줍니다. 그날은 재도전해도 같은 두 문제입니다(보기 순서만 섞임).
-// 12/2 오답 규칙: 틀리면 오늘 가장 최근에 받은 스탬프 1개를 반납(도장이 떨어지는 연출)하고 이 부스가 잠깁니다.
+// 오답 규칙(12/2 23시 PM 결정): 틀려도 이미 받은 스탬프는 그대로이고 이 부스만 잠깁니다(반납 · 도장 떨어지는 연출은 없앰).
 // 잠긴 부스는 그 건물 팻말(시설 안내문)을 다시 열어 봐야 풀리고, 다시 열면 보기 순서가 섞여 있습니다(채점은 보기 id).
 export class BoothScene extends Phaser.Scene {
   constructor() {
@@ -47,7 +49,7 @@ export class BoothScene extends Phaser.Scene {
 
     const panel = this.add.graphics();
     drawPanel(panel, PANEL.x, PANEL.y, PANEL.w, PANEL.h);
-    const tabText = addLabel(this, TAB.x + 14, TAB.y + 8, t("boothTitle"), { size: BOOTH_FONT.title, color: "#f2c94c" });
+    const tabText = addLabel(this, TAB.x + 14, TAB.y + 8, boothTitle(buildingId), { size: BOOTH_FONT.title, color: "#f2c94c" });
     this.tabText = tabText;
     const tab = this.add.graphics();
     drawPanel(tab, TAB.x, TAB.y, tabText.width + 28, TAB.h);
@@ -92,9 +94,9 @@ export class BoothScene extends Phaser.Scene {
     this.body = [];
     this.step = n;
     this.question = question;
-    // 창 머리에 "스탬프 랠리 부스 (1/2)"
+    // 창 머리에 "도서관 스탬프 랠리 부스 (1/2)"
     if (this.questions.length > 1) {
-      this.tabText.setText(`${t("boothTitle")} ${t("boothStep", { n: n + 1, total: this.questions.length })}`);
+      this.tabText.setText(`${boothTitle(buildingId)} ${t("boothStep", { n: n + 1, total: this.questions.length })}`);
       this.tab.clear();
       drawPanel(this.tab, TAB.x, TAB.y, this.tabText.width + 28, TAB.h);
     }
@@ -118,7 +120,7 @@ export class BoothScene extends Phaser.Scene {
     const hintY = top + options.length * (OPTION.h + OPTION.gap) + 2;
     const hintWidth = WIDTH - CLOSE.w - 16;
     const hint = addLabel(this, LEFT, hintY, `※ ${t("boothHint")}`, { size: BOOTH_FONT.hint, color: "#9fd0ff", wordWrap: { width: hintWidth, useAdvancedWrap: true } });
-    // 미리 경고 한 줄: 틀리면 최근 스탬프 1개 반납
+    // 미리 경고 한 줄: 하나라도 틀리면 팻말을 다시 봐야 재도전
     const warn = addLabel(this, LEFT, hint.y + hint.height + 4, `※ ${t("boothWarn")}`, { size: BOOTH_FONT.hint, color: WARN_COLOR, wordWrap: { width: hintWidth, useAdvancedWrap: true } });
     this.body.push(hint, warn);
   }
@@ -148,32 +150,15 @@ export class BoothScene extends Phaser.Scene {
     this.showMessage(t("boothLockedHint"), "#9fd0ff", y);
   }
 
-  // 오답: 문제를 지우고, 반납된 스탬프가 있으면 그 도장이 떨어지는 연출 뒤 안내를 띄웁니다. 이 부스는 잠깁니다.
-  showWrong(returned, openId, results = []) {
+  // 오답: 문제를 지우고 빈 도장 칸과 재도전 안내를 띄웁니다. 이 부스는 잠기고, 이미 받은 스탬프는 그대로입니다.
+  showWrong(results = []) {
     this.body.forEach((o) => o.destroy());
     this.wrongLabel?.destroy();
     this.question = null;
     this.cameras.main.shake(120, 0.003);
     const marks = this.resultLine(results);
     this.showMessage(marks ? `${t("boothWrong")} ${marks}` : t("boothWrong"), "#ff9a9a", PANEL.y + 22);
-    const x = PANEL.x + PANEL.w / 2;
-    const y = PANEL.y + 96;
-    addStampSlot(this, x, y, STAMP_BIG);
-    const lockY = PANEL.y + PANEL.h - 96;
-    const stop = returned ? STAMP_RALLY_STOPS.find((s) => s.buildingId === returned) : null;
-    if (!stop) {
-      this.showMessage(t("boothLockedHint"), "#9fd0ff", lockY);
-      return;
-    }
-    const label = stop.label[getLang()];
-    addStampDrop(this, x, y, STAMP_BIG, label, {
-      seed: returned,
-      onDone: () => {
-        if (!this.scene.isActive() || openId !== this.openId) return;
-        this.showMessage(t("boothReturned", { place: label }), WARN_COLOR, lockY - 26);
-        this.showMessage(t("boothLockedHint"), "#9fd0ff", lockY);
-      },
-    });
+    this.showLocked();
   }
 
   // 문제별 정답 · 오답 한 줄: "1번 정답 · 2번 오답"
@@ -200,8 +185,8 @@ export class BoothScene extends Phaser.Scene {
       return;
     }
     if (result.result === "wrong") {
-      this.outcome = { stamped: false, buildingId: this.buildingId, count: result.count, returned: result.returned };
-      this.showWrong(result.returned, openId, result.results);
+      this.outcome = { stamped: false, buildingId: this.buildingId, count: result.count };
+      this.showWrong(result.results);
       return;
     }
 
@@ -227,7 +212,7 @@ export class BoothScene extends Phaser.Scene {
       return;
     }
     // 문제별 결과 한 줄("1번 정답 · 2번 정답")을 맨 위에 보여 주고 도장을 크게 찍습니다.
-    // 처음 받은 스탬프면 "+20 EXP", 반납됐다가 되찾은 스탬프면 경험치가 없다고 알립니다.
+    // 처음 받은 스탬프면 "+20 EXP", 경험치가 없으면(게스트 등) 도장 개수만 알립니다.
     const marks = this.resultLine(result.results);
     if (marks) this.showMessage(marks, "#9df0ae", PANEL.y + 18);
     this.showStamp(true, () => {

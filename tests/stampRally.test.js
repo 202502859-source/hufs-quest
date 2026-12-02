@@ -13,6 +13,7 @@ import {
   STAMP_RALLY_STOPS,
   boothCycleDays,
   boothOptionId,
+  boothPlaceName,
   boothQuestionsFor,
   canPairBoothQuestions,
   gradeBoothChoices,
@@ -589,4 +590,17 @@ test("사실 문제의 정답 값(12/2): 4시간 · 1시간 · 200원 · CU · 5
   const bb = STAMP_RALLY_QUESTIONS.humanities.find((x) => x.id === "humanities-13");
   assert.equal(bb.kind, undefined);
   assert.equal(answerKo(bb), "Boo's Booth(BB)");
+});
+
+test("부스 이름(12/2 23시 PM 결정): 건물마다 다름 — 도서관 · 국제학사 · 본관 · 인문과학관, 영어는 건물 영어 이름(국제학사만 International Dormitory)", () => {
+  assert.deepEqual(STAMP_RALLY_IDS.map((id) => boothPlaceName(id, "ko")), ["도서관", "국제학사", "본관", "인문과학관"]);
+  assert.deepEqual(STAMP_RALLY_IDS.map((id) => boothPlaceName(id, "en")), ["Library", "International Dormitory", "Main Hall", "Humanities Hall"]);
+  for (const id of STAMP_RALLY_IDS) {
+    if (id === "union") continue;
+    assert.equal(boothPlaceName(id, "ko"), BUILDING_INFO[id].name, id);
+    assert.equal(boothPlaceName(id, "en"), BUILDING_INFO[id].nameEn, id);
+  }
+  assert.ok(BUILDING_INFO.union.name.startsWith(boothPlaceName("union", "ko")));
+  assert.equal(new Set(STAMP_RALLY_IDS.map((id) => boothPlaceName(id, "ko"))).size, 4);
+  assert.equal(boothPlaceName("cyber", "ko"), "");
 });

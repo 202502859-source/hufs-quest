@@ -59,7 +59,7 @@ test("괄호 숫자는 progressRules.js 상수에서: 20씩 · +20 하루 3번 �
   assert.ok(text.status.endsWith("(레벨마다 필요한 경험치가 20씩 늘어요)"));
   assert.ok(text.search.endsWith("(답을 받으면 +20, 하루 3번)"));
   assert.ok(text.quiz.endsWith("(정답 10, 연속이면 20 · 30, 하루 5개 · 120까지)"));
-  assert.ok(text.rally.endsWith("(스탬프마다 +20, 틀리면 최근 스탬프 반납)"));
+  assert.ok(text.rally.endsWith("(스탬프마다 +20, 틀리면 팻말을 다시 봐야 재도전)"));
   assert.ok(text.daily.endsWith("(4곳 완주 +80)"));
   assert.ok(text.checkin.includes("(매일 +10, 연속이면 최대 +30)"));
   assert.ok(text.checkin.split("\n")[1].includes("[도움말]"), "끝인사는 다시 보는 방법을 알려 줌");
