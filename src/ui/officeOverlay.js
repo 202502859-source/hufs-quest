@@ -29,6 +29,13 @@ const baseDateText = () => {
  * - 상세: 위치 · 학교 전화 · 운영시간 · 하는 일 · 주요 기능 · 출처 · "실제와 달라요" 신고, 뒤로 가기
  * 모든 글자는 textContent로만 넣습니다. 출처 url이 null(팀 확인)이면 링크 없이 제목만 보여 줍니다.
  */
+// 아래쪽 안내(footer): 화면별 안내 한 줄 + 모든 화면 공통 고정 문구(officeDisclaimer) 한 줄.
+// footer는 이 창의 것이라 다른 창(퀘스트 · 지도 신고)에는 붙지 않습니다. 공용 틀(hudOverlay.js)은 그대로 둡니다.
+export const setOfficeFooter = (footer, hintKey) => {
+  footer.textContent = t(hintKey);
+  footer.append(el("span", "ho-disclaimer", t("officeDisclaimer")));
+};
+
 export function createOfficeOverlay(game, onClose) {
   let overlay;
   let placeId = null;
@@ -37,7 +44,7 @@ export function createOfficeOverlay(game, onClose) {
   const renderList = ({ title, asOf, body, footer }, info, lang) => {
     title.textContent = buildingTitle(info, lang);
     asOf.textContent = baseDateText();
-    footer.textContent = t("officeListHint");
+    setOfficeFooter(footer, "officeListHint");
     const suffix = t("officeAmenitySuffix");
     groupByFloor(info.offices).forEach(({ top, floor, items }) => {
       // 건물 전체 안내(top)는 묶음 제목 없이 맨 위에 둡니다.
@@ -75,7 +82,7 @@ export function createOfficeOverlay(game, onClose) {
   const renderGroup = ({ title, asOf, body, footer }, info, parent, children, lang) => {
     title.textContent = displayName(parent, lang, t("officeAmenitySuffix"));
     asOf.textContent = crumbs(buildingTitle(info, lang), info.offices, view, lang);
-    footer.textContent = t("officeListHint");
+    setOfficeFooter(footer, "officeListHint");
     backButton(body, t("officeBack"));
     const list = el("ul", "ho-offices");
     children.forEach((child, index) => {
@@ -106,7 +113,7 @@ export function createOfficeOverlay(game, onClose) {
   const renderDetail = ({ title, asOf, body, footer }, info, office, parent, lang) => {
     title.textContent = displayName(office, lang, t("officeAmenitySuffix"));
     asOf.textContent = crumbs(buildingTitle(info, lang), info.offices, view, lang);
-    footer.textContent = t("officeHoursNote");
+    setOfficeFooter(footer, "officeHoursNote");
     // 하위 상세에서는 한 단계 위(동아리방 · 단과대학 목록)로, 그 밖에는 층별 목록으로
     backButton(body, parent ? `← ${displayName(parent, lang, t("officeAmenitySuffix"))}` : t("officeBack"));
 
