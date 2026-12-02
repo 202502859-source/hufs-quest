@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BOOTH_DOT, HERE_COLOR, HERE_COLOR_BEFORE, QUIZ_DOT, QUIZ_DOT_RADIUS, QUIZ_DOT_RADIUS_BEFORE, drawBoothDot, drawQuizDot } from "../src/ui/quizDot.js";
+import { BOOTH_DOT, HERE_COLOR, HERE_COLOR_BEFORE, QUIZ_DOT, QUIZ_DOT_RADIUS, QUIZ_DOT_RADIUS_BEFORE, boothLegendK, drawBoothDot, drawQuizDot } from "../src/ui/quizDot.js";
+import { MINIMAP } from "../src/ui/hudLayout.js";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 
@@ -59,19 +60,36 @@ test("미니맵 · 전체 지도 모두 같은 함수로 그리고, 퀴즈 점�
   assert.match(hud, /this\.markerShadow = this\.add\.rectangle\(0, 0, 8 \* k, 8 \* k, 0x10182a\);\s*this\.marker = this\.add\.rectangle\(0, 0, 4 \* k, 4 \* k, HERE_COLOR\);\s*this\.tweens\.add\(\{ targets: this\.marker, alpha: 0\.25/);
   assert.match(map, /this\.add\.rectangle\(x, y, 12, 12, 0x10182a\);\s*const dot = this\.add\.rectangle\(x, y, 8, 8, HERE_COLOR\);\s*this\.tweens\.add\(\{ targets: dot, alpha: 0\.2/);
   assert.doesNotMatch(hud + map, /rectangle\([^)]*0xffe14d\)/, "예전 노란 네모(내 위치)가 남아 있음");
-  // 다음 부스 강조 테두리는 노랑 그대로
-  assert.match(hud, /this\.boothBlink = this\.add\.rectangle\(0, 0, 12 \* k, 12 \* k\)\.setStrokeStyle\(2, 0xffe14d\)/);
+  // 다음 부스 강조는 노랑 그대로, 모양은 부스 점(원)에 맞춘 고리(12/2 23시)
+  assert.match(hud, /this\.boothBlink = this\.add\.circle\(0, 0, BOOTH_DOT\.radius \* k \+ BOOTH_DOT\.blinkGap\)\.setStrokeStyle\(2, 0xffe14d\)/);
 });
 
-test("부스 점(12/2 19차): 흰 네모(6k) 안 파란 네모(4k) — 미니맵과 일일 퀘스트 창 범례가 같은 함수로 그림. 범례는 줄마다 하나씩", () => {
+test("부스 점(12/2 23시 PM 결정): 도장 색 빨간 원 + 흰 테두리 1px, 지름은 예전 바깥 네모 한 변의 1.2배 — 미니맵과 일일 퀘스트 창 범례가 같은 함수로 그림", () => {
   const calls = [];
-  const g = { fillStyle(c, a) { calls.push(["fillStyle", c, a]); return this; }, fillRect(x, y, w, h) { calls.push(["fillRect", x, y, w, h]); return this; } };
+  const g = { fillStyle(c, a) { calls.push(["fillStyle", c, a]); return this; }, fillCircle(x, y, r) { calls.push(["fillCircle", x, y, r]); return this; }, fillRect() { calls.push(["fillRect"]); return this; } };
   drawBoothDot(g, 50, 60, 1);
-  assert.deepEqual(calls, [["fillStyle", 0xffffff, 1], ["fillRect", 47, 57, 6, 6], ["fillStyle", 0x2f6fd0, 1], ["fillRect", 48, 58, 4, 4]]);
-  assert.deepEqual([BOOTH_DOT.color, BOOTH_DOT.size, BOOTH_DOT.edgeSize], [0x2f6fd0, 4, 6]);
+  assert.deepEqual(calls, [["fillStyle", 0xffffff, 1], ["fillCircle", 50, 60, 3.6], ["fillStyle", 0xd93f3f, 1], ["fillCircle", 50, 60, 2.6]], "흰 원 위에 1px 작은 빨간 원(네모는 그리지 않음)");
+  assert.deepEqual([BOOTH_DOT.color, BOOTH_DOT.edge, BOOTH_DOT.edgePx], [0xd93f3f, 0xffffff, 1]);
+  assert.ok(Math.abs((BOOTH_DOT.radius * 2) / BOOTH_DOT.squareBefore - 1.2) < 1e-9, "지름 = 예전 바깥 네모 한 변(6k)의 1.2배");
+  // 노란 퀴즈 점과 구분: 색 · 테두리 색이 다르고, 지름이 2배 넘게 큼
+  assert.notEqual(BOOTH_DOT.color, QUIZ_DOT.color);
+  assert.notEqual(BOOTH_DOT.edge, QUIZ_DOT.edge);
+  for (const k of [MINIMAP.pc.dot, MINIMAP.touch.dot]) assert.ok(BOOTH_DOT.radius * k > (QUIZ_DOT_RADIUS * k + QUIZ_DOT.edgePx) * 1.4, `k=${k}: 부스 점이 퀴즈 점보다 뚜렷이 큼`);
   const hud = read("../src/scenes/HudScene.js");
   assert.match(hud, /drawBoothDot\(boothDots, p\.x, p\.y, k\)/, "미니맵 부스 점");
   assert.equal(hud.match(/drawBoothDot\(legend, /g)?.length, 1, "범례 부스 점은 하나");
   assert.equal(hud.match(/drawQuizDot\(legend, /g)?.length, 1, "범례 퀴즈 점은 하나");
-  assert.match(hud, /const dotK = this\.minimap\?\.dot/, "범례 배율 = 미니맵 점 배율");
+  assert.match(hud, /const dotK = this\.minimap\?\.dot/, "범례 배율의 기준 = 미니맵 점 배율");
+});
+
+test("범례 부스 점은 미니맵 것의 1.5배, 줄 글자 높이를 넘지 않음", () => {
+  assert.equal(BOOTH_DOT.legendScale, 1.5);
+  assert.equal(boothLegendK(1), 1.5);
+  assert.ok(Math.abs(boothLegendK(1.2) - 1.8) < 1e-9);
+  // 줄 높이 14px이면 PC(1.2 × 1.5 = 1.8 → 지름 12.96)는 그대로, 10px이면 지름 10으로 줄임
+  assert.ok(Math.abs(boothLegendK(1.2, 14) - 1.8) < 1e-9);
+  assert.ok(Math.abs(BOOTH_DOT.radius * 2 * boothLegendK(1.2, 10) - 10) < 1e-9);
+  const hud = read("../src/scenes/HudScene.js");
+  assert.match(hud, /const boothK = boothLegendK\(dotK, rallyLabel\.height\);/);
+  assert.match(hud, /drawBoothDot\(legend, rallyMark\.x, rallyMark\.y, boothK\)/);
 });

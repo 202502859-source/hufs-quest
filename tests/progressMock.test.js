@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { QUIZ } from "../src/data/quiz.js";
 import { ProgressApiError, createMockServer } from "../src/data/progressMock.js";
 import { kstToday, levelFromTotalExp } from "../shared/progressRules.js";
-import { STAMP_RALLY_IDS, boothOptionId, boothQuestionFor } from "../shared/stampRally.js";
+import { STAMP_RALLY_IDS, boothOptionId, boothQuestionsFor } from "../shared/stampRally.js";
 
 // 시계를 마음대로 옮길 수 있는 가짜 서버를 만듭니다. 시작: 한국 시간 2026-11-19 10:00
 function setup(seed = null, start = "2026-11-19T01:00:00Z") {
@@ -15,8 +15,8 @@ function setup(seed = null, start = "2026-11-19T01:00:00Z") {
 
 const right = (q) => q.answer;
 const wrongChoice = (q) => !q.answer;
-const boothRight = (id, day) => boothOptionId(boothQuestionFor(id, day).answer);
-const boothWrong = (id, day) => boothOptionId((boothQuestionFor(id, day).answer + 1) % 3);
+const boothRight = (id, day) => boothQuestionsFor(id, day).map((q) => boothOptionId(q.answer));
+const boothWrong = (id, day) => boothQuestionsFor(id, day).map((q, i) => boothOptionId(i === 1 ? (q.answer + 1) % 3 : q.answer));
 
 test("새 계정은 Lv.1 · 경험치 0, 응답 모양이 문서와 같다", () => {
   const { server } = setup();
@@ -168,26 +168,32 @@ test("퀘스트 완료는 경험치 10 · 포인트 0, 두 번째는 already, �
   assert.throws(() => server.completeQuest({ questId: "dailyQuiz" }), (e) => e.status === 400, "일일 퀴즈 보너스는 12/2에 없앰");
 });
 
-test("부스: 정답이면 스탬프 +10, 오답이면 최근 스탬프 반납 + 잠금, 팻말을 열면 풀리고 되찾은 스탬프는 0", () => {
+test("부스(하루 2문제): 둘 다 정답이면 스탬프 +20, 하나라도 틀리면 잠금(받은 스탬프는 그대로), 팻말을 열면 풀림", () => {
   const { server } = setup();
   const day = "2026-11-19";
-  const ok = (id) => server.answerBooth({ buildingId: id, choiceId: boothRight(id, day) });
-  assert.deepEqual([ok("library").gained.exp, ok("union").gained.exp], [10, 10]);
+  const ok = (id) => server.answerBooth({ buildingId: id, choiceIds: boothRight(id, day) });
+  assert.deepEqual([ok("library").gained.exp, ok("union").gained.exp], [20, 20]);
 
-  const wrong = server.answerBooth({ buildingId: "main", choiceId: boothWrong("main", day) });
-  assert.deepEqual([wrong.result, wrong.returned, wrong.gained.exp], ["wrong", "union", 0]);
-  assert.deepEqual([wrong.progress.daily.stamps, wrong.progress.daily.locked, wrong.progress.daily.boothTries], [["library"], ["main"], { main: 1 }]);
-  assert.equal(wrong.progress.exp, 20, "받은 경험치는 깎지 않음");
+  const wrong = server.answerBooth({ buildingId: "main", choiceIds: boothWrong("main", day) });
+  assert.deepEqual([wrong.result, wrong.returned, wrong.gained.exp, wrong.results], ["wrong", null, 0, [true, false]]);
+  assert.deepEqual([wrong.progress.daily.stamps, wrong.progress.daily.locked, wrong.progress.daily.boothTries], [["library", "union"], ["main"], { main: 1 }]);
+  assert.equal(wrong.progress.exp, 40, "받은 경험치는 깎지 않음");
 
   assert.equal(ok("main").result, "locked");
   assert.deepEqual(server.viewSign({ buildingId: "main" }).result, "unlocked");
   assert.equal(server.viewSign({ buildingId: "main" }).result, "ok");
-  assert.deepEqual([ok("main").gained.exp, ok("union").gained.exp], [10, 0], "본관은 처음이라 10, 학생회관은 되찾은 것이라 0");
-  assert.equal(server.getProgress().progress.exp, 30);
-  assert.throws(() => server.answerBooth({ buildingId: "library", choiceId: "o9" }), (e) => e.status === 400);
+  assert.deepEqual([ok("main").gained.exp, ok("union").result], [20, "already"], "본관은 처음이라 20, 학생회관은 계속 들고 있어 already");
+  assert.equal(server.getProgress().progress.exp, 10, "누적 60 → Lv.2 10/70");
+  assert.throws(() => server.answerBooth({ buildingId: "library", choiceIds: ["o0", "o9"] }), (e) => e.status === 400);
   assert.throws(() => server.viewSign({ buildingId: "cyber" }), (e) => e.status === 400);
-  // 옛 화면의 번호(choiceIndex)도 받음
-  assert.equal(server.answerBooth({ buildingId: "humanities", choiceIndex: boothQuestionFor("humanities", day).answer }).result, "ok");
+  // 옛 화면의 보기 1개짜리 요청(choiceId · choiceIndex)은 스탬프를 건드리지 않고 409
+  const heldBefore = server.getProgress().progress.daily.stamps.length;
+  assert.throws(() => server.answerBooth({ buildingId: "humanities", choiceIndex: 0 }), (e) => e.status === 409);
+  assert.throws(() => server.answerBooth({ buildingId: "humanities", choiceId: "o0" }), (e) => e.status === 409);
+  assert.equal(server.getProgress().progress.daily.stamps.length, heldBefore);
+  // 보기 id가 1개뿐인 배열도 400
+  assert.throws(() => server.answerBooth({ buildingId: "humanities", choiceIds: ["o0"] }), (e) => e.status === 400);
+  assert.equal(server.answerBooth({ buildingId: "humanities", choiceIds: boothRight("humanities", day) }).result, "ok");
 });
 
 test("레벨 계산: 레벨 n → n+1에 50 + 20(n − 1), 도달하면 레벨업 · 이월", () => {
@@ -219,7 +225,7 @@ test("?mock=cap 계정: 오늘 이미 정답 5개(120)를 받아 새 문제를 �
 test("?mock=daily · rally3 · quiz9 · streak 계정: 숫자가 서로 맞음", () => {
   const daily = setup("daily").server.getProgress().progress;
   assert.deepEqual([daily.daily.stamps, daily.daily.quizCorrect, daily.daily.quizStreak, daily.quiz.todayExp], [["library", "union"], 3, 3, 60]);
-  assert.deepEqual([daily.level, daily.exp], [2, 30], "스탬프 20 + 퀴즈 60 = 누적 80");
+  assert.deepEqual([daily.level, daily.exp], [2, 50], "스탬프 40 + 퀴즈 60 = 누적 100");
   assert.deepEqual(setup("rally3").server.getProgress().progress.daily.stamps, STAMP_RALLY_IDS.slice(0, 3));
   const quiz9 = setup("quiz9").server.getProgress().progress;
   assert.deepEqual([quiz9.daily.quizCorrect, quiz9.quiz.todayExp], [4, 90]);

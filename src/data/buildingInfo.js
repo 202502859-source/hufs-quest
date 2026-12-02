@@ -151,6 +151,12 @@ export const SOURCES = {
   oisVenues: { title: "정보처 > 행사용시설", url: "https://ois.hufs.ac.kr/ois/12357/subview.do" },
   hellohufsDorm: { title: "Hello HUFS > Seoul Campus > Dormitories", url: "https://hellohufs.hufs.ac.kr/Campus-Life/Seoul-Campus/Dormitories" },
   orgChart: { title: "기구표", url: "https://www.hufs.ac.kr/hufs/11113/subview.do" },
+  // 12/2 추가(부스 하루 2문제 · 새 문제 8개): 인문과학관 · 도서관 새 줄과 덧붙인 칸의 근거
+  team1202hum: { title: "개발팀 현장 확인(2026-12-02): 인문과학관 학생 식당 가격 · 통로 · Boo's Booth 대여 안내(2025.9 자료)", url: null },
+  team1202lib: { title: "개발팀 확인(2026-12-02): 도서관 열람실 좌석 배정 · 연장 안내", url: null },
+  bbNotice: { title: "교육혁신원 공지 > Boo's Booth(BB) 안내", url: "https://iei.hufs.ac.kr/bbs/iei/2598/222725/artclView.do" },
+  libLoan: { title: "서울도서관 홈페이지 첫 화면 > 대출도서 연체료 변경 안내(2026-12-02 확인)", url: "https://lib.hufs.ac.kr/library/bbs/notice/26074" },
+  koreanFacilities: { title: "학교생활 > 학교시설 > 1. 교내 시설 안내(건물번호 표)", url: "https://dep.hufs.ac.kr/hufskorean/13706/subview.do" },
   hufsQna: { title: "대학 생활 > HUFS 문의 > 1:1 문의(문의 부서별 업무)", url: "https://www.hufs.ac.kr/hufs/11287/subview.do" },
   // 외부 참고: 종헌이 직접 준 주소만(학교 공식 사이트가 아님)
   oliveyoung: { title: "올리브영(외부 참고) > 매장 안내", url: "https://www.oliveyoung.co.kr/store/store/store-detail.do?strNo=B205", kind: "external" },
@@ -709,9 +715,11 @@ export const BUILDING_INFO = {
     mapName: "인문\n과학관",
     nameEn: "Humanities Hall",
     use: {
-      ko: "1층에 학생 식당 · 우편취급국 · 문구점 · 복사실, 2층에 대강당이 있어요.",
-      en: "The 1st floor has the student cafeteria, post office, stationery store and copy room; the main auditorium is on the 2nd floor.",
+      ko: "건물번호 1. 1층에 학생 식당 · 우편취급국 · 문구점 · 복사실, 2층에 대강당이 있어요.",
+      en: "Building No. 1. The 1st floor has the student cafeteria, post office, stationery store and copy room; the main auditorium is on the 2nd floor.",
     },
+    // 건물 소개 글(use)의 근거: 건물번호는 학교시설 페이지 표의 "1 인문과학관"
+    useSrc: ["koreanFacilities"],
     offices: [
       o("학생 식당", "Student cafeteria", "1F", null, "한식 · 양식 · 면 · 분식", "Korean, Western, noodles and snacks", "welfare", {
         ...AMENITY,
@@ -720,9 +728,13 @@ export const BUILDING_INFO = {
           "아침 08:00~10:00 · 점심 11:00~14:30 · 저녁 16:40~18:40 · 면(점심) 11:00~14:00 · 스낵 08:20~18:30",
           "Breakfast 08:00-10:00 · Lunch 11:00-14:30 · Dinner 16:40-18:40 · Noodles (lunch) 11:00-14:00 · Snacks 08:20-18:30"
         ),
-        details: L(["학생 대상 한식 · 중식 · 양식 · 분식 · 스낵 판매", "스낵 메뉴: 라면 · 토스트 등"], ["Korean, Chinese, Western, light meals and snacks for students", "Snack menu: ramen, toast and more"]),
-        extraSrc: { phone: "welfare", hours: "lifeguide2026", details: "lifeguide2026" },
-        checkedAt: ADDED,
+        // 셋째 줄(12/2): 학식 가격은 개발팀 현장 확인(team1202hum)
+        details: L(
+          ["학생 대상 한식 · 중식 · 양식 · 분식 · 스낵 판매", "스낵 메뉴: 라면 · 토스트 등", "학식 3,000원 · 4,000원(2026-2학기)"],
+          ["Korean, Chinese, Western, light meals and snacks for students", "Snack menu: ramen, toast and more", "Student meals: 3,000 won and 4,000 won (Fall 2026)"]
+        ),
+        extraSrc: { phone: "welfare", hours: "lifeguide2026", details: ["lifeguide2026", "team1202hum"] },
+        checkedAt: ADDED_1202,
       }),
       o("매점", "Snack shop", "1F", null, "간식 · 음료 판매", "Snacks and drinks", "welfare", {
         ...AMENITY,
@@ -753,6 +765,23 @@ export const BUILDING_INFO = {
         checkedAt: ADDED,
       }),
       o("주차권 발급(동원안전시스템)", "Parking passes (Dongwon Safety System)", null, "104호", "주차권 신규 발급", "New parking passes", "parking", OFFICE),
+      // 12/2 추가(개발팀 현장 확인 team1202hum). 2.5층은 층 칸에 넣을 수 없는 값이라 하는 일에 적음
+      o("교수학습개발원 연결 통로", null, null, null, "인문관과 교수학습개발원 사이 통로(2.5층)", "Passage between the Humanities Building and the Center for Teaching and Learning (floor 2.5)", "team1202hum", {
+        ...OFFICE,
+        checkedAt: ADDED_1202,
+      }),
+      // 12/2 추가: 하는 일 · 전화는 교육혁신원 공지(bbNotice, 게시판 주소라 자동으로 열지 않음 — 개발팀이 옮김).
+      // 위치와 대여 신청서 접수 부서는 개발팀 현장 확인(team1202hum, 2025.9 자료 — 공지의 옛 신청 장소보다 우선)
+      o("Boo's Booth(BB)", "Boo's Booth (BB)", "1F", null, "방음 부스(콘텐츠 제작 소프트웨어 · 촬영 장비)", "Soundproof booth (content-creation software and filming equipment)", "bbNotice", {
+        ...OFFICE,
+        phone: ["02-2173-2617"],
+        details: L(
+          ["콘텐츠 제작 소프트웨어: Adobe · Studio One 5", "촬영 장비 이용", "위치: 1층 우편취급국 맞은편", "대여 신청서 접수: 교육지원팀(본관 303호)"],
+          ["Content-creation software: Adobe, Studio One 5", "Filming equipment", "Location: 1st floor, across from the post office", "Rental applications: Education Support Team (Room 303, Main Building)"]
+        ),
+        extraSrc: { phone: "bbNotice", details: ["bbNotice", "team1202hum"], floor: "team1202hum" },
+        checkedAt: ADDED_1202,
+      }),
       // 주요시설 및 설비 > 강당 "인문과학관 2층에 위치한 대강당에는 무대 앞과 뒤쪽에 장애인 전용좌석을 확보"(11/30 나무위키 → 공식 페이지)
       o("대강당", "Auditorium", "2F", null, "강당(무대 앞 · 뒤쪽에 장애인 전용좌석)", "Auditorium (accessible seating at the front and back of the hall)", "access", {
         ...OFFICE,
@@ -1440,11 +1469,12 @@ export const BUILDING_INFO = {
         ...OFFICE,
         phone: ["02-2173-2471"],
         details: L(
-          ["학부생 대출: 10권까지, 권당 14일", "권당 2회 연장(홈페이지 My Account)", "도서 예약: 2권까지"],
-          ["Undergraduate loans: up to 10 books, 14 days each", "Two renewals per book (My Account on the website)", "Holds: up to 2 books"]
+          ["학부생 대출: 10권까지, 권당 14일", "권당 2회 연장(홈페이지 My Account)", "도서 예약: 2권까지", "연체료: 1책당 1일 200원(2026.9.1 이후 대출 도서)"],
+          ["Undergraduate loans: up to 10 books, 14 days each", "Two renewals per book (My Account on the website)", "Holds: up to 2 books", "Overdue fee: 200 won per book per day (books borrowed from Sept 1, 2026)"]
         ),
-        extraSrc: { phone: "libHours", details: "lifeguide2026" },
-        checkedAt: ADDED,
+        // 넷째 줄(12/2): 도서관 첫 화면 "대출도서 연체료 변경 안내"(libLoan)
+        extraSrc: { phone: "libHours", details: ["lifeguide2026", "libLoan"] },
+        checkedAt: ADDED_1202,
       }),
       // 2F
       o("제2자유열람실", "Reading Room 2", "2F", null, "칸막이형 · 오픈형 열람테이블, 80석 규모", "Partitioned and open tables, about 80 seats", "libFloor", {
@@ -1554,10 +1584,18 @@ export const BUILDING_INFO = {
         ...OFFICE,
         phone: ["02-2173-2471"],
         details: L(
-          ["키오스크 또는 모바일ID 앱으로 좌석 배정", "기본 4시간, 1일 3회까지 연장", "온라인 예약 좌석은 30분 안에 출입게이트 통과"],
-          ["Assign a seat at the kiosk or in the mobile ID app", "4 hours by default, up to 3 extensions a day", "Online bookings must pass the entry gate within 30 minutes"]
+          ["키오스크 또는 모바일ID 앱으로 좌석 배정", "기본 4시간, 1일 3회까지 연장", "온라인 예약 좌석은 30분 안에 출입게이트 통과", "좌석 배정 1회 이용 시간: 4시간", "연장: 이용 종료 1시간 전부터"],
+          [
+            "Assign a seat at the kiosk or in the mobile ID app",
+            "4 hours by default, up to 3 extensions a day",
+            "Online bookings must pass the entry gate within 30 minutes",
+            "One seat assignment: 4 hours",
+            "Extension: from 1 hour before your time ends",
+          ]
         ),
-        checkedAt: ADDED,
+        // 넷째 · 다섯째 줄(12/2): 개발팀 확인(team1202lib)
+        extraSrc: { details: ["lifeguide2026", "team1202lib"] },
+        checkedAt: ADDED_1202,
       }),
       o("매점", "Snack shop", "6F", null, "간식 · 음료 판매", "Snacks and drinks", "phone", AMENITY),
       // 건물 밖(도서관 뒤): 88p 학내 복지시설(11/25 종헌 결정). 층이 없어 목록 맨 아래 "건물 밖" 묶음
@@ -1771,4 +1809,4 @@ export const officeSourceKeys = (office) => {
 };
 // 하위 줄(children)까지 펼친 모든 줄
 export const allOffices = (offices = []) => offices.flatMap((office) => [office, ...allOffices(office.children)]);
-export const buildingSources = (info) => [...new Set(allOffices(info.offices).flatMap(officeSourceKeys))].map((key) => SOURCES[key]).filter(Boolean);
+export const buildingSources = (info) => [...new Set([...allOffices(info.offices).flatMap(officeSourceKeys), ...(info.useSrc ?? [])])].map((key) => SOURCES[key]).filter(Boolean);

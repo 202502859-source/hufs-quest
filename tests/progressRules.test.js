@@ -142,8 +142,8 @@ test("출석: 경험치 10 + 연속 n일째 5 × (n − 1), 7일째 +30이 상�
   assert.equal(kstDateMinus("2027-01-01", 2), "2026-12-30");
 });
 
-test("포인트 폐지 · 스탬프 경험치: 퀘스트 · 완주 보상의 포인트 0, 스탬프 10, 완주 50", () => {
+test("포인트 폐지 · 스탬프 경험치: 퀘스트 · 완주 보상의 포인트 0, 스탬프 20, 완주 80(12/2 하루 2문제)", () => {
   assert.deepEqual(QUEST_REWARD, { exp: 10, points: 0 });
-  assert.deepEqual(STAMP_RALLY_REWARD, { exp: 50, points: 0 });
-  assert.equal(STAMP_EXP, 10);
+  assert.deepEqual(STAMP_RALLY_REWARD, { exp: 80, points: 0 });
+  assert.equal(STAMP_EXP, 20);
 });

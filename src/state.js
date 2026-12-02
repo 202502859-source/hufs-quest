@@ -306,8 +306,8 @@ const STRINGS = {
   dailyQuizDone: { ko: "오늘 {goal}개 완료!", en: "{goal} done today!" },
   dailyGuestNote: { ko: "게스트는 경험치가 저장되지 않아요", en: "Guests don't keep EXP" },
   rallyDetailIntro: {
-    ko: "건물 앞 부스 4곳에서 문제를 맞히면 스탬프를 받아요. 답은 부스 옆 '시설 안내문' 팻말에 있어요. 틀리면 가장 최근에 받은 스탬프 1개를 반납하고, 팻말을 다시 봐야 그 부스에 재도전할 수 있어요. 매일 한국 시간 자정에 새로 시작해요.",
-    en: "Answer the question at each of the 4 booths to get a stamp. The answer is on the 'Facility Guide' sign by the booth. A wrong answer returns your latest stamp, and you must read the sign again before retrying that booth. Resets daily at midnight (KST).",
+    ko: "건물 앞 부스 4곳에서 부스마다 두 문제를 모두 맞히면 스탬프를 받아요. 답은 부스 옆 '시설 안내문' 팻말에 있어요. 하나라도 틀리면 팻말을 다시 봐야 그 부스에 재도전할 수 있어요(받은 스탬프는 그대로). 매일 한국 시간 자정에 새로 시작해요.",
+    en: "Answer both questions at each of the 4 booths to get a stamp. The answers are on the 'Facility Guide' sign by the booth. If either answer is wrong, you must read the sign again before retrying that booth (stamps you already have stay). Resets daily at midnight (KST).",
   },
   rallyStopDone: { ko: "스탬프 받음", en: "Stamped" },
   rallyStopTodo: { ko: "아직", en: "Not yet" },
@@ -317,15 +317,22 @@ const STRINGS = {
     en: "A correct answer from a '?' quiz box gives +{base} EXP. In a row: +{second}, then +{max} EXP from the 3rd (a miss resets). EXP for up to {goal} answers / {cap} EXP a day",
   },
   boothPrompt: { ko: "스탬프 랠리", en: "Stamp Rally" },
-  boothLabel: { ko: "[스탬프 랠리 부스]", en: "[Stamp Rally Booth]" },
+  // 부스 이름은 건물마다 다름(12/2 23시): "[도서관 스탬프 랠리 부스]". {place}는 shared/stampRally.js boothPlaceName
+  boothLabel: { ko: "[{place} 스탬프 랠리 부스]", en: "[{place} Stamp Rally Booth]" },
+  // 건물 이름이 길면(영어 International Dormitory) 옆 팻말과 겹치지 않게 두 줄로(CampusScene BOOTH_LABEL_WRAP)
+  boothLabelTwoLines: { ko: "[{place}\n스탬프 랠리 부스]", en: "[{place}\nStamp Rally Booth]" },
   signLabel: { ko: "[시설 안내문]", en: "[Facility Guide]" },
-  boothTitle: { ko: "스탬프 랠리 부스", en: "Stamp Rally Booth" },
+  boothTitle: { ko: "{place} 스탬프 랠리 부스", en: "{place} Stamp Rally Booth" },
   boothHint: { ko: "답은 옆 '시설 안내문'에 있어요", en: "The answer is on the 'Facility Guide' sign next to the entrance" },
+  // 12/2 하루 2문제: 창 머리의 "(1/2)", 결과 화면의 문제별 정답 · 오답("1번 정답 · 2번 오답")
+  boothStep: { ko: "({n}/{total})", en: "({n}/{total})" },
+  boothResultItem: { ko: "{n}번 {mark}", en: "Q{n} {mark}" },
+  boothMarkRight: { ko: "정답", en: "correct" },
+  boothMarkWrong: { ko: "오답", en: "wrong" },
   boothKeys: { ko: "키보드 1 / 2 / 3 키로도 고를 수 있어요", en: "You can also press the 1, 2 or 3 key" },
-  // 부스 오답 규칙(12/2): 미리 경고 한 줄 · 반납 · 잠금
-  boothWarn: { ko: "틀리면 최근 스탬프 1개 반납", en: "A wrong answer returns your latest stamp" },
-  boothWrong: { ko: "아쉬워요, 오답이에요.", en: "Not quite." },
-  boothReturned: { ko: "{place} 스탬프를 반납했어요", en: "Returned the {place} stamp" },
+  // 부스 오답 규칙(12/2 23시: 틀려도 받은 스탬프는 그대로): 미리 경고 한 줄 · 잠금
+  boothWarn: { ko: "하나라도 틀리면 팻말을 다시 봐야 재도전할 수 있어요", en: "Miss either question and you must read the sign again to retry" },
+  boothWrong: { ko: "아쉬워요.", en: "Not quite." },
   boothLockedHint: { ko: "옆 '시설 안내문'을 다시 보고 오면 재도전할 수 있어요", en: "Read the 'Facility Guide' sign again to retry" },
   boothUnlocked: { ko: "부스에 다시 도전할 수 있어요", en: "You can retry the booth now" },
   boothAlready: { ko: "오늘 이 부스 스탬프는 이미 받았어요", en: "You already got today's stamp here" },
@@ -372,8 +379,8 @@ const STRINGS = {
   tutSearchExp: { ko: "(답을 받으면 +{searchExp}, 하루 {searchCount}번)", en: "(+{searchExp} per answer, {searchCount} a day)" },
   tutQuiz: { ko: "캠퍼스 곳곳의 '?' 상자는 O/X 퀴즈 상자예요. 가까이 가서 열고 O나 X를 골라 보세요.", en: "The '?' boxes around campus are O/X quiz boxes. Walk up, open one and pick O or X." },
   tutQuizExp: { ko: "(정답 {quizBase}, 연속이면 {quizSecond} · {quizMax}, 하루 {quizCount}개 · {quizCap}까지)", en: "({quizBase} per correct answer, {quizSecond} then {quizMax} in a row, up to {quizCount} answers / {quizCap} a day)" },
-  tutRally: { ko: "건물 앞 '시설 안내문' 팻말에서 그 건물의 시설을 볼 수 있어요. 스탬프 랠리 부스의 문제는 팻말을 읽으면 풀 수 있어요.", en: "The 'Facility Guide' sign in front of a building lists its facilities. Read it to answer the question at the stamp rally booth." },
-  tutRallyExp: { ko: "(스탬프마다 +{stampExp}, 틀리면 최근 스탬프 반납)", en: "(+{stampExp} per stamp; a wrong answer returns your latest stamp)" },
+  tutRally: { ko: "건물 앞 '시설 안내문' 팻말에서 그 건물의 시설을 볼 수 있어요. 스탬프 랠리 부스의 두 문제는 팻말을 읽으면 풀 수 있어요.", en: "The 'Facility Guide' sign in front of a building lists its facilities. Read it to answer the two questions at the stamp rally booth." },
+  tutRallyExp: { ko: "(스탬프마다 +{stampExp}, 틀리면 팻말을 다시 봐야 재도전)", en: "(+{stampExp} per stamp; after a wrong answer, read the sign again to retry)" },
   tutDaily: { ko: "오른쪽의 일일 퀘스트 창에서 오늘의 스탬프와 퀴즈 진행을 볼 수 있어요. 창을 누르면 자세한 내용이 열려요.", en: "The Daily Quests panel on the right shows today's stamps and quiz progress. Press it for details." },
   tutDailyExp: { ko: "({stops}곳 완주 +{rallyExp})", en: "(+{rallyExp} for all {stops} stamps)" },
   tutMap: { ko: "오른쪽 위 미니맵에서 내 위치와 건물을 볼 수 있어요. '전체 지도'를 누르거나 M 키를 누르면 캠퍼스 전체 지도가 열려요.", en: "The minimap at the top right shows where you are. Press 'Full Map' or the M key to open the whole campus map." },
@@ -465,8 +472,8 @@ const ALL_QUESTS = [
     daily: true,
     name: { ko: "캠퍼스 스탬프 랠리", en: "Campus Stamp Rally" },
     description: {
-      ko: "건물 앞 스탬프 랠리 부스 4곳에서 문제를 맞히고 스탬프를 모아요.\n답은 부스 옆 '시설 안내문' 팻말에 있어요.",
-      en: "Answer the question at 4 stamp rally booths to collect stamps.\nThe answer is on the 'Facility Guide' sign by each booth.",
+      ko: "건물 앞 스탬프 랠리 부스 4곳에서 부스마다 두 문제를 맞히고 스탬프를 모아요.\n답은 부스 옆 '시설 안내문' 팻말에 있어요.",
+      en: "Answer both questions at 4 stamp rally booths to collect stamps.\nThe answers are on the 'Facility Guide' sign by each booth.",
     },
   },
   {

@@ -1,5 +1,5 @@
 // 서버 없이 쓰는 "가짜 서버"입니다. docs/PROGRESS_API.md 4장의 서버 규칙을 메모리에서 똑같이 흉내 냅니다.
-// 정답 확인 · 중복 지급 방지 · 연속 보너스 · 하루 상한 · 한국 시간 자정 기준 · 출석 연속 · 스탬프 반납 · 부스 잠금을 모두 여기서 판단합니다.
+// 정답 확인 · 중복 지급 방지 · 연속 보너스 · 하루 상한 · 한국 시간 자정 기준 · 출석 연속 · 부스 잠금을 모두 여기서 판단합니다.
 // 규칙 계산은 서버(DB 함수)와 같은 shared/progressRules.js · shared/stampRally.js 함수를 씁니다(12/2 경험치 개편).
 // 화면 코드는 이 파일을 직접 부르지 않고 progressApi.js를 통해서만 씁니다. (테스트: tests/progressMock.test.js)
 import { QUIZ } from "./quiz.js";
@@ -25,8 +25,7 @@ import {
 import {
   STAMP_RALLY_IDS,
   emptyRallyState,
-  gradeBooth,
-  gradeBoothChoice,
+  gradeBoothChoices,
   isRallyStop,
   rallyBoothAnswer,
   rallyComplete,
@@ -187,14 +186,16 @@ export function createMockServer({ now = () => new Date(), seed = null, question
       };
     },
 
-    // ②-2 POST /api/quiz-answer  { kind: "booth", buildingId, choiceId } — 스탬프 랠리 부스
-    // 정답이면 스탬프(경험치는 날짜 · 부스당 1회), 오답이면 최근 스탬프 반납 + 부스 잠금. 옛 화면의 choiceIndex도 받습니다.
-    answerBooth({ buildingId, choiceId, choiceIndex } = {}) {
+    // ②-2 POST /api/quiz-answer  { kind: "booth", buildingId, choiceIds: [id, id] } — 스탬프 랠리 부스(하루 2문제)
+    // 두 문제 모두 정답이면 스탬프(경험치는 날짜 · 부스당 1회), 하나라도 틀리면 부스 잠금(받은 스탬프는 그대로).
+    // 옛 화면의 보기 1개짜리 요청은 스탬프를 건드리지 않고 409(새로고침 안내).
+    answerBooth({ buildingId, choiceIds, choiceId, choiceIndex } = {}) {
       if (!isRallyStop(buildingId)) throw new ProgressApiError(400, "not a rally stop");
-      const correct = choiceId !== undefined ? gradeBoothChoice(buildingId, today(), choiceId) : gradeBooth(buildingId, today(), choiceIndex);
-      if (correct === null) throw new ProgressApiError(400, "bad choice");
-      const { outcome, exp, leveledUp } = scoreBooth(buildingId, correct);
-      return { result: outcome.result, correct, gained: { exp, points: 0 }, returned: outcome.returned, leveledUp, progress: progress() };
+      if (choiceIds === undefined && (choiceId !== undefined || choiceIndex !== undefined)) throw new ProgressApiError(409, "booth_refresh_required");
+      const graded = gradeBoothChoices(buildingId, today(), choiceIds);
+      if (graded === null) throw new ProgressApiError(400, "bad choice");
+      const { outcome, exp, leveledUp } = scoreBooth(buildingId, graded.correct);
+      return { result: outcome.result, correct: graded.correct, results: graded.results, gained: { exp, points: 0 }, returned: outcome.returned, leveledUp, progress: progress() };
     },
 
     // ②-3 POST /api/quiz-answer  { kind: "sign", buildingId } — 팻말(시설 안내문)을 열어 봄 → 잠긴 부스가 풀림
