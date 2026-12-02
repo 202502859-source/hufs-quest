@@ -1,10 +1,11 @@
 import Phaser from "phaser";
+import { UI_FONT } from "./theme.js";
 
 /*
  * 건물 소개 안내원 머리 위 "[Enter] 시설 소개" 말풍선(11/26 #75 검토).
  * - 어두운 남색 반투명 작은 말풍선(모서리 살짝 둥글게, 얇은 밝은 테두리, 아래로 짧은 꼬리) + 흰 글자
  * - "Enter"(터치 화면은 "터치" · "Tap")는 밝은 바탕의 짧은 키 모양으로 따로
- * - 글꼴은 게임 글자와 같은 Galmuri9, 색은 HUD 색(남색 #10182a · 하늘색 #9fd0ff · 크림 #fff7cc)
+ * - 글꼴은 게임 글자와 같은 Pretendard(12/3, 예전 Galmuri9), 색은 HUD 색(남색 #10182a · 하늘색 #9fd0ff · 크림 #fff7cc)
  * 위치 (x, y)는 말풍선 꼬리 끝(아래 가운데)입니다. 말풍선을 누르면(터치 포함) "tap" 이벤트를 보냅니다.
  */
 const COLOR = { bubble: 0x10182a, border: 0x9fd0ff, key: 0xfff7cc, keyText: "#10182a", text: "#ffffff" };
@@ -16,7 +17,7 @@ const TAIL = 3; // 아래 꼬리 높이
 export class GuidePrompt extends Phaser.GameObjects.Container {
   constructor(scene, resolution) {
     super(scene, 0, 0);
-    const style = (color) => ({ fontFamily: "Galmuri9, sans-serif", fontSize: `${FONT_PX}px`, color, resolution });
+    const style = (color) => ({ fontFamily: UI_FONT, fontStyle: "600", fontSize: `${FONT_PX}px`, color, resolution });
     this.bg = scene.add.graphics();
     this.keyText = scene.add.text(0, 0, "", style(COLOR.keyText)).setOrigin(0, 0.5);
     this.label = scene.add.text(0, 0, "", style(COLOR.text)).setOrigin(0, 0.5);

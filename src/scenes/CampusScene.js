@@ -22,6 +22,7 @@ import { BOOTH_SIZE, BOOTH_TEXTURE, registerRallyTextures, signTexture } from ".
 import { boothPlaceName } from "../../shared/stampRally.js";
 import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothArtRect, boothTalkPoint, feetHitBooth, feetHitSign, signArtRect } from "../data/stampRallySpots.js";
 import { noteSignViewed } from "../dailyQuests.js";
+import { UI_FONT } from "../ui/theme.js";
 import { shouldShowTutorial } from "../tutorial.js";
 
 // 이 장면들이 떠 있으면 튜토리얼 · 출석 창을 열지 않습니다(창 위에 창이 겹치지 않게).
@@ -116,7 +117,8 @@ export class CampusScene extends Phaser.Scene {
     this.quizBoxes = new QuizBoxes(this, (box) => this.openQuiz(box));
     this.quizPrompt = this.add
       .text(0, 0, "", {
-        fontFamily: "Galmuri9, sans-serif",
+        fontFamily: UI_FONT,
+        fontStyle: "600",
         fontSize: "10px",
         color: "#231a00",
         backgroundColor: "#f2c94c",
@@ -608,7 +610,8 @@ export class CampusScene extends Phaser.Scene {
       // 부스 이름표: 건물 이름표(addNameTag)와 같은 글꼴 · 색 · 배경, 지붕 바로 위
       label = this.add
         .text(booth.x, booth.y - BOOTH_SIZE.originY * BOOTH_SCALE * BOOTH_SIZE.scale - 1, "", {
-          fontFamily: "Galmuri9, sans-serif",
+          fontFamily: UI_FONT,
+        fontStyle: "600",
           fontSize: `${BOOTH_LABEL_FONT}px`,
           color: "#fff7cc",
           backgroundColor: "#10182a",
@@ -639,7 +642,8 @@ export class CampusScene extends Phaser.Scene {
   addNameTag(place) {
     const tag = this.add
       .text(0, 0, "", {
-        fontFamily: "Galmuri9, sans-serif",
+        fontFamily: UI_FONT,
+        fontStyle: "600",
         fontSize: `${NAME_TAG_FONT}px`,
         color: "#fff7cc",
         backgroundColor: "#10182a",

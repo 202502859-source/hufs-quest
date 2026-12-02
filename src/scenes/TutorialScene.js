@@ -237,7 +237,7 @@ export class TutorialScene extends Phaser.Scene {
     this.tweens.add({ targets: mark, alpha: 0.15, duration: 420, yoyo: true, repeat: -1 });
     this.pageObjects.push(mark);
     if (more) {
-      const next = addButton(this, box.x + box.w - 20 - 104, box.y + box.h - 14 - 30, 104, 30, t("tutNext"), () => this.press(), { size: 13 });
+      const next = addButton(this, box.x + box.w - 20 - 104, box.y + box.h - 14 - 30, 104, 30, t("tutNext"), () => this.press(), { size: 13, primary: true });
       this.pageObjects.push(next.g, next.text, next.zone);
     }
   }
