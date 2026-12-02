@@ -375,6 +375,9 @@ export const DEADLINES = [
     category: "campus",
     deadline: "2026-12-17T13:00:00+09:00",
     url: "https://www.hufs.ac.kr/bbs/hufs/2180/275153/artclView.do",
+        checked: { on: "2026-12-01", by: "임현규" },
+  },
+  {
     id: "notice-274978",
     title: {
       ko: "[공통] 2026-겨울계절학기 폐강 교과목 및 추가 수강신청(2차) 일정 공고",
