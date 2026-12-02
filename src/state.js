@@ -138,6 +138,7 @@ const STRINGS = {
   subtitle: { ko: "직접 걸어 다니며 만나는 한국외대 서울캠퍼스 학사 정보", en: "Walk the HUFS Seoul Campus and discover academic info" },
   studentLogin: { ko: "재학생 로그인", en: "Student Login" },
   guestBrowse: { ko: "게스트로 둘러보기", en: "Browse as Guest" },
+  photoCredit: { ko: "사진: 한국외국어대학교", en: "Photo: Hankuk University of Foreign Studies" },
   liveNote: { ko: "실서비스 운영 중", en: "Live service" },
   demoNoteMockLogin: { ko: "가짜 로그인(메일을 보내지 않음)", en: "Mock login (no email is sent)" },
   // 학교 이메일 로그인 창

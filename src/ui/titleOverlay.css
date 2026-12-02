@@ -31,3 +31,5 @@
 .title-lang button { box-sizing: border-box; min-width: max(44px, calc(var(--u) * 48)); height: max(28px, calc(var(--u) * 26.5)); padding: 0; font: inherit; font-size: max(12px, calc(var(--u) * 13.5)); font-weight: 700; color: #ffffff; background: rgba(16, 24, 42, 0.35); border: max(1px, calc(var(--u) * 1)) solid rgba(255, 255, 255, 0.6); border-radius: 999px; cursor: pointer; }
 .title-lang button[aria-pressed="true"] { color: #10182a; background: #f2c94c; border-color: #f2c94c; }
 .title-screen :focus-visible { outline: 2px solid #9fd0ff; outline-offset: 2px; }
+/* 배경 사진 출처: 오른쪽 아래 구석, 화면에서 가장 작은 글씨 */
+.title-credit { position: absolute; right: calc(var(--u) * 22); bottom: calc(var(--u) * 14); margin: 0; font-size: max(10px, calc(var(--u) * 11)); line-height: 1; color: rgba(169, 182, 207, 0.8); white-space: nowrap; }

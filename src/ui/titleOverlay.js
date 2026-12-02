@@ -39,6 +39,7 @@ export function createTitleOverlay(game, { onStudent, onGuest }) {
   const status = el("p", "title-status");
   status.setAttribute("role", "status");
 
+  const credit = el("p", "title-credit"); // 배경 사진 출처(오른쪽 아래)
   const langBox = el("div", "title-lang");
   const langButtons = [["ko", "KO"], ["en", "EN"]].map(([code, label]) => {
     const button = el("button", "", label);
@@ -48,7 +49,7 @@ export function createTitleOverlay(game, { onStudent, onGuest }) {
     return [code, button];
   });
 
-  stage.append(name, sub, tag, student, guest, note, status, langBox);
+  stage.append(name, sub, tag, student, guest, note, status, langBox, credit);
   root.append(el("div", "title-bg"), el("div", "title-shade"), stage);
   document.body.append(root);
 
@@ -64,6 +65,7 @@ export function createTitleOverlay(game, { onStudent, onGuest }) {
     student.textContent = t("studentLogin");
     guest.textContent = t("guestBrowse");
     noteText.textContent = AUTH_MODE === "mock" ? `${t("liveNote")} · ${t("demoNoteMockLogin")}` : t("liveNote");
+    credit.textContent = t("photoCredit");
     status.textContent = statusKey ? t(statusKey) : "";
     status.classList.toggle("failed", Boolean(statusKey) && statusKey !== "progressLoading");
     langButtons.forEach(([code, button]) => button.setAttribute("aria-pressed", String(getLang() === code)));
