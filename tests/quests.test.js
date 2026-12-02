@@ -66,6 +66,7 @@ test("문구(한/영): 일일 퀘스트 창 · 부스 · 팻말", () => {
   assert.deepEqual(both("boothPrompt"), ["스탬프 랠리", "Stamp Rally"]);
   // 부스 이름은 건물마다 다름(12/2 23시)
   assert.deepEqual(both("boothLabel", { place: "도서관" }), ["[도서관 스탬프 랠리 부스]", "[도서관 Stamp Rally Booth]"]);
+  assert.deepEqual(both("boothLabelTwoLines", { place: "A" }), ["[A\n스탬프 랠리 부스]", "[A\nStamp Rally Booth]"]);
   assert.deepEqual(both("boothTitle", { place: "Library" })[1], "Library Stamp Rally Booth");
   assert.equal(both("signLabel")[0], "[시설 안내문]");
   assert.deepEqual(both("boothHint"), ["답은 옆 '시설 안내문'에 있어요", "The answer is on the 'Facility Guide' sign next to the entrance"]);

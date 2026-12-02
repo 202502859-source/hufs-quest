@@ -43,6 +43,7 @@ const PLAYER_SPEED = 90;
 // 이름표는 땅(-10) 바로 위: 캐릭터 · NPC · 퀴즈 상자(깊이 = y 좌표)보다 아래에 그려 가리지 않습니다.
 // "건물 소개 안내원" 글자도 땅 위 글자라 이름표 바로 위(-4), 캐릭터가 지나가면 캐릭터가 위에 그려집니다.
 const DEPTH = { NAME_TAG: -5, DEST_ARROW: 5002, QUIZ_PROMPT: 5003, OFFICE_PROMPT: 5004 };
+const BOOTH_LABEL_WRAP = 16; // 건물 이름이 이 글자 수를 넘으면 부스 이름표를 두 줄로(영어 International Dormitory가 옆 팻말과 겹쳐서, 12/2)
 const BOOTH_LABEL_FONT = 6; // "[도서관 스탬프 랠리 부스]" 이름표(건물 이름표 10px와 같은 글꼴 · 색 · 배경, 크기는 안내원 이름표 · 팻말 글자와 같은 6px)
 const SIGN_PROMPT_ABOVE = 18 * SIGN_SCALE; // 팻말 판 바로 위에 [Enter] 시설 소개 말풍선 꼬리 끝(그림을 그리기 전 기본값)
 const NAME_TAG_FONT = 10;
@@ -631,7 +632,8 @@ export class CampusScene extends Phaser.Scene {
     signImage.setTexture(texture.key).setOrigin(texture.originX, texture.originY).setScale(texture.scale * SIGN_SCALE);
     signImage.input?.hitArea.setTo(0, 0, signImage.width, signImage.height);
     place.signTop = texture.height * SIGN_SCALE - SIGN_FOOT + 2; // 팻말 자리에서 판 위 끝까지(말풍선 꼬리 끝)
-    label?.setText(t("boothLabel", { place: boothPlaceName(place.id, getLang()) }));
+    const boothName = boothPlaceName(place.id, getLang());
+    label?.setText(t(boothName.length > BOOTH_LABEL_WRAP ? "boothLabelTwoLines" : "boothLabel", { place: boothName }));
   }
 
   addNameTag(place) {

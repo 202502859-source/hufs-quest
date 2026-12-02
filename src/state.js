@@ -319,6 +319,8 @@ const STRINGS = {
   boothPrompt: { ko: "스탬프 랠리", en: "Stamp Rally" },
   // 부스 이름은 건물마다 다름(12/2 23시): "[도서관 스탬프 랠리 부스]". {place}는 shared/stampRally.js boothPlaceName
   boothLabel: { ko: "[{place} 스탬프 랠리 부스]", en: "[{place} Stamp Rally Booth]" },
+  // 건물 이름이 길면(영어 International Dormitory) 옆 팻말과 겹치지 않게 두 줄로(CampusScene BOOTH_LABEL_WRAP)
+  boothLabelTwoLines: { ko: "[{place}\n스탬프 랠리 부스]", en: "[{place}\nStamp Rally Booth]" },
   signLabel: { ko: "[시설 안내문]", en: "[Facility Guide]" },
   boothTitle: { ko: "{place} 스탬프 랠리 부스", en: "{place} Stamp Rally Booth" },
   boothHint: { ko: "답은 옆 '시설 안내문'에 있어요", en: "The answer is on the 'Facility Guide' sign next to the entrance" },
