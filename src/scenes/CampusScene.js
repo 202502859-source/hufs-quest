@@ -29,6 +29,7 @@ const MODAL_SCENES = ["Quiz", "Booth", "Map", "QuestInfo", "MockReg", "Tutorial"
 import { placeName, trackedDestination } from "../ui/campusMap.js";
 import { createPlannerOverlay } from "../ui/plannerOverlay.js";
 import { SHOW_OUT_OF_SCOPE } from "../data/features.js";
+import { isLetterKey, isPlainPress } from "../ui/hotkeys.js";
 import { createDeadlineOverlay } from "../ui/deadlineOverlay.js";
 import { startDeadlineRefresh } from "../data/deadlinesApi.js";
 import { createQuestOverlay } from "../ui/questOverlay.js";
@@ -153,9 +154,17 @@ export class CampusScene extends Phaser.Scene {
     onTouchDetected(reapply);
 
     this.cursors = this.input.keyboard.createCursorKeys();
-    this.mapKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.M);
     this.openKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
-    this.noticeKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.N);
+    // M(전체 지도) · N(마감 공지)은 한글 상태에서도 되게 키 자리(event.code)로 받습니다(src/ui/hotkeys.js, 12/3).
+    // 한글 상태에서는 keyCode가 229로 올 수 있어 addKey(M · N)로는 놓칩니다. 눌린 것만 적어 두고 update에서 엽니다.
+    // 창을 닫은 바로 그 키 눌림(hotkeyBlockedUntil 이전)과 꾹 눌러 반복되는 입력은 무시해, 닫자마자 다시 열리지 않습니다.
+    this.hotkey = null;
+    this.hotkeyBlockedUntil = 0;
+    this.input.keyboard.on("keydown", (event) => {
+      if (!isPlainPress(event) || event.timeStamp <= this.hotkeyBlockedUntil) return;
+      if (isLetterKey(event, "M")) this.hotkey = "map";
+      else if (isLetterKey(event, "N")) this.hotkey = "notice";
+    });
     // 퀘스트 Q (E는 다른 게임에서 상호작용 키라 헷갈려 쓰지 않음). 퀘스트가 없으면 Q는 아무것도 하지 않습니다.
     // 11/28: 학교 행사 V 키는 행사 기능 삭제(PM 결정: 이종헌)로 뺐습니다.
     this.questKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
@@ -517,6 +526,8 @@ export class CampusScene extends Phaser.Scene {
     this.setHudInput(true);
     this.input.keyboard.enabled = true;
     this.input.keyboard.resetKeys();
+    this.hotkey = null;
+    this.hotkeyBlockedUntil = performance.now(); // 창을 닫은 키 눌림이 이 장면에 다시 들어와도 무시
     this.searchBar.setVisible(true);
     this.scene.resume();
   }
@@ -706,6 +717,9 @@ export class CampusScene extends Phaser.Scene {
     // 성능 확인용: 휴대폰 원격 디버깅 콘솔에서 __campusStats.fps로 봅니다(docs/GRAPHICS.md 2장).
     campusStats.fps = Math.round(this.game.loop.actualFps);
 
+    const hotkey = this.hotkey;
+    this.hotkey = null;
+
     // 답변 패널이 열려 있는 동안에는 캐릭터를 세워 둡니다.
     if (this.dialog.isOpen) {
       this.stopPlayer();
@@ -715,7 +729,7 @@ export class CampusScene extends Phaser.Scene {
       return;
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.mapKey)) {
+    if (hotkey === "map") {
       this.openMap();
       return;
     }
@@ -725,7 +739,7 @@ export class CampusScene extends Phaser.Scene {
       return;
     }
 
-    if (Phaser.Input.Keyboard.JustDown(this.noticeKey)) {
+    if (hotkey === "notice") {
       this.openDeadlines();
       return;
     }

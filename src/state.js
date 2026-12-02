@@ -133,11 +133,13 @@ export function gainExp(amount) {
 }
 
 const STRINGS = {
-  title: { ko: "HUFS Quest", en: "HUFS Quest" },
-  subtitle: { ko: "걸어 다니며 만나는 한국외대 서울캠퍼스 학사 정보", en: "Discover HUFS Seoul Campus academics on foot" },
+  title: { ko: "HUFS All in One", en: "HUFS All in One" },
+  titleTagline: { ko: "캠퍼스 게이미피케이션", en: "Campus Gamification" },
+  subtitle: { ko: "직접 걸어 다니며 만나는 한국외대 서울캠퍼스 학사 정보", en: "Walk the HUFS Seoul Campus and discover academic info" },
   studentLogin: { ko: "재학생 로그인", en: "Student Login" },
   guestBrowse: { ko: "게스트로 둘러보기", en: "Browse as Guest" },
-  demoNote: { ko: "대회 시연용 프로토타입", en: "Competition prototype" },
+  photoCredit: { ko: "사진: 한국외국어대학교", en: "Photo: Hankuk University of Foreign Studies" },
+  liveNote: { ko: "실서비스 운영 중", en: "Live service" },
   demoNoteMockLogin: { ko: "가짜 로그인(메일을 보내지 않음)", en: "Mock login (no email is sent)" },
   // 학교 이메일 로그인 창
   loginTitle: { ko: "재학생 로그인", en: "Student Login" },
@@ -188,7 +190,7 @@ const STRINGS = {
   quests: { ko: "퀘스트", en: "Quests" },
   studentOnly: { ko: "재학생 전용", en: "Students only" },
   // 12/2: 검색창을 키우면서 안내 글귀에 검색 경험치를 넣었습니다(숫자는 shared/progressRules.js SEARCH_REWARD_EXP).
-  searchPlaceholder: { ko: `학사 정보를 물어보세요 (+${SEARCH_REWARD_EXP} 경험치)`, en: `Ask about academics (+${SEARCH_REWARD_EXP} EXP)` },
+  searchPlaceholder: { ko: `학사 정보를 물어보세요 (예: 졸업이수학점 알려줘) (+${SEARCH_REWARD_EXP} 경험치)`, en: `Ask about academics (e.g. graduation credits) (+${SEARCH_REWARD_EXP} EXP)` },
   // 답변 창의 검색 경험치 표시(재학생이 근거 있는 답을 받았을 때)
   // 12/2: 받을 때마다 "오늘 얼마나 더 받을 수 있는지"를 같이 보여 줍니다(src/rewardText.js). n/goal = 오늘 검색 경험치를 받은 횟수 / 하루 한도(서버 응답).
   searchReward: { ko: "+{exp} EXP · 오늘 검색 {n}/{goal}번", en: "+{exp} EXP · search today {n}/{goal}" },
@@ -273,6 +275,7 @@ const STRINGS = {
   deadlineLoading: { ko: "불러오는 중…", en: "Loading…" },
   deadlineFooter: { ko: "마감일과 세부 요건은 반드시 원문 공지에서 최종 확인하세요.", en: "Always confirm deadlines and eligibility in the original notice." },
   deadlineClose: { ko: "닫기 (ESC)", en: "Close (ESC)" },
+  deadlineCloseKeys: { ko: "닫기 (N · Esc)", en: "Close (N · Esc)" }, // 마감 임박 공지 창만: 여는 키 N으로도 닫힘(12/3)
   catAcademic: { ko: "학사정보", en: "Academics" },
   catScholarship: { ko: "장학", en: "Scholarship" },
   catCampus: { ko: "학교생활", en: "Campus Life" },
@@ -370,8 +373,8 @@ const STRINGS = {
   tutHintKey: { ko: "스페이스바로 넘기기", en: "Press Space to continue" },
   tutHintTouch: { ko: "화면을 눌러 넘기기", en: "Tap to continue" },
   tutGuestExp: { ko: "(경험치는 로그인하면 받아요)", en: "(Log in to earn EXP)" },
-  tutMove: { ko: "안녕하세요! HUFS Quest에 오신 걸 환영해요. 저는 캠퍼스 길잡이예요. 키보드 방향키로 캠퍼스를 걸어 다닐 수 있어요.", en: "Hi! Welcome to HUFS Quest. I'm your campus guide. Use the arrow keys to walk around the campus." },
-  tutMoveTouch: { ko: "안녕하세요! HUFS Quest에 오신 걸 환영해요. 저는 캠퍼스 길잡이예요. 왼쪽 아래 방향 버튼으로 캠퍼스를 걸어 다닐 수 있어요.", en: "Hi! Welcome to HUFS Quest. I'm your campus guide. Use the direction buttons at the bottom left to walk around the campus." },
+  tutMove: { ko: "안녕하세요! HUFS All in One에 오신 걸 환영해요. 저는 캠퍼스 길잡이예요. 키보드 방향키로 캠퍼스를 걸어 다닐 수 있어요.", en: "Hi! Welcome to HUFS All in One. I'm your campus guide. Use the arrow keys to walk around the campus." },
+  tutMoveTouch: { ko: "안녕하세요! HUFS All in One에 오신 걸 환영해요. 저는 캠퍼스 길잡이예요. 왼쪽 아래 방향 버튼으로 캠퍼스를 걸어 다닐 수 있어요.", en: "Hi! Welcome to HUFS All in One. I'm your campus guide. Use the direction buttons at the bottom left to walk around the campus." },
   tutStatus: { ko: "왼쪽 위는 상태창이에요. 지금 레벨과 경험치가 보여요. 경험치 막대가 다 차면 레벨이 올라요.", en: "The top left is your status panel. It shows your level and EXP. Fill the EXP bar to level up." },
   tutStatusGuest: { ko: "왼쪽 위는 상태창이에요. 로그인하면 레벨과 경험치가 여기에 보여요. [로그인하기]를 누르면 학교 메일로 로그인할 수 있어요.", en: "The top left is your status panel. Log in to see your level and EXP here. Press [Log in] to sign in with your school email." },
   tutStatusExp: { ko: "(레벨마다 필요한 경험치가 {levelStep}씩 늘어요)", en: "(Each level needs {levelStep} more EXP)" },
