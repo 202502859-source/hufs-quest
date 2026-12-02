@@ -661,3 +661,35 @@ test("영어 날짜 검사 후에도 날짜 숫자는 보존한다", async () =>
   assert.match(result, /\b2\b/);
   assert.match(result, /credits/);
 });
+
+test("unsupportedNumbers: 추가 영어 날짜 표기 검증", async () => {
+  const { unsupportedNumbers } =
+    await import("../api/ask.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.03.02: 제1학기 개강"
+  }];
+
+  for (const answer of [
+    "March 2nd",
+    "March 2nd, 2027",
+    "2 March 2027",
+    "2nd March 2027"
+  ]) {
+    const result = unsupportedNumbers(answer, docs);
+
+    assert.deepEqual(result.numbers, [], answer);
+    assert.deepEqual(result.timeWords, [], answer);
+
+    const wrong = unsupportedNumbers(
+      `${answer}. You need 999 credits.`,
+      docs
+    );
+
+    assert.ok(
+      wrong.numbers.includes("999"),
+      answer
+    );
+  }
+});

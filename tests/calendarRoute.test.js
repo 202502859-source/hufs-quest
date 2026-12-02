@@ -527,6 +527,10 @@ test("ask.js: 영어 날짜 정상 답변과 원문 대체 학기 표시", async
 
   const answers = [
     () => "The spring semester begins on March 2, 2027. [1]",
+    () => "The spring semester begins on March 2nd. [1]",
+    () => "The spring semester begins on March 2nd, 2027. [1]",
+    () => "The spring semester begins on 2 March 2027. [1]",
+    () => "The spring semester begins on 2nd March 2027. [1]",
     () => "The spring semester begins on March 3, 2027. [1]",
     () => "The spring semester begins on March 2, 2027. Students need 999 credits. [1]"
   ];
@@ -575,6 +579,20 @@ test("ask.js: 영어 날짜 정상 답변과 원문 대체 학기 표시", async
     assert.equal(valid.termBasis, undefined);
     assert.equal(valid.debug?.fallbackReason, null);
 
+    for (const [i, date] of [
+      "March 2nd",
+      "March 2nd, 2027",
+      "2 March 2027",
+      "2nd March 2027"
+    ].entries()) {
+      const result = await call(`203.0.113.${120 + i}`);
+
+      assert.equal(result.mode, "ai", date);
+      assert.equal(result.debug?.fallbackReason, null, date);
+      assert.ok(result.answer.includes(date), date);
+      assert.equal(result.termBasis, undefined, date);
+    }
+
     const wrong = await call("203.0.113.112");
 
     assert.equal(wrong.mode, "evidence");
@@ -618,5 +636,45 @@ test("ask.js: 영어 날짜 정상 답변과 원문 대체 학기 표시", async
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
+  }
+});
+
+test("answerHasRouteDate: 추가 영어 날짜 표기", async () => {
+  const { answerHasRouteDate } =
+    await import("../shared/calendarRoute.js");
+
+  const route = routeCalendar(
+    "When does the spring semester of 2027 begin?",
+    { today: "2026-12-02" }
+  );
+
+  assert.equal(route.semester, "2027-1");
+
+  for (const answer of [
+    "Classes begin on March 2nd. [1]",
+    "Classes begin on March 2nd, 2027. [1]",
+    "Classes begin on 2 March 2027. [1]",
+    "Classes begin on 2nd March 2027. [1]"
+  ]) {
+    assert.equal(
+      answerHasRouteDate(answer, route),
+      true,
+      answer
+    );
+  }
+
+  for (const answer of [
+    "Classes begin on March 3rd. [1]",
+    "Classes begin on 3 March 2027. [1]",
+    "Classes begin on 2 April 2027. [1]",
+    "Classes begin on 2 March 2028. [1]",
+    "Classes begin on March 2nd, 2028. [1]",
+    "Classes begin on February 30th. [1]"
+  ]) {
+    assert.equal(
+      answerHasRouteDate(answer, route),
+      false,
+      answer
+    );
   }
 });

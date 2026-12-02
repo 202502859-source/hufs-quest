@@ -65,8 +65,33 @@ const ENGLISH_DATE = /\b(January|February|March|April|May|June|July|August|Septe
 // 축약 기간의 시작일과 종료일을 각각 검증합니다.
 const ENGLISH_RANGE = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})\s*[~–—-]\s*(\d{1,2})\b(?:,?\s+(\d{4}))?/gi;
 
+// 영어 서수형 및 일·월·연도 표기를 내부 검증용으로 통일합니다.
+const MONTH_PATTERN = ENGLISH_MONTHS.join("|");
+
+const ENGLISH_DAY_FIRST = new RegExp(
+  String.raw`\b(\d{1,2})(?:st|nd|rd|th)?\s+(${MONTH_PATTERN})\s+(\d{4})\b`,
+  "gi"
+);
+
+const ENGLISH_ORDINAL = new RegExp(
+  String.raw`\b(${MONTH_PATTERN})\s+(\d{1,2})(?:st|nd|rd|th)\b`,
+  "gi"
+);
+
+export function normalizeEnglishDates(text) {
+  return String(text ?? "")
+    .replace(
+      ENGLISH_DAY_FIRST,
+      (_, day, month, year) => `${month} ${day}, ${year}`
+    )
+    .replace(
+      ENGLISH_ORDINAL,
+      (_, month, day) => `${month} ${day}`
+    );
+}
+
 function expandEnglishRanges(text) {
-  return String(text ?? "").replace(
+  return normalizeEnglishDates(text).replace(
     ENGLISH_RANGE,
     (_, month, first, last, year) => {
       const suffix = year ? `, ${year}` : "";

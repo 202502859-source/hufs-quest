@@ -283,3 +283,66 @@ test("유효하지 않은 영어 날짜는 통과시키지 않는다", async () 
     );
   }
 });
+
+test("영어 추가 날짜 표기 회귀 검증", async () => {
+  const {
+    datesIn,
+    monthDaysIn,
+    ungroundedDates
+  } = await import("../shared/academicDate.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.03.02: 제1학기 개강"
+  }];
+
+  for (const answer of [
+    "March 2, 2027",
+    "March 2nd",
+    "March 2nd, 2027",
+    "2 March 2027",
+    "2nd March 2027"
+  ]) {
+    assert.deepEqual(
+      ungroundedDates(answer, docs),
+      [],
+      answer
+    );
+
+    assert.ok(
+      monthDaysIn(answer).has("03-02"),
+      answer
+    );
+  }
+
+  assert.deepEqual(
+    [...datesIn("2 March 2027")],
+    ["2027-03-02"]
+  );
+});
+
+test("영어 추가 날짜 표기의 잘못된 날짜 차단", async () => {
+  const { ungroundedDates } =
+    await import("../shared/academicDate.js");
+
+  const docs = [{
+    title: "학사일정",
+    text: "2027.03.02 개강, 3학점, 2028학년도"
+  }];
+
+  for (const answer of [
+    "March 3rd",
+    "March 3rd, 2027",
+    "3 March 2027",
+    "2 April 2027",
+    "2 March 2028",
+    "March 2nd, 2028",
+    "February 30th",
+    "30 February 2027"
+  ]) {
+    assert.ok(
+      ungroundedDates(answer, docs).length > 0,
+      answer
+    );
+  }
+});
