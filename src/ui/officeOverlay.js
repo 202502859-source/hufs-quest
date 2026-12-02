@@ -14,7 +14,7 @@ const newTabLink = (href, text, className = "ho-link") => {
 
 const buildingTitle = (info, lang) => (lang === "en" && info.nameEn ? info.nameEn : info.name);
 
-// "2026년 11월 기준 캠퍼스"(전체 지도와 같은 문구)
+// "2026년 12월 기준 캠퍼스"(전체 지도와 같은 문구, 값은 buildingInfo.js MAP_BASE_DATE)
 const baseDateText = () => {
   const [year, month] = MAP_BASE_DATE.split("-");
   return t("mapBaseDate", { year, month: Number(month) });
