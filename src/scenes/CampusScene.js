@@ -576,7 +576,7 @@ export class CampusScene extends Phaser.Scene {
   blockedByGuide = (x, y) => this.rally.some(({ place }) => feetHitSign(x, y, place.sign) || (place.booth && feetHitBooth(x, y, place.booth)));
 
   // 건물 한 곳의 "시설 안내문" 팻말(출입구 옆 외벽에 붙음)과, 스탬프 랠리 대상이면 문 반대쪽 부스(지붕 위 "[스탬프 랠리 부스]" 이름표).
-  // 팻말을 누르면(문구가 떠 있을 때) 시설 소개 창, 부스를 누르면(앞에 서 있을 때) 문제 창을 엽니다. 그림은 예전의 80%(SIGN_SCALE · BOOTH_SCALE).
+  // 팻말을 누르면(문구가 떠 있을 때) 시설 소개 창, 부스를 누르면(앞에 서 있을 때) 문제 창을 엽니다. 팻말 그림은 예전의 80%(SIGN_SCALE), 부스는 BOOTH_SCALE × BOOTH_SIZE.scale(= 주인공과 같은 화소 크기).
   addRallyStop(place, solidLayer) {
     const { sign, booth } = place;
     // 새 그림체의 꺼진 마당(미네르바 입구)에 선 팻말은 바닥 깊이만큼 내려 그립니다(자리 · 판정은 그대로)
@@ -597,7 +597,7 @@ export class CampusScene extends Phaser.Scene {
       boothImage = this.add
         .image(booth.x, booth.y, BOOTH_TEXTURE)
         .setOrigin(BOOTH_SIZE.originX / BOOTH_SIZE.w, BOOTH_SIZE.originY / BOOTH_SIZE.h)
-        .setScale(BOOTH_SCALE)
+        .setScale(BOOTH_SCALE * BOOTH_SIZE.scale)
         .setDepth(booth.y)
         .setInteractive({ useHandCursor: true });
       boothImage.on("pointerdown", () => {
@@ -605,7 +605,7 @@ export class CampusScene extends Phaser.Scene {
       });
       // 부스 이름표: 건물 이름표(addNameTag)와 같은 글꼴 · 색 · 배경, 지붕 바로 위
       label = this.add
-        .text(booth.x, booth.y - BOOTH_SIZE.originY * BOOTH_SCALE - 1, "", {
+        .text(booth.x, booth.y - BOOTH_SIZE.originY * BOOTH_SCALE * BOOTH_SIZE.scale - 1, "", {
           fontFamily: "Galmuri9, sans-serif",
           fontSize: `${BOOTH_LABEL_FONT}px`,
           color: "#fff7cc",

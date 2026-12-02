@@ -472,3 +472,209 @@ test("영어 개강 외 복합 질문은 기존 일반 검색 유지", () => {
     );
   }
 });
+
+// 연도가 명시됐지만 학기 인식기가 처리하지 못하는
+// 표현에 다른 연도의 개강일을 강제로 넣지 않습니다.
+test("영어 개강 연도 인식 범위 보호", () => {
+  const cases = [
+    "When does the semester of 2027 begin?",
+    "When does the semester of 2028 begin?",
+    "When does the first semester of 2027 begin?",
+    "When does the second semester of 2027 begin?",
+    "When does the second semester of 2028 begin?"
+  ];
+
+  for (const q of cases) {
+    assert.equal(routeCalendar(q, { today: TODAY }), null, q);
+  }
+});
+
+test("영어 명시 학기 개강 날짜 유지", () => {
+  const cases = [
+    ["spring", "2027-1", "2027-03-02"],
+    ["fall", "2027-2", "2027-09-01"],
+    ["autumn", "2027-2", "2027-09-01"]
+  ];
+
+  for (const [season, semester, date] of cases) {
+    const q = `When does the ${season} semester of 2027 begin?`;
+    const r = routeCalendar(q, { today: TODAY });
+
+    assert.ok(r, q);
+    assert.equal(r.semester, semester, q);
+    assert.equal(r.explicit, true, q);
+    assert.deepEqual(r.dates, [date], q);
+  }
+});
+
+test("ask.js: 영어 날짜 정상 답변과 원문 대체 학기 표시", async () => {
+  const ENV = {
+    ASK_IP_SALT: "test-salt",
+    ASK_EVAL_TOKEN: "test-calendar-token",
+    SUPABASE_URL: "https://db.example.test",
+    SUPABASE_SERVICE_KEY: "test-service-key",
+    CLOVA_API_KEY: "test-clova-key",
+  };
+
+  const saved = Object.fromEntries(
+    Object.keys(ENV).map(k => [k, process.env[k]])
+  );
+
+  Object.assign(process.env, ENV);
+
+  const calls = [];
+  const logs = [];
+
+  const answers = [
+    () => "The spring semester begins on March 2, 2027. [1]",
+    () => "The spring semester begins on March 2nd. [1]",
+    () => "The spring semester begins on March 2nd, 2027. [1]",
+    () => "The spring semester begins on 2 March 2027. [1]",
+    () => "The spring semester begins on 2nd March 2027. [1]",
+    () => "The spring semester begins on March 3, 2027. [1]",
+    () => "The spring semester begins on March 2, 2027. Students need 999 credits. [1]"
+  ];
+
+  const originalFetch = globalThis.fetch;
+  const originalLog = console.log;
+  const originalError = console.error;
+
+  globalThis.fetch = fakeFetch(answers, calls);
+  console.log = (...a) => logs.push(a.join(" "));
+  console.error = () => {};
+
+  try {
+    const { default: handler } =
+      await import("../api/ask.js");
+
+    const call = async (ip) => {
+      const res = {
+        headers: {},
+        setHeader(k, v) { this.headers[k] = v; },
+        status(c) { this.code = c; return this; },
+        json(b) { this.body = b; return this; }
+      };
+
+      await handler({
+        method: "POST",
+        headers: {
+          "x-forwarded-for": ip,
+          "x-ask-eval-token": ENV.ASK_EVAL_TOKEN
+        },
+        body: {
+          question: "When does the spring semester of 2027 begin?",
+          lang: "en"
+        }
+      }, res);
+
+      assert.equal(res.code, 200);
+
+      return res.body;
+    };
+
+    const valid = await call("203.0.113.111");
+
+    assert.equal(valid.mode, "ai");
+    assert.match(valid.answer, /March 2, 2027/);
+    assert.equal(valid.termBasis, undefined);
+    assert.equal(valid.debug?.fallbackReason, null);
+
+    for (const [i, date] of [
+      "March 2nd",
+      "March 2nd, 2027",
+      "2 March 2027",
+      "2nd March 2027"
+    ].entries()) {
+      const result = await call(`203.0.113.${120 + i}`);
+
+      assert.equal(result.mode, "ai", date);
+      assert.equal(result.debug?.fallbackReason, null, date);
+      assert.ok(result.answer.includes(date), date);
+      assert.equal(result.termBasis, undefined, date);
+    }
+
+    const wrong = await call("203.0.113.112");
+
+    assert.equal(wrong.mode, "evidence");
+    assert.equal(
+      wrong.debug?.fallbackReason,
+      "calendar_mismatch"
+    );
+
+    assert.match(wrong.answer, /2027\.03\.02/);
+
+    assert.deepEqual(wrong.termBasis, {
+      semester: "2027-1",
+      label: "2027학년도 1학기",
+      labelEn: "2027 Spring (1st semester)"
+    });
+
+    assert.equal(wrong.alternatives, undefined);
+
+    const unsupported = await call("203.0.113.113");
+
+    assert.equal(unsupported.mode, "evidence");
+    assert.equal(
+      unsupported.debug?.fallbackReason,
+      "unsupported_number_or_time"
+    );
+
+    assert.equal(
+      unsupported.termBasis?.semester,
+      "2027-1"
+    );
+
+    assert.ok(!unsupported.answer.includes("999"));
+    assert.equal(answers.length, 0);
+
+  } finally {
+    globalThis.fetch = originalFetch;
+    console.log = originalLog;
+    console.error = originalError;
+
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
+
+test("answerHasRouteDate: 추가 영어 날짜 표기", async () => {
+  const { answerHasRouteDate } =
+    await import("../shared/calendarRoute.js");
+
+  const route = routeCalendar(
+    "When does the spring semester of 2027 begin?",
+    { today: "2026-12-02" }
+  );
+
+  assert.equal(route.semester, "2027-1");
+
+  for (const answer of [
+    "Classes begin on March 2nd. [1]",
+    "Classes begin on March 2nd, 2027. [1]",
+    "Classes begin on 2 March 2027. [1]",
+    "Classes begin on 2nd March 2027. [1]"
+  ]) {
+    assert.equal(
+      answerHasRouteDate(answer, route),
+      true,
+      answer
+    );
+  }
+
+  for (const answer of [
+    "Classes begin on March 3rd. [1]",
+    "Classes begin on 3 March 2027. [1]",
+    "Classes begin on 2 April 2027. [1]",
+    "Classes begin on 2 March 2028. [1]",
+    "Classes begin on March 2nd, 2028. [1]",
+    "Classes begin on February 30th. [1]"
+  ]) {
+    assert.equal(
+      answerHasRouteDate(answer, route),
+      false,
+      answer
+    );
+  }
+});

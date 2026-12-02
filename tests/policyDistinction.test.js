@@ -71,6 +71,22 @@ const CASES = [
     lang: "ko"
   },
   {
+    name: "교외장학금 공개선발과 학교추천",
+    question: "교외장학금은 어떻게 신청해?",
+    query: "교외장학금 신청 방법",
+    ids: ["11395-01", "11393-06"],
+    answer: "공개선발은 해당 장학재단에 신청하고 재단이 선발합니다. [1] 학교추천은 학교 장학 담당 부서에서 신청을 접수하고 추천한 뒤 해당 재단이 최종 선발합니다. [1]",
+    lang: "ko"
+  },
+  {
+    name: "영어 교외장학금 신청 방법",
+    question: "How do I apply for external scholarships?",
+    query: "교외장학금 신청 방법",
+    ids: ["11395-01", "11393-06"],
+    answer: "For open selection, apply to the scholarship foundation, which selects the recipients. [1] For university recommendation, apply through the university scholarship office for a recommendation, and the foundation makes the final selection. [1]",
+    lang: "en"
+  },
+  {
     name: "졸업이수학점",
     question: "서울캠퍼스 비사범대 2025학번 졸업학점은?",
     query: "서울캠퍼스 2025학번 비사범대 졸업학점",
@@ -324,6 +340,8 @@ for (const c of CASES) {
     if (c.lang === "ko") {
       assert.match(system, /페이지·소제목과 본문/);
       assert.match(system, /일반 제도의 근거를 우선/);
+      assert.match(system, /공개선발과 학교추천을 각각 명시/);
+      assert.match(system, /각 신청 경로와 최종 선발 주체/);
       assert.match(system, /예외와 그 제한 조건/);
       assert.match(system, /우선 선발 기준을 필수 지원 조건/);
       assert.match(system, /졸업이수학점, 학년별 수료학점/);
@@ -333,6 +351,8 @@ for (const c of CASES) {
     } else {
       assert.match(system, /page title, section and source text/);
       assert.match(system, /prioritize the regular program/);
+      assert.match(system, /both open selection and university recommendation/);
+      assert.match(system, /where to apply and who makes the final selection/);
       assert.match(system, /exception and all its limitations/);
       assert.match(system, /priority criteria into mandatory/);
       assert.match(system, /academic-year completion credits/);
