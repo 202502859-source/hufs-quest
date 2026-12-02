@@ -46,6 +46,7 @@ const opt = (ko, en, from) => ({ text: { ko, en: en ?? ko }, from });
  *   welfare https://www.hufs.ac.kr/hufs/11316/subview.do · software https://www.hufs.ac.kr/hufs/11338/subview.do
  *   rental https://www.hufs.ac.kr/hufs/11321/subview.do · access https://www.hufs.ac.kr/hufs/11308/subview.do
  *   libHours https://lib.hufs.ac.kr/service/facility/hours · team1124 팀 확인(주소 없음)
+ *   onestop https://dep.hufs.ac.kr/onestop/13394/subview.do · team1202 팀 현장 확인(12/2, 국제학사 1층 안내판 · 자치공간 도면, 주소 없음)
  *   libExamNotice2026 도서관 공지 "2026-2학기 기말시험기간 도서관 운영시간 확대 안내"(게시판 주소라 자동으로 열지 않음) · libExamBanner2026 도서관 첫 화면 배너 이미지(12/1 종헌 확인)
  *     — 12/1: 시설 줄의 출처가 늘어 문제의 출처 키(basis.src)만 맞춤. 문제 문구 · 정답 · 순서는 그대로
  *   libHoursFall2026 같은 이용시간 페이지의 2026년 2학기 운영시간 안내 이미지(9/1~12/21) · team1201 팀 확인(이종헌 12/1, 주소 없음)
@@ -104,7 +105,7 @@ export const STAMP_RALLY_QUESTIONS = {
       id: "library-5",
       level: "easy",
       question: { ko: "도서관에서 '국가고시 준비 연구실(고시반)'을 운영하는 곳은?", en: "Which place in the Library runs the 'national exam study rooms'?" },
-      options: [opt("공공인재개발원", "Public Human Resources Development Institute", "library"), opt("창업인재양성센터", "Entrepreneurship Education Center", "union"), opt("교육혁신원", "Institute for Educational Innovation", "main")],
+      options: [opt("공공인재개발원", "Public Human Resources Development Institute", "library"), opt("글로벌창업지원단", "HUFS Startup Support Foundation", "union"), opt("교육혁신원", "Institute for Educational Innovation", "main")],
       answer: 0,
       basis: { office: "공공인재개발원", field: "name · does", src: ["libFloor", "lifeguide2026"] },
     },
@@ -174,13 +175,13 @@ export const STAMP_RALLY_QUESTIONS = {
   ],
   union: [
     {
-      // 근거: union.offices "원스톱서비스센터"(114호) does "증명서 발급" — 출처 cert · lifeguide2026
+      // 근거: union.offices "원스톱서비스센터"(118호, 12/2 종헌 재확인) does "증명서 발급" — 출처 cert · lifeguide2026 (호실 onestop · team1202)
       id: "union-1",
       level: "medium",
       question: { ko: "국제학사 및 학생회관에서 '증명서 발급'을 맡는 곳은?", en: "Which office in GlobeeDorm & Student Union handles 'Certificates'?" },
       options: [opt("교육혁신원", "Institute for Educational Innovation", "main"), opt("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "library"), opt("원스톱서비스센터", "One-Stop Service Center", "union")],
       answer: 2,
-      basis: { office: "원스톱서비스센터", field: "name · does", src: ["cert", "lifeguide2026"] },
+      basis: { office: "원스톱서비스센터", field: "name · does", src: ["cert", "lifeguide2026", "onestop", "team1202"] },
     },
     {
       // 근거: union.offices "학생상담센터"(345호) 주요 기능 "재학생 무료 · 비밀 보장, HUFSAbility로 신청" · "개인상담(주 1회 50분) · 심리검사" — 출처 counseling · phone · lifeguide2026
@@ -233,7 +234,7 @@ export const STAMP_RALLY_QUESTIONS = {
       id: "union-7",
       level: "hard",
       question: { ko: "'인권침해 피해상담 · 사건 처리(비밀 보장)'를 맡는 곳은?", en: "Which place handles 'counseling and case handling for human rights violations (confidential)'?" },
-      options: [opt("학생상담센터", "Student Counseling Center", "union"), opt("인권센터", "HUFS Human Rights Center", "union"), opt("장애학생지원센터", "Disability Support Center", "union")],
+      options: [opt("학생상담센터", "Student Counseling Center", "union"), opt("인권센터", "HUFS Human Rights Center", "union"), opt("장애학생지원센터", "Support Center for Disabled Students", "union")],
       answer: 1,
       basis: { office: "인권센터", field: "name · details", src: ["lifeguide2026"] },
     },
@@ -243,7 +244,7 @@ export const STAMP_RALLY_QUESTIONS = {
       id: "union-8",
       level: "hard",
       question: { ko: "국제학사 및 학생회관에서 학생자치기구의 '행사 승인'을 맡는 곳은?", en: "Which office in GlobeeDorm & Student Union handles 'event approval' for student bodies?" },
-      options: [opt("국제학사 운영팀", "GlobeeDorm Office", "union"), opt("장학팀", "Scholarship Support Team", "union"), opt("학생지원팀", "Student Affairs Team", "union")],
+      options: [opt("국제학사 운영팀", "Management Team of Guk Je Hak Sa GlobeeDorm", "union"), opt("장학팀", "Scholarship Support Team", "union"), opt("학생지원팀", "Student Affairs Team", "union")],
       answer: 2,
       basis: { office: "학생지원팀", field: "name · does", src: ["lifeguide2026", "phone"] },
     },

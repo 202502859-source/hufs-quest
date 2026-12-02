@@ -130,13 +130,13 @@ test("묶음 항목: 층 목록 → 동아리방 → 그림촌 상세 → 뒤로
   assert.deepEqual(view, { group: index, item: null });
   let r = resolveView(info.offices, view);
   assert.equal(r.kind, "group");
-  assert.deepEqual(r.children.slice(0, 2).map((c) => childLabel(c, "ko")), ["산악부(304-1호)", "그림촌(312호)"]);
+  assert.deepEqual(r.children.slice(0, 2).map((c) => childLabel(c, "ko")), ["산악부(304-1호)", "그림촌(312-1호)"]);
   assert.equal(crumbs(info.name, info.offices, view, "ko"), "국제학사 및 학생회관 › 3층 › 동아리방");
   view = openChild(view, 1);
   r = resolveView(info.offices, view);
   assert.equal(r.kind, "detail");
   assert.equal(r.office.name.ko, "그림촌");
-  assert.equal(locationText(r.office, "ko"), "312호");
+  assert.equal(locationText(r.office, "ko"), "312-1호");
   assert.equal(crumbs(info.name, info.offices, view, "ko"), "국제학사 및 학생회관 › 3층 › 동아리방 › 그림촌");
   view = backView(view);
   assert.deepEqual(view, { group: index, item: null });

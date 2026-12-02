@@ -48,6 +48,10 @@
  * - team1124: 공식 자료에 없는 도서관 시험기간 운영, 종헌 확인으로 예외 허용.
  * - libExamNotice2026 · libExamBanner2026: 도서관 2026-2학기 기말시험기간 운영시간 확대 안내(공지 글 · 첫 화면 배너 이미지). 12/1 종헌이 이미지와 대조 확인. 공지 주소는 게시판(/bbs/)이라 출처 링크로만 적고 자동으로 열거나 수집하지 않음.
  * - team1201: 도서관 자유열람실 노트북 사용 여부 · 2026년 2학기 기말고사 기간 24시간 확대(12/1 종헌 확인). 원본 안내 이미지가 페이지에서 내려가 팀 확인으로 함께 적음.
+ * - team1202: 국제학사 1층 안내판 · 119 · 122호 문패 · 국제학사운영팀 근무시간 안내판(12/2 종헌 현장 촬영)과 2026-1 자치공간 현황 도면(종헌 제공).
+ *   국제학사 및 학생회관 1~4층 · B1, Minerva Complex B1 · B2, 사회과학관 B1의 호실 · 이름은 이 자료가 기존 값보다 우선입니다(종헌 직접 확인).
+ *   시트 주소 · 사진은 공개 저장소에 넣지 않습니다. 원자료 → 반영 대조표는 docs/facility-sign-1202-check.md.
+ *   하는 일은 공식 페이지 · 길라잡이에서 찾은 것만 쓰고, 못 찾으면 공간 종류만("학생회 사무실" · "학과(부) 학생 공간(과방)") 적습니다.
  * - 위 규칙은 tests/buildingInfo.test.js가 확인합니다(npm test).
  */
 
@@ -117,6 +121,18 @@ export const SOURCES = {
   chufs2Site: { title: "중국외교통상학부 홈페이지 첫 화면(영문 학부명)", url: "https://chufs2.hufs.ac.kr/chufs2/index.do" },
   hufsjp1Site: { title: "일본언어문화학부 홈페이지 첫 화면(영문 학부명, 대소문자만 맞춤)", url: "https://hufsjp1.hufs.ac.kr/hufsjp/index.do" },
   examSite: { title: "공공인재개발원 홈페이지 첫 화면(영문 기관명)", url: "https://exam.hufs.ac.kr/exam/index.do" },
+  // 12/2 추가: 국제학사 1층 안내판 · 문패 · 근무시간 안내판, 2026-1 자치공간 현황 도면(대조표 docs/facility-sign-1202-check.md)
+  team1202: { title: "팀 현장 확인(이종헌, 2026-12-02): 국제학사 1층 안내판 · 119 · 122호 문패 · 국제학사운영팀 근무시간 안내판(종헌 현장 촬영) · 2026-1 자치공간 현황 도면(종헌 제공)", url: null },
+  // 12/2 추가: 하는 일의 근거로 쓴 학생자치기구 · 예비군 공식 페이지(2026-12-02 확인). 위치가 도면과 다르면 도면(team1202)을 따르고 대조표에 적었습니다.
+  studentCouncil: { title: "대학생활 > 자치기구·단체 > 총학생회", url: "https://www.hufs.ac.kr/hufs/11166/subview.do" },
+  hufsJournal: { title: "대학생활 > 자치기구·단체 > 교지 편집위원회", url: "https://www.hufs.ac.kr/hufs/11168/subview.do" },
+  modelUN: { title: "대학생활 > 자치기구·단체 > 모의국제연합", url: "https://www.hufs.ac.kr/hufs/11169/subview.do" },
+  iso: { title: "대학생활 > 자치기구·단체 > 국제학생회(ISO)", url: "https://www.hufs.ac.kr/hufs/11170/subview.do" },
+  hufsMedia: { title: "대학생활 > 자치기구·단체 > 영상사업단", url: "https://www.hufs.ac.kr/hufs/11173/subview.do" },
+  pungmul: { title: "대학생활 > 자치기구·단체 > 한국외대풍물패연합회", url: "https://www.hufs.ac.kr/hufs/11174/subview.do" },
+  interpreters: { title: "대학생활 > 자치기구·단체 > 한국외대통역협회", url: "https://www.hufs.ac.kr/hufs/11175/subview.do" },
+  rotc: { title: "대학생활 > 자치기구·단체 > 한국외대119학군단", url: "https://www.hufs.ac.kr/hufs/11176/subview.do" },
+  reserve: { title: "대학생활 > 예비군", url: "https://www.hufs.ac.kr/hufs/11296/subview.do" },
   // 외부 참고: 종헌이 직접 준 주소만(학교 공식 사이트가 아님)
   oliveyoung: { title: "올리브영(외부 참고) > 매장 안내", url: "https://www.oliveyoung.co.kr/store/store/store-detail.do?strNo=B205", kind: "external" },
   naverArtisee: { title: "네이버 지도(외부 참고) > 아티제", url: "https://map.naver.com/p/entry/place/33860204", kind: "external" },
@@ -134,7 +150,10 @@ export const PENDING = [
   "교수연구동: 전화안내에 '제1교수연구동 안내실'로 표기되어 있으나 맵 건물이 제1교수연구동인지 확인 근거가 없어 PENDING 이동",
   "정문 & 진입광장 영어 이름: HUFS MAP English 목록에서 같은 위도 · 경도의 항목이 'Main(Administration) Building'(본관 이름)으로 적혀 있어 오기로 보고 넣지 않음(2026-11-22 확인). 확인 전에는 화면에 한국어 이름",
   "정보지원팀 위치: 2026 신입생 대학생활안내(guide2026)는 교수학습개발원 301호, 정보처 사이트(ois) · S/W 이용안내(11338) · 시설대관(11321)은 본관 443호 → 443호로 확정(이종헌 확인 · PM 결정, 2026-11-30). 신입생 대학생활안내는 옛 정보",
-  "원스톱서비스센터 호수:원스톱 사이트(dep.hufs.ac.kr/onestop)는 118호, 증명서 페이지(학생지원 > 증명서)는 국제학사 1층 114호 → 114호로 확정(이종헌 확인, 2026-11-20). 원스톱 사이트는 옛 정보",
+  "원스톱서비스센터 호수: 원스톱 사이트(dep.hufs.ac.kr/onestop)는 118호, 증명서 페이지(학생지원 > 증명서)는 국제학사 1층 114호 → 11/20에 114호로 정했으나, 12/2 종헌 현장 재확인(1층 안내판 · team1202)으로 118호로 확정. 증명서 페이지의 114호가 옛 정보",
+  "국제학사 120호 '창업플랫폼(Start-up Platform)': 1층 안내판에만 있고 119호 문패는 '서울캠퍼스타운 창업플랫폼'(12/2). 같은 조직의 다른 방인지 확인 전이라 넣지 않음",
+  "학생복지위원회: 공식 페이지(11172)는 국제학사 302호, 2026-1 자치공간 도면은 302호 '총학생회 세미나실'(12/2). 도면을 따라 302호는 총학생회 세미나실로 넣고 학생복지위원회는 넣지 않음",
+  "국제학사 1층 도면에만 있는 이름(호실 없음): 진로취업 LOUNGE · LOUNGE · LOBBY · 무인택배실 · 우편실 · 관제실, Minerva B1 '애플라운지' — 이용 대상 · 용도 근거가 없어 넣지 않음(12/2)",
 ];
 
 const CHECKED = "2026-11-19";
@@ -176,24 +195,66 @@ const ADDED = "2026-11-24"; // lifeguide2026 · team1124로 새로 넣거나 덧
 const ADDED_1130 = "2026-11-30"; // 랠리 4곳 시설 보강(길라잡이 · 시설대관 · S/W · 도서관 층별안내)으로 넣거나 고친 날
 const ADDED_1201 = "2026-12-01"; // 자유열람실 기말고사 기간 비고 · 12/1 팀 확인(team1201)을 더한 날
 const ADDED_1125 = "2026-11-25"; // #71 피드백(AED 삭제 · 88p 전화 · 동아리방 · 학과사무실 · 외부 참고)으로 넣거나 고친 날
+const ADDED_1202 = "2026-12-02"; // 12/2 종헌 현장 확인 · 자치공간 도면(team1202)으로 넣거나 고친 날
+
+// ── 12/2 국제학사 1층 안내판 · 문패, 2026-1 자치공간 현황 도면(team1202)으로 넣은 공간 ──
+// space(이름, 호실 번호(없으면 null), 하는 일 ko, en, extra). extra: { en(안내판 · 문패 · 공식 페이지 영어 표기만), floor(호실이 없을 때),
+//   src(하는 일 근거가 공식 페이지면 그 키, 기본 team1202), extraSrc, phone, hours, details, category(기본 office) }
+// 하는 일은 공식 페이지 · 길라잡이에서 찾은 것만. 못 찾으면 공간 종류만(아래 KIND) 적습니다.
+const space = (ko, room, doesKo, doesEn, extra = {}) =>
+  o(ko, extra.en ?? null, extra.floor ?? null, room ? `${room}호` : null, doesKo, doesEn, extra.src ?? "team1202", {
+    ...OFFICE,
+    ...extra,
+    checkedAt: ADDED_1202,
+  });
+const KIND = {
+  kwa: ["학과(부) 학생 공간(과방)", "Department student room"],
+  council: ["학생회 사무실", "Student council office"],
+  kwaCouncil: ["학과(부) 학생 공간(과방) · 학생회 사무실", "Department student room and student council office"],
+  seminar: ["세미나실", "Seminar room"],
+  study: ["스터디룸", "Study room"],
+  collegeClub: ["단과대학 동아리방", "College club room"],
+  meeting: ["회의실", "Meeting room"],
+  self: ["학생 자치공간", "Student self-governance space"],
+  media: ["학내언론", "Campus media"],
+  special: ["특별기구(학생자치기구)", "Special student body"],
+  career: ["진로취업지원센터 공간", "Career Development Center room"],
+};
+const kwa = (dept, room) => space(`${dept} 과방`, room, ...KIND.kwa);
+const councilRoom = (unit, room, extra) => space(`${unit} 학생회실`, room, ...KIND.council, extra);
+// 층마다 묶음 한 줄(동아리방 묶음과 같은 방식, 하위 목록은 호실 오름차순)
+const GROUP_1202 = {
+  college: ["단과대학 · 학과 공간", "College and department rooms", "학생회실 · 과방 · 세미나실", "student council, department and seminar rooms"],
+  bodies: ["학생자치기구 · 단체", "Student bodies and groups", "학생자치기구 · 단체 · 학내언론", "student bodies, groups and campus media"],
+};
+const group1202 = (kind, floor, items) => {
+  const [ko, en, doesKo, doesEn] = GROUP_1202[kind];
+  return o(ko, en, floor, null, `${doesKo} ${items.length}곳`, `${items.length} ${doesEn}`, "team1202", {
+    ...OFFICE,
+    children: items.sort(byRoom),
+    checkedAt: ADDED_1202,
+  });
+};
 
 // ── 동아리방(lifeguide2026 76~77p 서울캠퍼스 동아리 현황, 표 그대로) ──
 // [동아리명, 위치(건물 표기 그대로), 호실, 활동내용, 분과]. 동아리연합회(국제학사 405호)는 union에 따로 둡니다.
+// 12/2: 이름 · 호실이 2026-1 자치공간 현황 도면(team1202, 종헌 확인)과 다르면 도면 표기로 바꿨습니다(아래 CLUB_NAME_1202 · CLUB_ROOM_1202).
+//   띄어쓰기 · 대소문자 · 문장부호만 다른 것(Humans of HUFS ↔ HUMANS OF HUFS, F.A. ↔ FA)은 길라잡이 표기 그대로. 대조표 docs/facility-sign-1202-check.md
 const CLUBS = [
-  ["세레브로", "국제학사", "313", "보드게임", "생활·문화"],
-  ["그림촌", "국제학사", "312", "순수미술", "생활·문화"],
+  ["CEREBRO", "국제학사", "313", "보드게임", "생활·문화"],
+  ["그림촌", "국제학사", "312-1", "순수미술", "생활·문화"],
   ["앵글스", "국제학사", "316", "사진촬영", "생활·문화"],
   ["목요음악반", "국제학사", "440", "클래식 음악 감상", "생활·문화"],
   ["영화울림", "국제학사", "442", "영화 제작 및 감상", "생활·문화"],
   ["Humans of HUFS", "국제학사", "427", "평범한 사람들의 특별한 이야기(인터뷰)", "생활·문화"],
   ["해갈", "지하캠퍼스", "B1-04", "서브컬쳐", "생활·문화"],
-  ["The Moda", "국제학사", "231", "패션", "생활·문화"],
+  ["더모다", "국제학사", "231", "패션", "생활·문화"],
   ["기우회", "지하캠퍼스", "B1-08", "바둑", "생활·문화"],
   ["POSTRADE", "국제학사", "320", "증권 투자 연구", "응용·학술"],
-  ["AIESEC", "국제학사", "321", "국제리더십학생협회", "응용·학술"],
+  ["아이섹", "국제학사", "321", "국제리더십학생협회", "응용·학술"],
   ["TIME", "국제학사", "342", "TIME지를 통한 영어 및 국제 시사 공부", "응용·학술"],
   ["KUSEA", "국제학사", "343", "한국대학생경제학회", "응용·학술"],
-  ["OLIVO(에스페란토)", "국제학사", "447", "에스페란토어 연구", "응용·학술"],
+  ["에스페란토", "국제학사", "447", "에스페란토어 연구", "응용·학술"],
   ["인액터스", "국제학사", "319", "사회적 책임감을 갖춘 실천형 비즈니스 창업 단체", "응용·학술"],
   ["마술피리", "국제학사", "431", "마케팅 학회", "응용·학술"],
   ["멋쟁이사자처럼", "국제학사", "435", "IT창업(코딩)", "응용·학술"],
@@ -203,8 +264,8 @@ const CLUBS = [
   ["취현", "국제학사", "436", "클래식 기타", "공연"],
   ["HUFSPhil", "국제학사", "438", "오케스트라", "공연"],
   ["외대연극회", "국제학사", "441", "연극 공연", "공연"],
-  ["HUFSDOVY", "사회과학관", "B004", "힙합(랩/댄스)", "공연"],
-  ["재인", "사회과학관", "B005", "댄스", "공연"],
+  ["HUFS DOBY", "사회과학관", "B004", "힙합(랩/댄스)", "공연"],
+  ["JANE", "사회과학관", "B005", "댄스", "공연"],
   ["라온", "지하캠퍼스", "B2-05", "뮤지컬 공연", "공연"],
   ["노래나래", "지하캠퍼스", "B2-09", "어쿠스틱, 인디, 팝송 커버 및 자작곡 공연", "공연"],
   ["외인부대", "지하캠퍼스", "B2-11", "락 밴드", "공연"],
@@ -216,15 +277,15 @@ const CLUBS = [
   ["산악부", "국제학사", "304-1", "등산, 등반", "체육 1"],
   ["검도부", "국제학사", "322", "검도", "체육 1"],
   ["수영부", "국제학사", "419", "수영", "체육 1"],
-  ["Airo F.F(스노우보드부)", "국제학사", "423", "스노우보드", "체육 1"],
+  ["스노우보드부", "국제학사", "423", "스노우보드", "체육 1"],
   ["러너스하이", "국제학사", "448", "런닝", "체육 1"],
   ["복싱부", "국제학사", "B105", "복싱", "체육 1"],
   ["조정부", "국제학사", "B103", "조정", "체육 1"],
-  ["훕스 라이딩", "지하캠퍼스", "B1-09", "자전거 나들이", "체육 1"],
+  ["HUFS Riding", "지하캠퍼스", "B1-09", "자전거 나들이", "체육 1"],
   ["펜싱부", "국제학사", "317", "펜싱", "체육 1"],
   ["유도부 하랑", "국제학사", "B104", "유도", "체육 1"],
-  ["PLUTO(볼링부)", "국제학사", "420", "볼링", "체육 2"],
-  ["Black Knights(미식축구부)", "국제학사", "445", "미식축구", "체육 2"],
+  ["볼링부", "국제학사", "420", "볼링", "체육 2"],
+  ["미식축구부", "국제학사", "445", "미식축구", "체육 2"],
   ["탁구부", "국제학사", "B101", "탁구", "체육 2"],
   ["테니스부", "사회과학관", "B001", "테니스", "체육 2"],
   ["농구부", "사회과학관", "B002", "농구", "체육 2"],
@@ -234,7 +295,7 @@ const CLUBS = [
   ["불교학생회", "국제학사", "421", "불교", "종교·봉사"],
   ["KR BUDDY", "국제학사", "422", "외국인과 투어 및 교류", "종교·봉사"],
   ["KUSA", "국제학사", "432", "교육 봉사", "종교·봉사"],
-  ["로타랙트", "국제학사", "433", "봉사", "종교·봉사"],
+  ["로타렉트", "국제학사", "433", "봉사", "종교·봉사"],
   ["세인트", "국제학사", "449", "가톨릭", "종교·봉사"],
   ["칠하담", "국제학사", "344", "벽화봉사", "종교·봉사"],
   ["CCC", "국제학사", "424", "기독교 (전도)", "종교·봉사"],
@@ -244,7 +305,7 @@ const CLUBS = [
   ["국제관계연구회", "국제학사", "446", "국제 관계 연구", "인문·사회"],
   ["HDS", "국제학사", "426", "의회식 영어 토론 동아리", "인문·사회"],
   ["외대문학회", "국제학사", "430", "문학 연구", "인문·사회"],
-  ["마르크스 정치경제학회 왼쪽날개", "국제학사", "429", "사회과학 연구", "인문·사회"],
+  ["왼쪽날개", "국제학사", "429", "사회과학 연구", "인문·사회"],
   ["외대법학회", "지하캠퍼스", "B1-07", "법 연구", "인문·사회"],
 ];
 export const CLUB_COUNT = CLUBS.length;
@@ -275,12 +336,22 @@ export const byRoom = (a, b) => {
   return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
 };
 
-const club = ([name, , room, does, division]) =>
-  o(name, null, null, `${room}호`, does, null, "lifeguide2026", {
+// 12/2 도면(team1202)으로 바꾼 동아리 이름(바꾸기 전 길라잡이 표기는 대조표에)과 호실
+const CLUB_NAME_1202 = new Set(["CEREBRO", "더모다", "아이섹", "에스페란토", "HUFS DOBY", "JANE", "스노우보드부", "HUFS Riding", "볼링부", "미식축구부", "로타렉트", "왼쪽날개"]);
+const CLUB_ROOM_1202 = new Set(["그림촌"]); // 그림촌 312호(길라잡이) → 312-1호(도면)
+const club = ([name, , room, does, division]) => {
+  const extraSrc = {
+    ...(CLUB_NAME_1202.has(name) ? { name: "team1202" } : {}),
+    ...(CLUB_ROOM_1202.has(name) ? { room: "team1202" } : {}),
+  };
+  const changed = Object.keys(extraSrc).length > 0;
+  return o(name, null, null, `${room}호`, does, null, "lifeguide2026", {
     ...OFFICE,
     details: L(["동아리 활동 지원 및 운영", `분과: ${division}`], ["Club activities and operations", `Division: ${DIVISION_EN[division]}`]),
-    checkedAt: ADDED_1125,
+    ...(changed ? { extraSrc } : {}),
+    checkedAt: changed ? ADDED_1202 : ADDED_1125,
   });
+};
 // 그 건물의 동아리를 층마다 "동아리방" 묶음 하나로(하위 목록은 호실 오름차순)
 function clubRooms(buildingId) {
   const byFloor = new Map();
@@ -585,7 +656,7 @@ export const BUILDING_INFO = {
       ...deptOffices("social"),
       ...clubRooms("social"),
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1202,
   },
   // 공식 페이지는 이 건물을 "국제학사(기숙사 및 학생회관)"로 부릅니다(장애학생지원 > 주요시설 및 설비). 이름은 11/19 이종헌 결정.
   // 이름을 바꾸면 "실제와 달라요" 구글 폼 1번 드롭다운 항목도 같은 이름으로 고쳐야 미리 채우기가 됩니다.
@@ -594,11 +665,12 @@ export const BUILDING_INFO = {
     name: "국제학사 및 학생회관",
     nameEn: "GlobeeDorm & Student Union",
     use: {
-      ko: "1층에 원스톱서비스센터(증명서)가 있고, 지하 1층 · 2~4층에 동아리방이 있어요.",
-      en: "The One-Stop Service Center (certificates) is on the 1st floor; club rooms are on B1 and the 2nd-4th floors.",
+      ko: "1층에 원스톱서비스센터(증명서) · 학생지원팀 · 장학팀 · 진로취업지원센터가 있고, 2~4층에 학생회실 · 과방 · 학생자치기구 · 동아리방, 지하 1층에 동아리방이 있어요.",
+      en: "The 1st floor has the One-Stop Service Center (certificates), Student Affairs, Scholarships and the Career Development Center; student council rooms, department rooms, student bodies and club rooms are on the 2nd-4th floors and B1.",
     },
     offices: [
-      o("원스톱서비스센터", "One-Stop Service Center", "1F", "114호", "증명서 발급", "Certificates", "cert", {
+      // 12/2: 114호 → 118호(종헌 1층 안내판 재확인 team1202, 원스톱 사이트 onestop과 같음). 영어는 안내판 "ONE-STOP Service Center"의 대소문자만 맞춤
+      o("원스톱서비스센터", "One-Stop Service Center", "1F", "118호", "증명서 발급", "Certificates", "cert", {
         ...OFFICE,
         phone: ["02-2173-2152~4"],
         details: L(
@@ -611,8 +683,8 @@ export const BUILDING_INFO = {
             "Student ID card reissue (bring ID, free)",
           ]
         ),
-        extraSrc: "lifeguide2026",
-        checkedAt: ADDED,
+        extraSrc: { phone: "lifeguide2026", details: "lifeguide2026", room: ["onestop", "team1202"] },
+        checkedAt: ADDED_1202,
       }),
       o("무인 증명서 발급기", "Certificate kiosk", "1F", null, "원스톱서비스센터 앞, 08:00~20:00", "In front of the One-Stop Service Center, 08:00-20:00", "cert", {
         ...AMENITY,
@@ -656,7 +728,8 @@ export const BUILDING_INFO = {
         extraSrc: "lifeguide2026",
         checkedAt: ADDED,
       }),
-      o("장애학생지원센터", "Disability Support Center", null, "101호", "장애 학생 지원", "Support for students with disabilities", "disability", {
+      // 영어: 1층 안내판 표기(12/2, team1202)
+      o("장애학생지원센터", "Support Center for Disabled Students", null, "101호", "장애 학생 지원", "Support for students with disabilities", "disability", {
         ...OFFICE,
         phone: ["02-2173-2133"],
         details: L(
@@ -670,7 +743,7 @@ export const BUILDING_INFO = {
           ]
         ),
         extraSrc: { phone: "phone", details: "lifeguide2026" },
-        checkedAt: ADDED,
+        checkedAt: ADDED_1202,
       }),
       o("학생상담센터", "Student Counseling Center", null, "345호", "학생 상담", "Student counseling", "counseling", {
         ...OFFICE,
@@ -758,19 +831,31 @@ export const BUILDING_INFO = {
         ),
         checkedAt: ADDED,
       }),
-      o("창업인재양성센터", "Entrepreneurship Education Center", null, "119호", "학생 창업 교육 · 지원", "Startup education and support for students", "lifeguide2026", {
+      // 119호 문패 두 곳(12/2, team1202). 예전 "창업인재양성센터"(길라잡이 119호) 줄을 문패 이름으로 바꿈.
+      // 창업인재양성센터와 같은 조직인지 우리 자료로 확인하지 못해 주요 기능(길라잡이 창업교과목 · 창업캠프 등)은 옮기지 않았습니다.
+      space("서울캠퍼스타운 창업플랫폼", "119", "창업 공간(서울캠퍼스타운)", "Startup space (Seoul Campus Town)", { en: "Campustown Business Startup Platform" }),
+      space("글로벌창업지원단", "119", "창업 지원 조직", "Startup support organization", { en: "HUFS Startup Support Foundation" }),
+      space("글로벌창업지원단장실", "114", "글로벌창업지원단장 사무실", "Office of the director of the HUFS Startup Support Foundation", { en: "Director of HUFS Startup Support Foundation" }),
+      space("사회봉사센터", "101", "학생 · 인재개발처 소속 센터", "Center under the Office of Student and Talent Development", {
+        en: "HUFS-Community Service Center",
+        phone: ["02-2173-2134"],
+        extraSrc: { phone: "phone", does: "phone" },
+      }),
+      space("특수외국어교육진흥원운영팀", "112", "특수외국어교육진흥원 운영 사무실", "Administrative office of the Center for Critical Foreign Languages Education", {
+        en: "Management Team of Center for Critical Foreign Languages Education",
+      }),
+      space("국제학사 사생자치회실", "117", "기숙사생 자치회 사무실", "Dormitory residents' council office"),
+      // 123-1~5호(1층 안내판). AI면접실의 하는 일은 길라잡이 진로취업지원센터 서비스 글귀
+      o("진로취업 공간(123-1~5호)", "Career rooms (123-1 to 123-5)", "1F", null, "취업Dream룸 · AI면접실 · Job Cafe · 채용상담실", "Career rooms, AI interview rooms, job cafe and recruiting room", "team1202", {
         ...OFFICE,
-        details: L(
-          ["창업교과목(학점인정 정규강좌) 개설", "창업특강 · 창업캠프(연 1회, 수료증)", "창업경진대회(연 1회)", "창업동아리 활동 지원금 · 멘토링", "창업휴학(심의 후 일정 기간 휴학 허용)"],
-          [
-            "Credit-bearing startup courses",
-            "Startup lectures and a startup camp (yearly, certificate)",
-            "Startup competition (yearly)",
-            "Funding and mentoring for startup clubs",
-            "Startup leave of absence (after review)",
-          ]
-        ),
-        checkedAt: ADDED,
+        checkedAt: ADDED_1202,
+        children: [
+          space("취업Dream룸", "123-1", ...KIND.career),
+          space("AI면접실-2", "123-2", "모의면접 · 온라인면접 · 동영상 촬영(대실관리시스템)", "Mock and online interviews, video recording (book online)", { src: "lifeguide2026", extraSrc: { room: "team1202" } }),
+          space("Job Cafe", "123-3", ...KIND.career),
+          space("채용상담실", "123-4", "채용 상담 공간", "Recruiting consultation room"),
+          space("AI면접실-1", "123-5", "모의면접 · 온라인면접 · 동영상 촬영(대실관리시스템)", "Mock and online interviews, video recording (book online)", { src: "lifeguide2026", extraSrc: { room: "team1202" } }),
+        ].sort(byRoom),
       }),
       o("인권센터", "HUFS Human Rights Center", null, "346호", "인권침해 상담 · 사건 처리, 폭력예방교육", "Human rights counseling, case handling and violence-prevention education", "lifeguide2026", {
         ...OFFICE,
@@ -792,23 +877,162 @@ export const BUILDING_INFO = {
         phone: ["02-2173-2831"],
         checkedAt: ADDED,
       }),
-      o("국제학사 운영팀", "GlobeeDorm Office", null, "111호", "국제학사(GlobeeDorm) 입사 문의 · 증빙서류 접수", "GlobeeDorm admission inquiries and document submission", "lifeguide2026", {
+      // 12/2: 영어 이름 = 111호 문패, 운영시간 = 근무시간 안내판(team1202). 이름은 문패 "국제학사운영팀"과 띄어쓰기만 달라 그대로 둠
+      o("국제학사 운영팀", "Management Team of Guk Je Hak Sa GlobeeDorm", null, "111호", "국제학사(GlobeeDorm) 입사 문의 · 증빙서류 접수", "GlobeeDorm admission inquiries and document submission", "lifeguide2026", {
         ...OFFICE,
         phone: ["02-2173-2215~9"],
-        extraSrc: { room: "team1125" },
-        details: L(
-          ["신청대상: 서울캠퍼스 재학 학부생(여석 시 대학원생)", "신청: 학교 홈페이지 → 국제학사 GlobeeDorm(서울)"],
-          ["Eligible: enrolled Seoul Campus undergraduates (graduate students if rooms remain)", "Apply via the university website → GlobeeDorm (Seoul)"]
+        hours: L(
+          "주간 09:00~15:00(점심 12:00~13:00) · 야간 18:00~22:00 · 토 · 일요일 · 공휴일 근무 없음",
+          "Day-time 09:00-15:00 (lunch 12:00-13:00) · Night-time 18:00-22:00 · Not on duty on weekends and holidays"
         ),
-        checkedAt: ADDED_1125,
+        extraSrc: { room: "team1125", hours: "team1202", details: "team1202" },
+        details: L(
+          ["신청대상: 서울캠퍼스 재학 학부생(여석 시 대학원생)", "신청: 학교 홈페이지 → 국제학사 GlobeeDorm(서울)", "근무시간 외 급한 용무는 관제실로 연락"],
+          [
+            "Eligible: enrolled Seoul Campus undergraduates (graduate students if rooms remain)",
+            "Apply via the university website → GlobeeDorm (Seoul)",
+            "For urgent matters outside office hours, contact the security center",
+          ]
+        ),
+        checkedAt: ADDED_1202,
       }),
       // 길라잡이 33쪽(PDF 18쪽) "상담실 위치 : 국제학사 1층 122-1~6호"
       o("진로취업 상담실", "Career counseling rooms", null, "122-1~6호", "1:1 진로 · 취업 상담", "One-on-one career and job counseling", "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 }),
       // 시설대관 페이지 "스터디룸, 말하기 연습부스 등의 대여는 대관사이트에서 … 서 울 : … 국제학사 시너지플레이스(3층)"
       o("시너지플레이스", "Synergy Place", "3F", null, "스터디룸 · 말하기 연습부스(대관사이트에서 대여)", "Study rooms and speaking practice booths (book on the facility booking site)", "rental", { ...OFFICE, checkedAt: ADDED_1130 }),
+      // ── 2층(2026-1 자치공간 현황 도면, team1202) ──
+      space("여학생 수면실", "211", "여학생 휴식 공간(수면실)", "Women's nap room", { category: "amenity" }),
+      space("여학생 휴게실", "212", "여학생 휴게 공간", "Women's lounge", { category: "amenity" }),
+      space("119학군단(ROTC)", null, "학생군사교육(ROTC): 재학생 중 선발해 2년간 군사훈련", "ROTC: two years of military training for selected students", {
+        floor: "2F",
+        en: "ROTC (Reserve Officers' Training Corps)",
+        src: "rotc",
+        extraSrc: { floor: "team1202" },
+      }),
+      space("예비군연대", null, "대학 직장예비군 편성 · 예비군 전입 신청 · 교육훈련 안내", "University reserve forces: registration and training guidance", {
+        floor: "2F",
+        src: "reserve",
+        phone: ["02-2173-2513, 2514"],
+        extraSrc: { floor: "team1202" },
+      }),
+      space("학생처장실", null, "학생처장 사무실", "Office of the dean of student affairs", { floor: "2F" }),
+      group1202("college", "2F", [
+        kwa("국제통상학과", "213"),
+        kwa("경제학부", "215"),
+        councilRoom("경영대학", "216"),
+        kwa("스페인어과", "218"),
+        kwa("이탈리아어과", "219"),
+        kwa("스칸디나비아어과", "220"),
+        kwa("네덜란드어과", "221"),
+        kwa("노어과", "222"),
+        kwa("독일어과", "223"),
+        kwa("프랑스어학부", "225"),
+        kwa("포르투갈어과", "226"),
+        councilRoom("서양어대학", "227", { phone: ["02-2173-2280"], extraSrc: { phone: "phone" } }),
+        councilRoom("상경대학", "229", { phone: ["02-2173-2330"], extraSrc: { phone: "phone" } }),
+        space("경영대학 동아리실", "230", ...KIND.collegeClub),
+        kwa("국제학부", "232"),
+        kwa("경영학부", "233"),
+        kwa("영어통번역학과", "234"),
+        kwa("영미문학·문화학과", "235"),
+        kwa("ELLT학과", "236"),
+        councilRoom("영어대학", "237", { phone: ["02-2173-2275"], extraSrc: { phone: "phone" } }),
+        space("Language & Trade학부 과방 · 학생회실", "238", ...KIND.kwaCouncil),
+        space("일본학대학 학회실", "240", "단과대학 학회실", "College academic society room"),
+        kwa("일본학대학", "241"),
+      ]),
+      group1202("bodies", "2F", [
+        space("모의국제연합", "210", "모의유엔총회 개최", "Hosts a Model UN General Assembly every year", {
+          src: "modelUN",
+          phone: ["02-2173-2776"],
+          extraSrc: { room: "team1202", phone: "phone" },
+        }),
+        // 공식 페이지(11173)는 "학생회관 3층", 도면은 242호 → 도면(team1202)을 따름
+        space("영상사업단", "242", "특별기구, 학교 주요 행사 촬영 · 편집 · 생중계", "Special student body: filming, editing and live streaming of major events", {
+          src: "hufsMedia",
+          phone: ["02-2173-2781"],
+          extraSrc: { room: "team1202", phone: "phone" },
+        }),
+      ]),
+      // ── 3층 ──
+      space("남학생 휴게실", "338", "남학생 휴게 공간", "Men's lounge", { category: "amenity" }),
+      group1202("college", "3F", [
+        councilRoom("AI융합대학", "303"),
+        space("서양어대학 세미나실", "305", ...KIND.seminar),
+        space("영어대학 세미나실", "307", ...KIND.seminar),
+        space("상경대학 스터디룸", "308", ...KIND.study),
+        space("경영대학 스터디룸", "309", ...KIND.study),
+        space("경영대학 팀플룸", "309-1", "팀 프로젝트 공간(팀플룸)", "Team project room"),
+        space("Language & Diplomacy학부 과방 · 학생회실", "311", ...KIND.kwaCouncil),
+        kwa("인도어과", "323"),
+        kwa("태국학과", "324"), // 도면 표기 그대로(길라잡이 · DEPTS는 "태국어과", 확인 필요)
+        kwa("베트남어과", "325"),
+        kwa("페르시아어·이란학과", "326"),
+        kwa("튀르키예·아제르바이잔학과", "327"),
+        kwa("중국외교통상학부", "328"),
+        kwa("중국언어문화학부", "329"),
+        councilRoom("아시아언어문화대학", "331"),
+        councilRoom("아시아언어문화대학", "332"),
+        kwa("아랍어과", "333"),
+        kwa("말레이·인도네시아어과", "334"),
+        kwa("몽골어과", "335"),
+        councilRoom("중국학대학", "339"),
+        kwa("Language & AI융합학부", "340"),
+        kwa("Social Science & AI융합학부", "341"),
+      ]),
+      group1202("bodies", "3F", [
+        space("총학생회 세미나실", "302", ...KIND.seminar),
+        space("문예갈래협의회", "306", ...KIND.special),
+        space("HUFSPORTS", "310", ...KIND.special),
+        space("외대통역협회", "315", "통역 · 번역 업무", "Interpretation and translation", {
+          src: "interpreters",
+          phone: ["02-2173-2669"],
+          extraSrc: { phone: "phone" },
+        }),
+        space("외대교지", "336", "학내언론(자치언론기구), 연 2회(여름 · 겨울) 정기호 발간", "Campus media (student-run magazine), two issues a year", {
+          src: "hufsJournal",
+          extraSrc: { room: "team1202" },
+        }),
+        space("GSA", "337", ...KIND.self),
+      ]),
+      // ── 4층 ──
+      group1202("college", "4F", [
+        councilRoom("일본학대학", "409"),
+        space("일본학대학 세미나실", "409-1", ...KIND.seminar),
+        councilRoom("KFL학부", "410"),
+        kwa("KFL학부", "410-1"),
+        councilRoom("국제학부", "411"),
+        councilRoom("사회과학대학", "412", { phone: ["02-2173-2310"], extraSrc: { phone: "phone" } }),
+        kwa("미디어커뮤니케이션학부", "413"),
+        kwa("정치외교학과", "414"),
+        kwa("행정학과", "415"),
+        space("자유전공학부 과방 · 학생회실", "416", ...KIND.kwaCouncil),
+        space("사회과학대학 세미나실", "417", ...KIND.seminar),
+      ]),
+      group1202("bodies", "4F", [
+        space("외대학보", "401", ...KIND.media),
+        space("The Argus", "402", ...KIND.media),
+        space("The Argus", "403", ...KIND.media),
+        space("외대신문사 행정실", "407", "외대신문사 행정 사무실", "Administrative office of the HUFS press", {
+          phone: ["02-2173-2502"],
+          extraSrc: { phone: "phone" },
+        }),
+        space("새싹멘토링 봉사단", "408", "봉사단", "Volunteer group"),
+        space("아거스 편집인겸 주간", "418", "The Argus 편집인 겸 주간 사무실", "Office of The Argus editor and director"),
+        space("총학생회 대회의실 · 소회의실", "450", ...KIND.meeting),
+        // 공식 페이지(11166)는 총학생회 "국제학사 450호", 도면은 451호 총학생회실 · 450호 회의실 → 도면(team1202)을 따름
+        space("총학생회실", "451", "학부 과정 학생을 대표하는 학생자치기구(총학생회)", "Undergraduate student council", {
+          src: "studentCouncil",
+          phone: ["02-2173-2770, 2771"],
+          extraSrc: { room: "team1202", phone: "phone" },
+        }),
+        space("동아리연합회 세미나실", "452", ...KIND.seminar),
+      ]),
+      // ── 지하 1층 ──
+      space("체력단련실", null, "운동 공간(체력단련실)", "Fitness room", { floor: "B1", category: "amenity" }),
       ...clubRooms("union"),
     ],
-    checkedAt: ADDED_1130,
+    checkedAt: ADDED_1202,
   },
   law: {
     ...empty,
@@ -1239,11 +1463,37 @@ export const BUILDING_INFO = {
     name: "Minerva Complex",
     nameEn: "Minerva Complex",
     use: {
-      ko: "역사기념관 아래 지하캠퍼스예요. 지하 1·2층에 동아리방과 오바마홀이 있어요.",
-      en: "An underground campus beneath the History Memorial Hall. Club rooms and Obama Hall are on B1 and B2.",
+      ko: "역사기념관 아래 지하캠퍼스예요. 지하 1·2층에 동아리방 · 학생단체 공간과 오바마홀이 있어요.",
+      en: "An underground campus beneath the History Memorial Hall. Club rooms, student group rooms and Obama Hall are on B1 and B2.",
     },
     offices: [
       ...clubRooms("minerva"),
+      // 2026-1 자치공간 현황 도면(team1202). B1-05(동아리연합회 공실) · 창고 · 안무실 · 애플라운지는 넣지 않음(대조표)
+      group1202("bodies", "B1", [
+        // 공식 페이지(11170) "서울 : 미네르바 콤플렉스 B01" = 도면 B1-01 ISO
+        space("국제학생회(ISO)", "B1-01", "외국인 유학생의 한국 생활 · 학교생활 적응 지원", "Helps international students adjust to life in Korea and at school", {
+          en: "International Student Organization (ISO)",
+          src: "iso",
+          extraSrc: { room: "team1202" },
+        }),
+        space("피스랩", "B1-06", ...KIND.self), // 시트에는 B1-05로 적혀 있음, 종헌 정정 B1-06
+      ]),
+      group1202("college", "B2", [
+        space("상경대학 동아리실(까망)", "B2-01", ...KIND.collegeClub),
+        space("상경대학 동아리실(맥박)", "B2-08", ...KIND.collegeClub),
+        space("서양어대학 동아리실", "B2-10", ...KIND.collegeClub),
+        space("영어대학 동아리실(크림슨레드)", "B2-12", ...KIND.collegeClub),
+      ]),
+      group1202("bodies", "B2", [
+        space("동아리연합회 세미나실", "B2-02", ...KIND.seminar),
+        space("동아리연합회 세미나실", "B2-04", ...KIND.seminar),
+        // 오바마홀(대강당)과 다른 공간(12/2 종헌 확인). 이름은 도면 표기 그대로
+        space("PRESIDENT BARACK OBAMA MEETING ROOM", "B2-06", ...KIND.meeting),
+        space("문예갈래협의회 · 오디오필", "B2-14", ...KIND.self), // 도면 "문갈협 | 오디오필"
+        // 공식 페이지(11174) "서울 : 지하캠퍼스 B2-15, B2-16 풍물패연습실"(한국외대풍물패연합회), 도면은 "특별기구 문예갈래협의회 풍물패 연습실"
+        space("풍물패 연습실", "B2-15", "풍물패 연습 공간", "Pungmul (Korean percussion) practice room", { src: "pungmul" }),
+        space("풍물패 연습실", "B2-16", "풍물패 연습 공간", "Pungmul (Korean percussion) practice room", { src: "pungmul" }),
+      ]),
       // 존재 · 이름: 공식 3D 복셀 캠퍼스. 층(B1 · B2) · 용도(대강당): 11/25 종헌 확인
       o("오바마홀", "Obama Hall", "B1 · B2", null, "대강당", "Auditorium", "campus3d", {
         ...OFFICE,
@@ -1251,7 +1501,7 @@ export const BUILDING_INFO = {
         checkedAt: ADDED_1125,
       }),
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1202,
   },
   cyber: {
     ...empty,

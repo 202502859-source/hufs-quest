@@ -507,8 +507,8 @@ export const QUIZ = [
     },
     answer: true,
     explain: {
-      ko: "맞아요. 국제학사 1층 114호 원스톱서비스센터 앞에 있고, 08:00~20:00에 이용할 수 있어요.",
-      en: "Correct. It is in front of Room 114 on the 1st floor of the International Dormitory, available 08:00–20:00.",
+      ko: "맞아요. 국제학사 1층 118호 원스톱서비스센터 앞에 있고, 08:00~20:00에 이용할 수 있어요.",
+      en: "Correct. It is in front of Room 118 on the 1st floor of the International Dormitory, available 08:00–20:00.",
     },
     source: SRC.certificate,
   },
