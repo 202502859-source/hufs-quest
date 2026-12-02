@@ -1,3 +1,4 @@
+import { UI_FONT } from "../ui/theme.js";
 // 스탬프 랠리 부스와 "시설 안내문" 팻말 그림입니다. textures.js처럼 외부 이미지 없이 코드로 직접 그립니다.
 
 export const BOOTH_TEXTURE = "rally-booth";
@@ -145,7 +146,7 @@ export const SIGN_FONT_PX = 6; // 판 글자 크기(월드 px). 안내원 발밑
 export function signTexture(scene, text, { angled = false, mirror = false } = {}) {
   const key = `rally-sign:${angled ? (mirror ? "L" : "R") : "F"}:${text}`;
   const S = SIGN_RES;
-  const font = `${SIGN_FONT_PX * S}px Galmuri9, sans-serif`;
+  const font = `600 ${SIGN_FONT_PX * S}px ${UI_FONT}`; // 12/3: 팻말 글자도 화면 글꼴(Pretendard)로
   const probe = document.createElement("canvas").getContext("2d");
   probe.font = font;
   const textW = Math.ceil(probe.measureText(text).width / S);

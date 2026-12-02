@@ -47,6 +47,6 @@ export function createQuestOverlay(game, onClose) {
     const detail = { goal: DAILY_QUIZ_GOAL, cap: QUIZ_DAILY_CAP, base: QUIZ_REWARD_EXP, second: QUIZ_REWARD_EXP + quizStreakBonus(2), max: QUIZ_REWARD_EXP + quizStreakBonus(3) };
     body.append(line(t("dailyQuizDetail", detail), "ho-muted"));
   };
-  overlay = createHudOverlay(game, { closeKey: "deadlineClose", render }, onClose);
+  overlay = createHudOverlay(game, { closeKey: "deadlineClose", render, closeLetter: "Q" }, onClose); // 여는 키 Q로도 닫힘(이 창만)
   return overlay;
 }
