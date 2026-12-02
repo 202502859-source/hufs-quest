@@ -16,7 +16,10 @@ const { CELL_PX, GRID_H, GRID_W, toWorld, toMetersM, walkGridOf } = v2;
 // libOpen · libBlock(14차 → 15차): 도서관 ~ 교수연구동 사이 길 — 맵 바깥이던 칸과 빵명장 둘레의 찻길(15차)을 보도 · 데크로 엶, 찻길 옆 · 찻길 끝 가로수 화단 + 빵명장 둥근 화단을 막음.
 //   16차(12/1 종헌): 옛 빵명장 자리 등 맵 바깥을 보도로 메우고(+154), 빵명장 남쪽 ~ 횡단보도 사이 찻길도 보도로(+116) → 314칸에서 584칸. 양옆 가로수 화단은 그대로라 막는 칸 72 유지
 //   15차(12/1 종헌): 빵명장을 찻길 자리로 옮기고 둘레 찻길을 보도로 → 203 · 93칸에서 바뀜(건물 자리는 원래 찻길 · 맵 바깥이라 이미 막혀 있어 세지 않음)
-const EXPECTED_CELLS = { opened: 407, glass: 9, walls: 19, planter: 7, fountain: 98, cyberBack: 23, libOpen: 584, libBlock: 72 };
+// moveOpen · moveBlock(12/2 18차): 국제관 · 대학원을 운동장과 나란하게 돌리고 출판부 자리에 신관을 세움 — 재질 격자(건물 윤곽)가 그림체마다 달라진 칸.
+//   옛 건물 자리 855칸이 열리고 새 건물 자리 946칸이 막힘. 범위는 캠퍼스 동쪽(운동장 오른쪽)의 세 건물 둘레뿐(아래 MOVED_18_PX)
+const EXPECTED_CELLS = { opened: 407, glass: 9, walls: 19, planter: 7, fountain: 98, cyberBack: 23, libOpen: 584, libBlock: 72, moveOpen: 855, moveBlock: 946 };
+const MOVED_18_PX = { x0: 1350, y0: 730, x1: 1580, y1: 1420 };
 const fnv = (a) => {
   let h = 2166136261;
   for (let i = 0; i < a.length; i++) { h ^= a[i]; h = Math.imul(h, 16777619); }
@@ -41,11 +44,18 @@ const fan = (r, deg) => [M.center[0] + r * Math.cos((deg * Math.PI) / 180), M.ce
 test("걷기 판정이 바뀌는 칸 = 데크 계단(열림) + 동쪽 미네르바 입구의 유리벽 줄 · 옆벽 · 화단(막힘) + 남쪽 분수 수반(막힘)뿐", () => {
   const base = walkGridOf("default"), b = walkGridOf("b");
   const D = DECK_STEPS_M;
-  let opened = 0, glass = 0, walls = 0, planter = 0, fountain = 0, cyberBack = 0, libOpen = 0, libBlock = 0;
+  let opened = 0, glass = 0, walls = 0, planter = 0, fountain = 0, cyberBack = 0, libOpen = 0, libBlock = 0, moveOpen = 0, moveBlock = 0;
+  const matOld = v2.rasterOf("default").mat, matNew = v2.rasterOf("b").mat;
   for (let k = 0; k < base.length; k++) {
     if (base[k] === b[k]) continue;
     const [E, N] = cellM(k);
     const cx = (k % GRID_W) * CELL_PX + 2, cy = Math.floor(k / GRID_W) * CELL_PX + 2;
+    // 18차: 건물 윤곽이 달라 막힘 여부가 바뀐 칸(세 건물 둘레 안에서만 허용)
+    if (v2.isBlockedMat(matOld[cy * v2.WORLD_W + cx]) !== v2.isBlockedMat(matNew[cy * v2.WORLD_W + cx])) {
+      assert.ok(cx >= MOVED_18_PX.x0 && cx < MOVED_18_PX.x1 && cy >= MOVED_18_PX.y0 && cy < MOVED_18_PX.y1, `18차 범위 밖에서 건물 윤곽이 바뀜 (${cx}, ${cy})`);
+      if (b[k]) moveOpen += 1; else moveBlock += 1;
+      continue;
+    }
     const lib = v2.libBackChangePx(cx, cy);
     if (lib === "open" && b[k]) { libOpen += 1; continue; }
     if (lib === "block" && !b[k]) { libBlock += 1; continue; }
@@ -61,7 +71,7 @@ test("걷기 판정이 바뀌는 칸 = 데크 계단(열림) + 동쪽 미네르�
     else assert.fail(`승인되지 않은 칸이 막힘 (${E.toFixed(1)}, ${N.toFixed(1)})`);
   }
   // 칸 수를 고정해 두어, 범위가 바뀌면 테스트가 알려 줍니다(보고서의 "바뀐 걷기 칸 수")
-  assert.deepEqual({ opened, glass, walls, planter, fountain, cyberBack, libOpen, libBlock }, EXPECTED_CELLS);
+  assert.deepEqual({ opened, glass, walls, planter, fountain, cyberBack, libOpen, libBlock, moveOpen, moveBlock }, EXPECTED_CELLS);
 });
 
 test("지하주차장 경사로 · 분수 수반 · 미네르바 유리벽 줄은 걸을 수 없다. 5차에 남쪽 면에 만들었던 계단 자리는 수반을 빼고 원래대로", () => {
@@ -92,7 +102,8 @@ test("데크 계단 · 미네르바 부채꼴 계단 · 마당은 시작 위치�
   assert.deepEqual(v2.SPAWN, { x: 998, y: 1378 });
   const doors = v2.BUILDINGS.map((b) => [b.id, v2.doorOf(b)?.x, v2.doorOf(b)?.y].join(":")).join(" ");
   // 문 자리는 역사기념관만 바뀜(12/1 8차: 남쪽 면, 분수 수반 바로 옆 — 기본 그림에서는 1162:638 그대로)
-  assert.equal(doors, "main:1046:532 humanities:1222:251 tlc:1386:342 flc:1483:562 history:1120:614 minerva:934:807 law:674:527 union:570:588 social:510:670 library:618:1002 intl:1465:846 grad:1380:1170 press:1406:1415 cyber:894:1379 club:614:1216 faculty:430:1198 gatehouse:1070:1408");
+  // 12/2 18차: 국제관(1465:846 → 1442:870) · 대학원(1380:1170 → 1379:1178)은 건물과 함께 돌았고, 출판부(1406:1415) 칸은 신관(1379:1346)이 됨. 예전 그림의 문 자리는 tests/mapClassic.test.js가 그대로 지킴
+  assert.equal(doors, "main:1046:532 humanities:1222:251 tlc:1386:342 flc:1483:562 history:1120:614 minerva:934:807 law:674:527 union:570:588 social:510:670 library:618:1002 intl:1442:870 grad:1379:1178 newhall:1379:1346 cyber:894:1379 club:614:1216 faculty:430:1198 gatehouse:1070:1408");
   // 역사기념관 문 앞 칸은 부채꼴 계단 · 옆벽과 겹치지 않음
   const history = v2.BUILDINGS.find((b) => b.id === "history");
   const front = v2.doorFrontOf(history);

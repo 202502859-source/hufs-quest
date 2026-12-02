@@ -38,7 +38,7 @@ test("가장 가까운 안내원 하나만, 거리 안이고 안내가 있는 �
 test("안내 없는 건물(offices가 비었거나 확인 전)에는 문구를 띄우지 않음", () => {
   assert.equal(hasOfficeInfo("union"), true);
   assert.equal(hasOfficeInfo("library"), true);
-  for (const id of ["faculty", "press", "history", "square", "field", "없는건물"]) assert.equal(hasOfficeInfo(id), false, id);
+  for (const id of ["faculty", "newhall", "press", "history", "square", "field", "없는건물"]) assert.equal(hasOfficeInfo(id), false, id);
   assert.equal(hasOfficeInfo("minerva"), true, "Minerva Complex는 11/25부터 동아리방 · 오바마홀");
   assert.equal(hasOfficeInfo("law"), true);
   assert.equal(hasOfficeInfo("gatehouse"), false, "정문안내실은 시설 소개 대상에서 제외(11/25)");

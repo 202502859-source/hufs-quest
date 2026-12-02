@@ -37,11 +37,12 @@ export function nextQuestion(exclude = new Set()) {
 }
 
 // 사용자가 고른 답(O = true, X = false)을 기록합니다.
-// 결과: { result, exp, streak, bonus }
+// 결과: { result, exp, streak, bonus, count, goal }
 //   result: "ok" | "wrong" | "guest" | "already" | "cap" | "error"(서버에 저장하지 못함)
 //   exp: 이번에 받은 경험치(연속 보너스 포함) · streak: 이 답 뒤의 연속 정답 수 · bonus: 그중 연속 보너스(0이면 연출 없음)
+//   count / goal: 오늘 경험치를 받은 정답 수 / 하루 한도(서버 응답 daily.quizCorrect / quizGoal)
 export async function recordAnswer(question, choice) {
-  const none = { exp: 0, streak: 0, bonus: 0 };
+  const none = { exp: 0, streak: 0, bonus: 0, count: 0, goal: 0 };
   if (isGuest()) {
     if (!local.guestAnswered.includes(question.id)) local.guestAnswered.push(question.id);
     const guestResult = choice === question.answer ? "guest" : "wrong";
@@ -51,12 +52,18 @@ export async function recordAnswer(question, choice) {
   try {
     const response = await answerQuiz(question.id, choice);
     applyProgress(response.progress);
-    if (response.result === "ok") notifyReward(response.gained); // 퀴즈 창을 닫으면 HUD가 "+20 EXP"처럼 알립니다.
+    // 오늘 경험치를 받은 정답 수 / 하루 한도(서버 응답 그대로, 화면에서 세지 않음) — "오늘 퀴즈 2/5문제"
+    const count = response.progress?.daily?.quizCorrect ?? 0;
+    const goal = response.progress?.daily?.quizGoal ?? 0;
+    // 퀴즈 창을 닫으면 HUD가 "+20 EXP · 오늘 퀴즈 2/5문제"처럼 알립니다.
+    if (response.result === "ok") notifyReward(response.gained, "quizReward", { n: count, goal });
     return {
       result: response.result,
       exp: response.gained?.exp ?? 0,
       streak: response.streak?.count ?? 0,
       bonus: response.streak?.bonus ?? 0,
+      count,
+      goal,
     };
   } catch (error) {
     // 경험치를 화면에서 임시로 주지 않고 "저장하지 못했어요"로 안내합니다(PROGRESS_API.md 결정 4).

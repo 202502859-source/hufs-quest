@@ -32,6 +32,8 @@ import { createDeadlineOverlay } from "../ui/deadlineOverlay.js";
 import { startDeadlineRefresh } from "../data/deadlinesApi.js";
 import { createQuestOverlay } from "../ui/questOverlay.js";
 import { createSearchBar } from "../ui/searchBar.js";
+import { createMobileSearch } from "../ui/mobileSearch.js";
+import { freezeViewport } from "../viewport.js";
 import { createOfficeOverlay } from "../ui/officeOverlay.js";
 import { createMapReportOverlay } from "../ui/mapReportOverlay.js";
 import { nearestOfficePlace, officeSpot } from "../ui/officeView.js";
@@ -179,7 +181,13 @@ export class CampusScene extends Phaser.Scene {
     this.dialog = this.scene.get("Dialog");
 
     // 건물 NPC 대신, 화면 맨 위 검색창으로 언제든 AI 학사 안내원에게 물어볼 수 있습니다.
-    this.searchBar ??= createSearchBar(this.game, (question) => this.askQuestion(question));
+    this.searchBar ??= createSearchBar(this.game, (question) => this.askQuestion(question), { onMobileOpen: () => this.mobileSearch.open() });
+    // 휴대폰(터치)에서 검색창을 누르면 여는 검색 화면(12/2). 튜토리얼 · 출석 창 · 다른 창이 떠 있으면 열리지 않습니다.
+    this.mobileSearch ??= createMobileSearch({
+      canOpen: () => this.canOpenMobileSearch(),
+      onOpen: () => this.pauseForMobileSearch(),
+      onClose: (question) => this.resumeFromMobileSearch(question),
+    });
     this.searchBar.setVisible(true);
     this.searchBar.setTutorial("off");
     // 첫 접속 튜토리얼(12/2): 처음 캠퍼스에 들어온 사람에게 한 번(본 기록은 localStorage). HUD가 한 번 그려진 뒤에 엽니다.
@@ -390,7 +398,8 @@ export class CampusScene extends Phaser.Scene {
         this.plannerOverlay?.isOpen() ||
         this.questOverlay?.isOpen() ||
         this.officeOverlay?.isOpen() ||
-        this.mapReportOverlay?.isOpen(),
+        this.mapReportOverlay?.isOpen() ||
+        this.mobileSearch?.isOpen(),
     );
   }
 
@@ -446,6 +455,33 @@ export class CampusScene extends Phaser.Scene {
     if (session.pendingCheckIn) this.openCheckIn();
   }
 
+  // 로그아웃 · 로그인 화면으로 갈 때: 검색 화면이 떠 있으면 기다리지 않고 바로 치웁니다.
+  closeMobileSearchNow() {
+    if (!this.mobileSearch?.isOpen()) return;
+    this.mobileSearch.hide();
+    freezeViewport(false);
+  }
+
+  // 휴대폰 검색 화면(src/ui/mobileSearch.js)을 지금 열어도 되는지: 캠퍼스를 걷는 중일 때만.
+  // 튜토리얼 · 출석 창 · 퀴즈 · 지도 등 다른 장면이나 HTML 창이 떠 있으면(캠퍼스가 멈춰 있으면) 열지 않습니다.
+  canOpenMobileSearch() {
+    return !this.loggingOut && !this.scene.isPaused() && !this.anyOverlayOpen() && !MODAL_SCENES.some((scene) => this.scene.isActive(scene));
+  }
+
+  // 검색 화면이 열려 있는 동안: 캐릭터 · 키 입력 · HUD 버튼을 멈추고, 키보드 때문에 화면이 줄어도 게임 크기를 바꾸지 않습니다.
+  pauseForMobileSearch() {
+    freezeViewport(true);
+    this.pauseForOverlay();
+  }
+
+  // 검색 화면이 닫힌 뒤(키보드가 내려가 화면 크기가 돌아온 다음에 불림): 게임을 다시 움직이고, 질문이 있으면 지금처럼 답변 창을 엽니다.
+  resumeFromMobileSearch(question) {
+    freezeViewport(false);
+    if (this.loggingOut) return;
+    this.closeOverlay();
+    if (question) this.askQuestion(question);
+  }
+
   // Phaser는 게임 위 HTML 창을 누른 클릭도 같은 좌표의 게임 버튼으로 처리합니다.
   // HTML 창이 열려 있는 동안 HUD(미니맵 · 로그아웃 · 아이콘) 입력을 꺼서 뒤쪽 버튼이 눌리지 않게 합니다.
   setHudInput(enabled) {
@@ -490,6 +526,7 @@ export class CampusScene extends Phaser.Scene {
     this.loggingOut = true;
     this.stopPlayer();
     if (this.dialog?.isOpen) this.dialog.close();
+    this.closeMobileSearchNow();
     this.searchBar.setVisible(false);
     this.searchBar.clear();
     ["CheckIn", "Tutorial", "Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
@@ -508,6 +545,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.plannerOverlay?.isOpen()) this.plannerOverlay.hide();
     if (this.officeOverlay?.isOpen()) this.officeOverlay.hide();
     if (this.mapReportOverlay?.isOpen()) this.mapReportOverlay.hide();
+    this.closeMobileSearchNow();
     this.searchBar.setVisible(false);
     this.searchBar.clear();
     ["CheckIn", "Tutorial", "Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
@@ -538,7 +576,7 @@ export class CampusScene extends Phaser.Scene {
   blockedByGuide = (x, y) => this.rally.some(({ place }) => feetHitSign(x, y, place.sign) || (place.booth && feetHitBooth(x, y, place.booth)));
 
   // 건물 한 곳의 "시설 안내문" 팻말(출입구 옆 외벽에 붙음)과, 스탬프 랠리 대상이면 문 반대쪽 부스(지붕 위 "[스탬프 랠리 부스]" 이름표).
-  // 팻말을 누르면(문구가 떠 있을 때) 시설 소개 창, 부스를 누르면(앞에 서 있을 때) 문제 창을 엽니다. 그림은 예전의 80%(SIGN_SCALE · BOOTH_SCALE).
+  // 팻말을 누르면(문구가 떠 있을 때) 시설 소개 창, 부스를 누르면(앞에 서 있을 때) 문제 창을 엽니다. 팻말 그림은 예전의 80%(SIGN_SCALE), 부스는 BOOTH_SCALE × BOOTH_SIZE.scale(= 주인공과 같은 화소 크기).
   addRallyStop(place, solidLayer) {
     const { sign, booth } = place;
     // 새 그림체의 꺼진 마당(미네르바 입구)에 선 팻말은 바닥 깊이만큼 내려 그립니다(자리 · 판정은 그대로)
@@ -559,7 +597,7 @@ export class CampusScene extends Phaser.Scene {
       boothImage = this.add
         .image(booth.x, booth.y, BOOTH_TEXTURE)
         .setOrigin(BOOTH_SIZE.originX / BOOTH_SIZE.w, BOOTH_SIZE.originY / BOOTH_SIZE.h)
-        .setScale(BOOTH_SCALE)
+        .setScale(BOOTH_SCALE * BOOTH_SIZE.scale)
         .setDepth(booth.y)
         .setInteractive({ useHandCursor: true });
       boothImage.on("pointerdown", () => {
@@ -567,7 +605,7 @@ export class CampusScene extends Phaser.Scene {
       });
       // 부스 이름표: 건물 이름표(addNameTag)와 같은 글꼴 · 색 · 배경, 지붕 바로 위
       label = this.add
-        .text(booth.x, booth.y - BOOTH_SIZE.originY * BOOTH_SCALE - 1, "", {
+        .text(booth.x, booth.y - BOOTH_SIZE.originY * BOOTH_SCALE * BOOTH_SIZE.scale - 1, "", {
           fontFamily: "Galmuri9, sans-serif",
           fontSize: `${BOOTH_LABEL_FONT}px`,
           color: "#fff7cc",
@@ -642,6 +680,7 @@ export class CampusScene extends Phaser.Scene {
     const { w, h } = measure(spot.scale, spot.lines);
     // 지붕 가운데 대안 자리가 정문 그림에 가리면(정문안내실) 이름표만 위로 올립니다.
     tag.setPosition(spot.x, liftClear(spot.x, spot.y, w, h, gate));
+    tag.setDepth(place.labelAt?.depth ?? DEPTH.NAME_TAG); // 신관: 이름표를 벽 그림 위에(campusV2.js)
   }
 
   stopPlayer() {
