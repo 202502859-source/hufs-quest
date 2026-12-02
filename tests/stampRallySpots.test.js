@@ -118,8 +118,9 @@ test("팻말 그림은 예전의 80%, 부스는 72%: 그림 칸 · 충돌 칸도
   assert.equal(SIGN_FOOT, 8 * 0.8);
   assert.equal(BOOTH_TALK.dy, Math.round(14 * 0.72));
   const scene = readFileSync(new URL("../src/scenes/CampusScene.js", import.meta.url), "utf8");
-  assert.match(scene, /\.setScale\(texture\.scale \* SIGN_SCALE\)/, "팻말 그림 배율");
-  assert.match(scene, /BOOTH_SIZE\.h\)\s*\.setScale\(BOOTH_SCALE \* BOOTH_SIZE\.scale\)/, "부스 그림 배율");
+  // 12/3: 넓게 보는 화면에서는 팻말을 글자 보정 비율(k)만큼, 부스 그림을 그림 배율(sprite)만큼 더 키움(PC 전체 화면은 둘 다 1)
+  assert.match(scene, /\.setScale\(texture\.scale \* SIGN_SCALE \* k\)/, "팻말 그림 배율");
+  assert.match(scene, /const boothScale = BOOTH_SCALE \* BOOTH_SIZE\.scale \* sprite;\s*boothImage\.setScale\(boothScale\)/, "부스 그림 배율");
   // 화면 배율 2/3 = 주인공(32×32 시트를 2/3로 놓음)과 화소 크기가 같음. 그림(지붕 끝 ~ 발)이 그림 칸 · 충돌 칸 안에 들어옴
   const shown = BOOTH_SCALE * BOOTH_SIZE.scale;
   assert.ok(Math.abs(shown - 2 / 3) < 1e-9, `부스 화면 배율 ${shown}`);

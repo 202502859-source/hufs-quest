@@ -64,5 +64,6 @@ export function bodyWorldRect(layout) {
 }
 
 // 시트를 못 불러왔으면(파일 없음 · 네트워크) 옛 그림으로 돌아갑니다.
-export const scenePlayerLayout = (scene) =>
-  playerLayout(scene.textures.get(PLAYER_ATLAS.key).has("down-walk-0") ? "v2" : "v1", playerOptions.scale);
+// grow: 캠퍼스 시야에 맞춘 그림 배율(12/3, src/ui/firstScreen.js spriteScaleOf). 발 상자는 그대로 10×7입니다(옛 그림 v1은 그대로).
+export const scenePlayerLayout = (scene, grow = 1) =>
+  playerLayout(scene.textures.get(PLAYER_ATLAS.key).has("down-walk-0") ? "v2" : "v1", playerOptions.scale * grow);

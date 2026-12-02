@@ -12,7 +12,7 @@ import { LIB_BACK_PX } from "../data/campusV2Data.js";
 import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps, labelAvoidRectsB } from "../gfx/mapPropsB.js";
 import { liftClear, placeBuildingLabel, splitTwoLines } from "../data/buildingLabels.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
-import { CAMERA_ZOOM, cameraOffsetX } from "../ui/firstScreen.js";
+import { CAMERA_ZOOM, campusView, cameraOffsetX, scaleRectAt, signArtRectAt, viewOptions } from "../ui/firstScreen.js";
 import { QuizBoxes } from "../quizBoxes.js";
 import { nextQuestion } from "../quizProgress.js";
 import { signOut } from "../data/auth.js";
@@ -20,7 +20,7 @@ import { resetProgressCache } from "../data/progressApi.js";
 import { getLang, onLangChange, resetSession, session, t } from "../state.js";
 import { BOOTH_SIZE, BOOTH_TEXTURE, registerRallyTextures, signTexture } from "../gfx/rallyTextures.js";
 import { boothPlaceName } from "../../shared/stampRally.js";
-import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothArtRect, boothTalkPoint, feetHitBooth, feetHitSign, signArtRect } from "../data/stampRallySpots.js";
+import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothArtRect, boothTalkPoint, feetHitBooth, feetHitSign } from "../data/stampRallySpots.js";
 import { noteSignViewed } from "../dailyQuests.js";
 import { shouldShowTutorial } from "../tutorial.js";
 
@@ -56,6 +56,8 @@ export class CampusScene extends Phaser.Scene {
   }
 
   create() {
+    // 카메라 배율과 지도 위 글자 · 그림 배율(12/3 캠퍼스 시야): 게임 크기마다 지도 640×342가 보이게, 글자는 k배(src/ui/firstScreen.js campusView)
+    this.view = campusView(this.scale.width, this.scale.height, viewOptions);
     // 맵: 기본은 v2(미터 다각형 → 텍스처 + 1m 판정 격자), 주소에 ?map=v1이면 옛 타일맵(src/data/world.js)
     let solidLayer = null;
     if (WORLD.version === "v1") {
@@ -89,14 +91,8 @@ export class CampusScene extends Phaser.Scene {
     this.loggingOut = false;
 
     // 주인공 그림(새 시트 · ?char=v1 옛 그림 · ?charScale)에 맞춘 배율 · origin · 몸통 자리(src/gfx/playerSprite.js)
-    const look = scenePlayerLayout(this);
-    this.idleFrame = look.idle;
-    this.player = this.physics.add.sprite(WORLD.spawn.x, WORLD.spawn.y, "player", look.idle.down);
-    this.player.setScale(look.scale).setOrigin(look.originX, look.originY);
-    this.dropOrigin = MAP_VARIANT === "b" && WORLD.version === "v2" ? { x: look.originX, y: look.originY } : null;
-    this.dropNow = 0;
-    // 발 부분만 부딪히게 해 건물과 나무 사이를 자연스럽게 지나갑니다. 월드에서는 어떤 그림이든 10×7, 위치 기준 (-5, +1)입니다.
-    this.player.body.setSize(look.body.w, look.body.h).setOffset(look.body.ox, look.body.oy);
+    this.player = this.physics.add.sprite(WORLD.spawn.x, WORLD.spawn.y, "player", scenePlayerLayout(this).idle.down);
+    this.applyPlayerLook();
     this.player.setCollideWorldBounds(true);
     this.facing = "down";
 
@@ -110,7 +106,7 @@ export class CampusScene extends Phaser.Scene {
     registerRallyTextures(this);
     this.rally = WORLD.buildings.filter((place) => place.sign).map((place) => this.addRallyStop(place, solidLayer));
 
-    this.destArrow = this.add.image(0, 0, "dest-arrow").setDepth(DEPTH.DEST_ARROW).setVisible(false);
+    this.destArrow = this.add.image(0, 0, "dest-arrow").setDepth(DEPTH.DEST_ARROW).setScale(this.view.k).setVisible(false);
 
     // O/X 퀴즈 상자 15개와, 가까이 갔을 때 상자 위에 뜨는 안내 문구입니다.
     this.quizBoxes = new QuizBoxes(this, (box) => this.openQuiz(box));
@@ -124,30 +120,30 @@ export class CampusScene extends Phaser.Scene {
         resolution: CAMERA_ZOOM,
       })
       .setOrigin(0.5, 1)
+      .setScale(this.view.k)
       .setDepth(DEPTH.QUIZ_PROMPT)
       .setVisible(false);
 
     // 건물 소개 안내원에게 가까이 가면 머리 위에 뜨는 "[Enter] 시설 소개" 말풍선(src/ui/guidePrompt.js)입니다. 터치 화면은 말풍선을 누르면 열립니다.
     this.officePlace = null;
-    this.officePrompt = new GuidePrompt(this, CAMERA_ZOOM).setDepth(DEPTH.OFFICE_PROMPT).setVisible(false);
+    this.officePrompt = new GuidePrompt(this, CAMERA_ZOOM).setScale(this.view.k).setDepth(DEPTH.OFFICE_PROMPT).setVisible(false);
     this.officePrompt.on("tap", () => {
       if (this.officePlace) this.openOffice(this.officePlace.id);
     });
     // 스탬프 랠리 부스 앞에 서면 뜨는 "[Enter] 스탬프 랠리" 말풍선(같은 모양). 터치 화면은 말풍선이나 부스를 누르면 열립니다.
     this.boothPlace = null;
-    this.boothPrompt = new GuidePrompt(this, CAMERA_ZOOM).setDepth(DEPTH.OFFICE_PROMPT).setVisible(false);
+    this.boothPrompt = new GuidePrompt(this, CAMERA_ZOOM).setScale(this.view.k).setDepth(DEPTH.OFFICE_PROMPT).setVisible(false);
     this.boothPrompt.on("tap", () => {
       if (this.boothPlace) this.openBooth(this.boothPlace);
     });
 
     const camera = this.cameras.main;
     camera.setBounds(0, 0, worldWidth, worldHeight);
-    camera.setZoom(CAMERA_ZOOM);
     camera.startFollow(this.player, true, 0.15, 0.15);
-    // 첫 화면에서 오른쪽 위 HUD(미니맵 + 펼친 일일 퀘스트 창)가 정문을 가리지 않도록 카메라를 가로로 옮깁니다
+    // 카메라 배율(12/3)과, 첫 화면에서 오른쪽 위 HUD(미니맵 + 펼친 일일 퀘스트 창)가 정문을 가리지 않도록 카메라를 가로로 옮기는 값
     // (src/ui/firstScreen.js cameraOffsetX: 가리는 만큼 + 8px, 안 가리면 0). 화면 크기 · 터치 여부가 바뀌면 다시 계산합니다.
-    this.applyCameraOffset();
-    const reapply = () => this.applyCameraOffset();
+    this.applyView();
+    const reapply = () => this.applyView();
     this.scale.on("resize", reapply);
     this.events.once("shutdown", () => this.scale.off("resize", reapply));
     onTouchDetected(reapply);
@@ -206,13 +202,45 @@ export class CampusScene extends Phaser.Scene {
     });
   }
 
-  applyCameraOffset() {
+  // 카메라 배율 · 가로 오프셋을 지금 게임 크기에 맞춥니다. 배율이 바뀌어 글자 · 그림 배율(k · sprite)이 달라지면 지도 위 것들을 다시 맞춥니다.
+  applyView() {
     if (!this.cameras?.main) return;
+    const next = campusView(this.scale.width, this.scale.height, viewOptions);
+    const changed = next.k !== this.view?.k || next.sprite !== this.view?.sprite || next.tag !== this.view?.tag;
+    this.view = next;
+    if (changed) this.applyWorldScale();
+    const camera = this.cameras.main;
+    camera.setZoom(next.zoom);
     const displayScale = this.game.canvas.getBoundingClientRect().width / this.scale.width || 1;
     const offset = WORLD.version === "v2" ? cameraOffsetX({ W: this.scale.width, H: this.scale.height, touch: isTouchDevice(), displayScale }) : 0;
     this.cameraOffset = offset;
     // Phaser 카메라는 (플레이어 x − followOffset.x)를 가운데에 둡니다. 음수면 가운데가 플레이어보다 오른쪽 → 화면 속 물체가 왼쪽으로.
-    this.cameras.main.setFollowOffset(-offset / CAMERA_ZOOM, 0);
+    camera.setFollowOffset(-offset / next.zoom, 0);
+  }
+
+  // 지도 위 글자(팻말 · 부스 이름표 · 말풍선 · 퀴즈 상자와 안내 글자 · 목적지 화살표)는 k배, 건물 · 광장 이름표는 tag배, 캐릭터 · 부스 그림은 sprite배.
+  applyWorldScale() {
+    if (!this.player) return;
+    const { k } = this.view;
+    this.nameTags.forEach(({ place, tag }) => this.layoutNameTag(place, tag));
+    this.rally.forEach((stop) => this.drawRallyTexts(stop));
+    this.quizBoxes.setScale(k);
+    this.quizPrompt.setScale(k);
+    this.officePrompt.setScale(k);
+    this.boothPrompt.setScale(k);
+    this.destArrow.setScale(k);
+    this.applyPlayerLook();
+  }
+
+  // 주인공 그림(새 시트 · ?char=v1 옛 그림 · ?charScale)에 맞춘 배율 · origin · 몸통 자리(src/gfx/playerSprite.js).
+  // 그림만 sprite배로 키우고, 발 상자(월드 10×7, 위치 기준 (-5, +1))는 그대로라 건물과 나무 사이를 지금처럼 지나갑니다.
+  applyPlayerLook() {
+    const look = scenePlayerLayout(this, this.view.sprite);
+    this.idleFrame = look.idle;
+    this.player.setScale(look.scale).setOrigin(look.originX, look.originY);
+    this.player.body.setSize(look.body.w, look.body.h).setOffset(look.body.ox, look.body.oy);
+    this.dropOrigin = MAP_VARIANT === "b" && WORLD.version === "v2" ? { x: look.originX, y: look.originY } : null;
+    this.dropNow = Number.NaN; // 다음 프레임에 계단 · 마당 바닥 깊이를 다시 반영
   }
 
   askQuestion(question) {
@@ -282,7 +310,7 @@ export class CampusScene extends Phaser.Scene {
     const box = this.quizBoxes.nearest();
     this.quizPrompt.setVisible(Boolean(box));
     if (box) {
-      this.quizPrompt.setText(t(isTouchDevice() ? "quizOpenTouch" : "quizOpenKey")).setPosition(box.x, box.y - 12);
+      this.quizPrompt.setText(t(isTouchDevice() ? "quizOpenTouch" : "quizOpenKey")).setPosition(box.x, box.y - 12 * this.view.k);
     }
     return box;
   }
@@ -607,7 +635,7 @@ export class CampusScene extends Phaser.Scene {
       });
       // 부스 이름표: 건물 이름표(addNameTag)와 같은 글꼴 · 색 · 배경, 지붕 바로 위
       label = this.add
-        .text(booth.x, booth.y - BOOTH_SIZE.originY * BOOTH_SCALE * BOOTH_SIZE.scale - 1, "", {
+        .text(booth.x, booth.y, "", {
           fontFamily: "Galmuri9, sans-serif",
           fontSize: `${BOOTH_LABEL_FONT}px`,
           color: "#fff7cc",
@@ -617,7 +645,6 @@ export class CampusScene extends Phaser.Scene {
           resolution: CAMERA_ZOOM,
         })
         .setOrigin(0.5, 1)
-        .setScale(BOOTH_SCALE)
         .setDepth(booth.y + 1);
     }
     const stop = { place, signImage, boothImage, label };
@@ -626,14 +653,22 @@ export class CampusScene extends Phaser.Scene {
   }
 
   // 언어에 맞는 팻말 글자("[시설 안내문]") · 부스 이름표를 그립니다. 문이 옆을 보는 건물(도서관 등)은 팻말을 비스듬히(3/4 각도) 그립니다.
-  drawRallyTexts({ place, signImage, label }) {
+  // 넓게 보는 화면(12/3)에서는 팻말 · 부스 이름표를 k배(화면에서 같은 크기), 부스 그림을 sprite배로(부스 바닥 충돌 칸은 그대로).
+  drawRallyTexts({ place, signImage, boothImage, label }) {
+    const { k, sprite } = this.view;
     const face = place.sign.face;
     const texture = signTexture(this, t("signLabel"), { angled: face === "left" || face === "right", mirror: face === "left" });
-    signImage.setTexture(texture.key).setOrigin(texture.originX, texture.originY).setScale(texture.scale * SIGN_SCALE);
+    signImage.setTexture(texture.key).setOrigin(texture.originX, texture.originY).setScale(texture.scale * SIGN_SCALE * k);
     signImage.input?.hitArea.setTo(0, 0, signImage.width, signImage.height);
-    place.signTop = texture.height * SIGN_SCALE - SIGN_FOOT + 2; // 팻말 자리에서 판 위 끝까지(말풍선 꼬리 끝)
+    place.signTop = (texture.height * SIGN_SCALE - SIGN_FOOT + 2) * k; // 팻말 자리에서 판 위 끝까지(말풍선 꼬리 끝)
+    if (!boothImage) return;
+    const boothScale = BOOTH_SCALE * BOOTH_SIZE.scale * sprite;
+    boothImage.setScale(boothScale);
     const boothName = boothPlaceName(place.id, getLang());
-    label?.setText(t(boothName.length > BOOTH_LABEL_WRAP ? "boothLabelTwoLines" : "boothLabel", { place: boothName }));
+    label
+      .setText(t(boothName.length > BOOTH_LABEL_WRAP ? "boothLabelTwoLines" : "boothLabel", { place: boothName }))
+      .setScale(BOOTH_SCALE * k)
+      .setPosition(place.booth.x, place.booth.y - BOOTH_SIZE.originY * boothScale - sprite); // 지붕 바로 위
   }
 
   addNameTag(place) {
@@ -649,14 +684,25 @@ export class CampusScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.NAME_TAG);
-    this.layoutNameTag(place, tag);
+    this.layoutNameTag(place, tag); // 글자 배율(k)도 여기서
     return { place, tag };
+  }
+
+  // 이름표가 피할 팻말 · 부스 그림 칸(월드 px). 넓게 보는 화면에서 키운 크기 그대로(팻말 k배, 부스 그림 · 이름표는 큰 쪽).
+  rallyArtRects() {
+    const { k, sprite } = this.view;
+    return [
+      ...WORLD.buildings.filter((b) => b.sign).map((b) => signArtRectAt(b.sign, k)),
+      ...WORLD.buildings.filter((b) => b.booth).map((b) => scaleRectAt(boothArtRect(b.booth), b.booth.x, b.booth.y, Math.max(k, sprite))),
+    ];
   }
 
   // 맵 v2의 건물: 입구에 가까운 지붕 위, 이름표가 통째로 지붕 안에 들어가는 자리(src/data/buildingLabels.js). 안내원 글자 칸은 피함.
   // 안 들어가면 글자를 줄이고 → 두 줄 → 지붕 가운데. 열린 공간과 옛 맵(?map=v1)은 지금처럼 place.tag 자리.
   layoutNameTag(place, tag) {
     const name = placeName(place);
+    const k = this.view.tag; // 건물 · 광장 이름표 배율(12/3, src/ui/firstScreen.js NAME_TAG_GROW)
+    tag.setScale(k);
     if (WORLD.version !== "v2" || place.kind !== "building") {
       // 새 그림체에서만: 잔디광장 이름표는 "HUFS♥" 조형물(스탠드 모서리 가운데)의 왼쪽 옆으로
       const shift = MAP_PROPS_ON && WORLD.version === "v2" && place.id === "lawn" ? LAWN_TAG_SHIFT : { x: 0, y: 0 };
@@ -667,15 +713,14 @@ export class CampusScene extends Phaser.Scene {
       // 두 줄은 buildingInfo.js의 mapName(줄바꿈을 넣은 이름, 예: "정문\n안내실")을 씁니다. 영어는 띄어쓰기에서 나눔.
       const twoLine = splitTwoLines(getLang() === "en" ? name : place.mapName ?? name);
       tag.setFontSize(Math.round(NAME_TAG_FONT * scale)).setText(lines === 2 ? twoLine : name);
-      return { w: tag.width, h: tag.height };
+      return { w: tag.width * k, h: tag.height * k };
     };
     // 정문 기둥 · 현수막 그림(이름표는 땅 높이라 정문 그림에 가려짐 — 정문안내실),
     // 시설 안내문 팻말(판)과 스탬프 랠리 부스(지붕 · 이름표) 칸을 피합니다.
     const gate = gateRects().map((r) => ({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h }));
     const avoid = [
       ...gate,
-      ...WORLD.buildings.filter((b) => b.sign).map((b) => signArtRect(b.sign)),
-      ...WORLD.buildings.filter((b) => b.booth).map((b) => boothArtRect(b.booth)),
+      ...this.rallyArtRects(),
       ...(this.overlayRects ?? []), // 탑 이미지 밑에 이름표가 깔리지 않게
       ...labelAvoidRectsB(), // 역사관 벽의 "MINERVA COMPLEX" 글자 띠를 이름표가 덮지 않게
     ];

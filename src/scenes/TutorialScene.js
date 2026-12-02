@@ -4,6 +4,7 @@ import { BOOTH_TEXTURE, signTexture } from "../gfx/rallyTextures.js";
 import { isGuest, session, t } from "../state.js";
 import { TUTORIAL_STEPS, createTutorialFlow, markTutorialSeen, paginateLines, tutorialText } from "../tutorial.js";
 import { MARGIN } from "../ui/hudLayout.js";
+import { CAMERA_ZOOM } from "../ui/firstScreen.js";
 import { TUTORIAL_DIALOG, TUTORIAL_SKIP, tutorialCardRect, tutorialDialogRect, tutorialDimRects, tutorialTargetRect } from "../ui/tutorialLayout.js";
 import { COLOR, FONT, addButton, addLabel, drawPanel } from "../ui/widgets.js";
 
@@ -77,7 +78,9 @@ export class TutorialScene extends Phaser.Scene {
     if (campus.player && cam) {
       const x = (campus.player.x - cam.worldView.x) * cam.zoom;
       const y = (campus.player.y - cam.worldView.y) * cam.zoom;
-      player = { x: x - 30, y: y - 62, w: 60, h: 76 };
+      // 배율 3 · 그림 그대로일 때 60×76. 캐릭터 그림 배율(campus.view.sprite)과 카메라 배율에 맞춰 같은 비율로(12/3)
+      const s = ((campus.view?.sprite ?? 1) * cam.zoom) / CAMERA_ZOOM;
+      player = { x: x - 30 * s, y: y - 62 * s, w: 60 * s, h: 76 * s };
     }
     return { W, H, touch: this.touch, displayScale: hud.displayScale?.() ?? 1, guest: this.guest, side: hud.sideLayout(), pad: this.touch ? hud.padRect ?? null : null, player };
   }
