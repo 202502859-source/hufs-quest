@@ -1,5 +1,6 @@
 import "./hudOverlay.css";
 import { onLangChange, t } from "../state.js";
+import { fromTypingField, isLetterKey, isPlainPress } from "./hotkeys.js";
 
 const BASE = { width: 960, height: 540 };
 const MARGIN = 24; // 960x540 화면 가장자리와 창 사이 여백(게임 좌표)
@@ -17,7 +18,7 @@ export const el = (tag, className, text) => {
  * 960x540 게임 화면 안에 맞추고, 화면 전체를 어두운 막으로 덮어 뒤쪽 게임 조작을 막고, ESC · 닫기로 닫습니다.
  * 내용은 render({ title, asOf, body, footer })가 채웁니다. 모든 글자는 textContent로만 넣습니다.
  */
-export function createHudOverlay(game, { closeKey, render, onShow }, onClose) {
+export function createHudOverlay(game, { closeKey, render, onShow, closeLetter = null }, onClose) {
   const backdrop = el("div", "ho-overlay");
   backdrop.hidden = true;
   const box = el("div", "ho-box");
@@ -68,11 +69,13 @@ export function createHudOverlay(game, { closeKey, render, onShow }, onClose) {
   };
 
   // 열려 있는 동안 키 입력이 게임으로 넘어가지 않게 막고, ESC로 닫습니다.
+  // closeLetter(예: 퀘스트 창의 "Q")를 주면 그 창만 여는 글자 키로도 닫힙니다(12/3). 한글 상태에서도 되게 키 자리로 보고,
+  // 꾹 눌러 반복되는 입력과 입력칸에서 친 글자는 닫는 키로 치지 않습니다. 이 키는 게임으로 넘어가지 않아 닫자마자 다시 열리지 않습니다.
   window.addEventListener(
     "keydown",
     (event) => {
       if (!open) return;
-      if (event.key === "Escape") {
+      if (event.key === "Escape" || (closeLetter && isLetterKey(event, closeLetter) && isPlainPress(event) && !fromTypingField(event))) {
         event.preventDefault();
         hide();
       }

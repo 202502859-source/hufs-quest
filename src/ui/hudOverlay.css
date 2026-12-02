@@ -1,38 +1,38 @@
 /* 퀘스트 · 사무실 안내 · 지도 신고 창(HTML). 마감 임박 공지 창(index.html의 .dl-*)과 같은 모양을 복사해 따로 둡니다(#58과 충돌 방지). 11/28: 행사 창 전용 스타일은 행사 기능 삭제로 뺐습니다. */
 .ho-overlay { position: fixed; inset: 0; z-index: 15; background: rgba(6, 10, 20, 0.7); }
 .ho-overlay[hidden] { display: none; }
-.ho-box { position: fixed; display: flex; flex-direction: column; box-sizing: border-box; padding: 0.9em 1.3em; color: #ffffff; background: #18233a; border: 4px solid #f2c94c; box-shadow: 4px 4px 0 #0a1020; font-family: Galmuri11, sans-serif; }
+.ho-box { position: fixed; display: flex; flex-direction: column; box-sizing: border-box; padding: 0.9em 1.3em; color: #ffffff; background: var(--ui-panel); border: 2px solid var(--ui-accent); border-radius: var(--ui-radius-lg); box-shadow: var(--ui-shadow); font-family: var(--ui-font); }
 .ho-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1em; }
-.ho-header h2 { margin: 0; font-size: 1.45em; font-weight: normal; color: #f2c94c; word-break: keep-all; }
+.ho-header h2 { margin: 0; font-size: 1.45em; font-weight: 700; color: #f2c94c; word-break: keep-all; }
 .ho-asof { margin: 0.35em 0 0; font-size: 0.9em; color: #a9b6cf; }
-.ho-close { flex: none; min-height: 2.6em; padding: 0 1em; font: inherit; color: #ffffff; background: #18233a; border: 3px solid #4a5f88; border-radius: 0; cursor: pointer; }
-.ho-close:hover, .ho-mapbtn:hover, .ho-quest:hover { background: #2d3f63; }
+.ho-close { flex: none; min-height: 2.6em; padding: 0 1em; font: inherit; color: #ffffff; background: var(--ui-btn); border: 1.5px solid var(--ui-line); border-radius: var(--ui-radius); cursor: pointer; }
+.ho-close:hover, .ho-mapbtn:hover, .ho-quest:hover { background: var(--ui-btn-hover); }
 .ho-close:focus-visible, .ho-link:focus-visible, .ho-mapbtn:focus-visible, .ho-quest:focus-visible { outline: 2px solid #f2c94c; outline-offset: 2px; }
-.ho-body { flex: 1; min-height: 0; margin-top: 0.8em; overflow-y: auto; overflow-x: hidden; border: 3px solid #4a5f88; background: #0e1626; }
+.ho-body { flex: 1; min-height: 0; margin-top: 0.8em; overflow-y: auto; overflow-x: hidden; border: 1.5px solid var(--ui-line-soft); border-radius: var(--ui-radius); background: var(--ui-inset); }
 .ho-name { color: #ffffff; }
-.ho-sub { display: block; margin-top: 0.25em; font-size: 0.88em; color: #c9d4e8; }
+.ho-sub { display: block; margin-top: 0.25em; font-size: 0.88em; color: #d6deeb; }
 .ho-muted { color: #a9b6cf; font-size: 0.88em; }
 .ho-link { color: #9fd0ff; white-space: nowrap; }
 .ho-link:hover { color: #ffffff; }
 /* 출처 링크만 줄바꿈 허용(긴 출처 제목이 끝의 ↗까지 보이게). 전화번호 링크(.ho-link)는 쪼개지지 않게 그대로 */
 .ho-link.ho-src { white-space: normal; overflow-wrap: anywhere; }
-.ho-mapbtn { display: inline-block; margin-top: 0.35em; padding: 0.15em 0.5em; font: inherit; font-size: 0.85em; color: #f2c94c; background: #18233a; border: 2px solid #4a5f88; cursor: pointer; }
+.ho-mapbtn { display: inline-block; margin-top: 0.35em; padding: 0.15em 0.5em; font: inherit; font-size: 0.85em; color: #f2c94c; background: var(--ui-btn); border: 1.5px solid var(--ui-line); border-radius: 999px; cursor: pointer; }
 .ho-footer { margin: 0.6em 0 0; font-size: 0.82em; color: #a9b6cf; }
 .ho-quests { margin: 0; padding: 0; list-style: none; }
-.ho-quest { display: flex; width: 100%; align-items: center; gap: 0.8em; padding: 0.8em 1em; font: inherit; text-align: left; color: #ffffff; background: transparent; border: 0; border-bottom: 2px solid #22304d; cursor: pointer; }
-.ho-quest .ho-check { flex: none; width: 0.8em; height: 0.8em; border: 2px solid #f2c94c; }
+.ho-quest { display: flex; width: 100%; align-items: center; gap: 0.8em; padding: 0.8em 1em; font: inherit; text-align: left; color: #ffffff; background: transparent; border: 0; border-bottom: 1px solid var(--ui-line-soft); cursor: pointer; }
+.ho-quest .ho-check { flex: none; width: 0.8em; height: 0.8em; border: 2px solid #f2c94c; border-radius: 3px; }
 .ho-quest.locked { color: #7f8ca6; }
 /* 사무실 · 시설 안내 창(officeOverlay.js) */
-.ho-group { margin: 0; padding: 0.55em 1em; font-size: 1em; font-weight: normal; color: #f2c94c; background: #22304d; border-bottom: 3px solid #4a5f88; }
+.ho-group { margin: 0; padding: 0.55em 1em; font-size: 1em; font-weight: 700; color: #f2c94c; background: #22304d; border-bottom: 1px solid var(--ui-line); }
 .ho-offices { margin: 0; padding: 0; list-style: none; }
-.ho-office { display: flex; width: 100%; flex-direction: column; align-items: flex-start; padding: 0.65em 1em; font: inherit; text-align: left; color: #ffffff; background: transparent; border: 0; border-bottom: 2px solid #22304d; cursor: pointer; }
-.ho-office:hover { background: #2d3f63; }
+.ho-office { display: flex; width: 100%; flex-direction: column; align-items: flex-start; padding: 0.65em 1em; font: inherit; text-align: left; color: #ffffff; background: transparent; border: 0; border-bottom: 1px solid var(--ui-line-soft); cursor: pointer; }
+.ho-office:hover { background: var(--ui-btn-hover); }
 .ho-office:focus-visible, .ho-report:focus-visible { outline: 2px solid #f2c94c; outline-offset: -2px; }
 .ho-back { margin: 0.8em 1em 0; }
 /* 오른쪽 칸은 minmax(0, 1fr): 줄바꿈하지 않는 긴 글자(예: 출처 제목)가 있어도 칸이 창보다 넓어지지 않게(12/1 — 넓어지면 그 칸의 모든 줄이 오른쪽에서 잘렸음) */
 .ho-detail { display: grid; grid-template-columns: 9em minmax(0, 1fr); margin: 0.6em 0 0; }
-.ho-detail dt { padding: 0.55em 1em; color: #f2c94c; border-bottom: 2px solid #22304d; }
-.ho-detail dd { margin: 0; padding: 0.55em 1em 0.55em 0; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; border-bottom: 2px solid #22304d; }
+.ho-detail dt { padding: 0.55em 1em; color: #f2c94c; border-bottom: 1px solid var(--ui-line-soft); }
+.ho-detail dd { margin: 0; padding: 0.55em 1em 0.55em 0; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; border-bottom: 1px solid var(--ui-line-soft); }
 .ho-lines { margin: 0; padding-left: 1.1em; }
 .ho-lines li { margin: 0.1em 0; }
 .ho-report { margin: 0.9em 1em; color: #ff8f92; text-decoration: none; }
@@ -41,7 +41,7 @@
 .ho-disclaimer { display: block; margin-top: 0.3em; font-size: 0.92em; font-style: italic; color: #8391ab; line-height: 1.35; }
 /* 지도 신고 폼(mapReportOverlay.js). 칸은 창 너비에 맞춰 1~3열로 접힘(휴대폰 가로 화면에서도 넘치지 않게) */
 .ho-form-wrap { padding: 0.8em 1em 1em; }
-.ho-form-notice { margin: 0 0 0.6em; font-size: 0.88em; line-height: 1.45; color: #c9d4e8; word-break: keep-all; }
+.ho-form-notice { margin: 0 0 0.6em; font-size: 0.88em; line-height: 1.45; color: #d6deeb; word-break: keep-all; }
 .ho-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr)); gap: 0.55em 0.9em; }
 .ho-field { display: flex; min-width: 0; flex-direction: column; gap: 0.2em; }
 .ho-field.wide { grid-column: 1 / -1; }
@@ -49,13 +49,13 @@
 .ho-field-mark { font-size: 0.85em; color: #a9b6cf; }
 .ho-field-hint { font-size: 0.8em; color: #a9b6cf; }
 .ho-field-err { font-size: 0.82em; color: #ff8f92; }
-.ho-input { width: 100%; min-width: 0; box-sizing: border-box; padding: 0.3em 0.45em; font: inherit; color: #ffffff; background: #18233a; border: 2px solid #4a5f88; border-radius: 0; color-scheme: dark; }
+.ho-input { width: 100%; min-width: 0; box-sizing: border-box; padding: 0.3em 0.45em; font: inherit; color: #ffffff; background: #0e1626; border: 1.5px solid var(--ui-line); border-radius: 6px; color-scheme: dark; }
 textarea.ho-input { resize: vertical; line-height: 1.4; }
 .ho-input:focus-visible { outline: 2px solid #f2c94c; outline-offset: 1px; }
 .ho-field.invalid .ho-input { border-color: #ff8f92; }
 .ho-input:disabled { opacity: 0.6; }
 .ho-form-actions { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 0.5em 1em; }
-.ho-submit { min-height: 2.4em; padding: 0 1.2em; font: inherit; color: #231a00; background: #f2c94c; border: 3px solid #10182a; border-radius: 0; cursor: pointer; }
+.ho-submit { min-height: 2.4em; padding: 0 1.2em; font: inherit; font-weight: 700; color: var(--ui-on-accent); background: var(--ui-accent); border: 1.5px solid var(--ui-accent); border-radius: var(--ui-radius); cursor: pointer; }
 .ho-submit:hover { background: #ffd970; }
 .ho-submit:disabled { cursor: wait; opacity: 0.6; }
 .ho-submit:focus-visible, .ho-report-open:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }

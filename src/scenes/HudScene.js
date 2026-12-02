@@ -16,6 +16,7 @@ import { STAMP_RALLY_STOPS } from "../../shared/stampRally.js";
 import { STAMP_TOTAL, dailyState, nextStop, refreshDailyIfNewDay, retryRallyComplete } from "../dailyQuests.js";
 import { buildingInfo } from "../data/buildingInfo.js";
 import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, STATUS_PANEL, STATUS_STUDENT, canGoToLogin, SIDE_BUTTON, attendButtonRect, helpButtonRect, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
+import { PANEL, PIXEL_FONT, PIXEL_FONT_SMALL, TEXT } from "../ui/theme.js";
 import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { STREAK_BURST_MS, addStreakBurst } from "../ui/streakBurst.js";
@@ -243,12 +244,14 @@ export class HudScene extends Phaser.Scene {
   showToast(text, { error = false, y = 74, size = 20 } = {}, until = this.time.now + REWARD_TOAST_MS) {
     this.toasts = (this.toasts ?? []).filter((x) => x.until > this.time.now);
     if (!this.toasts.some((x) => x.text === text && x.y === y)) this.toasts.push({ text, error, y, size, until });
-    const toast = addLabel(this, this.scale.width / 2, y, text, {
-      size,
-      color: error ? "#ffffff" : "#231a00",
-      backgroundColor: error ? "#b3261e" : "#f2c94c",
-      padding: { x: 14, y: 8 },
-    }).setOrigin(0.5);
+    // 둥근 알약 모양 바탕(12/3) + 글자. 크기는 예전(글자 + 안쪽 여백 14 · 8)과 같습니다.
+    const label = addLabel(this, 0, 0, text, { size, color: error ? "#ffffff" : TEXT.onAccent, fontStyle: "700" }).setOrigin(0.5);
+    const tw = label.width + 28;
+    const th = label.height + 16;
+    const bg = this.add.graphics();
+    bg.fillStyle(PANEL.shadow, 0.25).fillRoundedRect(-tw / 2, -th / 2 + 3, tw, th, th / 2);
+    bg.fillStyle(error ? 0xb3261e : PANEL.accent, 1).fillRoundedRect(-tw / 2, -th / 2, tw, th, th / 2);
+    const toast = this.add.container(this.scale.width / 2, y, [bg, label]);
     this.tweens.add({
       targets: toast,
       alpha: 0,
@@ -323,7 +326,7 @@ export class HudScene extends Phaser.Scene {
   // 오른쪽 위(미니맵 + 일일 퀘스트 창) 자리 계산(src/ui/hudLayout.js hudSideLayout). 접힌 탭 너비는 제목 글자 너비로 정합니다.
   sideLayout() {
     const info = overviewInfo();
-    const probe = addLabel(this, 0, 0, `◀ ${t("dailyTitle")}`, { size: DAILY_FONT.title });
+    const probe = addLabel(this, 0, 0, `◀ ${t("dailyTitle")}`, { size: DAILY_FONT.title, fontFamily: PIXEL_FONT });
     const tabWidth = Math.ceil(probe.width) + 20;
     probe.destroy();
     return hudSideLayout({
@@ -359,7 +362,7 @@ export class HudScene extends Phaser.Scene {
     if (collapsed) {
       // 접힘: 미니맵 아래 오른쪽 끝에 붙은 제목 탭만
       const tab = this.add.graphics();
-      const title = addLabel(this, right - 10, y + tabH / 2, `◀ ${t("dailyTitle")}`, { size: DAILY_FONT.title, color: "#f2c94c" }).setOrigin(1, 0.5);
+      const title = addLabel(this, right - 10, y + tabH / 2, `◀ ${t("dailyTitle")}`, { size: DAILY_FONT.title, color: "#f2c94c", fontFamily: PIXEL_FONT }).setOrigin(1, 0.5);
       const tabW = Math.ceil(title.width) + 20;
       drawPanel(tab, right - tabW, y, tabW, tabH, { border: COLOR.line });
       this.children.bringToTop(title);
@@ -374,15 +377,17 @@ export class HudScene extends Phaser.Scene {
     const body = this.add.container(right, y);
     const g = this.add.graphics();
     const bodyH = h - tabH;
-    g.fillStyle(COLOR.shadow, DAILY_BODY_ALPHA).fillRect(-w + 4, tabH + 4, w, bodyH);
-    g.fillStyle(COLOR.line, DAILY_BODY_ALPHA).fillRect(-w, tabH, w, bodyH - 4).fillRect(-w + 4, tabH, w - 8, bodyH);
-    g.fillStyle(COLOR.fill, DAILY_BODY_ALPHA).fillRect(-w + 4, tabH, w - 8, bodyH - 4);
+    // 본문 바탕: 반투명 남색 + 둥근 모서리 + 얇은 테두리(12/3, 예전: 4px 계단 테두리 · 그림자)
+    // (예전에는 테두리 색 위에 바탕을 겹쳐 칠해 더 짙었으므로, 같은 짙기가 되게 어두운 바탕을 한 겹 먼저 깝니다.)
+    g.fillStyle(0x10182a, DAILY_BODY_ALPHA).fillRoundedRect(-w, tabH + 2, w, bodyH - 2, 8);
+    g.fillStyle(COLOR.fill, DAILY_BODY_ALPHA).fillRoundedRect(-w, tabH + 2, w, bodyH - 2, 8);
+    g.lineStyle(1.5, COLOR.line, 0.5).strokeRoundedRect(-w + 0.75, tabH + 2.75, w - 1.5, bodyH - 3.5, 7);
     drawPanel(g, -w, 0, w, tabH, { border: COLOR.line, alpha: DAILY_TAB_ALPHA });
     body.add(g);
     // 맵 위에서도 읽히게 본문 글자에 1px 어두운 테두리(Phaser strokeThickness는 안팎 합이라 2배)
     const stroke = { stroke: DAILY_TEXT_STROKE.color, strokeThickness: DAILY_TEXT_STROKE.px * 2 };
     const put = (px, py, text, style) => {
-      const label = addLabel(this, px - w, py, text, { ...stroke, ...style }).setAlpha(DAILY_TEXT_ALPHA);
+      const label = addLabel(this, px - w, py, text, { fontFamily: PIXEL_FONT, ...stroke, ...style }).setAlpha(DAILY_TEXT_ALPHA);
       body.add(label);
       return label;
     };
@@ -594,7 +599,7 @@ export class HudScene extends Phaser.Scene {
       const { x, y } = this.toMini(b.mapLabel[0], b.mapLabel[1]);
       const label = addLabel(this, x, y, name, {
         size: m.label,
-        fontFamily: "Galmuri9, sans-serif",
+        fontFamily: PIXEL_FONT_SMALL, // 6~8px 글자라 도트 글꼴 유지(12/3)
         backgroundColor: "rgba(16, 24, 42, 0.78)",
         padding: { x: 2, y: 1 },
       }).setOrigin(0.5);
@@ -714,8 +719,8 @@ export class HudScene extends Phaser.Scene {
       const badge = this.add.graphics();
       const bx = x + size - 10;
       const by = y - 10;
-      badge.fillStyle(0x10182a, 1).fillRect(bx - 2, by - 2, 24, 24);
-      badge.fillStyle(0xffffff, 1).fillRect(bx, by, 20, 20);
+      badge.fillStyle(0x10182a, 1).fillRoundedRect(bx - 2, by - 2, 24, 24, 12);
+      badge.fillStyle(0xffffff, 1).fillRoundedRect(bx, by, 20, 20, 10);
       addLabel(this, bx + 10, by + 10, String(b.badge), { size: 13, color: "#d93f3f" }).setOrigin(0.5);
     }
     if (showKeys) addLabel(this, x + size / 2, y + size + 3, b.key, { size: 12, color: "#c9d4e8" }).setOrigin(0.5, 0);
@@ -799,7 +804,7 @@ export class HudScene extends Phaser.Scene {
         if (canGoToLogin({ guest: isGuest(), overlayOpen: campus.anyOverlayOpen(), activeScenes })) campus.goToLogin();
       };
       const login = guestLoginRect();
-      addButton(this, login.x, login.y, login.w, login.h, t("guestLogin"), goToLogin, { size: GUEST_LOGIN.font, border: COLOR.line, color: "#c9d4e8" });
+      addButton(this, login.x, login.y, login.w, login.h, t("guestLogin"), goToLogin, { size: GUEST_LOGIN.font, border: COLOR.line, color: TEXT.sub });
       if (isTouchDevice()) {
         // 휴대폰: 보이는 버튼보다 넓은 누르는 칸(상태창 안에서 가능한 최대)
         const touch = guestLoginTouchRect();
@@ -813,8 +818,10 @@ export class HudScene extends Phaser.Scene {
     drawPanel(g, MARGIN, MARGIN, STATUS_PANEL.w, STATUS_PANEL.student);
     addLabel(this, lv.x, lv.y, `Lv.${level}`, { size: lv.size, color: "#f2c94c" });
 
-    g.fillStyle(COLOR.shadow, 1).fillRect(bar.x, bar.y, bar.w, bar.h);
-    g.fillStyle(0x58ad66, 1).fillRect(bar.x + 2, bar.y + 2, Math.round((bar.w - 4) * Math.min(1, exp / expMax)), bar.h - 4);
+    const barR = Math.min(6, bar.h / 2);
+    g.fillStyle(COLOR.shadow, 1).fillRoundedRect(bar.x, bar.y, bar.w, bar.h, barR);
+    const expW = Math.round((bar.w - 4) * Math.min(1, exp / expMax));
+    if (expW > 0) g.fillStyle(0x58ad66, 1).fillRoundedRect(bar.x + 2, bar.y + 2, Math.max(expW, 4), bar.h - 4, Math.min(barR - 1, Math.max(expW, 4) / 2));
     addLabel(this, bar.x + bar.w / 2, bar.y + bar.h / 2, `EXP ${exp}/${expMax}`, { size: bar.font, color: "#ffffff", stroke: "#0a1020", strokeThickness: 3 }).setOrigin(0.5);
 
     // 상태창 오른쪽 위의 로그아웃 버튼. 누르면 타이틀로 돌아갑니다.

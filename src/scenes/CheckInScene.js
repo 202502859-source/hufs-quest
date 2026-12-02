@@ -77,13 +77,13 @@ export class CheckInScene extends Phaser.Scene {
       const cy = y + CELL.top;
       const mid = cx + cellW / 2;
       // 오늘 칸은 금색 테두리 + 조금 밝은 바탕
-      g.fillStyle(cell.today ? COLOR.gold : COLOR.line, 1).fillRect(cx, cy, cellW, CELL.h);
-      g.fillStyle(cell.today ? 0x22304d : 0x0e1626, 1).fillRect(cx + (cell.today ? 3 : 2), cy + (cell.today ? 3 : 2), cellW - (cell.today ? 6 : 4), CELL.h - (cell.today ? 6 : 4));
+      g.fillStyle(cell.today ? 0x22304d : 0x0e1626, 1).fillRoundedRect(cx, cy, cellW, CELL.h, 8);
+      g.lineStyle(cell.today ? 2 : 1.5, cell.today ? COLOR.gold : COLOR.line, cell.today ? 1 : 0.45).strokeRoundedRect(cx + 1, cy + 1, cellW - 2, CELL.h - 2, 7);
       const text = (dy, value, style) => add(addLabel(this, mid, cy + dy, value, style).setOrigin(0.5, 0));
       text(10, `${cell.month}/${cell.dayOfMonth}`, { size: 16, color: INK.white });
       text(32, cell.today ? `${t("checkInToday")} (${weekdays[cell.weekday]})` : `(${weekdays[cell.weekday]})`, { size: 12, color: cell.today ? INK.gold : INK.gray });
       text(56, t("checkInDay", { day: cell.day }), { size: 13, color: INK.sky });
-      text(80, t("checkInBase", { base: cell.base }), { size: 12, color: "#c9d4e8" });
+      text(80, t("checkInBase", { base: cell.base }), { size: 12, color: "#d6deeb" });
       text(98, t("checkInBonus", { bonus: cell.bonus }), { size: 12, color: cell.bonus > 0 ? INK.mint : INK.dim });
       text(120, `+${cell.exp}`, { size: 20, color: INK.gold });
       if (cell.done) text(148, t("checkInDone"), { size: 12, color: INK.mint });
@@ -91,7 +91,7 @@ export class CheckInScene extends Phaser.Scene {
 
     // 아래: 안내 한 줄과 [닫기]
     add(addLabel(this, x + CELL.pad, y + PANEL.h - 44, t("checkInNote"), { size: 13, color: INK.gray, wordWrap: { width: w - CELL.pad * 2 - CLOSE.w - 16, useAdvancedWrap: true } }));
-    const close = addButton(this, x + w - CELL.pad - CLOSE.w, y + PANEL.h - 20 - CLOSE.h, CLOSE.w, CLOSE.h, t("checkInClose"), () => this.close(), { size: 14, border: COLOR.line });
+    const close = addButton(this, x + w - CELL.pad - CLOSE.w, y + PANEL.h - 20 - CLOSE.h, CLOSE.w, CLOSE.h, t("checkInClose"), () => this.close(), { size: 14, primary: true });
     [close.g, close.text, close.zone].forEach(add);
     void lang;
   }
