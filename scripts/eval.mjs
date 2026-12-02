@@ -28,6 +28,8 @@ let suite = "legacy";
 let dataset = "original";
 let hiddenFile = null;
 let listOnly = false;
+// --out <경로>: 결과 파일을 data/eval/ 대신 이 경로에 저장(scripts/eval-repeat.mjs가 .local에 모으려고 씀). 채점에는 영향 없음.
+let outPath = null;
 
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -47,6 +49,12 @@ for (let i = 0; i < args.length; i++) {
 
     if (!hiddenFile || hiddenFile.startsWith("--")) {
       throw new Error("숨긴 문항 파일 경로가 필요합니다.");
+    }
+  } else if (arg === "--out") {
+    outPath = args[++i];
+
+    if (!outPath || outPath.startsWith("--")) {
+      throw new Error("--out 뒤에 결과 파일 경로가 필요합니다.");
     }
   } else if (arg === "--list") {
     listOnly = true;
@@ -97,7 +105,7 @@ const DELAY_MS = 6500;
 const EVAL_ENV = readEvalEnv(["ASK_EVAL_TOKEN", "VERCEL_AUTOMATION_BYPASS_SECRET"]);
 const EXTRA_HEADERS = {
   ...(EVAL_ENV.ASK_EVAL_TOKEN ? { "x-ask-eval-token": EVAL_ENV.ASK_EVAL_TOKEN } : {}),
-  ...(EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET ? { "x-vercel-protection-bypass": EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET } : {}),
+  ...(BASE !== "https://hufs-quest.vercel.app" && EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET ? { "x-vercel-protection-bypass": EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET } : {}),
 };
 
 // 터미널 환경 변수가 먼저, 없으면 .env에서 지정한 이름만 읽습니다.
@@ -267,6 +275,15 @@ const CASES = suite === "legacy"
     : [...CORE_1126, ...hiddenCases];
 
 if (listOnly) {
+  if (process.env.EVAL_REPEAT_MANIFEST === "1") {
+    if (hiddenFile || CASES.some(c => c.hidden)) {
+      throw new Error("숨긴 문항 목록 추출 금지");
+    }
+    const { questionKey } =
+      await import("./lib/evalRepeat.mjs");
+    console.log(JSON.stringify(CASES.map(questionKey)));
+    process.exit(0);
+  }
   console.log("평가 묶음:", suite);
   console.log("평가 데이터 기준:", dataset);
   console.log("전체 문항 수:", CASES.length);
@@ -378,10 +395,33 @@ console.log(`\n빠른 검색창 정확도 테스트 ${CASES.length}문항  (${BA
 console.log(`eval 토큰 ${EVAL_ENV.ASK_EVAL_TOKEN ? "사용" : "없음(IP 하루 한도 50에 걸릴 수 있음)"} · 배포 보호 우회 ${EVAL_ENV.VERCEL_AUTOMATION_BYPASS_SECRET ? "사용" : "없음"}\n`);
 
 const rows = [];
+
+const repeatDeadline = process.env.EVAL_REPEAT_DEADLINE
+  ? Number(process.env.EVAL_REPEAT_DEADLINE)
+  : null;
+
+if (
+  repeatDeadline !== null &&
+  !Number.isFinite(repeatDeadline)
+) throw new Error("잘못된 반복 평가 마감 시각");
+
+const { canStartEvalRequest } =
+  await import("./lib/evalRepeat.mjs");
+
 for (const [i, c] of CASES.entries()) {
+  if (!canStartEvalRequest(repeatDeadline)) {
+    console.log("마감 시간 보호: 남은 문항 호출 중단");
+    break;
+  }
+
   let r;
   try {
-    r = await ask(c.q, c.lang || "ko");
+    // (12/01 추가) 요청이 AbortSignal과 상관없이 멈추는 경우(20:58 · 17:11 두 번 발생) 35초 뒤 시간 초과로 넘어갑니다. 채점은 그대로.
+    let hardTimer;
+    r = await Promise.race([
+      ask(c.q, c.lang || "ko"),
+      new Promise((_, reject) => { hardTimer = setTimeout(() => reject(new Error("hard timeout 35s")), 35000); }),
+    ]).finally(() => clearTimeout(hardTimer));
   } catch (err) {
     r = { status: 0, ms: 0, answer: `오류: ${err.message}` };
   }
@@ -622,11 +662,15 @@ let filename = `${stamp}.json`;
 let suffix = 1;
 let outUrl = new URL(`../data/eval/${filename}`, import.meta.url);
 
-while (existsSync(outUrl)) {
+while (!outPath && existsSync(outUrl)) {
   filename = `${stamp}-${suffix++}.json`;
   outUrl = new URL(`../data/eval/${filename}`, import.meta.url);
 }
-await mkdir(new URL("../data/eval/", import.meta.url), { recursive: true });
+if (outPath) {
+  outUrl = outPath;
+} else {
+  await mkdir(new URL("../data/eval/", import.meta.url), { recursive: true });
+}
 
 await writeFile(
   outUrl,
@@ -652,4 +696,4 @@ await writeFile(
   }, null, 2)}\n`,
   { flag: "wx" }
 );
-console.log(`\n결과 저장 → data/eval/${filename}\n`);
+console.log(`\n결과 저장 → ${outPath || `data/eval/${filename}`}\n`);
