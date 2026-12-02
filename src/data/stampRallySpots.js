@@ -14,7 +14,9 @@ import { STAMP_RALLY_IDS } from "../../shared/stampRally.js";
  *   예전(RALLY_SPOTS_BEFORE)의 1.5배(BOOTH_SIGN_DISTANCE_RATIO)에 가장 가까운 자리.
  *   조건: 바닥 전체가 걸을 수 있는 칸이고 차도 · 건널목 · 주차장이 아님, 문 앞 칸 · 팻말을 덮지 않음,
  *   부스 앞에서 말을 걸 자리가 있음, 길을 끊지 않음, 요구된 통로(PASSAGES) 선 밖.
- * - 그림 크기는 예전의 80%(SIGN_SCALE · BOOTH_SCALE). 충돌 칸 · 그림 칸도 같은 배율.
+ * - 그림 크기: 팻말은 예전의 80%(SIGN_SCALE), 부스는 72%(BOOTH_SCALE — 12/2 19차에 80%에서 10% 더 줄임). 충돌 칸 · 그림 칸도 같은 배율.
+ * - 12/2 19차: 부스 자리를 BOOTH_PINNED에 고정했습니다(배율을 바꾸면 탐색 결과가 움직이는 것을 막음).
+ *   국제학사 및 학생회관(union) 부스만 새 그림체에서 잔디광장 쪽(문 오른쪽, 팻말 옆 잔디)으로 옮겼습니다 — 사회과학관 부스로 헷갈린다는 의견.
  * 맵 다각형 · 충돌 판정 격자는 바꾸지 않습니다. 부스 · 팻말은 CampusScene이 이동할 때만 막습니다.
  */
 const FACE = {
@@ -25,7 +27,7 @@ const FACE = {
 };
 
 export const SIGN_SCALE = 0.8;
-export const BOOTH_SCALE = 0.8;
+export const BOOTH_SCALE = 0.72;
 // 80%로 줄이기 전 크기(자리 기준 px)
 export const SIGN_FULL = { halfW: 28, top: 24, foot: 8, blockHalfW: FEET.right, blockTop: FEET.top, blockBottom: FEET.bottom };
 export const BOOTH_FULL = { base: { left: -20, right: 20, top: -8, bottom: 5 }, artHalfW: 34, artTop: 52, artBottom: 8, talkDy: 14 };
@@ -214,7 +216,7 @@ export const distanceBefore = (id) => {
   return Math.hypot(b.sign[0] - b.booth[0], b.sign[1] - b.booth[1]);
 };
 
-function boothUsable(spot, sign) {
+export function boothUsable(spot, sign) {
   const r = boothRect(spot);
   for (let y = r.y0; y <= r.y1; y += 2) {
     for (let x = r.x0; x <= r.x1; x += 2) {
@@ -250,6 +252,30 @@ function boothSpot(front, face, sign, target) {
   return best;
 }
 
+/*
+ * 부스 자리 고정(12/2 19차). 값은 배율 80% 때 탐색(boothSpot)이 고른 자리 그대로이고, union의 새 그림체 자리만 손으로 옮겼습니다.
+ * 고정 자리가 조건(boothUsable)에 맞지 않게 되면(맵이 바뀐 경우) 예전처럼 탐색으로 돌아갑니다.
+ * union(새 그림체): 문(570, 588)의 오른쪽 · 팻말 옆, 잔디광장 북서쪽 모서리 잔디. 팻말과 같은 쪽이고 거리가 1.5배 목표보다 짧습니다(의도한 예외).
+ */
+export const BOOTH_PINNED = {
+  library: { default: [682, 1050], b: [682, 1050] },
+  union: { default: [550, 654], b: [658, 590] },
+  main: { default: [1010, 614], b: [1018, 606] },
+  humanities: { default: [1170, 302], b: [1170, 302] },
+};
+// 일부러 "문 반대쪽 · 1.5배" 규칙 밖에 둔 부스(테스트 · 보고용)
+export const BOOTH_MOVED_BY_HAND = MAP_VARIANT === "b" ? ["union"] : [];
+
+function pinnedBooth(id, front, face, sign) {
+  const pin = BOOTH_PINNED[id]?.[MAP_VARIANT === "b" ? "b" : "default"];
+  if (!pin) return null;
+  const spot = { x: pin[0], y: pin[1] };
+  if (!boothUsable(spot, sign)) return null;
+  const { along, out } = FACE[face];
+  const dx = spot.x - front.x, dy = spot.y - front.y;
+  return { ...spot, side: Math.sign(dx * along[0] + dy * along[1]), along: Math.abs(dx * along[0] + dy * along[1]), out: dx * out[0] + dy * out[1], distance: Math.hypot(spot.x - sign.x, spot.y - sign.y) };
+}
+
 const cache = new Map();
 // 스탬프 랠리 건물의 { sign, booth: {x, y, side, along, out, distance, target} } 또는 null(대상이 아니거나 자리를 못 찾음)
 export function rallySpotsOf(building) {
@@ -261,8 +287,8 @@ export function rallySpotsOf(building) {
   let found = null;
   if (front && face && sign) {
     const target = distanceBefore(building.id) * BOOTH_SIGN_DISTANCE_RATIO;
-    const booth = boothSpot(front, face, sign, target);
-    if (booth) found = { sign, booth: { x: booth.x, y: booth.y, side: -sign.side, along: booth.along, out: booth.out, distance: booth.distance, target } };
+    const booth = pinnedBooth(building.id, front, face, sign) ?? boothSpot(front, face, sign, target);
+    if (booth) found = { sign, booth: { x: booth.x, y: booth.y, side: booth.side ?? -sign.side, along: booth.along, out: booth.out, distance: booth.distance, target } };
   }
   cache.set(building.id, found);
   return found;
@@ -274,7 +300,7 @@ export const rallyStops = () =>
     return { id, building, ...(rallySpotsOf(building) ?? { sign: null, booth: null }) };
   });
 
-// 1.5배를 못 맞춘 건물(가장 가까운 자리로 둠). 보고 · 테스트용
+// 1.5배를 못 맞춘 건물(가장 가까운 자리로 두었거나, 손으로 옮긴 부스 BOOTH_MOVED_BY_HAND). 보고 · 테스트용
 export const boothDistanceExceptions = () =>
   rallyStops()
     .filter((s) => s.booth && Math.abs(s.booth.distance - s.booth.target) > BOOTH_SIGN_DISTANCE_TOLERANCE)

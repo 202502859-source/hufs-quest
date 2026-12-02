@@ -20,7 +20,7 @@ import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { STREAK_BURST_MS, addStreakBurst } from "../ui/streakBurst.js";
 import { SMALL_TOAST_LABELS, stampRewardText } from "../rewardText.js";
-import { HERE_COLOR, drawQuizDot } from "../ui/quizDot.js";
+import { BOOTH_DOT, DAILY_LEGEND, HERE_COLOR, QUIZ_DOT, QUIZ_DOT_RADIUS, drawBoothDot, drawQuizDot } from "../ui/quizDot.js";
 
 // 미니맵 · 일일 퀘스트 창 자리는 src/ui/hudLayout.js hudSideLayout(11/27: 오른쪽 위, 미니맵 PC 232px · 휴대폰 194px).
 // 휴대폰 방향키 자리는 src/ui/firstScreen.js padLayout(왼쪽 위 상태창의 가로 정중앙 x에 맞춤).
@@ -29,7 +29,6 @@ const MINIMAP_LABEL_FIRST = ["library", "union", "main", "humanities", "gatehous
 const DAILY_ANIM_MS = 200; // 일일 퀘스트 창 접기 · 펴기
 const DAILY_CHECK_MS = 30_000; // 한국 시간 자정을 넘겼는지 확인하는 간격(1분 안에 도장 · 카운트가 0으로)
 const BOOTH_BLINK_MS = 2500; // 다음 부스 위치 깜빡임
-const BOOTH_DOT_COLOR = 0x2f6fd0; // 부스 지붕과 같은 파란색
 const DAILY_TOAST = { stamp: 14, complete: 16 }; // 스탬프 획득 · 완주 알림 글자(보상 알림 20px보다 작게)
 const PAD_ALPHA = 0.55;
 const REWARD_TOAST_MS = 2500;
@@ -393,7 +392,14 @@ export class HudScene extends Phaser.Scene {
     const guest = isGuest();
     const done = daily.rallyDone || daily.stamps.length >= STAMP_TOTAL;
 
-    put(rows.rallyLabel.x, rows.rallyLabel.y, t("dailyRally"), { size: DAILY_FONT.row, color: "#ffffff" });
+    // 범례(12/2 19차): 줄 이름 옆에 지도(미니맵)와 같은 표식을 하나씩 — 스탬프 랠리 = 부스 점(파란 네모), 일일 퀴즈 = 노란 원. 미니맵과 같은 함수 · 같은 배율.
+    const legend = this.add.graphics().setAlpha(DAILY_TEXT_ALPHA);
+    body.add(legend);
+    const dotK = this.minimap?.dot ?? layout.dot ?? 1;
+    const legendAt = (label, half) => ({ x: Math.round(label.x + label.width + DAILY_LEGEND.gap + half), y: Math.round(label.y + label.height / 2) });
+    const rallyLabel = put(rows.rallyLabel.x, rows.rallyLabel.y, t("dailyRally"), { size: DAILY_FONT.row, color: "#ffffff" });
+    const rallyMark = legendAt(rallyLabel, (BOOTH_DOT.edgeSize * dotK) / 2);
+    drawBoothDot(legend, rallyMark.x, rallyMark.y, dotK);
     const next = nextStop();
     const nextInfo = next ? buildingInfo(next) : null;
     const nextText = done
@@ -415,7 +421,10 @@ export class HudScene extends Phaser.Scene {
     });
     this.stampAnim = null;
 
-    put(rows.quizLabel.x, rows.quizLabel.y, t("dailyQuiz"), { size: DAILY_FONT.row, color: "#ffffff" });
+    const quizLabel = put(rows.quizLabel.x, rows.quizLabel.y, t("dailyQuiz"), { size: DAILY_FONT.row, color: "#ffffff" });
+    const quizMark = legendAt(quizLabel, QUIZ_DOT_RADIUS * dotK + QUIZ_DOT.edgePx);
+    drawQuizDot(legend, quizMark.x, quizMark.y, dotK);
+    this.dailyLegend = { rally: rallyMark, quiz: quizMark, k: dotK };
     // 12/2: 보너스(+50)를 없애 진행 표시(n/5)만 남깁니다. 다 채우면 "오늘 5개 완료!"
     const quizDone = daily.quizCorrect >= daily.quizGoal;
     const quizText = quizDone ? t("dailyQuizDone", { goal: daily.quizGoal }) : t("dailyQuizCount", { n: daily.quizCorrect, goal: daily.quizGoal });
@@ -544,8 +553,7 @@ export class HudScene extends Phaser.Scene {
       .filter((b) => b.booth && !session.daily.stamps.includes(b.id))
       .forEach((b) => {
         const p = this.toMini(b.booth.x, b.booth.y);
-        boothDots.fillStyle(0xffffff, 1).fillRect(p.x - 3 * k, p.y - 3 * k, 6 * k, 6 * k);
-        boothDots.fillStyle(BOOTH_DOT_COLOR, 1).fillRect(p.x - 2 * k, p.y - 2 * k, 4 * k, 4 * k);
+        drawBoothDot(boothDots, p.x, p.y, k); // 흰 네모 안 파란 네모(src/ui/quizDot.js, 일일 퀘스트 창 범례와 같은 함수)
       });
     this.boothBlink = this.add.rectangle(0, 0, 12 * k, 12 * k).setStrokeStyle(2, 0xffe14d).setVisible(false);
 
