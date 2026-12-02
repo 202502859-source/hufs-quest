@@ -130,13 +130,13 @@ test("묶음 항목: 층 목록 → 동아리방 → 그림촌 상세 → 뒤로
   assert.deepEqual(view, { group: index, item: null });
   let r = resolveView(info.offices, view);
   assert.equal(r.kind, "group");
-  assert.deepEqual(r.children.slice(0, 2).map((c) => childLabel(c, "ko")), ["산악부(304-1호)", "그림촌(312호)"]);
+  assert.deepEqual(r.children.slice(0, 2).map((c) => childLabel(c, "ko")), ["산악부(304-1호)", "그림촌(312-1호)"]);
   assert.equal(crumbs(info.name, info.offices, view, "ko"), "국제학사 및 학생회관 › 3층 › 동아리방");
   view = openChild(view, 1);
   r = resolveView(info.offices, view);
   assert.equal(r.kind, "detail");
   assert.equal(r.office.name.ko, "그림촌");
-  assert.equal(locationText(r.office, "ko"), "312호");
+  assert.equal(locationText(r.office, "ko"), "312-1호");
   assert.equal(crumbs(info.name, info.offices, view, "ko"), "국제학사 및 학생회관 › 3층 › 동아리방 › 그림촌");
   view = backView(view);
   assert.deepEqual(view, { group: index, item: null });
@@ -158,4 +158,37 @@ test("묶음 항목: 본관 3층 서양어대학 → 노어과 상세(호실 · 
   const plain = info.offices.findIndex((x) => x.name.ko === "정보시스템팀");
   assert.deepEqual(openItem(info.offices, plain), { group: null, item: plain });
   assert.equal(crumbs(info.name, info.offices, openItem(info.offices, plain), "ko"), "본관 › 4층");
+});
+
+// 12/2: 시설 안내 창 세 화면(목록 · 묶음 · 상세) 맨 아래 고정 안내. officeOverlay.js는 CSS를 불러와 node에서 열 수 없어 소스 글자로 확인합니다(mapReport.test.js와 같은 방식)
+test("12/2 시설 안내 창: 고정 안내 문구(officeDisclaimer) 한/영이 있고, renderList · renderGroup · renderDetail 모두 footer 아래 줄로 붙임", async () => {
+  const { setLang, t } = await import("../src/state.js");
+  setLang("ko");
+  assert.equal(t("officeDisclaimer"), "학생들이 자주 찾는 시설만 포함했으며, 실제와 다를 수 있으므로 참고용으로 사용하세요.");
+  setLang("en");
+  assert.equal(t("officeDisclaimer"), "Only facilities students often visit are listed. Details may differ from the actual building, so use this for reference only.");
+  setLang("ko");
+  for (const text of [t("officeDisclaimer")]) assert.ok(!text.includes("*"), "별표는 글자로 넣지 않음(기울임은 CSS)");
+
+  const { readFileSync } = await import("node:fs");
+  const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+  const src = read("../src/ui/officeOverlay.js");
+  // 화면별 안내 다음에 문구를 span으로 덧붙이는 함수(textContent로만)
+  assert.match(src, /export const setOfficeFooter = \(footer, hintKey\) => \{\s*footer\.textContent = t\(hintKey\);\s*footer\.append\(el\("span", "ho-disclaimer", t\("officeDisclaimer"\)\)\);/);
+  const body = (name) => {
+    const start = src.indexOf(`const ${name} = (`);
+    assert.ok(start > 0, name);
+    const next = src.slice(start + 10).search(/\r?\n  const \w+ = /);
+    return src.slice(start, next < 0 ? undefined : start + 10 + next);
+  };
+  assert.match(body("renderList"), /setOfficeFooter\(footer, "officeListHint"\)/);
+  assert.match(body("renderGroup"), /setOfficeFooter\(footer, "officeListHint"\)/);
+  assert.match(body("renderDetail"), /setOfficeFooter\(footer, "officeHoursNote"\)/);
+  // footer 글자를 직접 덮어쓰는 곳은 setOfficeFooter 안 한 군데뿐, innerHTML 없음
+  assert.equal(src.match(/footer\.textContent =/g).length, 1);
+  assert.doesNotMatch(src, /innerHTML|insertAdjacentHTML|outerHTML/);
+  // 공용 틀은 그대로(footer는 p 하나), 모양은 기울임 · 흐린 색
+  assert.match(read("../src/ui/hudOverlay.js"), /const footer = el\("p", "ho-footer"\);/);
+  assert.doesNotMatch(read("../src/ui/hudOverlay.js"), /officeDisclaimer|ho-disclaimer/);
+  assert.match(read("../src/ui/hudOverlay.css"), /\.ho-disclaimer \{[^}]*font-style: italic;/);
 });

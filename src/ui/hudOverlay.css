@@ -37,6 +37,8 @@
 .ho-lines li { margin: 0.1em 0; }
 .ho-report { margin: 0.9em 1em; color: #ff8f92; text-decoration: none; }
 .ho-report-open { margin-top: 0; }
+/* 시설 안내 창 맨 아래 고정 안내(12/2, officeOverlay.js setOfficeFooter). footer 글자보다 조금 작게, 기울임, 흐린 색 */
+.ho-disclaimer { display: block; margin-top: 0.3em; font-size: 0.92em; font-style: italic; color: #8391ab; line-height: 1.35; }
 /* 지도 신고 폼(mapReportOverlay.js). 칸은 창 너비에 맞춰 1~3열로 접힘(휴대폰 가로 화면에서도 넘치지 않게) */
 .ho-form-wrap { padding: 0.8em 1em 1em; }
 .ho-form-notice { margin: 0 0 0.6em; font-size: 0.88em; line-height: 1.45; color: #c9d4e8; word-break: keep-all; }

@@ -507,8 +507,8 @@ export const QUIZ = [
     },
     answer: true,
     explain: {
-      ko: "맞아요. 국제학사 1층 114호 원스톱서비스센터 앞에 있고, 08:00~20:00에 이용할 수 있어요.",
-      en: "Correct. It is in front of Room 114 on the 1st floor of the International Dormitory, available 08:00–20:00.",
+      ko: "맞아요. 국제학사 1층 118호 원스톱서비스센터 앞에 있고, 08:00~20:00에 이용할 수 있어요.",
+      en: "Correct. It is in front of Room 118 on the 1st floor of the International Dormitory, available 08:00–20:00.",
     },
     source: SRC.certificate,
   },
@@ -847,8 +847,8 @@ export const QUIZ = [
     },
     answer: true,
     explain: {
-      ko: "맞아요. 2026년 서울캠퍼스 총학생회는 제60대 총학생회 '선명'이고, 국제학사 450호에 있어요.",
-      en: "Correct. The 60th student council 'Seonmyeong' runs in 2026, located in Room 450 of the International Dormitory.",
+      ko: "맞아요. 2026년 서울캠퍼스 총학생회는 제60대 총학생회 '선명'이고, 국제학사 4층에 있어요.",
+      en: "Correct. The 60th student council 'Seonmyeong' runs in 2026, located on the 4th floor of the International Dormitory.",
     },
     source: SRC.council,
   },

@@ -442,6 +442,11 @@ const STRINGS = {
   officeDetails: { ko: "주요 기능 · 지원 사업", en: "Services & programs" },
   officeSource: { ko: "출처", en: "Source" },
   officeHoursNote: { ko: "운영시간은 학사일정에 따라 바뀔 수 있어요.", en: "Hours may change with the academic calendar." },
+  // 12/2: 시설 안내 창(목록 · 묶음 · 상세) 맨 아래 고정 안내(officeOverlay.js, 기울임 · 흐린 색 .ho-disclaimer)
+  officeDisclaimer: {
+    ko: "학생들이 자주 찾는 시설만 포함했으며, 실제와 다를 수 있으므로 참고용으로 사용하세요.",
+    en: "Only facilities students often visit are listed. Details may differ from the actual building, so use this for reference only.",
+  },
 };
 
 // 문구 안의 {이름}은 vars 값으로 바꿉니다. 예: t("quizCap", { cap: 50 })
