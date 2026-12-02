@@ -224,11 +224,13 @@ const kwa = (dept, room) => space(`${dept} 과방`, room, ...KIND.kwa);
 const councilRoom = (unit, room, extra) => space(`${unit} 학생회실`, room, ...KIND.council, extra);
 // 층마다 묶음 한 줄(동아리방 묶음과 같은 방식, 하위 목록은 호실 오름차순)
 const GROUP_1202 = {
-  college: ["단과대학 · 학과 공간", "College and department rooms", "학생회실 · 과방 · 세미나실", "student council, department and seminar rooms"],
-  bodies: ["학생자치기구 · 단체", "Student bodies and groups", "학생자치기구 · 단체 · 학내언론", "student bodies, groups and campus media"],
+  college: ["단과대학 · 학과 공간", "College and department rooms", "학생회실 · 과방 등", "student council, department and other rooms"],
+  bodies: ["학생자치기구 · 단체", "Student bodies and groups", "학생자치기구 · 단체 공간", "student body and group rooms"],
 };
-const group1202 = (kind, floor, items) => {
-  const [ko, en, doesKo, doesEn] = GROUP_1202[kind];
+// does: 묶음 설명을 바꿀 때 [ko, en](예: Minerva B2는 단과대학 동아리실만 있어 "단과대학 동아리실")
+const group1202 = (kind, floor, items, does = null) => {
+  const [ko, en, groupKo, groupEn] = GROUP_1202[kind];
+  const [doesKo, doesEn] = does ?? [groupKo, groupEn];
   return o(ko, en, floor, null, `${doesKo} ${items.length}곳`, `${items.length} ${doesEn}`, "team1202", {
     ...OFFICE,
     children: items.sort(byRoom),
@@ -1483,7 +1485,7 @@ export const BUILDING_INFO = {
         space("상경대학 동아리실(맥박)", "B2-08", ...KIND.collegeClub),
         space("서양어대학 동아리실", "B2-10", ...KIND.collegeClub),
         space("영어대학 동아리실(크림슨레드)", "B2-12", ...KIND.collegeClub),
-      ]),
+      ], ["단과대학 동아리실", "college club rooms"]),
       group1202("bodies", "B2", [
         space("동아리연합회 세미나실", "B2-02", ...KIND.seminar),
         space("동아리연합회 세미나실", "B2-04", ...KIND.seminar),
