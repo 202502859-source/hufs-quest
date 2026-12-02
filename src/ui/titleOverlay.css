@@ -1,0 +1,33 @@
+/*
+ * 타이틀 화면(src/ui/titleOverlay.js). 길이는 모두 --u(게임 960×540의 1칸이 화면에서 차지하는 css px)의 배수입니다.
+ * 시안(1920×1080)은 --u = 2일 때의 모습입니다.
+ */
+.title-screen { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #10182a; font-family: Pretendard, sans-serif; color: #ffffff; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.title-screen[hidden] { display: none; }
+/* 배경 사진: 화면 전체를 꽉 채우고 넘치는 쪽은 잘라 냅니다. 해상도가 낮아(600×324) 살짝 흐리게 하고, 흐려진 가장자리가 보이지 않게 조금 키웁니다. */
+.title-bg { position: absolute; inset: 0; background: url("/title/main-hall.jpg") center / cover no-repeat; filter: blur(max(2px, calc(var(--u) * 2))); transform: scale(1.05); }
+/* 남색 반투명 덮개: 위아래가 더 어둡습니다. */
+.title-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16, 24, 42, 0.8) 0%, rgba(16, 24, 42, 0.62) 32%, rgba(16, 24, 42, 0.64) 66%, rgba(16, 24, 42, 0.82) 100%); }
+/* 게임 화면(캔버스) 자리 — 위치 · 크기는 코드가 맞춥니다. */
+.title-stage { position: absolute; box-sizing: border-box; padding-top: calc(var(--u) * 18); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.title-name { margin: 0; font-size: calc(var(--u) * 76); font-weight: 900; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 10) rgba(4, 8, 18, 0.55); }
+.title-name .hufs { color: #f2c94c; }
+.title-sub { display: flex; align-items: center; gap: calc(var(--u) * 16); margin: calc(var(--u) * 18) 0 0; font-size: calc(var(--u) * 23); font-weight: 600; line-height: 1; color: #f6dd92; white-space: nowrap; }
+.title-sub::before, .title-sub::after { content: ""; width: calc(var(--u) * 50); height: max(1px, calc(var(--u) * 1)); background: rgba(246, 221, 146, 0.6); }
+.title-tag { margin: calc(var(--u) * 16) 0 0; font-size: max(11px, calc(var(--u) * 17.5)); font-weight: 400; line-height: 1; color: #d5dbe6; white-space: nowrap; }
+.title-btn { box-sizing: border-box; width: calc(var(--u) * 310); height: calc(var(--u) * 52); padding: 0; font: inherit; font-size: calc(var(--u) * 20); font-weight: 700; border-radius: calc(var(--u) * 8); cursor: pointer; }
+.title-btn.primary { margin-top: calc(var(--u) * 36); color: #10182a; background: #f2c94c; border: 0; box-shadow: 0 calc(var(--u) * 3) 0 rgba(4, 8, 18, 0.45); }
+.title-btn.primary:hover { background: #f7d76e; }
+.title-btn.ghost { margin-top: calc(var(--u) * 13); color: #ffffff; background: rgba(255, 255, 255, 0.06); border: max(1px, calc(var(--u) * 1.5)) solid rgba(255, 255, 255, 0.75); }
+.title-btn.ghost:hover { background: rgba(255, 255, 255, 0.16); }
+.title-btn:active { transform: translateY(calc(var(--u) * 1)); }
+.title-note { display: flex; align-items: center; gap: calc(var(--u) * 6); margin: calc(var(--u) * 25) 0 0; font-size: max(11px, calc(var(--u) * 13)); line-height: 1; color: #c9d4e8; white-space: nowrap; }
+.title-dot { flex: none; width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; background: #4cd17a; }
+/* 진행 기록 불러오는 중 · 실패 문구. 자리를 미리 잡아 두어 나타나도 위 글자가 밀리지 않습니다. */
+.title-status { min-height: 1.2em; margin: calc(var(--u) * 12) 0 0; font-size: max(12px, calc(var(--u) * 15)); font-weight: 600; line-height: 1.2; color: #f2c94c; white-space: nowrap; }
+.title-status.failed { color: #ff9a9a; }
+/* KO/EN: 오른쪽 위 알약 모양. 휴대폰에서도 누를 수 있게 최소 크기를 둡니다. */
+.title-lang { position: absolute; top: calc(var(--u) * 20); right: calc(var(--u) * 22); display: flex; gap: calc(var(--u) * 7.5); }
+.title-lang button { box-sizing: border-box; min-width: max(44px, calc(var(--u) * 48)); height: max(28px, calc(var(--u) * 26.5)); padding: 0; font: inherit; font-size: max(12px, calc(var(--u) * 13.5)); font-weight: 700; color: #ffffff; background: rgba(16, 24, 42, 0.35); border: max(1px, calc(var(--u) * 1)) solid rgba(255, 255, 255, 0.6); border-radius: 999px; cursor: pointer; }
+.title-lang button[aria-pressed="true"] { color: #10182a; background: #f2c94c; border-color: #f2c94c; }
+.title-screen :focus-visible { outline: 2px solid #9fd0ff; outline-offset: 2px; }

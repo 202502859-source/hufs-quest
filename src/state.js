@@ -133,11 +133,12 @@ export function gainExp(amount) {
 }
 
 const STRINGS = {
-  title: { ko: "HUFS Quest", en: "HUFS Quest" },
-  subtitle: { ko: "걸어 다니며 만나는 한국외대 서울캠퍼스 학사 정보", en: "Discover HUFS Seoul Campus academics on foot" },
+  title: { ko: "HUFS All in One", en: "HUFS All in One" },
+  titleTagline: { ko: "캠퍼스 게이미피케이션", en: "Campus Gamification" },
+  subtitle: { ko: "직접 걸어 다니며 만나는 한국외대 서울캠퍼스 학사 정보", en: "Walk the HUFS Seoul Campus and discover academic info" },
   studentLogin: { ko: "재학생 로그인", en: "Student Login" },
   guestBrowse: { ko: "게스트로 둘러보기", en: "Browse as Guest" },
-  demoNote: { ko: "대회 시연용 프로토타입", en: "Competition prototype" },
+  liveNote: { ko: "실서비스 운영 중", en: "Live service" },
   demoNoteMockLogin: { ko: "가짜 로그인(메일을 보내지 않음)", en: "Mock login (no email is sent)" },
   // 학교 이메일 로그인 창
   loginTitle: { ko: "재학생 로그인", en: "Student Login" },
@@ -370,8 +371,8 @@ const STRINGS = {
   tutHintKey: { ko: "스페이스바로 넘기기", en: "Press Space to continue" },
   tutHintTouch: { ko: "화면을 눌러 넘기기", en: "Tap to continue" },
   tutGuestExp: { ko: "(경험치는 로그인하면 받아요)", en: "(Log in to earn EXP)" },
-  tutMove: { ko: "안녕하세요! HUFS Quest에 오신 걸 환영해요. 저는 캠퍼스 길잡이예요. 키보드 방향키로 캠퍼스를 걸어 다닐 수 있어요.", en: "Hi! Welcome to HUFS Quest. I'm your campus guide. Use the arrow keys to walk around the campus." },
-  tutMoveTouch: { ko: "안녕하세요! HUFS Quest에 오신 걸 환영해요. 저는 캠퍼스 길잡이예요. 왼쪽 아래 방향 버튼으로 캠퍼스를 걸어 다닐 수 있어요.", en: "Hi! Welcome to HUFS Quest. I'm your campus guide. Use the direction buttons at the bottom left to walk around the campus." },
+  tutMove: { ko: "안녕하세요! HUFS All in One에 오신 걸 환영해요. 저는 캠퍼스 길잡이예요. 키보드 방향키로 캠퍼스를 걸어 다닐 수 있어요.", en: "Hi! Welcome to HUFS All in One. I'm your campus guide. Use the arrow keys to walk around the campus." },
+  tutMoveTouch: { ko: "안녕하세요! HUFS All in One에 오신 걸 환영해요. 저는 캠퍼스 길잡이예요. 왼쪽 아래 방향 버튼으로 캠퍼스를 걸어 다닐 수 있어요.", en: "Hi! Welcome to HUFS All in One. I'm your campus guide. Use the direction buttons at the bottom left to walk around the campus." },
   tutStatus: { ko: "왼쪽 위는 상태창이에요. 지금 레벨과 경험치가 보여요. 경험치 막대가 다 차면 레벨이 올라요.", en: "The top left is your status panel. It shows your level and EXP. Fill the EXP bar to level up." },
   tutStatusGuest: { ko: "왼쪽 위는 상태창이에요. 로그인하면 레벨과 경험치가 여기에 보여요. [로그인하기]를 누르면 학교 메일로 로그인할 수 있어요.", en: "The top left is your status panel. Log in to see your level and EXP here. Press [Log in] to sign in with your school email." },
   tutStatusExp: { ko: "(레벨마다 필요한 경험치가 {levelStep}씩 늘어요)", en: "(Each level needs {levelStep} more EXP)" },

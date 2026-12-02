@@ -1,17 +1,19 @@
 import Phaser from "phaser";
 import { registerTextures } from "../gfx/textures.js";
-import { PLAYER_ATLAS, playerOptions, scenePlayerLayout } from "../gfx/playerSprite.js";
+import { PLAYER_ATLAS, playerOptions } from "../gfx/playerSprite.js";
 import { bakedProps, preloadMapPropsB } from "../gfx/mapPropsB.js";
 import { preloadCampusBake, prepaintCampusV2 } from "../gfx/campusV2Texture.js";
 import { WORLD } from "../data/world.js";
 import { AUTH_MODE, restoreSession, signOut } from "../data/auth.js";
 import { checkIn, getProgress } from "../data/progressApi.js";
-import { applyProgress, onLangChange, session, t } from "../state.js";
+import { applyProgress, session } from "../state.js";
 import { createLoginOverlay } from "../ui/loginOverlay.js";
-import { COLOR, addButton, addLabel, addLangButtons, centerLayout } from "../ui/widgets.js";
+import { createTitleOverlay } from "../ui/titleOverlay.js";
 
 // 로그인 창은 게임 전체에서 하나만 만들어 다시 씁니다(로그아웃 후 타이틀로 돌아와도 같은 창).
 let loginOverlay = null;
+// 타이틀 화면(사진 배경 · 글자 · 버튼)도 HTML로 하나만 만들어 다시 씁니다(src/ui/titleOverlay.js). 이 장면은 그림을 그리지 않습니다.
+let titleOverlay = null;
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -34,14 +36,14 @@ export class TitleScene extends Phaser.Scene {
     if (!this.textures.exists("tiles")) registerTextures(this);
     // 새 그림체(?mapStyle=b)의 맵: 미리 구운 그림을 못 불러왔을 때만, 타이틀 화면이 떠 있는 동안 조금씩 미리 그려 둡니다(기본 그림은 해당 없음)
     if (WORLD.version === "v2") prepaintCampusV2(this, () => bakedProps(this));
-    centerLayout(this);
     this.starting = false;
-    this.statusKey = null; // 진행 기록을 불러오는 중이거나 실패했을 때 보여 줄 문구
-    this.dirty = true;
-    const off = onLangChange(() => {
-      this.dirty = true;
+    titleOverlay ??= createTitleOverlay(this.game, {
+      onStudent: () => this.scene.get("Title").begin("student"),
+      onGuest: () => this.scene.get("Title").begin("guest"),
     });
-    this.events.once("shutdown", off);
+    this.setStatus(null);
+    titleOverlay.show();
+    this.events.once("shutdown", () => titleOverlay.hide());
 
     loginOverlay ??= createLoginOverlay(this.game, {
       onSuccess: () => this.scene.get("Title").startStudent(),
@@ -63,44 +65,10 @@ export class TitleScene extends Phaser.Scene {
     });
   }
 
-  // 버튼을 누르는 중에 지우지 않도록 언어 변경은 다음 프레임에 다시 그립니다.
-  update() {
-    if (this.dirty) this.render();
-  }
-
-  render() {
-    this.dirty = false;
-    this.children.removeAll(true);
-    const cx = 480;
-
-    // 잔디 위에 건물과 주인공이 있는 단순한 배경입니다. 화면이 넓어져도 끝까지 이어지게 그립니다.
-    const g = this.add.graphics();
-    g.fillStyle(0x6fb35a, 1).fillRect(-600, 440, 2160, 500);
-    g.fillStyle(0xd9c9a3, 1).fillRect(-600, 488, 2160, 24);
-    [[60, 340, 150, 100, 0x2f4d7c], [230, 370, 110, 70, 0xa5533f], [620, 360, 130, 80, 0x5d6d7c], [770, 330, 140, 110, 0x2f4d7c]].forEach(([x, y, w, h, roof]) => {
-      g.fillStyle(0xe9e0cd, 1).fillRect(x, y, w, h);
-      g.fillStyle(roof, 1).fillRect(x, y, w, h * 0.45);
-      g.fillStyle(0x39506b, 1);
-      for (let wx = x + 12; wx < x + w - 16; wx += 28) g.fillRect(wx, y + h * 0.6, 14, 14);
-    });
-
-    addLabel(this, cx, 96, t("title"), { size: 64, color: "#f2c94c" }).setOrigin(0.5).setFontFamily("Galmuri9, sans-serif");
-    addLabel(this, cx, 156, t("subtitle"), { size: 20 }).setOrigin(0.5);
-
-    addButton(this, cx - 150, 196, 300, 56, t("studentLogin"), () => this.begin("student"), { size: 22, color: "#f2c94c" });
-    addButton(this, cx - 150, 264, 300, 56, t("guestBrowse"), () => this.begin("guest"), { size: 22, border: COLOR.line });
-    const note = AUTH_MODE === "mock" ? `${t("demoNote")} · ${t("demoNoteMockLogin")}` : t("demoNote");
-    addLabel(this, cx, 346, note, { size: 14, color: "#a9b6cf" }).setOrigin(0.5);
-    if (this.statusKey) {
-      const failed = this.statusKey !== "progressLoading";
-      addLabel(this, cx, 376, t(this.statusKey), { size: 16, color: failed ? "#ff9a9a" : "#f2c94c" }).setOrigin(0.5);
-    }
-
-    const look = scenePlayerLayout(this);
-    const hero = this.add.sprite(cx, 468, "player", look.idle.down).setScale(64 / look.size); // 어떤 그림이든 화면에서 64px
-    hero.anims.play("walk-down");
-
-    addLangButtons(this, 948, 12);
+  // 진행 기록을 불러오는 중이거나 실패했을 때 타이틀 화면 아래에 보여 줄 문구
+  setStatus(key) {
+    this.statusKey = key;
+    titleOverlay.setStatus(key);
   }
 
   begin(mode) {
@@ -111,8 +79,7 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
     // 재학생: 학교 이메일 인증 코드 로그인 창을 엽니다. 로그인하면 startStudent로 이어집니다.
-    this.statusKey = null;
-    this.dirty = true;
+    this.setStatus(null);
     loginOverlay.show();
   }
 
@@ -120,22 +87,20 @@ export class TitleScene extends Phaser.Scene {
   async startStudent() {
     if (this.starting) return;
     this.starting = true;
-    this.statusKey = "progressLoading";
-    this.dirty = true;
+    this.setStatus("progressLoading");
     try {
       const { progress } = await getProgress();
       applyProgress(progress);
     } catch (error) {
       console.warn("[progress] 진행 기록을 불러오지 못했습니다", { status: error?.status ?? null });
       this.starting = false;
-      this.dirty = true;
       // 로그인이 만료됐으면(401) 로그인을 지우고 로그인 창을 다시 엽니다.
       if (error?.status === 401) {
         await signOut();
-        this.statusKey = "loginSessionExpired";
+        this.setStatus("loginSessionExpired");
         loginOverlay.show();
       } else {
-        this.statusKey = "progressLoadFailed";
+        this.setStatus("progressLoadFailed");
       }
       return;
     }
