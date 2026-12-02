@@ -71,10 +71,10 @@ test("문구(한/영): 일일 퀘스트 창 · 부스 · 팻말", () => {
   assert.deepEqual(both("boothWarn"), ["틀리면 최근 스탬프 1개 반납", "A wrong answer returns your latest stamp"]);
   assert.deepEqual(both("boothReturned", { place: "도서관" }), ["도서관 스탬프를 반납했어요", "Returned the 도서관 stamp"]);
   assert.equal(both("boothLockedHint")[0], "옆 '시설 안내문'을 다시 보고 오면 재도전할 수 있어요");
-  assert.deepEqual(both("stampCollectedExp", { n: 2, total: 4, exp: 10 }), ["스탬프 획득! (2/4)  +10 EXP", "Stamp collected! (2/4)  +10 EXP"]);
+  assert.deepEqual(both("stampCollectedExp", { n: 2, total: 4, exp: 10 }), ["+10 EXP · 오늘 스탬프 2/4", "+10 EXP · stamps today 2/4"]);
   // 12/2 연속 정답 알림(출석 알림은 출석 창으로 바뀜 — tests/checkIn.test.js)
   assert.deepEqual(both("quizStreakLabel"), ["연속 정답", "Streak"]);
-  assert.equal(both("quizCap", { cap: 120, count: 5 })[0], "오늘 퀴즈 경험치를 다 받았어요(정답 5개 · 120 EXP까지). 문제는 계속 풀 수 있어요.");
+  assert.deepEqual(both("quizCap", { n: 5, goal: 5 }), ["오늘 퀴즈 경험치는 다 받았어요 (5/5문제)", "Today's quiz EXP is used up (5/5)"]);
   assert.deepEqual(both("boothAlready"), ["오늘 이 부스 스탬프는 이미 받았어요", "You already got today's stamp here"]);
   assert.deepEqual(both("stampCollected", { n: 2, total: 4 }), ["스탬프 획득! (2/4)", "Stamp collected! (2/4)"]);
   assert.equal(both("rallyComplete", { exp: 50 })[0], "랠리 완주! +50 EXP");

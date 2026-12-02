@@ -129,8 +129,8 @@ test("게스트 일일 퀴즈: 처음 맞힌 문제만 세고 5개(DAILY_QUIZ_GO
   assert.deepEqual([session.exp, session.level], [0, 1]);
   assert.deepEqual(env.calls, []);
   // 게스트의 recordAnswer: 경험치 · 연속 보너스 없음
-  assert.deepEqual(await recordAnswer(QUIZ[20], QUIZ[20].answer), { result: "guest", exp: 0, streak: 0, bonus: 0 });
-  assert.deepEqual(await recordAnswer(QUIZ[21], !QUIZ[21].answer), { result: "wrong", exp: 0, streak: 0, bonus: 0 });
+  assert.deepEqual(await recordAnswer(QUIZ[20], QUIZ[20].answer), { result: "guest", exp: 0, streak: 0, bonus: 0, count: 0, goal: 0 });
+  assert.deepEqual(await recordAnswer(QUIZ[21], !QUIZ[21].answer), { result: "wrong", exp: 0, streak: 0, bonus: 0, count: 0, goal: 0 });
 });
 
 test("자정 넘김(시간 주입): 게스트는 스탬프 · 잠금 · 일일 퀴즈 카운트가 0으로", async () => {

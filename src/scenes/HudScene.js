@@ -19,6 +19,7 @@ import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_
 import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { STREAK_BURST_MS, addStreakBurst } from "../ui/streakBurst.js";
+import { SMALL_TOAST_LABELS, stampRewardText } from "../rewardText.js";
 import { HERE_COLOR, drawQuizDot } from "../ui/quizDot.js";
 
 // 미니맵 · 일일 퀘스트 창 자리는 src/ui/hudLayout.js hudSideLayout(11/27: 오른쪽 위, 미니맵 PC 232px · 휴대폰 194px).
@@ -217,7 +218,8 @@ export class HudScene extends Phaser.Scene {
       // 퀴즈처럼 포인트 없이 경험치만 받은 경우에는 "+0 포인트"를 빼고 보여 줍니다.
       const parts = [reward.exp && `+${reward.exp} EXP`, reward.points && `+${reward.points} ${t("points")}`].filter(Boolean);
       // 일일 퀘스트 알림(랠리 완주)은 조금 작게 띄웁니다. 출석 알림은 vars({ day, base, bonus })로 문구를 채웁니다.
-      const daily = reward.label === "rallyComplete";
+      // 12/2: 퀴즈 · 검색 알림은 "오늘 퀴즈 2/5문제"까지 적어 길어져 같이 작게 띄웁니다(src/rewardText.js SMALL_TOAST_LABELS).
+      const daily = SMALL_TOAST_LABELS.includes(reward.label);
       this.showToast(reward.label ? t(reward.label, { ...reward, ...reward.vars }) : parts.join(", "), daily ? { y, size: DAILY_TOAST.complete } : { y });
     }
     if (levelUp) this.showToast(t("levelUp", { level: levelUp }), { y: y + 50, size: 24 });
@@ -475,7 +477,8 @@ export class HudScene extends Phaser.Scene {
     this.stampAnim = { id: outcome.buildingId, until: this.time.now + 1500 };
     const y = isTouchDevice() ? 110 : 74;
     // 처음 받은 스탬프면 "+10 EXP"를 같이 알립니다(반납됐다가 되찾은 스탬프 · 게스트는 경험치 없음).
-    this.showToast(t(outcome.stampExp > 0 ? "stampCollectedExp" : "stampCollected", { n: outcome.count, total: STAMP_TOTAL, exp: outcome.stampExp }), { y, size: DAILY_TOAST.stamp });
+    const stamp = stampRewardText({ exp: outcome.stampExp, count: outcome.count, total: STAMP_TOTAL });
+    this.showToast(t(stamp.key, stamp.vars), { y, size: DAILY_TOAST.stamp });
     if (outcome.completedNow) {
       const text = isGuest() ? t("rallyCompleteGuest") : t("rallyComplete", { exp: outcome.gained?.exp || STAMP_RALLY_REWARD.exp });
       this.showToast(text, { y: y + 42, size: DAILY_TOAST.complete });

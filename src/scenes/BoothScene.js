@@ -4,6 +4,7 @@ import { STAMP_RALLY_REWARD, STAMP_TOTAL, hasStamp, isBoothLocked, stampCount, s
 import { getLang, isGuest, t } from "../state.js";
 import { COLOR, addButton, addLabel, addShade, centerLayout, drawPanel } from "../ui/widgets.js";
 import { addConfetti, addStampDrop, addStampMark, addStampSlot } from "../ui/stampMark.js";
+import { stampRewardText } from "../rewardText.js";
 
 // 960x540 기준 배치. O/X 퀴즈 창(QuizScene)보다 작은 창이고, 글자는 HUD 글자(12~16px)에 맞춥니다.
 // 12/2: 경고 한 줄("틀리면 최근 스탬프 1개 반납")이 들어가 창을 16px 키웠습니다.
@@ -186,8 +187,9 @@ export class BoothScene extends Phaser.Scene {
     // 도장을 크게 찍습니다. 처음 받은 스탬프면 "+10 EXP", 반납됐다가 되찾은 스탬프면 경험치가 없다고 알립니다.
     this.showStamp(true, () => {
       if (!this.scene.isActive() || openId !== this.openId) return;
-      const vars = { n: result.count, total: STAMP_TOTAL, exp: result.stampExp };
-      this.showMessage(t(result.stampExp > 0 ? "stampCollectedExp" : "stampCollected", vars), "#9df0ae", PANEL.y + PANEL.h - 100);
+      // 경험치를 받았으면 "+10 EXP · 오늘 스탬프 2/4", 아니면(게스트 · 되찾은 스탬프) "스탬프 획득! (2/4)"
+      const stamp = stampRewardText({ exp: result.stampExp, count: result.count, total: STAMP_TOTAL });
+      this.showMessage(t(stamp.key, stamp.vars), "#9df0ae", PANEL.y + PANEL.h - 100);
       if (result.completedNow) {
         const text = isGuest() ? t("rallyCompleteGuest") : t("rallyComplete", { exp: result.gained.exp || STAMP_RALLY_REWARD.exp });
         this.showMessage(text, "#f2c94c", PANEL.y + PANEL.h - 76);
