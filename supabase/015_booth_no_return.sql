@@ -14,7 +14,7 @@
 --     옛 화면은 returned가 null이면 "반납 없음"으로 보고 잠금 안내만 띄웁니다. 그래서 이 SQL을 먼저 실행한 뒤 Merge하면 됩니다.
 --   - 여러 번 실행해도 됩니다(CREATE OR REPLACE). 실행 권한은 013과 같이 service_role만입니다(아래에서 한 번 더 고정).
 --
--- 되돌리기(문제가 생기면): supabase/013_exp_rework.sql의 answer_rally_booth 정의(CREATE OR REPLACE FUNCTION … $$;)만 다시 실행합니다.
+-- 되돌리기(문제가 생기면): supabase/013_exp_rework.sql의 answer_rally_booth 함수 정의 전체(CREATE OR REPLACE FUNCTION부터 그 함수 끝까지)만 다시 실행합니다.
 
 CREATE OR REPLACE FUNCTION public.answer_rally_booth(
   p_user_id uuid,
