@@ -272,7 +272,7 @@ test("12/2 검색창 키우기: 상태창이 줄어든 만큼 왼쪽으로 길�
   const hud = readFileSync(new URL("../src/scenes/HudScene.js", import.meta.url), "utf8");
   assert.ok(hud.includes("STATUS_PANEL.w, STATUS_PANEL.student") && hud.includes("STATUS_PANEL.w, STATUS_PANEL.guest") && !/drawPanel\(g, MARGIN, MARGIN, \d/.test(hud));
   const state = readFileSync(new URL("../src/state.js", import.meta.url), "utf8");
-  assert.ok(state.includes("학사 정보를 물어보세요 (+${SEARCH_REWARD_EXP} 경험치)"), "안내 글귀의 숫자는 상수에서");
+  assert.ok(state.includes("학사 정보를 물어보세요 (예: 졸업이수학점 알려줘) (+${SEARCH_REWARD_EXP} 경험치)"), "안내 글귀의 숫자는 상수에서");
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(/\.search-bar input \{[^}]*border-color: #9fd0ff/.test(html) && html.includes(".search-bar input::placeholder"), "밝은 테두리 · 돋보기 그림");
 });

@@ -8,6 +8,7 @@ import { getLang, t } from "../state.js";
 import { nearestPlace, overviewInfo, overviewTexture, placeName, trackedDestination } from "../ui/campusMap.js";
 import { addButton, addLabel, addShade, centerLayout, drawPanel } from "../ui/widgets.js";
 import { HERE_COLOR, QUIZ_DOT, drawQuizDot } from "../ui/quizDot.js";
+import { isLetterKey, isPlainPress } from "../ui/hotkeys.js";
 
 const MAP = { x: 92, y: 60 };
 const MAP_BOX = { width: 440, height: 450 }; // 지도 그림이 들어갈 칸. 지도 그림 1px을 정수배로 키워 넣습니다(v1 88×90 → 5배, v2 410×383 → 1배)
@@ -60,7 +61,12 @@ export class MapScene extends Phaser.Scene {
     addLabel(this, INFO.x, 410, t(WORLD.version === "v1" ? "mapNote" : "mapNoteV2"), { size: 12, color: "#a9b6cf", wordWrap: { width: INFO.width, useAdvancedWrap: true } });
     addButton(this, 772, 464, 136, 42, t("mapClose"), () => this.closeMap(), { size: 16, color: "#f2c94c" });
 
-    this.input.keyboard.on("keydown-M", () => this.closeMap());
+    // M으로 닫기: 한글 상태(글자 'ㅡ', keyCode 229)에서도 되게 키 자리로 봅니다(src/ui/hotkeys.js, 12/3).
+    // 지도를 연 바로 그 눌림과 꾹 눌러 반복되는 입력은 무시합니다(열자마자 닫히지 않게).
+    const openedAt = performance.now();
+    this.input.keyboard.on("keydown", (event) => {
+      if (isLetterKey(event, "M") && isPlainPress(event) && event.timeStamp > openedAt) this.closeMap();
+    });
     this.input.keyboard.on("keydown-ESC", () => this.closeMap());
   }
 
