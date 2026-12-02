@@ -9,6 +9,7 @@ const { left: LEFT, top: TOP, height: HEIGHT, rightGap: RIGHT_GAP, minTouchPx: M
 /*
  * 화면 맨 위에 항상 떠 있는 학사 정보 검색창입니다.
  * 한글 입력(IME)이 깨지지 않도록 Phaser 글자가 아니라 HTML 입력칸을 게임 화면 위에 얹습니다.
+ * 12/2: 눈에 띄게 키웠습니다 — 자리 · 크기는 searchBarLayout.js, 밝은 테두리 · 돋보기 그림은 index.html의 .search-bar.
  */
 export function createSearchBar(game, onSubmit) {
   const form = document.createElement("form");
@@ -70,7 +71,7 @@ export function createSearchBar(game, onSubmit) {
       width: `${width * scale}px`,
       height: `${height}px`,
       // 16px보다 작으면 일부 휴대폰이 입력할 때 화면을 확대합니다.
-      fontSize: `${Math.max(isTouchDevice() ? 16 : 13, 15 * scale)}px`,
+      fontSize: `${Math.max(isTouchDevice() ? 16 : 14, 17 * scale)}px`,
     });
   };
   place();
@@ -85,6 +86,16 @@ export function createSearchBar(game, onSubmit) {
     },
     clear() {
       input.value = "";
+    },
+    // 튜토리얼(12/2) 동안: 입력을 막고("dim" · "lit" 둘 다) 스페이스 · 글자가 들어가지 않게 포커스를 뺍니다.
+    // "dim"은 다른 기능을 설명하는 동안 흐리게, "lit"은 검색창을 설명하는 동안 밝게, "off"는 평소대로.
+    setTutorial(state) {
+      const on = state === "dim" || state === "lit";
+      input.disabled = on;
+      button.disabled = on;
+      form.style.pointerEvents = on ? "none" : "";
+      form.style.opacity = state === "dim" ? "0.28" : "";
+      if (on) release();
     },
   };
 }

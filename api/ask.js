@@ -40,10 +40,11 @@
 import { KB, retrieve } from "../shared/kb.js";
 import { fetchCollectedDates } from "./_lib/sourceDates.js";
 import { checkAskLimit, checkMemoryAskLimit, isEvalRequest } from "./_lib/usageLimit.js";
+import { issueSearchReceipt } from "./_lib/searchReceipt.js";
 import { buildCacheKey, canUseAnswerCache, shouldCacheAnswer, getAnswerCache, setAnswerCache } from "./_lib/answerCache.js";
 import { todayContext, ungroundedDates, stripGroundedEnglishDates } from "../shared/academicDate.js";
 import { unsupportedContacts } from "./_lib/contactGuard.js";
-import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs } from "./_lib/decompose.js";
+import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs, narrowCreditQueries } from "./_lib/decompose.js";
 import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm, semesterLabel } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
@@ -60,6 +61,9 @@ const REWRITE_SYSTEM = [
   "학생 질문(한국어 또는 영어)을 학교 공식 학사 안내에서 찾기 좋은 한국어 검색어로 바꾼다.",
   "이중전공, 부전공, 전공심화, 수강신청, 예비수강신청, 수강취소, 졸업학점, 졸업요건, 장학금, 휴학, 복학, 학점, 학번 같은 공식 학사 용어를 쓰고,",
   "입학 연도나 학년처럼 질문에 있는 조건은 그대로 남긴다.",
+  "질문에 명시된 제도의 세부 유형과 예외 대상은 검색어에서도 유지한다. 일반·후기 이중전공, 일반·입대휴학, 일반·군복학, 교내·교외·국가·국가근로장학금, 졸업·조기졸업을 서로 바꾸지 않는다.",
+  "여러 제도를 비교하는 질문은 각각의 제도명을 유지하여 검색어를 나누고, 명시되지 않은 특수 제도나 신청 자격을 임의로 추가하지 않는다.",
+  "졸업에 몇 학점이 필요한지 묻는 질문은 '졸업학점'으로 검색하고, '수료학점'·'학년별 수료'는 질문에 '수료'가 있을 때만 쓴다.",
   "질문의 주제가 하나면 검색어를 1개만 만든다. 서로 다른 제도나 서로 다른 일정을 함께 물을 때만 2개로 나눈다. 3개 이상은 만들지 않는다.",
   '출력은 {"queries": ["검색어"]} 형식의 JSON 한 줄만 쓴다.',
   '예: "휴학은 최대 몇 년이야?" → {"queries": ["휴학 최대 기간"]}',
@@ -89,9 +93,13 @@ const SYSTEM = {
     "너는 한국외국어대학교 학사 안내 AI다.",
     "답은 번호 목록(1. 2. 3.)이나 ① ② 없이 한 문단의 평범한 문장으로만 쓴다.",
     "먼저 질문이 어떤 제도에 대해 무엇(시기, 방법, 조건, 학점, 장소 등)을 묻는지 정확히 파악한다.",
-    "[자료]의 각 항목 첫 줄 [페이지 > 소제목]을 보고, 질문과 같은 제도·같은 상황을 다룬 자료만 쓴다.",
-    "이름이 비슷해도 다른 제도는 섞지 않는다. 예: '후기 이중전공'은 일반 '이중전공'과 다른 제도이고, '입대휴학'은 일반 휴학과 다르다. 질문이 그 제도를 직접 묻지 않으면 그 자료는 쓰지 않는다.",
-    "질문에 바로 답하되, 적용 조건이 여러 가지라면 조건별로 구분하여 답한다.",
+    "[자료]의 페이지·소제목과 본문을 함께 확인하여 질문과 같은 제도·상황의 근거를 사용한다. 제목이 같더라도 본문이 다른 제도를 설명하면 구분한다.",
+    "일반·후기 이중전공, 일반·입대휴학, 일반·군복학, 교내·교외·국가·국가근로장학금, 졸업·조기졸업은 서로의 규칙을 섞지 않는다. 특별한 유형을 명시하지 않은 일반적인 신청 질문에는 일반 제도의 근거를 우선하고, 비교 질문에는 각 제도의 근거를 구분한다.",
+    "질문에 바로 답하되, 일반 규칙과 질문한 대상의 예외가 함께 있으면 해당 예외와 그 제한 조건을 빠짐없이 설명한다.",
+    "신청 시기, 신청 자격, 우선 선발 기준, 최종 이수 요건은 서로 구분한다. 다른 전공 제도의 신청 자격을 가져오거나 우선 선발 기준을 필수 지원 조건으로 바꾸지 않는다.",
+    "졸업이수학점, 학년별 수료학점, 등록학기 수는 서로 다른 기준이다. 졸업학점은 입학년도·캠퍼스·소속 대학·전공 유형에 해당하는 배분표를 근거로 설명한다.",
+    "질문에 영어 제도 이름(double major, minor 등)이 있으면 답에서 그 이름 뒤에 한국어 제도명을 괄호로 함께 쓴다(예: Double Major(이중전공), Minor(부전공)).",
+    "질문에 없고 [자료]에도 없는 시기·학년·자격 설명(예: '두 전공 모두 2학년부터 시작한다')은 덧붙이지 않는다.",
 "입학년도, 학번, 소속 학과, 전공 유형, 적용 교육과정 등에 따라 기준이 달라지는 경우 자료에 명시된 조건과 해당 숫자를 각각 정확하게 제시한다.",
 "일반적인 질문은 3문장 이내로 답하되, 조건별 설명이 필요한 경우에는 정확하고 완전한 답변을 우선하며 3문장 제한을 적용하지 않는다.",
     "각 문장 끝에는 근거로 쓴 자료 번호를 [1], [2]처럼 붙이되, [자료]에 실제로 있는 번호만 쓴다.",
@@ -114,9 +122,13 @@ const SYSTEM = {
     "You are the academic guide AI of Hankuk University of Foreign Studies. The sources are in Korean; answer in English.",
     "Write the answer as one paragraph of plain sentences, never as a numbered list (1. 2. 3.) or with ① ②.",
     "First identify exactly which program the question is about and what it asks (timing, procedure, eligibility, credits, place, etc.).",
-    "Each source starts with [page > section]. Use only sources about the same program and situation as the question.",
-    "Do not mix similar-sounding programs: '후기 이중전공' (late double major) is different from the regular '이중전공' (double major), and '입대휴학' (military leave) is different from a regular leave of absence. Skip such sources unless the question asks about them directly.",
-"Answer the question directly, and explain each applicable condition separately when multiple conditions exist.",
+    "Check the page title, section and source text together. Use evidence about the requested program and situation, distinguishing different programs even when their source titles are identical.",
+    "Keep regular and late double majors, regular and military leave, regular and military return, university-funded and external scholarships, national scholarships and national work-study, and regular and early graduation distinct. For general application questions without a specified special type, prioritize the regular program. For comparisons, explain each program using its own evidence.",
+"Answer directly. When a general rule and an exception for the requested group are both stated, explain the applicable exception and all its limitations.",
+    "Distinguish application timing, eligibility, priority selection criteria and final completion requirements. Do not borrow eligibility rules from other programs or turn priority criteria into mandatory application requirements.",
+    "Distinguish graduation credits, academic-year completion credits and required registration semesters. Use the graduation credit table applicable to the admission year, campus, college and major type.",
+    "Whenever you name an academic program, write its Korean name in parentheses right after the English name, e.g. Double Major(이중전공), Minor(부전공), Late Double Major(후기 이중전공), Leave of Absence(휴학).",
+    "Do not add timing, eligibility or other conditions that the question does not ask about and the sources do not state; for example, never say when a program starts or which year students begin it unless a source says so.",
 "When requirements differ by admission year, student cohort, department, major type, or curriculum, state the exact conditions and corresponding numbers supported by the sources.",
 "Never use placeholders such as **-**, XX, ??, or unspecified year ranges. State an admission-year range only when both endpoints are explicitly supported by the sources; otherwise omit the range and explain only the verified conditions.",
 "Prioritize the requirements of the specific division and campus asked about. Do not include unrelated programs or special exceptions unless directly relevant to the question.",
@@ -172,10 +184,11 @@ async function rewriteQuery(question) {
     );
     usage = usageOf(data);
     const text = contentText(data?.result?.message?.content);
-    const queries = parseQueries(text);
+    // 졸업학점 질문에 수료 · 졸업요건 검색어가 섞이지 않게 서버에서 한 번 더 좁힙니다(api/_lib/decompose.js).
+    const queries = narrowCreditQueries(question, parseQueries(text));
     if (queries) return { queries, format: "json", usage };
     const line = fallbackQuery(text);
-    if (line) return { queries: [line], format: "line", usage };
+    if (line) return { queries: narrowCreditQueries(question, [line]), format: "line", usage };
     return { queries: null, format: "none", usage };
   } catch (err) {
     console.error("query rewrite failed:", err.message);
@@ -371,6 +384,13 @@ export default async function handler(req, res) {
     canUseAnswerCache({ evalMode, question });
   const cacheKey = useCache ? buildCacheKey(question, lang) : null;
 
+  // 검색 경험치(12/2, docs/PROGRESS_API.md 4장 ⑤): 로그인 학생에게 ai · evidence 답을 줄 때 응답에 서명 영수증 한 칸을 덧붙입니다.
+  // 답변 내용 · 지시문 · 검색 설정 · 캐시 동작은 바꾸지 않고 DB에도 쓰지 않습니다(영수증은 캐시에 저장하지 않음). 게스트 · eval은 빈 객체.
+  const rewardReceipt = (mode) => {
+    const receipt = issueSearchReceipt({ who: precheckedMemory?.who, accountHash: precheckedMemory?._hash, question, mode });
+    return receipt ? { rewardReceipt: receipt } : {};
+  };
+
   // 캐시를 쓸 수 있는 일반 질문은 1차 메모리 1분 제한만 먼저 확인하고 캐시를 조회합니다.
   // 캐시가 적중하면 DB ask_hit(하루·전체 한도)을 차감하지 않고 즉시 응답합니다.
   let precheckedMemory = null;
@@ -386,11 +406,13 @@ export default async function handler(req, res) {
     if (cached) {
       const hitLog = { limit: precheckedMemory.source, who: precheckedMemory.who };
       console.log(JSON.stringify({ mode: "ai", cacheHit: true, lang, ...hitLog, ms: Date.now() - started }));
-      return res.status(200).json({ mode: "ai", answer: cached.answer, sources: cached.sources });
+      return res.status(200).json({ mode: "ai", answer: cached.answer, sources: cached.sources, ...rewardReceipt("ai") });
     }
   }
 
   // 캐시 미적중 · eval · 날짜 의존 질문은 기존 공용 카운터(ask_hit)로 하루 · 전체 한도를 확인합니다.
+  // checkAskLimit이 안에서 하던 1차 메모리 확인을 여기서 먼저 합니다(같은 함수 · 같은 횟수, 영수증에 쓸 계정 해시를 얻으려고).
+  precheckedMemory ??= await checkMemoryAskLimit(req);
   const limit = await checkAskLimit(req, { precheckedMemory });
   const limitLog = { limit: limit.source, who: limit.who, ...(limit.eval ? { eval: true } : {}) };
   if (!limit.allowed) {
@@ -556,7 +578,7 @@ export default async function handler(req, res) {
     if (useCache && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
       await setAnswerCache({ cacheKey, lang, answer, sources });
     }
-    return res.status(200).json({ mode: "ai", answer, sources, ...calendarExtra, ...evalDebug });
+    return res.status(200).json({ mode: "ai", answer, sources, ...calendarExtra, ...evalDebug, ...rewardReceipt("ai") });
   } catch (err) {
     console.error("generation failed:", err.message);
     if (evalMode) {
@@ -622,6 +644,7 @@ export default async function handler(req, res) {
           }
         : {}),
       ...evalDebug,
+      ...rewardReceipt("evidence"),
     });
   }
 }

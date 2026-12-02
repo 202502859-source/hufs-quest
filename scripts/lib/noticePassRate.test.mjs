@@ -505,3 +505,221 @@ test("유지: 부서가 비어도 초안에 checked는 없음", () => {
   assert.equal(Object.hasOwn(result.draft, "checked"), false);
   assert.deepEqual(result.extraNotes, ["부서 수동 입력 필요"]);
 });
+
+test("개인정보: 콜론 없는 사람 이름 표시도 사전에 차단", () => {
+  for (const raw of [
+    "담당자 홍길동",
+    "작성자 홍길동 조회수 10",
+    "문의자 홍길동",
+    "담당교수 홍길동",
+    "작성자 남지원",
+    "작성자 유지원",
+    "성명 홍길동",
+    "이름 홍길동",
+  ]) {
+    assert.equal(hasPrivateNoticeInfo(raw), true, raw);
+
+    assert.throws(
+      () => buildNoticeRequest(raw),
+      /개인정보 의심 표현/
+    );
+  }
+});
+
+test("개인정보: 정상 게시판 작성자 부서명 유지", () => {
+  for (const raw of [
+    "작성자 장학팀 조회수 10",
+    "작성자 국제학사 조회수 10",
+    "작성자 학생지원팀 조회수 10",
+    "담당부서: 학생지원팀",
+    "문의처: 교무처",
+  ]) {
+    assert.equal(hasPrivateNoticeInfo(raw), false, raw);
+    assert.doesNotThrow(() => buildNoticeRequest(raw));
+  }
+});
+
+test("날짜: 해석되지 않은 명시 기간이 있으면 다른 마감으로 확정하지 않음", () => {
+  for (const extraLine of [
+    "2. 신청기간: 추후 공지",
+    "2. 접수기간: 추후 공지",
+    "2. 제출기간: 추후 공지",
+    "2. 신청기간: 미정",
+    "2. 신청기간: 2026. 11. 31.",
+    "2. 신청기간: 2026. 11. 30. ※ 12월 2일 추가 접수",
+  ]) {
+    const raw = [
+      ...HEADER,
+      DEADLINE_LINE,
+      extraLine
+    ].join("\n");
+
+    assert.equal(
+      extractReviewableDeadline(raw, "2026-11-26"),
+      null,
+      extraLine
+    );
+
+    const result = validateHcx007Draft(
+      raw,
+      extractedFor(),
+      URL_OK,
+      {
+        publishedAt: "2026-11-26",
+        knownDepts: []
+      }
+    );
+
+    assert.equal(result.ok, false, extraLine);
+    assert.equal(result.draft, null, extraLine);
+  }
+});
+
+test("날짜: 단독 마감과 신청기간의 날짜가 충돌하면 폐기", () => {
+  const raw = [
+    ...HEADER,
+    DEADLINE_LINE,
+    "2. 신청기간: 2026. 12. 2.(수) 15:00"
+  ].join("\n");
+
+  const result = validateHcx007Draft(
+    raw,
+    extractedFor(),
+    URL_OK,
+    {
+      publishedAt: "2026-11-26",
+      knownDepts: []
+    }
+  );
+
+  assert.equal(result.ok, false);
+  assert.equal(result.draft, null);
+});
+
+test("날짜: 일반 운영시간은 별도 신청 마감으로 취급하지 않음", () => {
+  const raw = [
+    ...HEADER,
+    DEADLINE_LINE,
+    "접수처 운영시간: 09:00~17:00"
+  ].join("\n");
+
+  const result = validateHcx007Draft(
+    raw,
+    extractedFor(),
+    URL_OK,
+    {
+      publishedAt: "2026-11-26",
+      knownDepts: []
+    }
+  );
+
+  assert.equal(result.ok, true, result.reason);
+  assert.equal(result.draft.deadline, DEADLINE);
+  assert.equal(Object.hasOwn(result.draft, "checked"), false);
+});
+
+test("날짜: 정상 단독 마감은 기존과 동일하게 허용", () => {
+  const raw = [...HEADER, DEADLINE_LINE].join("\n");
+
+  const result = validateHcx007Draft(
+    raw,
+    extractedFor(),
+    URL_OK,
+    { knownDepts: [] }
+  );
+
+  assert.equal(result.ok, true, result.reason);
+  assert.equal(result.draft.deadline, DEADLINE);
+  assert.equal(result.evidence.deadline, DEADLINE_LINE);
+  assert.equal(Object.hasOwn(result.draft, "checked"), false);
+});
+
+test("개인정보: 정상 작성자 부서명의 콜론 표기 유지", () => {
+  for (const name of [
+    "장학팀", "교무처", "학생과", "행정실"
+  ]) {
+    for (const separator of [" ", ": ", "： "]) {
+      const raw = `작성자${separator}${name}`;
+
+      assert.equal(
+        hasPrivateNoticeInfo(raw),
+        false,
+        raw
+      );
+    }
+  }
+});
+
+test("개인정보: 줄바꿈 및 콜론이 있는 이름 표시 차단", () => {
+  for (const raw of [
+    "담당자\n홍길동",
+    "작성자\n남지원",
+    "작성자: 남지원",
+    "담당자:\n홍길동",
+    "문의자\t홍길동"
+  ]) {
+    assert.equal(
+      hasPrivateNoticeInfo(raw),
+      true,
+      raw
+    );
+
+    assert.throws(
+      () => buildNoticeRequest(raw),
+      /개인정보 의심 표현/
+    );
+  }
+});
+
+test("날짜: 한글 목록 번호 및 콜론 없는 미정 기간 차단", () => {
+  for (const extraLine of [
+    "가. 신청기간: 추후 공지",
+    "나) 접수기간: 미정",
+    "신청기간 추후 공지",
+    "신청 기간 미정",
+    "접수기간 별도 공지",
+    "제출기간 추후 안내"
+  ]) {
+    const raw = [
+      ...HEADER,
+      DEADLINE_LINE,
+      extraLine
+    ].join("\n");
+
+    assert.equal(
+      extractReviewableDeadline(raw, "2026-11-26"),
+      null,
+      extraLine
+    );
+
+    const result = validateHcx007Draft(
+      raw,
+      extractedFor(),
+      URL_OK,
+      {
+        publishedAt: "2026-11-26",
+        knownDepts: []
+      }
+    );
+
+    assert.equal(result.ok, false, extraLine);
+    assert.equal(result.draft, null);
+  }
+});
+
+test("날짜: 동일 마감 중복의 기존 보수적 처리 유지", () => {
+  const raw = [
+    ...HEADER,
+    DEADLINE_LINE,
+    "신청기간: 2026. 11. 30.(월) 17:00"
+  ].join("\n");
+
+  const result = validateHcx007Draft(
+    raw,
+    extractedFor(),
+    URL_OK,
+    { knownDepts: [] }
+  );
+
+  assert.equal(result.ok, false);
+});

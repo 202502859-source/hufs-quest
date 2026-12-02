@@ -1,9 +1,10 @@
 import Phaser from "phaser";
 import { QUIZ_CATEGORIES } from "../data/quiz.js";
 import { recordAnswer } from "../quizProgress.js";
-import { QUIZ_DAILY_CAP, QUIZ_REWARD_EXP } from "../../shared/progressRules.js";
-import { getLang, isGuest, t } from "../state.js";
+import { QUIZ_DAILY_CAP, QUIZ_DAILY_REWARD_COUNT } from "../../shared/progressRules.js";
+import { getLang, isGuest, session, t } from "../state.js";
 import { COLOR, FONT, addButton, addLabel, addShade, centerLayout, drawPanel } from "../ui/widgets.js";
+import { addStreakBurst } from "../ui/streakBurst.js";
 
 // 960x540 기준 배치입니다. AI 답변 패널과 같은 이름표+패널 모양을 씁니다.
 const PANEL = { x: 150, y: 92, w: 660, h: 404 };
@@ -107,21 +108,27 @@ export class QuizScene extends Phaser.Scene {
     y += link.height + 12;
 
     const rewardLabel = addLabel(this, LEFT, y, isGuest() ? "" : t("quizSaving"), { size: 14, color: "#a9b6cf" });
-    const result = await pending;
-    // 응답을 기다리는 사이 창을 닫았으면 그리지 않고, 받은 경험치만 HUD에 바로 반영합니다.
+    const { result, exp, streak, bonus } = await pending;
+    const burst = result === "ok" && bonus > 0 ? { streak, exp } : null;
+    // 응답을 기다리는 사이 창을 닫았으면 그리지 않고, 받은 경험치만 HUD에 바로 반영합니다(연속 정답 연출도 HUD가 띄움).
     if (openId !== this.openId || !this.scene.isActive()) {
+      if (burst) session.pendingStreak = burst;
       this.scene.get("Hud").dirty = true;
       return;
     }
 
     const rewardText = {
-      ok: { text: `+${QUIZ_REWARD_EXP} EXP`, color: "#f2c94c" },
+      // 연속 보너스를 받았으면 "+20 EXP (연속 정답 ×2 보너스 +10 포함)"
+      ok: { text: burst ? t("quizStreakLine", { exp, n: streak, bonus }) : `+${exp} EXP`, color: "#f2c94c" },
       guest: { text: t("quizGuest"), color: "#a9b6cf" },
       already: { text: t("quizAlready"), color: "#a9b6cf" },
-      cap: { text: t("quizCap", { cap: QUIZ_DAILY_CAP }), color: "#a9b6cf" },
+      cap: { text: t("quizCap", { cap: QUIZ_DAILY_CAP, count: QUIZ_DAILY_REWARD_COUNT }), color: "#a9b6cf" },
       error: { text: t("saveFailed"), color: "#ff9a9a" },
     }[result];
     rewardLabel.setText(rewardText?.text ?? "").setColor(rewardText?.color ?? "#a9b6cf");
+    rewardLabel.setWordWrapWidth(WIDTH - CLOSE.w - 12, true);
+    // 연속 보너스: 화면 가운데에 "연속 정답 ×2  +20 EXP"가 커지며 나타나 반짝이고 2초 뒤 사라집니다(조작은 막지 않음).
+    if (burst) addStreakBurst(this, 480, 270, { label: t("quizStreakLabel"), ...burst });
   }
 
   closeQuiz() {

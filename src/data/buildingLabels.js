@@ -68,6 +68,14 @@ function roofCenter(b) {
  * 결과: { x, y, scale, lines, fit } — fit이 "roof"면 지붕 안에 통째로 들어감, "center"면 대안(지붕 가운데).
  */
 export function placeBuildingLabel(b, measure, avoid = []) {
+  // 자리를 정해 둔 건물(새 그림체의 Minerva Complex: 역사관 밑 입구 앞 마당 — campusV2.js labelAt)
+  if (b.labelAt) {
+    // 자리는 그대로, 이름이 길어 정해 둔 폭(maxW)을 넘으면 글자 크기만 한 단계씩 줄입니다(이름은 바꾸지 않음)
+    const base = b.labelAt.scale ?? 1;
+    const scale = [1, 0.9, 0.8, 0.7].map((k) => base * k).find((s) => !b.labelAt.maxW || measure(s, 1).w <= b.labelAt.maxW) ?? base * 0.7;
+    measure(scale, 1);
+    return { x: b.labelAt.x, y: b.labelAt.y, scale, lines: 1, fit: "fixed" };
+  }
   for (const [scale, lines] of [[1, 1], [0.8, 1], [1, 2], [0.8, 2]]) {
     const { w, h } = measure(scale, lines);
     const spot = nearestFit(b, w, h, avoid);
@@ -98,6 +106,16 @@ export function buildingTagRect(b, lang, avoid = [], liftRects = []) {
 
 // 이름을 두 줄로 나눕니다. buildingInfo.js mapName처럼 이미 줄바꿈("\n")이 있으면 그 자리에서,
 // 없으면 가운데에 가까운 띄어쓰기(영어), 그것도 없으면 글자 수 절반.
+// 전체 지도(M)에서 두 이름표를 한 점(anchor) 위 · 아래로 나란히 쌓습니다. upper · lower = { w, h }(이름표 크기), 반환은 각 이름표의 가운데 자리.
+// 새 그림체에서 "Minerva Complex" 지도 이름표가 역사기념관 앞 입구 자리로 옮겨져 "역사기념관" 글자를 가리던 것을,
+// 게임 화면과 같은 관계(역사기념관 위, Minerva Complex 바로 아래)로 놓는 데 씁니다(src/scenes/MapScene.js). gap: 두 이름표 사이 px
+export function stackMapLabels(anchor, upper, lower, gap = 1) {
+  return {
+    upper: { x: anchor.x, y: anchor.y - gap / 2 - upper.h / 2 },
+    lower: { x: anchor.x, y: anchor.y + gap / 2 + lower.h / 2 },
+  };
+}
+
 export function splitTwoLines(name) {
   if (name.includes("\n")) return name;
   const text = name;

@@ -6,7 +6,10 @@ import { WORLD, findPlace } from "../data/world.js";
 import { gateRects } from "../data/campusV2.js";
 import { addCampusGate } from "../gfx/campusGate.js";
 import { GuidePrompt } from "../ui/guidePrompt.js";
-import { addCampusV2Ground, stats as campusStats } from "../gfx/campusV2Texture.js";
+import { addCampusV2Ground, addCampusV2Overlays, stats as campusStats } from "../gfx/campusV2Texture.js";
+import { MAP_VARIANT, breadSitePt, groundDropB } from "../data/campusV2.js";
+import { LIB_BACK_PX } from "../data/campusV2Data.js";
+import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps, labelAvoidRectsB } from "../gfx/mapPropsB.js";
 import { liftClear, placeBuildingLabel, splitTwoLines } from "../data/buildingLabels.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
 import { CAMERA_ZOOM, cameraOffsetX } from "../ui/firstScreen.js";
@@ -14,9 +17,14 @@ import { QuizBoxes } from "../quizBoxes.js";
 import { nextQuestion } from "../quizProgress.js";
 import { signOut } from "../data/auth.js";
 import { resetProgressCache } from "../data/progressApi.js";
-import { getLang, onLangChange, resetSession, t } from "../state.js";
+import { getLang, onLangChange, resetSession, session, t } from "../state.js";
 import { BOOTH_SIZE, BOOTH_TEXTURE, registerRallyTextures, signTexture } from "../gfx/rallyTextures.js";
 import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothArtRect, boothTalkPoint, feetHitBooth, feetHitSign, signArtRect } from "../data/stampRallySpots.js";
+import { noteSignViewed } from "../dailyQuests.js";
+import { shouldShowTutorial } from "../tutorial.js";
+
+// 이 장면들이 떠 있으면 튜토리얼 · 출석 창을 열지 않습니다(창 위에 창이 겹치지 않게).
+const MODAL_SCENES = ["Quiz", "Booth", "Map", "QuestInfo", "MockReg", "Tutorial", "CheckIn"];
 import { placeName, trackedDestination } from "../ui/campusMap.js";
 import { createPlannerOverlay } from "../ui/plannerOverlay.js";
 import { SHOW_OUT_OF_SCOPE } from "../data/features.js";
@@ -52,7 +60,9 @@ export class CampusScene extends Phaser.Scene {
       solidLayer = this.createLayer(solid);
       solidLayer.setCollisionByExclusion([-1]);
     } else {
-      addCampusV2Ground(this);
+      addCampusV2Ground(this, bakedProps(this));
+      this.overlayRects = addCampusV2Overlays(this); // 새 그림체: 본관 탑(별도 이미지, 깊이 = 탑 밑변 y — 탑 뒤쪽 땅의 캐릭터가 가려짐)
+      addMapPropsB(this); // 새 그림체(?mapStyle=b)에서만: 분수 물결
       // 정문 기둥 한 쌍 · 현수막(v2 전용, 맵 텍스처 밖에 따로 세운 그림). 깊이는 받침 바닥 기준이라 캐릭터 · 안내원 · 퀴즈 상자와 앞뒤로 겹칩니다.
       addCampusGate(this);
     }
@@ -60,6 +70,11 @@ export class CampusScene extends Phaser.Scene {
     const worldHeight = WORLD.height;
 
     this.nameTags = [...WORLD.buildings, ...WORLD.openSpaces].map((place) => this.addNameTag(place));
+    // 새 그림체에서만: 빵명장(교수연구동 북쪽 옆 카페) 이름표. 건물 목록에는 없는 그림이라 이름표만 따로 답니다(이름은 시설 안내의 "빵명장" 글자 그대로)
+    if (MAP_VARIANT === "b" && WORLD.version === "v2") {
+      const [bx, by] = breadSitePt(LIB_BACK_PX.bread.site.label.s, LIB_BACK_PX.bread.site.label.d);
+      this.nameTags.push(this.addNameTag({ id: "bread", kind: "spot", name: "빵명장", tag: { x: Math.round(bx), y: Math.round(by) } }));
+    }
     // 로그아웃으로 이 장면이 멈추면 언어 변경 알림도 해제합니다(지워진 글자를 고치려다 오류가 나지 않게).
     // 언어를 바꾸면 이름 길이가 달라지므로 자리도 다시 계산합니다.
     const offLang = onLangChange(() => {
@@ -74,6 +89,8 @@ export class CampusScene extends Phaser.Scene {
     this.idleFrame = look.idle;
     this.player = this.physics.add.sprite(WORLD.spawn.x, WORLD.spawn.y, "player", look.idle.down);
     this.player.setScale(look.scale).setOrigin(look.originX, look.originY);
+    this.dropOrigin = MAP_VARIANT === "b" && WORLD.version === "v2" ? { x: look.originX, y: look.originY } : null;
+    this.dropNow = 0;
     // 발 부분만 부딪히게 해 건물과 나무 사이를 자연스럽게 지나갑니다. 월드에서는 어떤 그림이든 10×7, 위치 기준 (-5, +1)입니다.
     this.player.body.setSize(look.body.w, look.body.h).setOffset(look.body.ox, look.body.oy);
     this.player.setCollideWorldBounds(true);
@@ -164,6 +181,15 @@ export class CampusScene extends Phaser.Scene {
     // 건물 NPC 대신, 화면 맨 위 검색창으로 언제든 AI 학사 안내원에게 물어볼 수 있습니다.
     this.searchBar ??= createSearchBar(this.game, (question) => this.askQuestion(question));
     this.searchBar.setVisible(true);
+    this.searchBar.setTutorial("off");
+    // 첫 접속 튜토리얼(12/2): 처음 캠퍼스에 들어온 사람에게 한 번(본 기록은 localStorage). HUD가 한 번 그려진 뒤에 엽니다.
+    // 그날 첫 로그인이면 출석 창도 한 번 자동으로 뜹니다(12/2). 튜토리얼이 뜨는 날은 튜토리얼이 끝난 뒤에.
+    const firstVisit = shouldShowTutorial(session.mode);
+    if (firstVisit || session.pendingCheckIn) {
+      this.time.delayedCall(700, () => {
+        if (!firstVisit || !this.openTutorial()) this.showPendingCheckIn();
+      });
+    }
     this.events.on("wake", () => {
       this.input.keyboard.resetKeys();
       this.searchBar.setVisible(true);
@@ -283,9 +309,21 @@ export class CampusScene extends Phaser.Scene {
     this.pauseForOverlay();
     this.officeOverlay ??= createOfficeOverlay(this.game, (result) => {
       this.closeOverlay();
+      // 이 팻말을 열어 부스 잠금이 풀렸으면, 창을 닫을 때 HUD가 한 줄 알립니다("부스에 다시 도전할 수 있어요").
+      if (this.boothUnlocked) this.scene.get("Hud").onBoothUnlocked?.();
+      this.boothUnlocked = false;
       if (result?.report) this.openMapReport(result.report);
     });
     this.officeOverlay.show(placeId);
+    // 스탬프 랠리(12/2): 오답으로 잠긴 부스는 그 건물 팻말(시설 안내문)을 다시 열어 본 기록이 있어야 풀립니다.
+    // 재학생은 서버에 기록하고(잠겨 있을 때만 요청), 게스트는 메모리에서 풉니다.
+    this.boothUnlocked = false;
+    noteSignViewed(placeId).then((unlocked) => {
+      if (!unlocked) return;
+      // 응답이 창을 닫은 뒤에 왔으면 바로 알리고, 아직 열려 있으면 닫을 때 알립니다.
+      if (this.scene.isPaused()) this.boothUnlocked = true;
+      else this.scene.get("Hud").onBoothUnlocked?.();
+    });
   }
 
   // 건물 상세 · 전체 지도의 "실제와 달라요 (신고)": 게임 안 신고 창(진짜 로그인이면 폼, 아니면 로그인 버튼).
@@ -368,6 +406,46 @@ export class CampusScene extends Phaser.Scene {
     this.scene.pause();
   }
 
+  // HUD 좌표로 그리는 창 장면(튜토리얼 · 출석 창)을 엽니다. 열었으면 true.
+  // 떠 있는 동안 캐릭터 이동 · 키 입력 · HUD 버튼(다른 창 열기)을 멈추고, 검색창은 보이되 입력을 끕니다(스페이스가 검색창에 들어가지 않게).
+  openHudModal(key, afterClose) {
+    if (this.loggingOut || this.anyOverlayOpen() || MODAL_SCENES.some((scene) => this.scene.isActive(scene))) return false;
+    this.stopPlayer();
+    this.quizPrompt.setVisible(false);
+    this.officePrompt.setVisible(false);
+    this.boothPrompt.setVisible(false);
+    this.input.keyboard.enabled = false;
+    this.setHudInput(false);
+    this.searchBar.setTutorial("dim");
+    this.scene.launch(key, {
+      onClose: () => {
+        this.searchBar.setTutorial("off");
+        this.closeOverlay();
+        afterClose?.();
+      },
+    });
+    this.scene.pause();
+    return true;
+  }
+
+  // 튜토리얼(TutorialScene). 처음 들어왔을 때 자동으로, 그 뒤에는 상태창 아래 [도움말] 버튼으로 다시 봅니다.
+  // 처음 접속한 날은 튜토리얼이 끝난 뒤에 출석 창이 이어서 뜹니다(닫는 장면이 완전히 내려간 다음에 열리게 조금 뒤에).
+  openTutorial() {
+    return this.openHudModal("Tutorial", () => this.time.delayedCall(80, () => this.showPendingCheckIn()));
+  }
+
+  // 출석 창(CheckInScene). 상태창 아래 [출석] 버튼으로 열고, 그날 첫 로그인이면 한 번 자동으로 뜹니다.
+  openCheckIn() {
+    const opened = this.openHudModal("CheckIn");
+    if (opened) session.pendingCheckIn = false;
+    return opened;
+  }
+
+  // 그날 첫 로그인(출석 결과 ok, TitleScene이 표시해 둠)이면 출석 창을 한 번 띄웁니다.
+  showPendingCheckIn() {
+    if (session.pendingCheckIn) this.openCheckIn();
+  }
+
   // Phaser는 게임 위 HTML 창을 누른 클릭도 같은 좌표의 게임 버튼으로 처리합니다.
   // HTML 창이 열려 있는 동안 HUD(미니맵 · 로그아웃 · 아이콘) 입력을 꺼서 뒤쪽 버튼이 눌리지 않게 합니다.
   setHudInput(enabled) {
@@ -414,7 +492,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.dialog?.isOpen) this.dialog.close();
     this.searchBar.setVisible(false);
     this.searchBar.clear();
-    ["Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
+    ["CheckIn", "Tutorial", "Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
     resetSession();
     this.scene.start("Title", { openLogin: true });
   }
@@ -432,7 +510,7 @@ export class CampusScene extends Phaser.Scene {
     if (this.mapReportOverlay?.isOpen()) this.mapReportOverlay.hide();
     this.searchBar.setVisible(false);
     this.searchBar.clear();
-    ["Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
+    ["CheckIn", "Tutorial", "Quiz", "Booth", "QuestInfo", "Map", "Hud", "Dialog"].forEach((key) => this.scene.stop(key));
     await signOut();
     resetProgressCache();
     resetSession();
@@ -463,7 +541,9 @@ export class CampusScene extends Phaser.Scene {
   // 팻말을 누르면(문구가 떠 있을 때) 시설 소개 창, 부스를 누르면(앞에 서 있을 때) 문제 창을 엽니다. 그림은 예전의 80%(SIGN_SCALE · BOOTH_SCALE).
   addRallyStop(place, solidLayer) {
     const { sign, booth } = place;
-    const signImage = this.add.image(sign.x, sign.y + SIGN_FOOT, "__DEFAULT").setDepth(sign.y).setInteractive({ useHandCursor: true });
+    // 새 그림체의 꺼진 마당(미네르바 입구)에 선 팻말은 바닥 깊이만큼 내려 그립니다(자리 · 판정은 그대로)
+    const signDrop = MAP_VARIANT === "b" && WORLD.version === "v2" ? groundDropB(sign.x, sign.y) : 0;
+    const signImage = this.add.image(sign.x, sign.y + SIGN_FOOT + signDrop, "__DEFAULT").setDepth(sign.y).setInteractive({ useHandCursor: true });
     signImage.on("pointerdown", () => {
       if (this.officePlace === place && this.officePrompt.visible) this.openOffice(place.id);
     });
@@ -537,7 +617,9 @@ export class CampusScene extends Phaser.Scene {
   layoutNameTag(place, tag) {
     const name = placeName(place);
     if (WORLD.version !== "v2" || place.kind !== "building") {
-      tag.setText(name).setFontSize(NAME_TAG_FONT).setPosition(place.tag.x, place.tag.y);
+      // 새 그림체에서만: 잔디광장 이름표는 "HUFS♥" 조형물(스탠드 모서리 가운데)의 왼쪽 옆으로
+      const shift = MAP_PROPS_ON && WORLD.version === "v2" && place.id === "lawn" ? LAWN_TAG_SHIFT : { x: 0, y: 0 };
+      tag.setText(name).setFontSize(NAME_TAG_FONT).setPosition(place.tag.x + shift.x, place.tag.y + shift.y);
       return;
     }
     const measure = (scale, lines) => {
@@ -553,6 +635,8 @@ export class CampusScene extends Phaser.Scene {
       ...gate,
       ...WORLD.buildings.filter((b) => b.sign).map((b) => signArtRect(b.sign)),
       ...WORLD.buildings.filter((b) => b.booth).map((b) => boothArtRect(b.booth)),
+      ...(this.overlayRects ?? []), // 탑 이미지 밑에 이름표가 깔리지 않게
+      ...labelAvoidRectsB(), // 역사관 벽의 "MINERVA COMPLEX" 글자 띠를 이름표가 덮지 않게
     ];
     const spot = placeBuildingLabel(place, measure, avoid);
     const { w, h } = measure(spot.scale, spot.lines);
@@ -615,6 +699,11 @@ export class CampusScene extends Phaser.Scene {
 
     this.movePlayer(delta);
     this.player.setDepth(this.player.y);
+    // 새 그림체: 미네르바 입구 계단 · 마당에서는 바닥이 내려가 있어 캐릭터 그림도 그만큼 내려 그립니다(걷기 좌표는 그대로)
+    if (this.dropOrigin) {
+      const drop = groundDropB(this.player.x, this.player.y);
+      if (drop !== this.dropNow) { this.dropNow = drop; this.player.setOrigin(this.dropOrigin.x, this.dropOrigin.y - drop / (this.player.height * this.player.scaleY)); }
+    }
   }
 
   movePlayer(delta = 16) {

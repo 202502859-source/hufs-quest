@@ -97,6 +97,9 @@ test("phone(11/25 규칙): 서울 02- 번호와 0507 업체 안심번호만, 010
   for (const banned of ["010-", "031-", "@"]) assert.ok(!text.includes(banned), `'${banned}'가 들어 있음`);
 });
 
+// 주요 기능 6줄 예외(12/1 종헌 결정): 아래 두 시설만. 이름은 테스트의 label("건물 / 시설") 형식
+const SIX_LINE_EXCEPTION = ["library / 스마트플라자", "library / 서울캠퍼스 도서관 안내"];
+
 test("category · hours · details 형식", () => {
   for (const { office, label } of offices) {
     assert.ok(["office", "amenity"].includes(office.category), `${label}: category '${office.category}'`);
@@ -104,7 +107,10 @@ test("category · hours · details 형식", () => {
     if (office.details !== null) {
       const { ko, en } = office.details;
       assert.ok(Array.isArray(ko) && Array.isArray(en) && ko.length > 0, `${label}: details는 { ko: [], en: [] }`);
-      assert.ok(ko.length <= 5, `${label}: details 최대 5줄(지금 ${ko.length}줄)`);
+      // 예외(12/1 종헌 결정): 도서관 "스마트플라자" · "서울캠퍼스 도서관 안내" 두 줄만 최대 6줄 — 기말고사 기간(2026.12.7~12.20) 안내 한 줄이 더해져서입니다.
+      // 12/21 뒤 buildingInfo.js에서 그 기간 줄을 지울 때 이 예외도 함께 지웁니다. 다른 시설의 5줄 한도는 그대로입니다.
+      const maxLines = SIX_LINE_EXCEPTION.includes(label) ? 6 : 5;
+      assert.ok(ko.length <= maxLines, `${label}: details 최대 ${maxLines}줄(지금 ${ko.length}줄)`);
       assert.equal(en.length, ko.length, `${label}: details 한국어 · 영어 줄 수`);
       for (const line of [...ko, ...en]) assert.ok(typeof line === "string" && line.trim(), `${label}: 빈 details 줄`);
       for (const line of ko) assert.ok(line.length <= 45, `${label}: details 줄이 김(${line.length}자) '${line}'`);
@@ -150,6 +156,25 @@ test("도서관 자유열람실: 옛 시간 줄은 없고, 층별(홈페이지 �
   // 도서관은 층 안내 없는 줄을 두지 않음(맨 위 건물 안내 한 줄만 예외)
   const noFloor = BUILDING_INFO.library.offices.filter((office) => !office.floor && !office.top).map((office) => office.name.ko);
   assert.deepEqual(noFloor, []);
+});
+
+// #174(12/1): 도서관 전체가 일요일에 닫는 것처럼 보이지 않게. 근거 libHoursFall2026(일요일 휴실은 자료실 · 스마트플라자 · 휴플레이스 · 스터디룸뿐, 로비 일요일 9:00 - 17:00, 자유열람실 매일)
+test("도서관 일요일 표시: 건물 안내는 '자료실 기준' + 로비 · 자유열람실 일요일 운영, 1층 안내실 · 일요일 휴실 공간은 그대로", () => {
+  const byName = Object.fromEntries(BUILDING_INFO.library.offices.map((office) => [office.name.ko, office]));
+  const guide = byName["서울캠퍼스 도서관 안내"];
+  assert.match(guide.hours.ko, /^자료실 기준: /);
+  for (const part of ["로비 일요일 09:00~17:00", "자유열람실은 일요일 · 공휴일도 운영"]) assert.ok(guide.hours.ko.includes(part), `도서관 안내: '${part}'`);
+  assert.match(guide.hours.en, /^Collection rooms: /);
+  for (const part of ["Lobby: Sundays 09:00-17:00", "Reading rooms also open on Sundays and holidays"]) assert.ok(guide.hours.en.includes(part), `도서관 안내(영어): '${part}'`);
+  assert.ok(officeSourceKeys(guide).includes("libHoursFall2026"), "도서관 안내 운영시간 출처에 libHoursFall2026");
+
+  // 1층 안내실은 1층 시설(스마트플라자)과 같은 시간 · 출처 그대로(12/2 종헌 확인, team1124)
+  const desk = byName["안내실"];
+  assert.deepEqual(desk.hours, byName["스마트플라자"].hours);
+  assert.deepEqual(desk.extraSrc, { hours: "team1124" });
+
+  for (const name of ["일반자료실", "학술연구자료실", "스마트플라자"]) assert.match(byName[name].hours.ko, /일요일 · 공휴일 휴관$/, name);
+  for (const name of ["휴플레이스", "그룹스터디룸", "개인스터디룸(캐럴)"]) assert.match(byName[name].hours.ko, /일요일 · 공휴일 휴실$/, name);
 });
 
 test("도서관: 지하층 줄 없음, 건물 밖(OUT)은 빵명장 하나뿐이고 OUT은 도서관에만", () => {

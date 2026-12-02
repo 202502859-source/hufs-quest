@@ -14,6 +14,8 @@
 .ho-muted { color: #a9b6cf; font-size: 0.88em; }
 .ho-link { color: #9fd0ff; white-space: nowrap; }
 .ho-link:hover { color: #ffffff; }
+/* 출처 링크만 줄바꿈 허용(긴 출처 제목이 끝의 ↗까지 보이게). 전화번호 링크(.ho-link)는 쪼개지지 않게 그대로 */
+.ho-link.ho-src { white-space: normal; overflow-wrap: anywhere; }
 .ho-mapbtn { display: inline-block; margin-top: 0.35em; padding: 0.15em 0.5em; font: inherit; font-size: 0.85em; color: #f2c94c; background: #18233a; border: 2px solid #4a5f88; cursor: pointer; }
 .ho-footer { margin: 0.6em 0 0; font-size: 0.82em; color: #a9b6cf; }
 .ho-quests { margin: 0; padding: 0; list-style: none; }
@@ -27,7 +29,8 @@
 .ho-office:hover { background: #2d3f63; }
 .ho-office:focus-visible, .ho-report:focus-visible { outline: 2px solid #f2c94c; outline-offset: -2px; }
 .ho-back { margin: 0.8em 1em 0; }
-.ho-detail { display: grid; grid-template-columns: 9em 1fr; margin: 0.6em 0 0; }
+/* 오른쪽 칸은 minmax(0, 1fr): 줄바꿈하지 않는 긴 글자(예: 출처 제목)가 있어도 칸이 창보다 넓어지지 않게(12/1 — 넓어지면 그 칸의 모든 줄이 오른쪽에서 잘렸음) */
+.ho-detail { display: grid; grid-template-columns: 9em minmax(0, 1fr); margin: 0.6em 0 0; }
 .ho-detail dt { padding: 0.55em 1em; color: #f2c94c; border-bottom: 2px solid #22304d; }
 .ho-detail dd { margin: 0; padding: 0.55em 1em 0.55em 0; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; border-bottom: 2px solid #22304d; }
 .ho-lines { margin: 0; padding-left: 1.1em; }

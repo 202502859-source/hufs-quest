@@ -46,6 +46,8 @@ const opt = (ko, en, from) => ({ text: { ko, en: en ?? ko }, from });
  *   welfare https://www.hufs.ac.kr/hufs/11316/subview.do · software https://www.hufs.ac.kr/hufs/11338/subview.do
  *   rental https://www.hufs.ac.kr/hufs/11321/subview.do · access https://www.hufs.ac.kr/hufs/11308/subview.do
  *   libHours https://lib.hufs.ac.kr/service/facility/hours · team1124 팀 확인(주소 없음)
+ *   libExamNotice2026 도서관 공지 "2026-2학기 기말시험기간 도서관 운영시간 확대 안내"(게시판 주소라 자동으로 열지 않음) · libExamBanner2026 도서관 첫 화면 배너 이미지(12/1 종헌 확인)
+ *     — 12/1: 시설 줄의 출처가 늘어 문제의 출처 키(basis.src)만 맞춤. 문제 문구 · 정답 · 순서는 그대로
  *   libHoursFall2026 같은 이용시간 페이지의 2026년 2학기 운영시간 안내 이미지(9/1~12/21) · team1201 팀 확인(이종헌 12/1, 주소 없음)
  */
 export const STAMP_RALLY_QUESTIONS = {
@@ -59,7 +61,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "노트북으로 과제하려면 어느 자유열람실로 가야 할까?", en: "Which reading room should you go to if you want to work on your laptop?" },
       options: [opt("제2자유열람실", "Reading Room 2", "library"), opt("제5자유열람실", "Reading Room 5", "library"), opt("제1자유열람실", "Reading Room 1", "library")],
       answer: 2,
-      basis: { office: "제1자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1201"] },
+      basis: { office: "제1자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1201", "libExamNotice2026"] },
     },
     {
       // 근거: library.offices "학술정보팀 정보봉사파트"(3F) does "자료 대출 · 반납, 이용자 정보서비스" — 출처 libFloor · libHours · lifeguide2026
@@ -86,7 +88,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관에서 '리클라인 소파 · 빈백'이 있는 휴게 공간은?", en: "Which Library lounge has 'recliners and beanbags'?" },
       options: [opt("휴플레이스", "Hyu Place (lounge)", "library"), opt("보건실", "Health room", "union"), opt("학생 식당", "Student cafeteria", "humanities")],
       answer: 0,
-      basis: { office: "휴플레이스", field: "name · does", src: ["lifeguide2026", "libHours", "libHoursFall2026", "libFloor"] },
+      basis: { office: "휴플레이스", field: "name · does", src: ["lifeguide2026", "libHours", "libHoursFall2026", "libFloor", "libExamNotice2026", "libExamBanner2026"] },
     },
     {
       // 근거: library.offices "스마트플라자"(1F) 주요 기능 "Adobe 프로그램(Premiere Pro · Photoshop 등) 지정 좌석" — 출처 lifeguide2026 · software
@@ -95,7 +97,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관에서 'Adobe 프로그램(Premiere Pro · Photoshop 등)'을 쓸 수 있는 좌석이 있는 곳은?", en: "Where in the Library are there seats with 'Adobe apps (Premiere Pro, Photoshop, etc.)'?" },
       options: [opt("원스톱서비스센터", "One-Stop Service Center", "union"), opt("스마트플라자", "Smart Plaza", "library"), opt("문구점", "Stationery store", "humanities")],
       answer: 1,
-      basis: { office: "스마트플라자", field: "name · details", src: ["lifeguide2026", "libHoursFall2026", "software"] },
+      basis: { office: "스마트플라자", field: "name · details", src: ["lifeguide2026", "libHoursFall2026", "software", "libExamNotice2026", "libExamBanner2026"] },
     },
     {
       // 근거: library.offices "공공인재개발원"(6F) does "국가고시 준비 연구실(고시반) · 공공인재열람실 · 세미나실 · 운영팀" — 출처 libFloor · lifeguide2026
@@ -115,7 +117,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "노트북을 쓸 수 있는 자유열람실은?", en: "Which reading room allows laptops?" },
       options: [opt("제2자유열람실", "Reading Room 2", "library"), opt("제4자유열람실", "Reading Room 4", "library"), opt("제3자유열람실", "Reading Room 3", "library")],
       answer: 1,
-      basis: { office: "제4자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201"] },
+      basis: { office: "제4자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201", "libExamNotice2026", "libExamBanner2026"] },
     },
     {
       // 근거: library.offices "제5자유열람실"(5F) 주요 기능 "노트북 사용 금지" — 출처 libFloor · libHoursFall2026 · team1201
@@ -125,7 +127,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "노트북 사용이 금지된 자유열람실은?", en: "Which reading room does not allow laptops?" },
       options: [opt("제5자유열람실", "Reading Room 5", "library"), opt("제1자유열람실", "Reading Room 1", "library"), opt("제4자유열람실", "Reading Room 4", "library")],
       answer: 0,
-      basis: { office: "제5자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1201"] },
+      basis: { office: "제5자유열람실", field: "name · details", src: ["libFloor", "libHoursFall2026", "team1201", "libExamNotice2026"] },
     },
     {
       // 근거: library.offices "무인반납기"(라운지층 · 1층) does "빌린 자료 직접 반납(로비층 · 1층 부출입구)" — 출처 lifeguide2026
@@ -155,7 +157,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "시험기간이 아닌 평소에도 24시간 여는 자유열람실은?", en: "Which reading room is open 24 hours even outside exam periods?" },
       options: [opt("제3자유열람실", "Reading Room 3", "library"), opt("제5자유열람실", "Reading Room 5", "library"), opt("제4자유열람실", "Reading Room 4", "library")],
       answer: 1,
-      basis: { office: "제5자유열람실", field: "name · hours", src: ["libFloor", "libHoursFall2026", "team1201"] },
+      basis: { office: "제5자유열람실", field: "name · hours", src: ["libFloor", "libHoursFall2026", "team1201", "libExamNotice2026"] },
     },
     {
       // 근거: library.offices "제2자유열람실"(2F) 주요 기능 "비고: 학교 공식 시험기간에는 24시간 개방" · "2026년 2학기 기말고사 기간: 2026.12.1~12.21" + 평소 운영시간은 24시간이 아님
@@ -167,7 +169,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "평소엔 24시간이 아니지만 기말고사 기간(2026.12.1~12.21)에는 24시간 여는 자유열람실은?", en: "Which reading room isn't normally open 24 hours, but is during finals (Dec 1-21, 2026)?" },
       options: [opt("제1자유열람실", "Reading Room 1", "library"), opt("제5자유열람실", "Reading Room 5", "library"), opt("제2자유열람실", "Reading Room 2", "library")],
       answer: 2,
-      basis: { office: "제2자유열람실", field: "name · hours · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201"] },
+      basis: { office: "제2자유열람실", field: "name · hours · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201", "libExamNotice2026", "libExamBanner2026"] },
     },
   ],
   union: [
@@ -399,12 +401,105 @@ export function boothQuestionFor(buildingId, kstDate) {
   return list[(((day + stopIndex) % list.length) + list.length) % list.length];
 }
 
-// 채점. choiceIndex가 0 · 1 · 2가 아니거나 문제가 없으면 null.
+// 채점(보기 번호). choiceIndex가 0 · 1 · 2가 아니거나 문제가 없으면 null.
+// 번호는 문제 은행에 적힌 순서(섞기 전)입니다. 12/2부터 화면은 보기 id(gradeBoothChoice)를 보내고, 이 함수는 옛 화면 요청 · 테스트용으로 남깁니다.
 export function gradeBooth(buildingId, kstDate, choiceIndex) {
   const question = boothQuestionFor(buildingId, kstDate);
   if (!question || !Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= question.options.length) return null;
   return choiceIndex === question.answer;
 }
+
+/*
+ * 보기 id와 섞기(12/2 PM 결정: 이종헌) — 부스에서 틀린 뒤 다시 열면 보기 순서를 섞습니다.
+ * - 보기 id는 문제 은행에 적힌 순서의 번호로 만든 "o0" · "o1" · "o2"입니다. 화면에서 순서가 바뀌어도 id는 그대로라
+ *   서버는 번호가 아니라 id로 채점합니다(gradeBoothChoice).
+ * - 순서는 오늘 그 부스에서 틀린 횟수(tries)로 정해집니다. 0번이면 은행에 적힌 순서, 그 뒤로는 틀릴 때마다 앞과 다른 순서.
+ *   무작위가 아니라서 화면을 다시 그려도(HUD 갱신 · 새로고침) 같은 순서가 나옵니다.
+ * - 날짜별 문제 순서(boothQuestionFor)는 바꾸지 않습니다. 섞는 것은 보기뿐입니다.
+ */
+export const boothOptionId = (index) => `o${index}`;
+const boothOptionIndex = (question, choiceId) => question.options.findIndex((_, i) => boothOptionId(i) === choiceId);
+// 보기 3개일 때 틀린 횟수별 순서(은행 순서 [0, 1, 2]를 뺀 5가지를 돌려 씀 → 연달아 같은 순서가 나오지 않음)
+const SHUFFLED_ORDERS = [
+  [1, 2, 0],
+  [2, 0, 1],
+  [0, 2, 1],
+  [2, 1, 0],
+  [1, 0, 2],
+];
+export function boothOptionOrder(count, tries = 0) {
+  const identity = Array.from({ length: count }, (_, i) => i);
+  const n = Math.max(0, Math.floor(Number(tries) || 0));
+  if (n === 0 || count < 2) return identity;
+  if (count === 3) return [...SHUFFLED_ORDERS[(n - 1) % SHUFFLED_ORDERS.length]];
+  // 보기 수가 3이 아닌 문제가 생기면 한 칸씩 돌립니다(은행 순서와 같아지는 바퀴는 건너뜀).
+  const shift = ((n - 1) % (count - 1)) + 1;
+  return identity.map((_, i) => (i + shift) % count);
+}
+// 화면에 보여 줄 보기 목록: [{ id, text: { ko, en } }] (tries = 오늘 이 부스에서 틀린 횟수)
+export function boothOptions(question, tries = 0) {
+  if (!question) return [];
+  return boothOptionOrder(question.options.length, tries).map((i) => ({ id: boothOptionId(i), text: question.options[i].text }));
+}
+// 채점(보기 id). 없는 id이거나 문제가 없으면 null.
+export function gradeBoothChoice(buildingId, kstDate, choiceId) {
+  const question = boothQuestionFor(buildingId, kstDate);
+  if (!question || typeof choiceId !== "string") return null;
+  const index = boothOptionIndex(question, choiceId);
+  return index < 0 ? null : index === question.answer;
+}
+
+/*
+ * 부스 오답 규칙(12/2 PM 결정: 이종헌) — 하루치 상태를 다루는 순수 함수입니다.
+ * 서버 DB 함수(supabase/013_exp_rework.sql answer_rally_booth · record_sign_view)와 같은 규칙이고,
+ * 가짜 진행 저장(src/data/progressMock.js) · 게스트 화면(src/dailyQuests.js) · 테스트용 가짜 DB가 이 함수를 씁니다.
+ *
+ * 상태: { seq, booths: { [건물 id]: { held, earnedSeq, locked, wrong, paid } } }
+ *   held 지금 스탬프를 들고 있는지 · earnedSeq 받은 순서(클수록 최근) · locked 오답으로 잠겼는지
+ *   wrong 오늘 틀린 횟수(보기 섞기에 씀) · paid 오늘 이 부스로 경험치를 이미 받았는지
+ * 규칙
+ * - 정답: 스탬프를 받습니다. 경험치(STAMP_EXP)는 그 날짜 · 그 부스에서 처음일 때만(pay: true), 반납됐다가 다시 받으면 0.
+ * - 오답: ① 오늘 가장 최근에 받은 스탬프 1개를 반납(없으면 반납 없음) ② 그 부스를 잠급니다(팻말을 다시 열어야 풀림).
+ *   이미 받은 경험치는 깎지 않습니다.
+ * - 들고 있는 부스는 already, 잠긴 부스는 locked(채점하지 않음 · 반납 없음).
+ */
+export const emptyRallyState = () => ({ seq: 0, booths: {} });
+const boothState = (state, buildingId) => (state.booths[buildingId] ??= { held: false, earnedSeq: 0, locked: false, wrong: 0, paid: false });
+
+// 결과: { result: "ok" | "already" | "locked" | "wrong", pay(경험치를 줄지), returned(반납된 건물 id 또는 null) }
+export function rallyBoothAnswer(state, buildingId, correct) {
+  const booth = boothState(state, buildingId);
+  if (booth.held) return { result: "already", pay: false, returned: null };
+  if (booth.locked) return { result: "locked", pay: false, returned: null };
+  if (!correct) {
+    const latest = Object.entries(state.booths)
+      .filter(([, b]) => b.held)
+      .sort(([, a], [, b]) => b.earnedSeq - a.earnedSeq)[0];
+    if (latest) latest[1].held = false;
+    booth.locked = true;
+    booth.wrong += 1;
+    return { result: "wrong", pay: false, returned: latest ? latest[0] : null };
+  }
+  state.seq += 1;
+  booth.held = true;
+  booth.earnedSeq = state.seq;
+  const pay = !booth.paid;
+  booth.paid = true;
+  return { result: "ok", pay, returned: null };
+}
+
+// 팻말(시설 안내문)을 열어 봄: 잠겨 있었으면 풀고 "unlocked", 아니면 "ok"
+export function rallySignView(state, buildingId) {
+  const booth = boothState(state, buildingId);
+  if (!booth.locked) return "ok";
+  booth.locked = false;
+  return "unlocked";
+}
+
+// 응답(progress.daily)에 싣는 모양: 들고 있는 스탬프(표시 순서) · 잠긴 부스 · 부스별 틀린 횟수
+export const rallyHeld = (state) => STAMP_RALLY_IDS.filter((id) => state.booths[id]?.held);
+export const rallyLocked = (state) => STAMP_RALLY_IDS.filter((id) => state.booths[id]?.locked);
+export const rallyTries = (state) => Object.fromEntries(STAMP_RALLY_IDS.filter((id) => state.booths[id]?.wrong > 0).map((id) => [id, state.booths[id].wrong]));
 
 // 받은 스탬프 목록에서 표시 순서상 아직 안 받은 첫 건물 id(모두 받았으면 null)
 export const nextRallyStop = (stamps = []) => STAMP_RALLY_IDS.find((id) => !stamps.includes(id)) ?? null;

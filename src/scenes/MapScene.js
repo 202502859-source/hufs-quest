@@ -1,6 +1,8 @@
 import Phaser from "phaser";
 import { MAP_BASE_DATE, OFFICIAL_MAP_URL } from "../data/buildingInfo.js";
 import { WORLD } from "../data/world.js";
+import { MAP_VARIANT } from "../data/campusV2.js";
+import { stackMapLabels } from "../data/buildingLabels.js";
 import { getLang, t } from "../state.js";
 import { nearestPlace, overviewInfo, overviewTexture, placeName, trackedDestination } from "../ui/campusMap.js";
 import { addButton, addLabel, addShade, centerLayout, drawPanel } from "../ui/widgets.js";
@@ -33,7 +35,19 @@ export class MapScene extends Phaser.Scene {
     this.add.image(MAP.x, MAP.y, overviewTexture(this)).setOrigin(0).setScale(this.scale_);
     panel.lineStyle(2, 0x10182a, 1).strokeRect(MAP.x - 1, MAP.y - 1, this.mapSize.width + 2, this.mapSize.height + 2);
 
-    this.placeLabels = [...WORLD.buildings, ...WORLD.openSpaces].map((place) => this.addPlaceLabel(place));
+    const places = [...WORLD.buildings, ...WORLD.openSpaces];
+    this.placeLabels = places.map((place) => this.addPlaceLabel(place));
+    // 새 그림체에서만: "Minerva Complex" 이름표 자리가 역사기념관 앞 입구라 "역사기념관" 이름표를 가립니다.
+    // 게임 화면과 같은 관계로 역사기념관 이름 위, Minerva Complex 그 아래로 나란히 놓습니다. 예전 그림(?mapStyle=classic)은 그대로입니다.
+    if (MAP_VARIANT === "b" && WORLD.version === "v2") {
+      const history = places.findIndex((p) => p.id === "history"), minerva = places.findIndex((p) => p.id === "minerva");
+      if (history >= 0 && minerva >= 0) {
+        const up = this.placeLabels[history], down = this.placeLabels[minerva];
+        const spots = stackMapLabels(this.toMap(places[history].mapLabel[0], places[history].mapLabel[1]), { w: up.width, h: up.height }, { w: down.width, h: down.height });
+        up.setPosition(Math.round(spots.upper.x), Math.round(spots.upper.y));
+        down.setPosition(Math.round(spots.lower.x), Math.round(spots.lower.y));
+      }
+    }
     this.drawCompass();
 
     this.drawQuizBoxes();

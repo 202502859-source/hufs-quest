@@ -1,5 +1,6 @@
 import { BUILDINGS, BUILDING_BASE, CELL_PX, FEET, MAT, PASSAGES, doorArtRect, doorFrontOf, doorOf, fits, gateRects, isReachable, matAt } from "./campusV2.js";
 import { GUIDE_NEAR_LABEL, guideSpotOf } from "./guides.js";
+import { MAP_VARIANT } from "./campusV2.js";
 import { STAMP_RALLY_IDS } from "../../shared/stampRally.js";
 
 /*
@@ -179,7 +180,9 @@ export function signSpotOf(building) {
       // 예전 안내원이 서던 쪽(+1 = 오른쪽 · 아래쪽, -1 = 왼쪽 · 위쪽) 먼저
       const first = Math.sign((guide.x - front.x) * along[0] + (guide.y - front.y) * along[1]) || 1;
       search: for (const side of [first, -first]) {
-        for (const off of SIGN_ALONG) {
+        // 새 그림체의 본관: 열주와 앞 계단(정문에서 좌우 약 2칸)을 팻말이 가리지 않게 2.5~3칸 옆부터 찾습니다(12/1 종헌)
+        const alongs = MAP_VARIANT === "b" && building.id === "main" ? [44, 48, 40, 52] : SIGN_ALONG;
+        for (const off of alongs) {
           const p = { x: front.x + along[0] * side * off, y: front.y + along[1] * side * off };
           const at = attachToWall(building, p, face);
           if (!at) continue;

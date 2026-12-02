@@ -4,7 +4,7 @@
  * 1. scripts/lib/noticeWatch.mjs의 BOARDS에 고정된 목록 페이지만 1.5초 간격으로 읽습니다(본문 /bbs/는 열지 않음).
  * 2. "이미 본 글" = data/notice-seen.json(처음 기준) + 이 스크립트가 만든 이슈들에 숨겨 둔 표시.
  *    이렇게 하면 Actions에 저장소 쓰기 권한(contents: write) 없이 이슈 권한만으로 상태를 이어 갈 수 있습니다.
- * 3. 새 글이 있으면 이슈 1개를 만들고 담당자(NOTICE_ASSIGNEE)를 지정합니다.
+ * 3. 새 글이 있으면 이슈 1개를 만들고 담당자(NOTICE_ASSIGNEE, 쉼표로 여러 명)를 지정합니다.
  * 4. 경로 A(11/29): 학사일정 수집본(shared/academicCalendar.js, 저장소 안 파일)에서 30일 안에 끝나는 "학생이 하는 일" 중
  *    shared/deadlines.js에 cal- 항목이 없고 아직 알리지 않은 것(이슈의 calendar-seen 표시)을 "학사일정 마감 후보" 구획으로 넣습니다.
  *    새 공지가 없어도 새 학사일정 후보가 있으면 이슈를 만듭니다. Actions는 이슈만 만들고, deadlines.js · PR은 사람 PC에서만 다룹니다.
@@ -140,10 +140,11 @@ async function main() {
     console.log(`\n=== 이슈 미리보기 (만들지 않음) ===\n${issue.title}\n\n${issue.body}`);
     return;
   }
-  const assignee = process.env.NOTICE_ASSIGNEE;
+  // 쉼표로 여러 명 지정 가능(예: "ai-ihk,202502859-source")
+  const assignees = (process.env.NOTICE_ASSIGNEE || "").split(",").map((s) => s.trim()).filter(Boolean);
   const created = await github("/issues", {
     method: "POST",
-    body: JSON.stringify({ title: issue.title, body: issue.body, assignees: assignee ? [assignee] : [] }),
+    body: JSON.stringify({ title: issue.title, body: issue.body, assignees }),
   });
   console.log(`이슈 생성: ${created.html_url}`);
 }
