@@ -52,6 +52,10 @@
  *   국제학사 및 학생회관 1~4층 · B1, Minerva Complex B1 · B2, 사회과학관 B1의 호실 · 이름은 이 자료가 기존 값보다 우선입니다(종헌 직접 확인).
  *   시트 주소 · 사진은 공개 저장소에 넣지 않습니다. 원자료 → 반영 대조표는 docs/facility-sign-1202-check.md.
  *   하는 일은 공식 페이지 · 길라잡이에서 찾은 것만 쓰고, 못 찾으면 공간 종류만("학생회 사무실" · "학과(부) 학생 공간(과방)") 적습니다.
+ * - team1202cyber: 사이버관 종합안내도(12/2 종헌 촬영)와 종헌 현장 정정. 사이버관의 호실 · 이름은 이 자료가 기존 값보다 우선이고, [정정]이 안내도보다 우선입니다.
+ *   학생이 찾아갈 일이 있는 부서 · 센터 · 학과(부) 사무실 · 강의실 묶음만 넣고, 회의실 · 비서실 · 서버실 · 교수연구실 · 지하층은 넣지 않습니다(대조표 7장).
+ * - 예외(12/2 종헌 지시): 사이버관에 함께 있는 사이버한국외국어대학교(*.cufs.ac.kr) 공식 페이지는 그 학교 부서 · 학부의 소속 근거로만 씁니다.
+ *   사이버한국외국어대학교 줄은 이름이나 하는 일에 소속을 밝히고, 다른 건물 줄에는 cufs 출처를 쓰지 않습니다.
  * - 위 규칙은 tests/buildingInfo.test.js가 확인합니다(npm test).
  */
 
@@ -133,6 +137,16 @@ export const SOURCES = {
   interpreters: { title: "대학생활 > 자치기구·단체 > 한국외대통역협회", url: "https://www.hufs.ac.kr/hufs/11175/subview.do" },
   rotc: { title: "대학생활 > 자치기구·단체 > 한국외대119학군단", url: "https://www.hufs.ac.kr/hufs/11176/subview.do" },
   reserve: { title: "대학생활 > 예비군", url: "https://www.hufs.ac.kr/hufs/11296/subview.do" },
+  // 12/2 추가: 사이버관 종합안내도(종헌 촬영, 사진은 저장소에 넣지 않음)와 종헌 현장 정정. 사이버관 호실 · 이름은 이 자료가 기존 값보다 우선(대조표 docs/facility-sign-1202-check.md 7장)
+  team1202cyber: { title: "팀 현장 확인(이종헌, 2026-12-02): 사이버관 종합안내도(종헌 촬영) · 종헌 현장 정정", url: null },
+  // 12/2 추가: 사이버관 경영대학 · 경영대학원 공식 페이지(2026-12-02 확인). 위치가 안내도와 다르면 안내도(team1202cyber)를 따르고 대조표에 적었습니다.
+  bizHome: { title: "경영대학 · 경영대학원 홈페이지 첫 화면(하단 위치 안내)", url: "https://biz.hufs.ac.kr/" },
+  bizMba: { title: "경영대학 · 경영대학원 > 경영대학원 > 소개", url: "https://biz.hufs.ac.kr/biz/7873/subview.do" },
+  // 12/2 추가: 사이버관 6층 · 2층의 소속 확인(사이버한국외국어대학교 공식 사이트, 2026-12-02 확인). 사이버관 줄에만 씁니다.
+  cufsOrg: { title: "사이버한국외국어대학교 > 대학안내 > 현황 > 조직도", url: "https://www.cufs.ac.kr/page/view.do?pageId=PAGE000142&menuId=MENU000052" },
+  cufsContact: { title: "사이버한국외국어대학교 > 연락처(학부 바로가기)", url: "https://www.cufs.ac.kr/page/view.do?pageId=PAGE000146&menuId=MENU000044" },
+  cufsMap: { title: "사이버한국외국어대학교 > 대학안내 > 학교오시는 길(사이버한국외국어대학교 604호)", url: "https://www.cufs.ac.kr/page/view.do?pageId=PAGE000148&menuId=MENU000085" },
+  cufsGrad: { title: "사이버한국외국어대학교 대학원 > 대학원소개 > 캠퍼스 안내 > 학교 오시는길(사이버관 203호)", url: "https://grad.cufs.ac.kr/page/view.do?pageId=PAGE000236&menuId=MENU000752&tab=tab02" },
   // 외부 참고: 종헌이 직접 준 주소만(학교 공식 사이트가 아님)
   oliveyoung: { title: "올리브영(외부 참고) > 매장 안내", url: "https://www.oliveyoung.co.kr/store/store/store-detail.do?strNo=B205", kind: "external" },
   naverArtisee: { title: "네이버 지도(외부 참고) > 아티제", url: "https://map.naver.com/p/entry/place/33860204", kind: "external" },
@@ -402,7 +416,8 @@ const DEPTS = [
   ["사회과학대학", "미디어커뮤니케이션학부", "사회과학관", "103-2", "2314"],
   ["상경대학", "국제통상학과", "사회과학관", "109", "2332"],
   ["상경대학", "경제학부", "사회과학관", "108", "2333"],
-  ["경영대학", "경영학부", "사이버관", "503", "2334"],
+  // 12/2: 길라잡이 80p · 경영대학 홈페이지(bizHome)는 503호, 사이버관 종합안내도는 513호 "경영대학 사무실"(503호는 외국인교수실) → 안내도(team1202cyber)를 따름(DEPT_ROOM_1202)
+  ["경영대학", "경영학부", "사이버관", "513", "2334"],
   ["사범대학", "영어교육과", "대학본부", "406", "2342"],
   ["사범대학", "한국어교육과", "대학본부", "407", "2345"],
   ["사범대학", "외국어교육학부(프랑스어교육전공)", "대학본부", "409", "2343"],
@@ -430,12 +445,15 @@ const DEPT_EN = {
   중국외교통상학부: "Division of Chinese Foreign Affairs and Commerce",
   일본언어문화학부: "Department of Japanese Language, Literature and Culture",
 };
+// 12/2 현장 자료로 호실을 바꾼 학과(부) 사무실과 그 근거(길라잡이 표기는 DEPTS 줄 주석과 대조표에)
+const DEPT_ROOM_1202 = { 경영학부: "team1202cyber" };
 const dept = ([, name, , room, tel]) =>
   o(name, DEPT_EN[name] ?? null, null, `${room}호`, "학과(부) 사무실", "Department office", "lifeguide2026", {
     ...OFFICE,
     phone: [`02-2173-${tel}`],
     details: L(["해당 학과의 행정 업무 처리 및 학과 운영 지원"], ["Administrative work and support for the department"]),
-    checkedAt: ADDED_1125,
+    ...(DEPT_ROOM_1202[name] ? { extraSrc: { room: DEPT_ROOM_1202[name] } } : {}),
+    checkedAt: DEPT_ROOM_1202[name] ? ADDED_1202 : ADDED_1125,
   });
 // 그 건물의 학과 사무실을 층 → 단과대학 묶음으로. 같은 단과대학이 여러 층에 있으면 층마다 따로(그 층 학과만)
 function deptOffices(buildingId) {
@@ -457,6 +475,68 @@ function deptOffices(buildingId) {
     })
     .sort((a, b) => byRoom(a.children[0], b.children[0]));
 }
+
+// ── 12/2 사이버관 종합안내도(종헌 촬영) · 종헌 현장 정정(team1202cyber)으로 넣은 공간 ──
+// 호실 · 이름은 안내도(정정 우선). 하는 일은 공식 페이지(src · extraSrc)에서 찾은 것만, 못 찾으면 공간 종류만 적습니다.
+// 학생이 찾아갈 일이 있는 부서 · 센터 · 학과(부) 사무실 · 강의실 묶음만. 회의실 · 원장실 · 비서실 · 서버실 · 교수연구실 · 7~8층 · 지하층은 넣지 않음(대조표 7장).
+const cyberSpace = (ko, room, doesKo, doesEn, extra = {}) => space(ko, room, doesKo, doesEn, { src: "team1202cyber", ...extra });
+// 사이버한국외국어대학교(사이버관 6층 · 2층) 부서 · 학부: 소속을 하는 일에 밝히고, 소속 근거(cufs 공식 페이지)를 extraSrc.does에 둡니다.
+const CUFS = "사이버한국외국어대학교";
+const CUFS_EN = "Cyber Hankuk University of Foreign Studies";
+const cufsDept = (name, room) => cyberSpace(name, room, `${CUFS} 학부 사무실`, `${CUFS_EN} department office`, { extraSrc: { does: "cufsContact" } });
+const cufsTeam = (name, room, does = "cufsOrg") => cyberSpace(name, room, `${CUFS} 행정 사무실`, `${CUFS_EN} administrative office`, { extraSrc: { does } });
+const cufsGroup = (ko, en, doesKo, doesEn, items, does) =>
+  o(ko, en, "6F", null, `${doesKo} ${items.length}곳`, `${items.length} ${doesEn}`, "team1202cyber", {
+    ...OFFICE,
+    children: items.sort(byRoom),
+    extraSrc: { does },
+    checkedAt: ADDED_1202,
+  });
+const CYBER_1202 = [
+  // 1층(대강당은 1 · 2층에 걸쳐 있음)
+  cyberSpace("사이버관 대강당", null, "대강당(시설대관 대상)", "Auditorium (available for rental)", { floor: "1F · 2F", src: "rental", extraSrc: { floor: "team1202cyber" } }),
+  cyberSpace("지식출판콘텐츠원", "101", "출판(편집 · 도서제작) · 카페 · 서점 운영 · 학교기념품", "Publishing, café and bookstore operations, and university souvenirs", {
+    src: "phone",
+    extraSrc: { room: "team1202cyber" },
+  }),
+  // [정정 · 추가] 하는 일을 적은 공식 페이지를 찾지 못함(길라잡이의 '대학일자리플러스센터'와 같은 조직인지 확인 전) → 공간 종류만
+  cyberSpace("대학일자리플러스본부", "102-2", "행정 부서 사무실", "Administrative office"),
+  // [정정 · 추가] 안내도에 호실 없음
+  cyberSpace("창업멘토링실", null, "창업 멘토링 공간", "Startup mentoring room", { floor: "1F" }),
+  // 2층 203호 [정정]: 사이버한국외국어대학교 대학원 주소가 "사이버관 203호"(cufsGrad), 입학팀 · 글로벌협력팀은 그 학교 조직도(cufsOrg)
+  cyberSpace("입학팀 · 대학원 · 글로벌협력팀", "203", `${CUFS} 행정 사무실`, `${CUFS_EN} administrative office`, { extraSrc: { does: ["cufsGrad", "cufsOrg"] } }),
+  // 3 · 4층은 강의실을 한 줄로 묶음(소강당 · 세르반테스 교실 · MBA라운지도 따로 줄을 만들지 않음, 종헌 지시)
+  cyberSpace("강의실(301~311호)", null, "강의실(303호 사이버관 소강당 · 307호 세르반테스 교실 포함)", "Classrooms (incl. Room 303 small auditorium and Room 307 Cervantes classroom)", { floor: "3F" }),
+  cyberSpace("강의실(401~413호)", null, "강의실(403호 사이버관 소강당 · 404호 MBA라운지 포함)", "Classrooms (incl. Room 403 small auditorium and Room 404 MBA lounge)", { floor: "4F" }),
+  // 5층: 경영학부 사무실(513호)은 아래 deptOffices("cyber")
+  cyberSpace("경영대학 컴퓨터실습실", "501", "컴퓨터실습실(IBM SPSS Statistics 41대 설치)", "Computer lab (IBM SPSS Statistics on 41 PCs)", {
+    src: "software",
+    extraSrc: { room: "team1202cyber" },
+  }),
+  // 경영대학원 홈페이지(bizHome)는 Full-time MBA · Global MBA 위치가 502호, 안내도는 512호 경영대학원 사무실(502호는 AACSB 자료실 · 세미나실) → 안내도를 따름
+  cyberSpace("경영대학원 사무실", "512", "경영대학원(MBA) 행정 사무실", "Graduate School of Business (MBA) office", { extraSrc: { does: "bizMba" } }),
+  cyberSpace("강의실(514~515호)", null, "강의실", "Classrooms", { floor: "5F" }),
+  // 6층: 사이버한국외국어대학교(학교 주소 "사이버한국외국어대학교 604호", cufsMap). 학부 10곳 · 학생이 찾아갈 부서만
+  cufsGroup(`${CUFS} 학부 사무실`, `${CUFS_EN} department offices`, "학부 사무실", "department offices", [
+    cufsDept("중국어학부", "610"),
+    cufsDept("영어학부", "611"),
+    cufsDept("일본어학부", "612"),
+    cufsDept("K뷰티학부", "613"),
+    cufsDept("산업안전·주택관리학부", "613"),
+    cufsDept("스페인어학부", "614"),
+    cufsDept("베트남·인도네시아학부", "614-1"),
+    cufsDept("상담심리학부", "615"),
+    cufsDept("경영학부", "615"),
+    cufsDept("한국어학부", "615-1"),
+  ], "cufsContact"),
+  cufsGroup(`${CUFS} 행정 부서`, `${CUFS_EN} administrative offices`, "행정 사무실", "administrative offices", [
+    cufsTeam("종합안내센터", "604-1", "cufsMap"),
+    cufsTeam("교무학사팀", "604-2"),
+    cufsTeam("입학팀", "604-4"),
+    cufsTeam("평생교육원", "605-1"),
+    cufsTeam("대학원교학팀", "605-2"),
+  ], "cufsOrg"),
+];
 // 도서관 6층 공공인재개발원 연구실(고시반) 한 줄. 전화 · 운영시간은 넣지 않습니다(11/30 규칙).
 const lab = (ko, room, doesKo, doesEn, en = null) => o(ko, en, null, room, doesKo, doesEn, "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 });
 // 서울도서관 자료실(일반자료실 · 학술연구자료실 · 스마트플라자) 이용시간(lifeguide2026 26쪽)
@@ -1509,11 +1589,13 @@ export const BUILDING_INFO = {
     ...empty,
     name: "사이버관",
     nameEn: "Cyber Hall",
+    // 12/2: 사이버관 종합안내도(종헌 촬영) · 종헌 현장 정정(team1202cyber)으로 1~6층을 채움. 넣지 않은 공간과 이유는 대조표 7장
     use: {
-      ko: "105호에 학사종합지원센터가 있고, 1층에 올리브영과 카페(아티제), 5층에 경영학부 사무실이 있어요.",
-      en: "The Academic Support Center is in Room 105, Olive Young and Artisée café are on the 1st floor, and the Business School office is on the 5th floor.",
+      ko: "1층에 학사종합지원센터(105호) · 지식출판콘텐츠원 · 사이버관 대강당과 올리브영 · 아티제, 3~5층에 강의실, 5층에 경영학부 · 경영대학원 사무실, 6층에 사이버한국외국어대학교 학부 · 행정 사무실이 있어요.",
+      en: "The 1st floor has the Academic Support Center (Room 105), a publishing office, the Cyber Hall auditorium, Olive Young and Artisée café. Floors 3-5 have classrooms, the 5th floor has the Business School and MBA offices, and the 6th floor has offices of Cyber Hankuk University of Foreign Studies.",
     },
     offices: [
+      ...CYBER_1202,
       o("학사종합지원센터", "Academic Support Center", null, "105호", "학사 · 학적 업무(수강 · 휴복학 · 졸업 등)", "Academic records, registration, leave and graduation", "academic", {
         ...OFFICE,
         phone: ["02-2173-2130"],
@@ -1552,7 +1634,7 @@ export const BUILDING_INFO = {
       }),
       ...deptOffices("cyber"),
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1202,
   },
 
   // 건물이 아닌 공간(광장·운동장·휴게공간)
