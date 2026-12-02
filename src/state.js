@@ -190,7 +190,7 @@ const STRINGS = {
   quests: { ko: "퀘스트", en: "Quests" },
   studentOnly: { ko: "재학생 전용", en: "Students only" },
   // 12/2: 검색창을 키우면서 안내 글귀에 검색 경험치를 넣었습니다(숫자는 shared/progressRules.js SEARCH_REWARD_EXP).
-  searchPlaceholder: { ko: `학사 정보를 물어보세요 (+${SEARCH_REWARD_EXP} 경험치)`, en: `Ask about academics (+${SEARCH_REWARD_EXP} EXP)` },
+  searchPlaceholder: { ko: `학사 정보를 물어보세요 (예: 졸업이수학점 알려줘) (+${SEARCH_REWARD_EXP} 경험치)`, en: `Ask about academics (e.g. graduation credits) (+${SEARCH_REWARD_EXP} EXP)` },
   // 답변 창의 검색 경험치 표시(재학생이 근거 있는 답을 받았을 때)
   // 12/2: 받을 때마다 "오늘 얼마나 더 받을 수 있는지"를 같이 보여 줍니다(src/rewardText.js). n/goal = 오늘 검색 경험치를 받은 횟수 / 하루 한도(서버 응답).
   searchReward: { ko: "+{exp} EXP · 오늘 검색 {n}/{goal}번", en: "+{exp} EXP · search today {n}/{goal}" },
@@ -275,6 +275,7 @@ const STRINGS = {
   deadlineLoading: { ko: "불러오는 중…", en: "Loading…" },
   deadlineFooter: { ko: "마감일과 세부 요건은 반드시 원문 공지에서 최종 확인하세요.", en: "Always confirm deadlines and eligibility in the original notice." },
   deadlineClose: { ko: "닫기 (ESC)", en: "Close (ESC)" },
+  deadlineCloseKeys: { ko: "닫기 (N · Esc)", en: "Close (N · Esc)" }, // 마감 임박 공지 창만: 여는 키 N으로도 닫힘(12/3)
   catAcademic: { ko: "학사정보", en: "Academics" },
   catScholarship: { ko: "장학", en: "Scholarship" },
   catCampus: { ko: "학교생활", en: "Campus Life" },

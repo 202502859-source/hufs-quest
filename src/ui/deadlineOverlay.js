@@ -1,6 +1,7 @@
 import { filterDeadlinesByCategory, kstParts, splitDeadlineGroups } from "../../shared/deadlineCalc.js";
 import { deadlineState, refreshDeadlines } from "../data/deadlinesApi.js";
 import { getLang, onLangChange, t } from "../state.js";
+import { fromTypingField, isLetterKey, isPlainPress } from "./hotkeys.js";
 
 const BASE = { width: 960, height: 540 };
 const MARGIN = 24; // 960x540 화면 가장자리와 창 사이 여백(게임 좌표)
@@ -162,7 +163,7 @@ export function createDeadlineOverlay(game, onClose) {
     const data = deadlineState.data;
     title.textContent = t("deadlineTitle");
     box.setAttribute("aria-label", t("deadlineTitle"));
-    close.textContent = t("deadlineClose");
+    close.textContent = t("deadlineCloseKeys");
     footer.textContent = t("deadlineFooter");
     asOf.textContent = data ? asOfText(data) : t("deadlineLoading");
     renderFilters();
@@ -234,12 +235,13 @@ export function createDeadlineOverlay(game, onClose) {
     onClose();
   };
 
-  // 열려 있는 동안 키 입력이 게임으로 넘어가지 않게 막고, ESC로 닫습니다.
+  // 열려 있는 동안 키 입력이 게임으로 넘어가지 않게 막고, ESC 또는 여는 키 N으로 닫습니다(12/3).
+  // N은 한글 상태에서도 되게 키 자리로 보고, 창을 연 눌림을 꾹 누르고 있을 때의 반복 입력은 무시합니다. 이 키는 게임으로 넘어가지 않아 닫자마자 다시 열리지 않습니다.
   window.addEventListener(
     "keydown",
     (event) => {
       if (!open) return;
-      if (event.key === "Escape") {
+      if (event.key === "Escape" || (isLetterKey(event, "N") && isPlainPress(event) && !fromTypingField(event))) {
         event.preventDefault();
         hide();
       }
