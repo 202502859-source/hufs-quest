@@ -20,11 +20,12 @@
 //   예외(12/2 개발팀 결정): union-18(국제학사 1층 편의점) 하나만 오답 보기에 시설 안내에 없는 이름(GS25 · 세븐일레븐)을 쓰고,
 //     정답은 시설 안내의 "CU 편의점"을 줄인 "CU"입니다(basis.field "name"). 다른 문제에는 이 예외를 쓰지 않습니다(BRAND_EXCEPTION, 테스트가 id로 고정).
 // - 난이도(level): easy(한 가지 사실) · medium(용도와 시설 묶기, 여러 층 중 고르기) · hard(같은 건물의 헷갈리는 시설 구분). 어려움은 부스마다 1~2개(도서관만 6개).
-//   국제학사 쉬움 9 · 보통 7 · 어려움 2(18문제), 본관 5 · 7 · 2(14문제), 인문과학관 3 · 3 · 2(8문제), 도서관 3 · 3 · 6(12문제, 12/1 결정 그대로). 모두 52문제.
+//   국제학사 쉬움 9 · 보통 7 · 어려움 2(18문제), 본관 5 · 7 · 2(14문제), 인문과학관 4 · 3 · 2(9문제), 도서관 3 · 3 · 6(12문제). 모두 53문제.
 // - id는 바꾸지 않고 다시 쓰지도 않습니다. 내용을 바꿀 때는 새 id를 씁니다. 문제를 빼도 남은 id는 당겨 쓰지 않습니다.
-// - 출제 순서: 문제는 id 순서로 적어 두고, 날짜별 출제 순서는 아래 UNION_ORDER · MAIN_ORDER · HUMANITIES_ORDER(도서관은 배열 순서 그대로)가 정합니다.
+// - 출제 순서: 문제는 id 순서로 적어 두고, 날짜별 출제 순서는 아래 LIBRARY_ORDER · UNION_ORDER · MAIN_ORDER · HUMANITIES_ORDER가 정합니다.
 //   12/3(베타)~12/9(발표일)에 부스마다 서로 다른 문제가 나오고, 12/9에는 가장 쉽고 보여 주기 좋은 문제가 나오게 맞췄습니다(tests/stampRally.test.js가 고정).
-//   도서관(12/1 결정 그대로): 12/3 library-7 · 12/4 library-9 · 12/7 library-11 · 12/8 library-12 · 12/9(발표일) library-10. 순서를 바꾸면 이 날짜가 달라집니다.
+//   12/2 개발팀 결정: 12/3~12/9에는 학생 대부분에게 쓸모 있는 문제를 냅니다(한 학과 · 기숙사생만 쓰는 내용은 12/10 이후).
+//   도서관도 이 결정으로 12/1의 순서 고정을 바꿨습니다(문제 · 보기는 그대로, 순서만). 12/9(발표일) library-10은 그대로입니다.
 // - 문제 속 따옴표 글귀는 근거 항목의 "하는 일"(does) 또는 "주요 기능"(details) 한 줄에 글자 그대로 있어야 합니다.
 // - 운영시간 · 전화번호 · 이메일은 묻지 않습니다.
 //   예외(12/1 결정): 도서관 자유열람실의 '24시간 개방' 여부만, 조건(시험기간이 아닌 평소 / 기말고사 기간과 날짜)을 문제에 적어 묻습니다(library-11 · 12).
@@ -58,12 +59,15 @@ const floorOpt = (n, from) => (n < 0 ? opt(`지하 ${-n}층`, `B${-n}`, from) : 
  *   국제학사(18문제, 12/3 = 1번째 — 12/2 정보 채우기로 union-18을 더하며 순서를 다시 맞춤, 날짜별 문제는 그대로): 12/3 union-9 · 12/4 union-14 · 12/5 union-1 · 12/6 union-2 · 12/7 union-18 · 12/8 union-3 · 12/9 union-5 · 12/10 union-10
  *     (12/2 개발팀 결정: 12/3~12/9에는 학생 대부분에게 쓸모 있는 문제만. 기숙사생 전용 체력단련실 union-13 · 한 학과의 과방 union-16은 12/10 이후)
  *   본관(14문제, 12/3 = 2번째): 12/3 main-10 · 12/4 main-9 · 12/5 main-4 · 12/6 main-12 · 12/7 main-5 · 12/8 main-11 · 12/9 main-1
- *   인문과학관(8문제, 12/3 = 1번째): 12/3 humanities-7 · 12/4 humanities-1 · 12/5 humanities-2 · 12/6 humanities-8 · 12/7 humanities-3 · 12/8 humanities-5 · 12/9 humanities-4
+ *   인문과학관(9문제, 12/3 = 3번째): 12/2 humanities-6 · 12/3 humanities-9 · 12/4 humanities-1 · 12/5 humanities-2 · 12/6 humanities-3 · 12/7 humanities-5 · 12/8 humanities-8 · 12/9 humanities-4 · 12/10 humanities-7
+ *     (우편취급국은 12/4 '우편 · 택배' · 12/8 '각종 금융서비스'로 두 번 나오지만 묻는 내용이 달라 허용. 라면 · 토스트 humanities-7은 12/10 이후)
+ *   도서관(12문제, 12/3 = 6번째 — 12/2 개발팀 결정으로 12/1 순서를 바꿈): 12/2 library-5 · 12/3 library-4 · 12/4 library-12 · 12/5 library-2 · 12/6 library-11 · 12/7 library-3 · 12/8 library-6 · 12/9 library-10 · 12/10 library-7
  * 문제 수가 바뀌면 12/3이 몇 번째인지도 달라지므로 이 순서를 다시 맞춰야 합니다(tests/stampRally.test.js가 날짜 → 문제를 고정).
  */
 const UNION_ORDER = [8, 9, 14, 1, 2, 18, 3, 5, 10, 13, 16, 11, 15, 7, 17, 4, 12, 6];
 const MAIN_ORDER = [2, 13, 10, 9, 4, 12, 5, 11, 1, 14, 3, 6, 7, 8];
-const HUMANITIES_ORDER = [6, 7, 1, 2, 8, 3, 5, 4];
+const HUMANITIES_ORDER = [4, 7, 6, 9, 1, 2, 3, 5, 8];
+const LIBRARY_ORDER = [10, 7, 9, 8, 1, 5, 4, 12, 2, 11, 3, 6];
 // id 순서로 적은 문제 목록을 출제 순서로 늘어놓습니다. 순서에 없는 문제 · 없는 번호가 있으면 바로 오류(빠뜨림 방지)
 const inOrder = (buildingId, order, list) => {
   const sorted = order.map((n) => list.find((q) => q.id === `${buildingId}-${n}`));
@@ -72,7 +76,7 @@ const inOrder = (buildingId, order, list) => {
 };
 
 /*
- * 건물마다 3지선다 후보(도서관 12 · 국제학사 18 · 본관 14 · 인문과학관 8개). answer는 options에서 정답의 번호(0부터)입니다.
+ * 건물마다 3지선다 후보(도서관 12 · 국제학사 18 · 본관 14 · 인문과학관 9개). answer는 options에서 정답의 번호(0부터)입니다.
  * 문제별 근거 원문은 docs/booth-facilities-check.md에 표로 있습니다.
  * 출처 링크(SOURCES): libFloor https://lib.hufs.ac.kr/service/facility/floor · phone https://www.hufs.ac.kr/hufs/11159/subview.do
  *   lifeguide2026 https://www.hufs.ac.kr/hufs/11415/subview.do · cert https://www.hufs.ac.kr/hufs/11304/subview.do
@@ -89,8 +93,8 @@ const inOrder = (buildingId, order, list) => {
  *   team1202main 개발팀 현장 확인(12/2, 본관 층별 안내판, 주소 없음)
  */
 export const STAMP_RALLY_QUESTIONS = {
-  library: [
-    // 배열 순서 = 날짜별 출제 순서(12/1 종헌 결정, 맨 위 규칙 참고): 0 library-10 · 1~5 library-1~5 · 6 library-7 · 7 library-9 · 8 library-6 · 9 library-8 · 10 library-11 · 11 library-12
+  library: inOrder("library", LIBRARY_ORDER, [
+    // 날짜별 출제 순서는 LIBRARY_ORDER(12/2 개발팀 결정으로 12/1의 순서 고정을 바꿈). 아래 목록의 순서는 출제 순서와 상관없습니다.
     {
       // 근거: library.offices "제1자유열람실"(5F) 주요 기능 "노트북 사용 가능" — 출처 libFloor · libHoursFall2026 · team1201
       // 어려움: 오답은 같은 건물의 제2 · 제5자유열람실(주요 기능 "노트북 사용 금지")
@@ -209,7 +213,7 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 2,
       basis: { office: "제2자유열람실", field: "name · hours · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201", "libExamNotice2026", "libExamBanner2026"] },
     },
-  ],
+  ]),
   union: inOrder("union", UNION_ORDER, [
     {
       // 근거: union.offices "원스톱서비스센터"(118호, 12/2 현장 재확인) does "증명서 발급" — 출처 cert · lifeguide2026 (호실 onestop · team1202)
@@ -531,7 +535,7 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "융합전공 공용사무실", field: "floor", src: ["team1202main"] },
     },
   ]),
-  // 인문과학관: 시설이 7곳(학생 식당 · 매점 · 우편취급국 · 문구점 · 복사실 · 주차권 발급 · 대강당)뿐이라 8문제이고, 학생 식당 · 우편취급국은 서로 다른 글귀로 두 번 묻습니다.
+  // 인문과학관: 시설이 7곳(학생 식당 · 매점 · 우편취급국 · 문구점 · 복사실 · 주차권 발급 · 대강당)뿐이라 학생 식당 · 우편취급국 · 대강당은 서로 다른 글귀로 두 번 묻습니다(9문제).
   // 층이 1 · 2층뿐이라(보기 3개를 못 채움) 층 문제는 내지 않습니다.
   // 주차권 발급은 정답이 될 이름("주차권 발급(동원안전시스템)")에 답이 그대로 들어 있어 문제로 쓰지 않습니다(11/30).
   humanities: inOrder("humanities", HUMANITIES_ORDER, [
@@ -610,13 +614,26 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 0,
       basis: { office: "우편취급국", field: "name · details", src: ["welfare", "lifeguide2026"] },
     },
+    {
+      // 12/2 추가(개발팀 결정). 근거: humanities.offices "대강당"(2F) 주요 기능 "460석 · 학생 전용 인터넷 접수(행사일 90일 전부터)" — 출처 access · oisVenues
+      // humanities-6(장애인 전용좌석)과 같은 시설을 다른 글귀로 묻습니다.
+      id: "humanities-9",
+      level: "easy",
+      question: {
+        ko: "동아리 · 학생회 행사 때 '학생 전용 인터넷 접수'로 빌릴 수 있는 인문과학관 시설은?",
+        en: "Which Humanities Building facility can be booked through 'student-only online booking' for club and student council events?",
+      },
+      options: [opt("휴플레이스", "Hyu Place (lounge)", "library"), opt("대강당", "Auditorium", "humanities"), opt("기념품점", "Souvenir shop", "union")],
+      answer: 1,
+      basis: { office: "대강당", field: "name · details", src: ["access", "oisVenues"] },
+    },
   ]),
 };
 
 // "YYYY-MM-DD"(한국 날짜, progressRules.js kstToday) → 1970-01-01부터의 날 수
 const dayNumber = (kstDate) => Math.floor(Date.parse(`${kstDate}T00:00:00Z`) / 86_400_000);
 
-// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(문제 수만큼의 날에 한 바퀴: 18 · 14 · 12 · 8일).
+// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(문제 수만큼의 날에 한 바퀴: 도서관 12 · 국제학사 18 · 본관 14 · 인문과학관 9일).
 // 후보가 0개면 null("준비 중"), 1개면 매일 그 문제.
 export function boothQuestionFor(buildingId, kstDate) {
   const list = STAMP_RALLY_QUESTIONS[buildingId];

@@ -27,12 +27,12 @@ const officesShown = (buildingId, text) => officialOffices(buildingId).filter((x
 // 문제 속 따옴표 글귀가 그 항목의 "하는 일" 또는 "주요 기능" 한 줄에 들어 있는지
 const saysPhrase = (office, phrase) => office.does.ko.includes(phrase) || (office.details?.ko ?? []).some((line) => line.includes(phrase));
 // 건물당 문제 수와 난이도 구성(12/2 PM 결정): 국제학사 14개 이상 · 본관 12개 이상 · 인문과학관 8개 이상, 어려움은 부스마다 1~2개.
-// 도서관 12문제(3 · 3 · 6)는 12/1 결정 그대로(개수 · 순서를 바꾸지 않음)
+// 도서관 12문제(3 · 3 · 6)는 문제 · 보기 그대로이고, 순서만 12/2 개발팀 결정으로 바꿈(12/3~12/9에는 학생 대부분에게 쓸모 있는 문제)
 const EXPECTED = {
   library: { easy: 3, medium: 3, hard: 6 },
   union: { easy: 9, medium: 7, hard: 2 },
   main: { easy: 5, medium: 7, hard: 2 },
-  humanities: { easy: 3, medium: 3, hard: 2 },
+  humanities: { easy: 4, medium: 3, hard: 2 },
 };
 const MIN_COUNT = { union: 14, main: 12, humanities: 8 };
 // 12/2 이전의 34문제 id는 없애거나 다시 쓰면 안 됩니다(이미 푼 기록과 연결). 내용을 바꿀 때는 새 id.
@@ -42,21 +42,21 @@ const BEFORE_1202 = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `main-${n}`),
   ...[1, 2, 3, 4, 5, 6].map((n) => `humanities-${n}`),
 ];
-// 배열 순서 = 날짜별 출제 순서. 도서관은 12/1 결정 그대로, 나머지는 12/2 PM 결정(12/3~12/9에 서로 다른 문제, 12/9는 가장 쉽고 보여 주기 좋은 문제)
-const LIBRARY_ORDER = ["library-10", "library-1", "library-2", "library-3", "library-4", "library-5", "library-7", "library-9", "library-6", "library-8", "library-11", "library-12"];
+// 배열 순서 = 날짜별 출제 순서(12/2 개발팀 결정: 12/3~12/9에 서로 다른 문제, 학생 대부분에게 쓸모 있는 문제, 12/9는 보여 주기 좋은 문제). 도서관의 12/1 순서 고정도 이 결정으로 바뀜
+const LIBRARY_ORDER = [10, 7, 9, 8, 1, 5, 4, 12, 2, 11, 3, 6].map((n) => `library-${n}`);
 const ORDER = {
   library: LIBRARY_ORDER,
   union: [8, 9, 14, 1, 2, 18, 3, 5, 10, 13, 16, 11, 15, 7, 17, 4, 12, 6].map((n) => `union-${n}`),
   main: [2, 13, 10, 9, 4, 12, 5, 11, 1, 14, 3, 6, 7, 8].map((n) => `main-${n}`),
-  humanities: [6, 7, 1, 2, 8, 3, 5, 4].map((n) => `humanities-${n}`),
+  humanities: [4, 7, 6, 9, 1, 2, 3, 5, 8].map((n) => `humanities-${n}`),
 };
 // 12/3(베타) ~ 12/9(발표일) 출제표(PR 본문 · docs/booth-facilities-check.md 표와 같은 값)
 const WEEK = ["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"];
 const SCHEDULE = {
-  library: ["library-7", "library-9", "library-6", "library-8", "library-11", "library-12", "library-10"],
+  library: ["library-4", "library-12", "library-2", "library-11", "library-3", "library-6", "library-10"],
   union: ["union-9", "union-14", "union-1", "union-2", "union-18", "union-3", "union-5"],
   main: ["main-10", "main-9", "main-4", "main-12", "main-5", "main-11", "main-1"],
-  humanities: ["humanities-7", "humanities-1", "humanities-2", "humanities-8", "humanities-3", "humanities-5", "humanities-4"],
+  humanities: ["humanities-9", "humanities-1", "humanities-2", "humanities-3", "humanities-5", "humanities-8", "humanities-4"],
 };
 // 운영시간 예외(12/1 결정): 이 둘만 자유열람실의 '24시간 개방' 여부를 묻습니다(조건을 문제에 적음, 시각 숫자는 금지).
 const HOURS_EXCEPTION = ["library-11", "library-12"];
@@ -73,7 +73,7 @@ test("대상은 4곳(도서관 → 학생회관 → 본관 → 인문과학관),
   }
 });
 
-test("문제 수: 도서관 12 · 국제학사 18(14 이상) · 본관 14(12 이상) · 인문과학관 8(8 이상) · 모두 52문제, 보기 3개, 문제 id 중복 없음, 한국어 · 영어 모두 있음", () => {
+test("문제 수: 도서관 12 · 국제학사 18(14 이상) · 본관 14(12 이상) · 인문과학관 9(8 이상) · 모두 53문제, 보기 3개, 문제 id 중복 없음, 한국어 · 영어 모두 있음", () => {
   for (const id of STAMP_RALLY_IDS) {
     const list = STAMP_RALLY_QUESTIONS[id];
     const want = EXPECTED[id];
@@ -88,12 +88,12 @@ test("문제 수: 도서관 12 · 국제학사 18(14 이상) · 본관 14(12 이
       for (const text of [q.question.ko, q.question.en, ...q.options.flatMap((o) => [o.text.ko, o.text.en])]) assert.ok(typeof text === "string" && text.trim(), `${q.id}: 빈 글자`);
     }
   }
-  assert.equal(allQuestions.length, 52);
+  assert.equal(allQuestions.length, 53);
   const ids = allQuestions.map(({ q }) => q.id);
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("난이도 구성: 대부분 쉬움 · 보통, 어려움은 부스마다 1~2개(도서관만 12/1 결정대로 6개)", () => {
+test("난이도 구성: 대부분 쉬움 · 보통, 어려움은 부스마다 1~2개(도서관만 6개)", () => {
   for (const id of STAMP_RALLY_IDS) {
     const count = { easy: 0, medium: 0, hard: 0 };
     for (const q of STAMP_RALLY_QUESTIONS[id]) {
@@ -348,7 +348,7 @@ test("외부 참고 출처 항목 · 운영시간 · 전화번호 · 이메일�
     const checked = allowed24 ? text.replace(/24시간|24 hours/g, "") : text;
     assert.doesNotMatch(checked, /\d{2,4}-\d{3,4}|@|\d{1,2}:\d{2}|운영시간|전화|이메일|hours|phone|e-?mail/i, q.id);
   }
-  assert.deepEqual(allQuestions.filter(({ q }) => /24시간/.test(q.question.ko)).map(({ q }) => q.id), HOURS_EXCEPTION);
+  assert.deepEqual(allQuestions.filter(({ q }) => /24시간/.test(q.question.ko)).map(({ q }) => q.id).sort(), HOURS_EXCEPTION); // 출제 순서와 상관없이 비교
 });
 
 test("12/1 도서관 열람실 문제 5개(library-7 · 9 · 10 · 11 · 12): 정답 · 오답이 근거 줄(주요 기능 · 운영시간)과 맞고 정답이 하나뿐", () => {
@@ -384,15 +384,16 @@ test("12/1 도서관 열람실 문제 5개(library-7 · 9 · 10 · 11 · 12): �
   assert.deepEqual(names.filter((n) => laptopNo(room(n))), ["제2자유열람실", "제3자유열람실", "제5자유열람실"]);
 });
 
-test("도서관 출제 날짜 고정(12/1 결정): 12/3 노트북(제4) · 12/4 노트북 금지(제5) · 12/7 평소 24시간 · 12/8 기말고사 24시간 · 12/9(발표일) 노트북(제1)", () => {
-  const DATES = { "2026-12-03": "library-7", "2026-12-04": "library-9", "2026-12-07": "library-11", "2026-12-08": "library-12", "2026-12-09": "library-10" };
+// 12/2 개발팀 결정으로 12/1의 순서 고정을 바꿈(문제 · 보기는 그대로). 12/2 library-5 · 12/9(발표일) library-10은 그대로
+test("도서관 출제 날짜 고정(12/2 개발팀 결정): 12/3 스마트플라자 · 12/4 기말고사 24시간 · 12/5 그룹스터디룸 · 12/6 평소 24시간 · 12/7 휴플레이스 · 12/8 무인반납기 · 12/9(발표일) 노트북(제1)", () => {
+  const DATES = { "2026-12-02": "library-5", "2026-12-03": "library-4", "2026-12-04": "library-12", "2026-12-06": "library-11", "2026-12-09": "library-10", "2026-12-10": "library-7" };
   for (const [date, id] of Object.entries(DATES)) assert.equal(boothQuestionFor("library", date).id, id, date);
   // 12/2 ~ 12/14 전체(PR 본문 표와 같은 값)
   const run = Array.from({ length: 13 }, (_, n) => boothQuestionFor("library", new Date(Date.UTC(2026, 11, 2 + n)).toISOString().slice(0, 10)).id);
-  assert.deepEqual(run, ["library-5", "library-7", "library-9", "library-6", "library-8", "library-11", "library-12", "library-10", "library-1", "library-2", "library-3", "library-4", "library-5"]);
+  assert.deepEqual(run, ["library-5", "library-4", "library-12", "library-2", "library-11", "library-3", "library-6", "library-10", "library-7", "library-9", "library-8", "library-1", "library-5"]);
 });
 
-test("12/3(베타) ~ 12/9(발표일) 출제표 고정: 부스마다 일곱 날 서로 다른 문제, 12/9는 쉬움 문제(도서관만 12/1 결정대로 노트북 열람실)", () => {
+test("12/3(베타) ~ 12/9(발표일) 출제표 고정: 부스마다 일곱 날 서로 다른 문제, 12/9는 쉬움 문제(도서관만 노트북 열람실 library-10)", () => {
   for (const id of STAMP_RALLY_IDS) {
     const week = WEEK.map((date) => boothQuestionFor(id, date));
     assert.deepEqual(week.map((q) => q.id), SCHEDULE[id], id);
@@ -406,7 +407,30 @@ test("12/3(베타) ~ 12/9(발표일) 출제표 고정: 부스마다 일곱 날 �
   }
 });
 
-test("오늘의 문제: 한국 날짜로만 정해지고(결정적), 날마다 다음 후보로 바뀌며 문제 수만큼의 날이면 한 바퀴(17 · 14 · 12 · 8일)", () => {
+test("12/2 문제는 네 부스 모두 그대로, 12/10 문제(12/2 개발팀 결정)", () => {
+  const on = (date) => STAMP_RALLY_IDS.map((id) => boothQuestionFor(id, date).id);
+  assert.deepEqual(on("2026-12-02"), ["library-5", "union-8", "main-13", "humanities-6"]);
+  assert.deepEqual(on("2026-12-10"), ["library-7", "union-10", "main-14", "humanities-7"]);
+});
+
+test("12/3~12/9 도서관 · 국제학사 · 본관은 정답 글자도 서로 다름(인문과학관만 우편취급국을 다른 내용으로 두 번 묻는 예외)", () => {
+  for (const id of STAMP_RALLY_IDS) {
+    const answers = WEEK.map((date) => boothQuestionFor(id, date)).map((q) => q.options[q.answer].text.ko);
+    if (id !== "humanities") {
+      assert.equal(new Set(answers).size, 7, `${id}: 12/3~12/9 정답 글자 중복(${answers.join(" · ")})`);
+      continue;
+    }
+    // 인문과학관: 우편취급국만 두 번(12/4 '우편 · 택배' · 12/8 '각종 금융서비스'), 나머지는 한 번씩
+    const count = new Map();
+    for (const answer of answers) count.set(answer, (count.get(answer) ?? 0) + 1);
+    assert.deepEqual([...count].filter(([, n]) => n > 1), [["우편취급국", 2]], answers.join(" · "));
+    const post = WEEK.map((date) => boothQuestionFor(id, date)).filter((q) => q.options[q.answer].text.ko === "우편취급국");
+    assert.deepEqual(post.map((q) => q.id), ["humanities-1", "humanities-8"]);
+    assert.notEqual(post[0].question.ko, post[1].question.ko);
+  }
+});
+
+test("오늘의 문제: 한국 날짜로만 정해지고(결정적), 날마다 다음 후보로 바뀌며 문제 수만큼의 날이면 한 바퀴(도서관 12 · 국제학사 18 · 본관 14 · 인문과학관 9일)", () => {
   const dayAfter = (n) => new Date(Date.UTC(2026, 10, 27 + n)).toISOString().slice(0, 10);
   assert.equal(dayAfter(0), "2026-11-27");
   for (const id of STAMP_RALLY_IDS) {
