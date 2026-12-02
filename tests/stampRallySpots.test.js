@@ -30,6 +30,8 @@ import { MAP_VARIANT, minervaPitM, toMetersM } from "../src/data/campusV2.js";
 import {
   BOOTH_BASE,
   BOOTH_FULL,
+  BOOTH_MOVED_BY_HAND,
+  BOOTH_PINNED,
   BOOTH_SCALE,
   BOOTH_SIGN_DISTANCE_RATIO,
   BOOTH_SIGN_DISTANCE_TOLERANCE,
@@ -45,6 +47,7 @@ import {
   boothDistanceExceptions,
   boothRect,
   boothTalkPoint,
+  boothUsable,
   distanceBefore,
   feetHitBooth,
   feetHitSign,
@@ -59,6 +62,7 @@ import {
 import { buildingTagRect, estimateLabelSize } from "../src/data/buildingLabels.js";
 import { GUIDE_RANGE, nearestOfficePlace, officeSpot } from "../src/ui/officeView.js";
 import { STAMP_RALLY_IDS } from "../shared/stampRally.js";
+import { BOOTH_COLORS, BOOTH_SIZE, boothPixels } from "../src/gfx/rallyTextures.js";
 
 const stops = rallyStops();
 const signed = WORLD.buildings.filter((b) => b.sign);
@@ -67,7 +71,8 @@ const NOT_TARGETS = ["cyber", "gatehouse", "flc"];
 const hit = (a, b, pad = 0) => a.x0 < b.x1 + pad && b.x0 - pad < a.x1 && a.y0 < b.y1 + pad && b.y0 - pad < a.y1;
 const blockedByAll = (x, y) => signed.some((b) => feetHitSign(x, y, b.sign) || (b.booth && feetHitBooth(x, y, b.booth)));
 // 1.5배를 못 맞춘 건물(가장 가까운 자리로 둠, PR에 보고): 인문과학관 — 문 왼쪽 아래가 수풀 · 차도로 막혀 109px(목표 121.5px)
-const DISTANCE_EXCEPTIONS = ["humanities"];
+// 12/2 19차: 새 그림체에서는 union 부스를 손으로 잔디광장 쪽(팻말 옆)으로 옮겨 1.5배 규칙 밖입니다(BOOTH_MOVED_BY_HAND). classic은 그대로.
+const DISTANCE_EXCEPTIONS = [...BOOTH_MOVED_BY_HAND, "humanities"];
 
 test("부스는 스탬프 랠리 4곳에만, 팻말은 시설 소개가 있는 13곳에(사이버관 · 외국어연수평가원은 팻말만, 정문안내실 · 열린 공간에는 없음)", () => {
   assert.deepEqual(WORLD.buildings.filter((b) => b.booth).map((b) => b.id).sort(), [...STAMP_RALLY_IDS].sort());
@@ -96,23 +101,62 @@ test("[Enter] 시설 소개는 모든 건물에서 팻말에서 열림(예전 �
   assert.notEqual(nearestOfficePlace(WORLD.buildings, front.x, front.y)?.id, "gatehouse");
 });
 
-test("팻말 · 부스 그림은 예전의 80%: 그림 칸 · 충돌 칸도 같은 배율, 화면에도 SIGN_SCALE · BOOTH_SCALE로 그림", () => {
-  assert.deepEqual([SIGN_SCALE, BOOTH_SCALE], [0.8, 0.8]);
+// 12/2 19차: 부스만 80% → 72%로 10% 더 줄였습니다(종헌 요청). 아래 기대값의 부스 쪽 0.8을 BOOTH_SCALE(0.72)로 바꿨고, 팻말(0.8)은 그대로입니다.
+// 부스 그림은 50×50으로 다시 그려 BOOTH_SCALE × BOOTH_SIZE.scale = 2/3(주인공 시트와 같은 화소 크기)로 놓습니다.
+test("팻말 그림은 예전의 80%, 부스는 72%: 그림 칸 · 충돌 칸도 같은 배율, 화면에도 SIGN_SCALE · BOOTH_SCALE로 그림", () => {
+  assert.deepEqual([SIGN_SCALE, BOOTH_SCALE], [0.8, 0.72]);
   const at = { x: 100, y: 100 };
   const round = (v) => Math.round(v * 100) / 100;
   const size = (r) => [r.x1 - r.x0, r.y1 - r.y0].map(round);
   // 80%로 줄이기 전: 부스 바닥 40×13, 부스 그림 칸 68×60, 팻말 그림 칸 56×32, 팻말 충돌 칸 10×7
-  assert.deepEqual(size(boothRect(at)), [40 * 0.8, 13 * 0.8].map(round));
-  assert.deepEqual(size(boothArtRect(at)), [68 * 0.8, 60 * 0.8].map(round));
+  assert.deepEqual(size(boothRect(at)), [40 * 0.72, 13 * 0.72].map(round));
+  assert.deepEqual(size(boothArtRect(at)), [68 * 0.72, 60 * 0.72].map(round));
   assert.deepEqual(size(signArtRect(at)), [56 * 0.8, 32 * 0.8].map(round));
   assert.deepEqual(size(signBlockRect(at)), [10 * 0.8, 7 * 0.8].map(round));
-  assert.deepEqual(BOOTH_BASE, { left: -16, right: 16, top: -6.4, bottom: 4 });
+  assert.deepEqual(Object.fromEntries(Object.entries(BOOTH_BASE).map(([k, v]) => [k, round(v)])), { left: -14.4, right: 14.4, top: -5.76, bottom: 3.6 });
   assert.deepEqual([BOOTH_FULL.base.left, BOOTH_FULL.artHalfW, SIGN_FULL.halfW, SIGN_FULL.foot], [-20, 34, 28, 8]);
   assert.equal(SIGN_FOOT, 8 * 0.8);
-  assert.equal(BOOTH_TALK.dy, Math.round(14 * 0.8));
+  assert.equal(BOOTH_TALK.dy, Math.round(14 * 0.72));
   const scene = readFileSync(new URL("../src/scenes/CampusScene.js", import.meta.url), "utf8");
   assert.match(scene, /\.setScale\(texture\.scale \* SIGN_SCALE\)/, "팻말 그림 배율");
-  assert.match(scene, /BOOTH_SIZE\.h\)\s*\.setScale\(BOOTH_SCALE\)/, "부스 그림 배율");
+  assert.match(scene, /BOOTH_SIZE\.h\)\s*\.setScale\(BOOTH_SCALE \* BOOTH_SIZE\.scale\)/, "부스 그림 배율");
+  // 화면 배율 2/3 = 주인공(32×32 시트를 2/3로 놓음)과 화소 크기가 같음. 그림(지붕 끝 ~ 발)이 그림 칸 · 충돌 칸 안에 들어옴
+  const shown = BOOTH_SCALE * BOOTH_SIZE.scale;
+  assert.ok(Math.abs(shown - 2 / 3) < 1e-9, `부스 화면 배율 ${shown}`);
+  const art = boothArtRect(at);
+  assert.ok(at.x - BOOTH_SIZE.originX * shown >= art.x0 && at.x + (BOOTH_SIZE.w - BOOTH_SIZE.originX) * shown <= art.x1, "부스 그림 가로가 그림 칸 밖");
+  assert.ok(at.y - BOOTH_SIZE.originY * shown >= art.y0 && at.y + (BOOTH_SIZE.h - BOOTH_SIZE.originY) * shown <= art.y1, "부스 그림 세로가 그림 칸 밖");
+  // 보이는 폭(지붕 48화소): 예전 44화소 × 0.8 = 35.2px → 32px(약 91%)
+  assert.ok(Math.abs((48 * shown) / (44 * 0.8) - 0.9) < 0.02);
+});
+
+test("부스 그림(12/2 19차): 50×50, 바깥 1px 어두운 윤곽선, 파랑 · 하양 3단 명암, 디자인 요소(캐노피 · 다리 4개 · 남색 테이블 · 사람 · 그림자)가 그대로", () => {
+  const { w, h, rgba } = boothPixels();
+  assert.deepEqual([w, h, BOOTH_SIZE.w, BOOTH_SIZE.h], [50, 50, 50, 50]);
+  const hex = (x, y) => "#" + [0, 1, 2].map((c) => rgba[(y * w + x) * 4 + c].toString(16).padStart(2, "0")).join("");
+  const alpha = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : rgba[(y * w + x) * 4 + 3]);
+  const count = {};
+  let bare = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (alpha(x, y) !== 255) continue;
+    count[hex(x, y)] = (count[hex(x, y)] ?? 0) + 1;
+    // 윤곽선이 아닌 불투명 화소는 투명 · 그림자 화소와 바로 맞닿지 않음(= 바깥 둘레가 모두 윤곽선). 그림 끝(가장자리)에 닿은 화소는 없음
+    if (hex(x, y) === BOOTH_COLORS.outline) continue;
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => alpha(x + dx, y + dy) !== 255)) bare += 1;
+  }
+  assert.equal(bare, 0, `윤곽선 없이 바깥에 닿은 화소 ${bare}개`);
+  const C = BOOTH_COLORS;
+  for (const key of ["blueLight", "blue", "blueDark", "whiteLight", "white", "whiteDark", "poleLight", "poleDark", "clothLight", "cloth", "clothDark", "tableEdge", "hair", "skin", "eye", "vest"]) assert.ok(count[C[key]] > 0, `${key} 색이 그림에 없음`);
+  // 예전과 같은 색 계열: 지붕 파랑 · 남색 테이블 천
+  assert.equal(C.blue, "#2f6fd0");
+  // 캐노피 6줄: 지붕 가운데 높이에서 파랑 → 하양이 번갈아 6번
+  const tones = [];
+  for (let x = 0; x < w; x++) { const c = hex(x, 10); const tone = [C.blue, C.blueLight, C.blueDark, C.blueFold].includes(c) ? "b" : [C.white, C.whiteLight, C.whiteDark, C.whiteFold].includes(c) ? "w" : null; if (tone && tones[tones.length - 1] !== tone) tones.push(tone); }
+  assert.equal(tones.join(""), "bwbwbw");
+  // 바닥 그림자: 반투명 화소가 발 아래에 있음
+  let shadow = 0;
+  for (let y = 38; y < h; y++) for (let x = 0; x < w; x++) if (alpha(x, y) > 0 && alpha(x, y) < 255) shadow += 1;
+  assert.ok(shadow > 100, `그림자 화소 ${shadow}`);
 });
 
 test("팻말은 문과 같은 외벽에 바짝 붙음(기둥 밑동이 외벽에서 4px 안), 문과 같은 방향, 문에서 16~48px 옆. Minerva Complex만 예외 자리", () => {
@@ -143,14 +187,40 @@ test("팻말은 문과 같은 외벽에 바짝 붙음(기둥 밑동이 외벽에
   }
 });
 
-test("부스: 문을 사이에 두고 팻말 반대쪽, 바닥 전체가 걸을 수 있는 칸이고 차도 · 건널목 · 주차장이 아님, 문 앞 · 팻말을 덮지 않고 앞에 설 자리가 있음", () => {
+test("부스 자리 고정(12/2 19차): 4곳 모두 BOOTH_PINNED 자리 그대로(배율을 바꿔도 안 움직임), union만 새 그림체에서 잔디광장 쪽", () => {
+  const key = MAP_VARIANT === "b" ? "b" : "default";
+  assert.deepEqual(Object.keys(BOOTH_PINNED).sort(), [...STAMP_RALLY_IDS].sort());
+  for (const { id, sign, booth } of stops) {
+    assert.deepEqual([booth.x, booth.y], BOOTH_PINNED[id][key], `${id}: 고정 자리가 아님(조건에 안 맞아 탐색으로 돌아감)`);
+    assert.ok(boothUsable({ x: booth.x, y: booth.y }, sign), `${id}: 고정 자리가 부스 조건에 안 맞음`);
+  }
+  // 다른 3곳은 두 그림체 모두 80% 때 자리 그대로, union은 classic만 그대로
+  assert.deepEqual([BOOTH_PINNED.library.b, BOOTH_PINNED.humanities.b, BOOTH_PINNED.main.b, BOOTH_PINNED.union.default], [[682, 1050], [1170, 302], [1018, 606], [550, 654]]);
+  assert.deepEqual(BOOTH_MOVED_BY_HAND, MAP_VARIANT === "b" ? ["union"] : []);
+  if (MAP_VARIANT !== "b") return;
+  // union 부스: 사회과학관 문보다 자기 문(국제학사 및 학생회관)에 가깝고, 예전 자리보다 잔디광장(lawn) 가운데에 가까움
+  const union = stops.find((s) => s.id === "union").booth;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const own = doorFrontOf(byId("union")), social = doorFrontOf(byId("social"));
+  assert.ok(dist(union, own) < dist(union, social), "union 부스가 사회과학관 문에 더 가까움");
+  const before = { x: BOOTH_PINNED.union.default[0], y: BOOTH_PINNED.union.default[1] };
+  assert.ok(dist(before, social) < dist(before, own) + 40, "예전 자리 설명이 맞지 않음");
+  const lawn = WORLD.openSpaces.find((o) => o.id === "lawn");
+  const ring = lawn.areaPolys[0];
+  const lawnCenter = { x: ring.reduce((t, q) => t + q[0], 0) / ring.length, y: ring.reduce((t, q) => t + q[1], 0) / ring.length };
+  assert.ok(dist(union, lawnCenter) < dist(before, lawnCenter), "잔디광장 쪽으로 가지 않음");
+});
+
+// 12/2 19차: 손으로 옮긴 부스(BOOTH_MOVED_BY_HAND = 새 그림체의 union)는 "문 반대쪽" 규칙의 예외입니다 — 잔디광장 쪽이 팻말과 같은 쪽이라서.
+test("부스: 문을 사이에 두고 팻말 반대쪽(손으로 옮긴 부스 제외), 바닥 전체가 걸을 수 있는 칸이고 차도 · 건널목 · 주차장이 아님, 문 앞 · 팻말을 덮지 않고 앞에 설 자리가 있음", () => {
   const fronts = BUILDINGS.map(doorFrontOf).filter(Boolean);
   for (const { id, building, sign, booth } of stops) {
     const front = doorFrontOf(building);
     const vertical = sign.face === "left" || sign.face === "right";
     const side = (p) => Math.sign(vertical ? p.y - front.y : p.x - front.x);
-    assert.equal(side(booth), -sign.side, `${id}: 팻말과 부스가 문의 같은 쪽`);
-    assert.equal(booth.side, -sign.side);
+    const expectedSide = BOOTH_MOVED_BY_HAND.includes(id) ? sign.side : -sign.side;
+    assert.equal(side(booth), expectedSide, `${id}: 팻말 · 부스의 문 기준 쪽`);
+    assert.equal(booth.side, expectedSide);
     const r = boothRect(booth);
     for (let y = r.y0; y <= r.y1; y += 2) {
       for (let x = r.x0; x <= r.x1; x += 2) {
@@ -173,7 +243,10 @@ test("부스 ↔ 팻말 거리: 예전(RALLY_SPOTS_BEFORE)의 1.5배(±4px). 예
     const before = distanceBefore(id);
     const now = Math.hypot(sign.x - booth.x, sign.y - booth.y);
     assert.ok(Math.abs(now - booth.distance) < 0.01);
-    if (DISTANCE_EXCEPTIONS.includes(id)) {
+    if (BOOTH_MOVED_BY_HAND.includes(id)) {
+      // 손으로 옮긴 부스(union): 팻말 옆에 둬도 된다는 요청이라 1.5배보다 짧음. 그림이 팻말과 겹치지 않는지만 확인(위 테스트) + 너무 붙지 않게 40px 이상
+      assert.ok(now >= 40 && now < before * 1.5, `${id}(손으로 옮김): ${now.toFixed(1)}px`);
+    } else if (DISTANCE_EXCEPTIONS.includes(id)) {
       assert.ok(now > before * 1.2 && now < before * 1.5, `${id}(예외): ${before.toFixed(1)} → ${now.toFixed(1)}px`);
     } else {
       assert.ok(Math.abs(now - before * 1.5) <= BOOTH_SIGN_DISTANCE_TOLERANCE, `${id}: ${before.toFixed(1)} → ${now.toFixed(1)}px (목표 ${(before * 1.5).toFixed(1)})`);
