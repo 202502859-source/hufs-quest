@@ -1,4 +1,4 @@
-import { isTouchDevice } from "../device.js";
+import { isTouchDevice, onTouchDetected } from "../device.js";
 import { getLang, onLangChange, t } from "../state.js";
 import { SEARCH_BAR } from "./searchBarLayout.js";
 import { escapeLeaves, releaseAfterEmptySubmit, releaseFocus } from "./searchBarFocus.js";
@@ -11,7 +11,8 @@ const { left: LEFT, top: TOP, height: HEIGHT, rightGap: RIGHT_GAP, minTouchPx: M
  * 한글 입력(IME)이 깨지지 않도록 Phaser 글자가 아니라 HTML 입력칸을 게임 화면 위에 얹습니다.
  * 12/2: 눈에 띄게 키웠습니다 — 자리 · 크기는 searchBarLayout.js, 밝은 테두리 · 돋보기 그림은 index.html의 .search-bar.
  */
-export function createSearchBar(game, onSubmit) {
+// onMobileOpen: 터치 기기에서 검색창을 눌렀을 때 부릅니다(휴대폰 검색 화면 열기, 12/2). 없으면 PC처럼 그 자리에서 입력합니다.
+export function createSearchBar(game, onSubmit, { onMobileOpen = null } = {}) {
   const form = document.createElement("form");
   form.className = "ask-form search-bar";
   form.setAttribute("role", "search");
@@ -32,6 +33,27 @@ export function createSearchBar(game, onSubmit) {
   };
   applyText();
   onLangChange(applyText);
+
+  // 휴대폰(터치): 이 자리에서 입력하면 키보드가 올라오며 검색창이 화면 밖으로 밀립니다. 그래서 입력칸은 읽기 전용으로 두고
+  // (눌러도 키보드가 안 올라옴), 누르면 화면 맨 위에 붙는 휴대폰 검색 화면(src/ui/mobileSearch.js)을 엽니다. PC는 그대로.
+  // 누른 그 순간(click 처리 안)에 열어야 아이폰이 키보드를 올려 줍니다.
+  const mobile = () => Boolean(onMobileOpen) && isTouchDevice();
+  const applyMobile = () => {
+    input.readOnly = mobile();
+  };
+  applyMobile();
+  onTouchDetected(applyMobile);
+  form.addEventListener(
+    "click",
+    (event) => {
+      if (!mobile() || input.disabled) return;
+      event.preventDefault();
+      event.stopPropagation();
+      releaseFocus(form, document); // 입력칸 · "질문" 버튼 어느 쪽에 남은 포커스든 뺌
+      onMobileOpen();
+    },
+    true,
+  );
 
   // 검색창 안(입력칸 · "질문" 버튼)에 남은 포커스를 뺍니다. 포커스가 남으면 아래 키 막기 때문에 방향키 · Esc가 게임에 닿지 않습니다.
   const release = () => releaseFocus(form, document);

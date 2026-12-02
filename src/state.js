@@ -190,10 +190,12 @@ const STRINGS = {
   // 12/2: 검색창을 키우면서 안내 글귀에 검색 경험치를 넣었습니다(숫자는 shared/progressRules.js SEARCH_REWARD_EXP).
   searchPlaceholder: { ko: `학사 정보를 물어보세요 (+${SEARCH_REWARD_EXP} 경험치)`, en: `Ask about academics (+${SEARCH_REWARD_EXP} EXP)` },
   // 답변 창의 검색 경험치 표시(재학생이 근거 있는 답을 받았을 때)
-  searchReward: { ko: "+{exp} 경험치 (오늘 {n}/{goal})", en: "+{exp} EXP (today {n}/{goal})" },
-  searchRewardAlready: { ko: "오늘 이미 물어본 질문이에요 (오늘 {n}/{goal})", en: "Already asked today (today {n}/{goal})" },
-  searchRewardCap: { ko: "오늘 검색 경험치를 다 받았어요 ({n}/{goal})", en: "Today's search EXP is used up ({n}/{goal})" },
+  // 12/2: 받을 때마다 "오늘 얼마나 더 받을 수 있는지"를 같이 보여 줍니다(src/rewardText.js). n/goal = 오늘 검색 경험치를 받은 횟수 / 하루 한도(서버 응답).
+  searchReward: { ko: "+{exp} EXP · 오늘 검색 {n}/{goal}번", en: "+{exp} EXP · search today {n}/{goal}" },
+  searchRewardAlready: { ko: "오늘 이미 물어본 질문이에요 (오늘 검색 {n}/{goal}번)", en: "Already asked today (search today {n}/{goal})" },
+  searchRewardCap: { ko: "오늘 검색 경험치는 다 받았어요 ({n}/{goal}번)", en: "Today's search EXP is used up ({n}/{goal})" },
   searchButton: { ko: "질문", en: "Ask" },
+  mobileSearchClose: { ko: "닫기", en: "Close" },
   aiName: { ko: "AI 학사 안내원", en: "AI Academic Guide" },
   aiThinking: { ko: "학교 공개 학사 안내를 찾아보는 중", en: "Searching the university's public academic guides" },
   aiNotFound: {
@@ -205,6 +207,8 @@ const STRINGS = {
   aiEvidenceOnly: { ko: "(AI 연결 없이 찾은 공식 안내 원문입니다)", en: "(Official guide text found without the AI)" },
   aiSources: { ko: "출처 (누르면 학교 홈페이지로 이동)", en: "Sources (opens the university website)" },
   aiCollectedAt: { ko: "{date} 수집", en: "collected {date}" },
+  // 글로벌캠퍼스 안내 줄(12/2, api/_lib/campusNotice.js): 출처 목록 맨 위
+  aiCampusLink: { ko: "글로벌캠퍼스 기준: {title}", en: "For Global Campus: {title}" },
   aiNotice: { ko: "※ AI 답변은 참고용이며 최종 확인은 학교 공식 안내를 따르세요 · 학번·이름 등 개인정보는 입력하지 마세요", en: "※ AI answers are for reference only; confirm with official notices. · Do not enter personal info." },
   aiClose: { ko: "닫기 (Esc)", en: "Close (Esc)" },
   aiPrevPage: { ko: "◀ 이전", en: "◀ Previous" },
@@ -283,10 +287,13 @@ const STRINGS = {
   quizSource: { ko: "출처", en: "Source" },
   quizGuest: { ko: "게스트 모드에서는 경험치가 쌓이지 않아요.", en: "Guest mode doesn't earn EXP." },
   quizAlready: { ko: "이미 경험치를 받은 문제예요.", en: "You already earned EXP for this question." },
-  quizCap: { ko: "오늘 퀴즈 경험치를 다 받았어요(정답 {count}개 · {cap} EXP까지). 문제는 계속 풀 수 있어요.", en: "You've earned today's quiz EXP ({count} answers, up to {cap} EXP). You can keep solving." },
+  // 12/2: 퀴즈 경험치 줄에 오늘 한도를 같이 적습니다. n/goal = 오늘 경험치를 받은 정답 수 / 하루 한도(서버 응답 daily.quizCorrect / quizGoal).
+  // 연속 보너스로 문제당 경험치가 달라 경험치가 아니라 문제 수로 보여 줍니다.
+  quizReward: { ko: "+{exp} EXP · 오늘 퀴즈 {n}/{goal}문제", en: "+{exp} EXP · quiz today {n}/{goal}" },
+  quizCap: { ko: "오늘 퀴즈 경험치는 다 받았어요 ({n}/{goal}문제)", en: "Today's quiz EXP is used up ({n}/{goal})" },
   // 연속 정답(12/2): 퀴즈 창의 경험치 줄과 화면 가운데 연출(src/ui/streakBurst.js)
   quizStreakLabel: { ko: "연속 정답", en: "Streak" },
-  quizStreakLine: { ko: "+{exp} EXP (연속 정답 ×{n} 보너스 +{bonus} 포함)", en: "+{exp} EXP (incl. streak ×{n} bonus +{bonus})" },
+  quizStreakLine: { ko: "+{exp} EXP (연속 ×{streak} 보너스 +{bonus}) · 오늘 퀴즈 {n}/{goal}문제", en: "+{exp} EXP (streak ×{streak}, bonus +{bonus}) · quiz today {n}/{goal}" },
   quizSaving: { ko: "저장하는 중…", en: "Saving…" },
   // 일일 퀘스트 창(HUD, 미니맵 바로 위) · 스탬프 랠리 부스 · 시설 안내문 팻말 (11/27)
   dailyTitle: { ko: "일일 퀘스트", en: "Daily Quests" },
@@ -324,7 +331,7 @@ const STRINGS = {
   boothAlready: { ko: "오늘 이 부스 스탬프는 이미 받았어요", en: "You already got today's stamp here" },
   boothPreparing: { ko: "이 부스는 준비 중이에요", en: "This booth is coming soon" },
   stampCollected: { ko: "스탬프 획득! ({n}/{total})", en: "Stamp collected! ({n}/{total})" },
-  stampCollectedExp: { ko: "스탬프 획득! ({n}/{total})  +{exp} EXP", en: "Stamp collected! ({n}/{total})  +{exp} EXP" },
+  stampCollectedExp: { ko: "+{exp} EXP · 오늘 스탬프 {n}/{total}", en: "+{exp} EXP · stamps today {n}/{total}" },
   stampRegained: { ko: "되찾은 스탬프는 경험치가 없어요", en: "A regained stamp gives no EXP" },
   rallyComplete: { ko: "랠리 완주! +{exp} EXP", en: "Rally complete! +{exp} EXP" },
   rallyCompleteGuest: { ko: "랠리 완주!", en: "Rally complete!" },

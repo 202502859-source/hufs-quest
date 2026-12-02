@@ -16,20 +16,17 @@ export async function claimSearchRewardFor(answer, { api = realApi } = {}) {
   try {
     const response = await api.claimSearchReward(answer.rewardReceipt);
     applyProgress(response.progress);
-    if (response.result === "ok") notifyReward(response.gained); // 답변 창을 닫으면 HUD가 "+20 EXP"를 알립니다.
-    return { result: response.result, exp: response.gained?.exp ?? 0, count: response.today?.count ?? 0, limit: response.today?.limit ?? 0 };
+    // 오늘 검색 경험치를 받은 횟수 / 하루 한도(서버 응답 그대로)
+    const count = response.today?.count ?? 0;
+    const limit = response.today?.limit ?? 0;
+    // 답변 창을 닫으면 HUD가 "+20 EXP · 오늘 검색 2/3번"을 알립니다.
+    if (response.result === "ok") notifyReward(response.gained, "searchReward", { n: count, goal: limit });
+    return { result: response.result, exp: response.gained?.exp ?? 0, count, limit };
   } catch (error) {
     console.warn("[search] 검색 경험치를 저장하지 못했습니다", { status: error?.status ?? null });
     return null;
   }
 }
 
-// 답변 창에 보여 줄 문구 키와 값. 예: "+20 경험치 (오늘 2/3)"
-export function searchRewardText(reward) {
-  if (!reward) return null;
-  const vars = { exp: reward.exp, n: reward.count, goal: reward.limit };
-  if (reward.result === "ok") return { key: "searchReward", vars, earned: true };
-  if (reward.result === "already") return { key: "searchRewardAlready", vars, earned: false };
-  if (reward.result === "cap") return { key: "searchRewardCap", vars, earned: false };
-  return null;
-}
+// 답변 창에 보여 줄 문구 키와 값(예: "+20 EXP · 오늘 검색 2/3번")은 src/rewardText.js가 고릅니다.
+export { searchRewardText } from "./rewardText.js";
