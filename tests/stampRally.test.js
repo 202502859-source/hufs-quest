@@ -5,6 +5,8 @@ import { BUILDING_INFO, SOURCES, allOffices, officeSourceKeys } from "../src/dat
 import { floorLabel, floorsOf } from "../src/ui/officeView.js";
 import {
   BOOTH_CYCLE_START,
+  BOOTH_FIXED_START,
+  BOOTH_FIXED_WEEK,
   BOOTH_QUESTION_COUNT,
   STAMP_RALLY_IDS,
   STAMP_RALLY_QUESTIONS,
@@ -57,16 +59,20 @@ const BEFORE_1202 = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `main-${n}`),
   ...[1, 2, 3, 4, 5, 6].map((n) => `humanities-${n}`),
 ];
-// 12/3(베타) ~ 12/9(발표일). 날짜 고정 순서는 12/2 개발팀 결정(하루 2문제)으로 없어지고, 날짜 · 부스로 정해지는 섞기가 됨
+// 12/3(베타) ~ 12/9(발표일)은 고정표(12/2 개발팀 결정: 학생 대부분에게 쓸모 있는 문제), 12/10부터는 날짜 · 부스로 정해지는 섞기
 const WEEK = ["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"];
-// 그 주의 두 문제 표(PR 본문 · docs/booth-facilities-check.md 표와 같은 값). 문제 은행 · 섞기 규칙을 바꾸면 이 표가 달라지므로 같이 고칩니다.
+// 고정표(PR 본문 · docs/booth-facilities-check.md 2-4장 표와 같은 값). 앞이 1/2, 뒤가 2/2
 const pairs = (id, list) => list.map(([a, b]) => [`${id}-${a}`, `${id}-${b}`]);
 const SCHEDULE = {
-  library: pairs("library", [[10, 14], [1, 13], [4, 5], [8, 2], [7, 6], [12, 3], [11, 15]]),
-  union: pairs("union", [[11, 7], [16, 17], [8, 12], [6, 2], [4, 1], [18, 9], [15, 13]]),
-  main: pairs("main", [[9, 5], [12, 1], [14, 11], [10, 13], [8, 3], [7, 2], [4, 6]]),
-  humanities: pairs("humanities", [[12, 7], [9, 4], [8, 11], [5, 14], [1, 6], [2, 10], [13, 3]]),
+  library: pairs("library", [[3, 12], [13, 7], [2, 15], [14, 11], [6, 1], [5, 8], [4, 10]]),
+  union: pairs("union", [[9, 14], [1, 3], [2, 11], [6, 8], [10, 12], [4, 7], [5, 18]]),
+  main: pairs("main", [[5, 11], [9, 12], [4, 3], [2, 13], [6, 8], [14, 7], [1, 10]]),
+  humanities: pairs("humanities", [[7, 12], [1, 2], [9, 14], [4, 11], [8, 5], [6, 3], [13, 10]]),
 };
+// 이 주에 나오지 않는 문제(12/10 이후): 한 학과 · 기숙사생만 쓰는 내용 등
+const NOT_THIS_WEEK = ["library-9", "union-13", "union-15", "union-16", "union-17"];
+// 12/10(고정표 다음 날, 섞기 첫날)의 두 문제 — 섞기 규칙이나 문제 은행을 바꾸면 달라짐
+const DAY_1210 = { library: ["library-10", "library-14"], union: ["union-11", "union-7"], main: ["main-9", "main-5"], humanities: ["humanities-12", "humanities-7"] };
 const dateAfter = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const answerKo = (q) => q.options[q.answer].text.ko;
 // 운영시간 예외(12/1 결정): 이 둘만 자유열람실의 '24시간 개방' 여부를 묻습니다(조건을 문제에 적음, 시각 숫자는 금지).
@@ -440,13 +446,13 @@ test("짝 조건: 같은 날 두 문제는 근거 시설 · 정답 글자가 서
   }
 });
 
-test("한 바퀴(문제 수 ÷ 2일: 도서관 7 · 국제학사 9 · 본관 7 · 인문과학관 7일) 안에서는 같은 문제가 다시 나오지 않고, 바퀴는 12/3부터 셈", () => {
-  assert.equal(BOOTH_CYCLE_START, "2026-12-03");
+test("한 바퀴(문제 수 ÷ 2일: 도서관 7 · 국제학사 9 · 본관 7 · 인문과학관 7일) 안에서는 같은 문제가 다시 나오지 않고, 바퀴는 고정표 다음 날(12/10)부터 셈", () => {
+  assert.equal(BOOTH_CYCLE_START, "2026-12-10");
   assert.deepEqual(STAMP_RALLY_IDS.map(boothCycleDays), [7, 9, 7, 7]);
   for (const id of STAMP_RALLY_IDS) {
     const days = boothCycleDays(id);
     const seen = [];
-    for (let cycle = -2; cycle < 6; cycle++) {
+    for (let cycle = 0; cycle < 8; cycle++) {
       const ids = Array.from({ length: days }, (_, n) => boothQuestionsFor(id, dateAfter(BOOTH_CYCLE_START, cycle * days + n))).flatMap((today) => today.map((x) => x.id));
       assert.equal(new Set(ids).size, days * 2, `${id} ${cycle}번째 바퀴: 같은 문제가 다시 나옴`);
       seen.push(ids.join(","));
@@ -455,12 +461,37 @@ test("한 바퀴(문제 수 ÷ 2일: 도서관 7 · 국제학사 9 · 본관 7 �
   }
 });
 
-test("12/3(베타) ~ 12/9(발표일) 두 문제 표: 부스마다 일곱 날 14문제가 모두 다르고, PR · 문서의 표와 같음", () => {
+test("12/3(베타) ~ 12/9(발표일) 고정표: 날짜 → 두 문제가 표 그대로, 모든 짝이 짝 조건 통과, 부스마다 이 주에 같은 문제 없음", () => {
+  assert.equal(BOOTH_FIXED_START, WEEK[0]);
+  assert.deepEqual(Object.keys(BOOTH_FIXED_WEEK), STAMP_RALLY_IDS);
   for (const id of STAMP_RALLY_IDS) {
+    assert.equal(BOOTH_FIXED_WEEK[id].length, 7, `${id}: 일곱 날`);
+    assert.deepEqual(pairs(id, BOOTH_FIXED_WEEK[id]), SCHEDULE[id], `${id}: 코드의 고정표`);
     const week = WEEK.map((date) => boothQuestionsFor(id, date));
-    assert.equal(new Set(week.flat().map((q) => q.id)).size, 14, `${id}: 일곱 날 14문제가 서로 달라야 함`);
     assert.deepEqual(week.map((today) => today.map((q) => q.id)), SCHEDULE[id], id);
+    for (const [n, [a, b]] of week.entries()) {
+      assert.ok(STAMP_RALLY_QUESTIONS[id].includes(a) && STAMP_RALLY_QUESTIONS[id].includes(b), `${id} ${WEEK[n]}`);
+      assert.ok(canPairBoothQuestions(a, b), `${id} ${WEEK[n]}: ${a.id} + ${b.id}가 짝 조건에 안 맞음`);
+    }
+    assert.equal(new Set(week.flat().map((q) => q.id)).size, 14, `${id}: 일곱 날 14문제가 서로 달라야 함`);
   }
+  const shown = new Set(STAMP_RALLY_IDS.flatMap((id) => SCHEDULE[id].flat()));
+  for (const id of NOT_THIS_WEEK) assert.ok(!shown.has(id), `${id}: 이 주에는 나오지 않아야 함`);
+  // 도서관은 문제 15개 중 14개가 나와 library-9만 빠지고, 12/9(발표일)의 2/2는 12/1 결정대로 노트북 열람실(library-10)
+  assert.deepEqual(STAMP_RALLY_QUESTIONS.library.map((q) => q.id).filter((x) => !shown.has(x)), ["library-9"]);
+  assert.equal(boothQuestionsFor("library", "2026-12-09")[1].id, "library-10");
+});
+
+test("고정표 앞뒤는 섞기: 12/2 · 12/10부터는 날짜 · 부스로 정해지는 두 문제(12/10이 첫 바퀴의 첫날), 빠졌던 문제도 12/10 이후 첫 바퀴에 나옴", () => {
+  for (const id of STAMP_RALLY_IDS) {
+    assert.deepEqual(boothQuestionsFor(id, "2026-12-10").map((q) => q.id), DAY_1210[id], `${id} 12/10`);
+    for (const date of ["2026-12-02", "2026-12-10"]) {
+      const [a, b] = boothQuestionsFor(id, date);
+      assert.ok(canPairBoothQuestions(a, b), `${id} ${date}`);
+    }
+  }
+  const firstCycle = (id) => Array.from({ length: boothCycleDays(id) }, (_, n) => boothQuestionsFor(id, dateAfter(BOOTH_CYCLE_START, n))).flat().map((q) => q.id);
+  for (const id of ["union-13", "union-15", "union-16", "union-17"]) assert.ok(firstCycle("union").includes(id), `${id}: 12/10~12/18에 나와야 함`);
 });
 
 test("채점(gradeBoothChoices): 보기 id 2개를 한 번에. 둘 다 맞아야 correct, 문제별 결과는 results. 보기 1개짜리 답 · 없는 id · 대상 아닌 건물은 null", () => {

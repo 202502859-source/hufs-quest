@@ -702,11 +702,21 @@ const dayNumber = (kstDate) => Math.floor(Date.parse(`${kstDate}T00:00:00Z`) / 8
  * - 부스의 문제를 "한 바퀴"(문제 수 ÷ 2일, 도서관 7 · 국제학사 9 · 본관 7 · 인문과학관 7일) 단위로 섞어 둘씩 짝짓습니다.
  *   씨앗은 건물 id + 몇 번째 바퀴인지라서, 한 바퀴 안에서는 같은 문제가 두 번 나오지 않고 바퀴마다 짝이 달라집니다.
  * - 짝 조건(canPairBoothQuestions): 근거 시설 · 정답 글자가 다르고 어려움은 많아야 1개.
- * - 바퀴는 12/3(베타 시작)부터 셉니다. 그래서 12/3~12/9 일곱 날에는 부스마다 같은 문제가 다시 나오지 않습니다.
+ * - 12/3(베타) ~ 12/9(발표일) 일곱 날은 섞지 않고 고정표(BOOTH_FIXED_WEEK, 12/2 개발팀 결정)를 씁니다:
+ *   학생 대부분에게 쓸모 있는 문제만 나오게 사람이 정한 표이고, 부스마다 같은 문제가 다시 나오지 않습니다.
+ * - 바퀴는 고정표가 끝난 다음 날(12/10)부터 셉니다. 그 전 날짜(12/2 등)도 같은 섞기로 정해집니다.
  * 후보가 없으면 [] ("준비 중"), 1개뿐이면 그 문제만 돌려줍니다.
  */
 export const BOOTH_QUESTION_COUNT = 2;
-export const BOOTH_CYCLE_START = "2026-12-03";
+export const BOOTH_CYCLE_START = "2026-12-10";
+// 12/3 ~ 12/9 고정표: 날짜 순서대로 [1/2 문제 번호, 2/2 문제 번호]. 이 주에 안 나오는 문제(library-9, union-13 · 15 · 16 · 17)는 12/10 이후에 나옵니다.
+export const BOOTH_FIXED_START = "2026-12-03";
+export const BOOTH_FIXED_WEEK = {
+  library: [[3, 12], [13, 7], [2, 15], [14, 11], [6, 1], [5, 8], [4, 10]],
+  union: [[9, 14], [1, 3], [2, 11], [6, 8], [10, 12], [4, 7], [5, 18]],
+  main: [[5, 11], [9, 12], [4, 3], [2, 13], [6, 8], [14, 7], [1, 10]],
+  humanities: [[7, 12], [1, 2], [9, 14], [4, 11], [8, 5], [6, 3], [13, 10]],
+};
 const seedOf = (text) => {
   let h = 2166136261;
   for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
@@ -765,6 +775,12 @@ export function boothQuestionsFor(buildingId, kstDate) {
   const day = dayNumber(kstDate);
   if (!Number.isFinite(day)) return [];
   if (list.length < BOOTH_QUESTION_COUNT) return [list[0]];
+  // 고정표 기간이면 표의 두 문제(번호가 문제 은행에 없으면 섞기로 넘어감)
+  const fixed = BOOTH_FIXED_WEEK[buildingId]?.[day - dayNumber(BOOTH_FIXED_START)];
+  if (fixed) {
+    const pair = fixed.map((n) => list.find((q) => q.id === `${buildingId}-${n}`));
+    if (pair.every(Boolean)) return pair;
+  }
   const offset = day - dayNumber(BOOTH_CYCLE_START);
   const days = boothCycleDays(buildingId);
   const pairs = boothCycle(buildingId, Math.floor(offset / days));

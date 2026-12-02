@@ -519,7 +519,7 @@
 | --- | --- | --- |
 | `team1202hum` | 개발팀 현장 확인(2026-12-02): 인문과학관 학생 식당 가격 · 통로 · Boo's Booth 대여 안내(2025.9 자료) | 없음(현장 확인) |
 | `team1202lib` | 개발팀 확인(2026-12-02): 도서관 열람실 좌석 배정 · 연장 안내 | 없음(개발팀 확인) |
-| `bbNotice` | 교육혁신원 공지 > Boo's Booth(BB) 안내 | https://iei.hufs.ac.kr/bbs/iei/2598/222725/artclView.do (게시판 주소라 자동으로 열어 보지 않음 — 사람이 대조) |
+| `bbNotice` | 교육혁신원 공지 > Boo's Booth(BB) 안내 | https://iei.hufs.ac.kr/bbs/iei/2598/222725/artclView.do (게시판 주소라 자동으로 열어 보지 않음 — 12/2 개발팀이 원문을 열어 대조함: 넣은 값과 같음) |
 | `libLoan` | 서울도서관 홈페이지 첫 화면 > 대출도서 연체료 변경 안내(2026-12-02 확인) | https://lib.hufs.ac.kr/library/bbs/notice/26074 |
 | `koreanFacilities` | 학교생활 > 학교시설 > 1. 교내 시설 안내(건물번호 표) | https://dep.hufs.ac.kr/hufskorean/13706/subview.do |
 
