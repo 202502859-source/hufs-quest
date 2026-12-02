@@ -141,8 +141,13 @@ test("걸을 수 있는 칸은 모두 한 덩어리(숲에 갇힌 빈칸 없음)
 test("buildingInfo.js와 campus.js의 id가 일치(onMap: false만 예외)", () => {
   const onMap = new Set([...BUILDINGS, ...OPEN_SPACES].map((p) => p.id));
   assert.equal(onMap.size, BUILDINGS.length + OPEN_SPACES.length, "campus.js 안에서 id 중복");
-  for (const id of onMap) assert.ok(BUILDING_INFO[id], `${id}: buildingInfo.js에 없음`);
+  // 12/2 18차: 출판부 자리에 신관이 섬. 옛 맵(?map=v1, 이 파일이 보는 campus.js)은 그 전 캠퍼스 그대로 두므로 출판부는 옛 맵에만, 신관은 buildingInfo.js(새 맵)에만 있습니다.
+  const OLD_MAP_ONLY = ["press"], NEW_MAP_ONLY = ["newhall"];
+  for (const id of OLD_MAP_ONLY) assert.ok(onMap.has(id) && !BUILDING_INFO[id], `${id}: 옛 맵 전용 예외가 맞지 않음`);
+  for (const id of NEW_MAP_ONLY) assert.ok(!onMap.has(id) && BUILDING_INFO[id], `${id}: 새 맵 전용 예외가 맞지 않음`);
+  for (const id of onMap) if (!OLD_MAP_ONLY.includes(id)) assert.ok(BUILDING_INFO[id], `${id}: buildingInfo.js에 없음`);
   for (const [id, info] of Object.entries(BUILDING_INFO)) {
+    if (NEW_MAP_ONLY.includes(id)) continue;
     if (info.onMap === false) assert.ok(!onMap.has(id), `${id}: onMap false인데 맵에 있음`);
     else assert.ok(onMap.has(id), `${id}: buildingInfo.js에만 있고 맵에 없음(빼려면 onMap: false)`);
   }

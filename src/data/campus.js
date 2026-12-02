@@ -38,7 +38,8 @@ const BUILDING_LAYOUT = [
   { id: "library", official: [18, -180], parts: [[35, 72, 17, 9]], door: { x: 43, y: 72, face: "N" }, roof: "BLUE", height: "high" },
   { id: "intl", official: [77, 54], parts: [[51, 12, 6, 6], [57, 14, 5, 5], [60, 18, 5, 4]], door: { x: 62, y: 21, face: "S" }, roof: "GRAY", height: "mid" },
   { id: "grad", official: [143, 6], parts: [[64, 24, 6, 4], [68, 27, 8, 4], [74, 30, 8, 3]], door: { x: 71, y: 30, face: "S" }, roof: "GRAY", height: "mid" },
-  { id: "press", official: [189, -16], parts: [[84, 34, 4, 4]], door: { x: 84, y: 34, face: "W" }, roof: "RED", height: "low" },
+  // 출판부: 12/2 18차에 새 맵에서는 신관이 됨. 옛 맵(?map=v1)은 그대로 두고 이름만 여기 적어 둠(buildingInfo.js에서는 지움)
+  { id: "press", name: "출판부", nameEn: "Univ. Press", official: [189, -16], parts: [[84, 34, 4, 4]], door: { x: 84, y: 34, face: "W" }, roof: "RED", height: "low" },
   { id: "cyber", official: [106, -127], parts: [[62, 57, 10, 6], [56, 63, 14, 5], [64, 68, 7, 4]], door: { x: 60, y: 67, face: "S" }, roof: "GRAY", height: "high" },
   { id: "club", official: [82, -190], parts: [[56, 70, 6, 4], [54, 74, 10, 6], [55, 80, 7, 4]], door: { x: 54, y: 79, face: "S" }, roof: "GRAY", height: "mid" },
   // 교수연구동은 공식 좌표가 이문로25길 남쪽(길 건너)이라 건널목(x)으로 이어 줍니다.
@@ -171,7 +172,7 @@ const area = ([, , w, h]) => w * h;
 
 // 배치에 buildingInfo.js의 이름(name · mapName · nameEn)을 붙이고, 화면 코드가 쓰는 x · y · w · h(전체를 감싸는 사각형)와 이름표 자리를 더합니다.
 const withNames = (place) => {
-  const { name, mapName, nameEn } = buildingInfo(place.id);
+  const { name, mapName, nameEn } = place.name ? { name: place.name, mapName: undefined, nameEn: place.nameEn ?? null } : buildingInfo(place.id);
   const parts = place.parts ?? [[place.x, place.y, place.w, place.h]];
   const x = Math.min(...parts.map((p) => p[0]));
   const y = Math.min(...parts.map((p) => p[1]));

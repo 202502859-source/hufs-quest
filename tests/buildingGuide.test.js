@@ -44,16 +44,19 @@ test("정문 고정값: 정해 둔 11개 건물만, 외벽 면은 11/25 종헌 �
   for (const id of ELEVEN) assert.equal(DOOR_OVERRIDES[id].face, FACE[id], id);
   // 12/2 기본 전환: 기본 화면이 새 그림체라 새 그림체 전용 고정 문(역사기념관, DOOR_OVERRIDES_B)도 고정 입구입니다. 예전 그림(11곳만)은 tests/mapClassic.test.js
   // 12/1 14차: 교수연구동 문도 예전 자리에 고정(보도가 넓어지며 자동 계산 자리가 움직임)
-  assert.deepEqual(Object.keys(DOOR_OVERRIDES_B), ["history", "faculty"]);
+  // 12/2 18차: 국제관 · 대학원을 운동장과 나란하게 돌려 새 그림체 전용 문 자리가 생김(둘 다 그대로 왼쪽 면 = 운동장 쪽). 신관(출판부 자리)도 고정 문(진입광장 쪽 = 왼쪽 면)
+  assert.deepEqual(Object.keys(DOOR_OVERRIDES_B), ["history", "faculty", "intl", "grad", "newhall"]);
+  for (const id of ["intl", "grad", "newhall"]) assert.equal(DOOR_OVERRIDES_B[id].face, "left", id);
   for (const b of BUILDINGS) assert.equal(Boolean(doorOf(b)?.fixed), ELEVEN.includes(b.id) || b.id in DOOR_OVERRIDES_B, `${b.id}: 고정 입구 여부`);
 });
 
 test("정문 고정값: 문 앞 자리는 걸을 수 있는 칸, 문은 그 건물 외벽이고 문 앞에서 3m 안", () => {
-  for (const id of ELEVEN) {
+  // 12/2 18차: 기본 화면(새 그림체)에서 자리가 바뀐 건물(국제관 · 대학원)은 새 그림체 전용 지정 좌표로 봅니다. 신관도 같은 기준으로 확인(기준 자체는 그대로)
+  for (const id of [...ELEVEN, "newhall"]) {
     const b = byId(id);
     const door = doorOf(b);
     const front = doorFrontOf(b);
-    const [wx, wy] = toWorld(DOOR_OVERRIDES[id].front);
+    const [wx, wy] = toWorld((DOOR_OVERRIDES_B[id] ?? DOOR_OVERRIDES[id]).front);
     assert.ok(Math.hypot(front.x - wx, front.y - wy) <= 3, `${id}: 문 앞 자리가 지정 좌표에서 벗어남`);
     assert.ok(fits(front.x, front.y) && isReachable(front.x, front.y), `${id}: 문 앞에 못 감`);
     assert.ok(cellWalkable(Math.floor(front.x / CELL_PX), Math.floor((front.y + 4) / CELL_PX)), `${id}: 문 앞 칸이 막힘`);
