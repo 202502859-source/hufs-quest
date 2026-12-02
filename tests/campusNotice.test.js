@@ -167,9 +167,75 @@ test("3번: 근거 조각에 글로벌 내용이 실제로 있으면 답 그대�
   assert.equal(applyCampusNotice({ question: "서울 글로벌 졸업 문의", answer: "x [1]", docs: [GRAD_CONTACT] }).answer, "x [1]");
 });
 
-test("글로벌 문장이 없고 질문도 캠퍼스 무관이면 그대로", () => {
-  const answer = "졸업학점은 126학점입니다. [1]";
-  assert.deepEqual(applyCampusNotice({ question: "졸업학점", answer, docs: [GRAD_SEOUL] }), { answer, links: [], noticeOnly: false, log: {} });
+test("글로벌 문장이 없고 쓴 근거에 [서울] 표시 조각도 없으면 그대로(캠퍼스 구분이 없는 페이지)", () => {
+  const answer = "졸업하려면 8회 이상 등록해야 합니다. [1]";
+  assert.deepEqual(applyCampusNotice({ question: "졸업 요건", answer, docs: [GRAD_REQ] }), { answer, links: [], noticeOnly: false, log: {} });
+});
+
+// ───── 4번(12/3): 캠퍼스를 말하지 않은 질문 + 쓴 근거에 [서울] 표시 조각 → 안내 항상 ─────
+
+const GRAD_NOTICE = "이 안내는 서울캠퍼스 기준이에요. 글로벌캠퍼스 기준은 학교 홈페이지 [졸업이수학점] 페이지에서 확인하세요.";
+const DOUBLE_MAJOR = { id: "11371-02", title: "이중전공", page: "이중전공", url: "https://www.hufs.ac.kr/hufs/11371/subview.do", text: "[이중전공 > 신청자격] 1학년 과정을 마친 학생은 이중전공을 신청할 수 있습니다." };
+const DORM_SEOUL = { id: "11314-03", title: "GLOBAL HALL(서울)", page: "GLOBAL HALL(서울)", url: "https://www.hufs.ac.kr/hufs/11314/subview.do", text: "[서울] [GLOBAL HALL(서울) > 입사 신청방법] 학교 홈페이지 → 대학생활 → 민원센터 → 기숙사(서울캠퍼스)" };
+const PHONE_SEOUL = { id: "11159-02", title: "서울", page: "서울", url: "https://www.hufs.ac.kr/hufs/11159/subview.do", text: "[서울] [서울 > 캠퍼스 생활전화 안내 서울캠퍼스(02-2173- )] PC A/S | 2240" };
+const PARKING_SEOUL = { id: "11323-03", title: "주차시설", page: "주차시설", url: "https://www.hufs.ac.kr/hufs/11323/subview.do", text: "[서울] [주차시설 > 서울캠퍼스 주차장 정기주차 안내 및 유의사항 > 주차 안내사항(공통)] 신규발급은 동원안전시스템에서" };
+
+test("4번: AI가 서울만 말해도 쓴 근거에 [서울] 조각이 있으면 답 끝에 안내 + 링크(졸업이수학점 알려줘)", () => {
+  const answer = "2025학년도 이후 입학생이 이중전공을 하면 졸업학점은 126학점입니다. [1]";
+  const out = applyCampusNotice({ question: "졸업이수학점 알려줘", answer, docs: [GRAD_SEOUL, GRAD_REQ], lang: "ko" });
+  assert.equal(out.answer, `${answer}\n${GRAD_NOTICE}`);
+  assert.deepEqual(out.links, [{ title: "졸업이수학점", url: GRAD_URL, campus: true }]);
+  assert.equal(out.noticeOnly, false);
+  assert.deepEqual(out.log, { campusNotice: "seoul_basis" });
+});
+
+test("4번: 머리글에 서울캠퍼스가 있는 표 정리 조각도 [서울] 조각, 영어 질문은 영어 안내", () => {
+  const out = applyCampusNotice({ question: "graduation credits", answer: "You need 126 credits [2].", docs: [GRAD_REQ, GRAD_TABLE], lang: "en" });
+  assert.equal(out.answer, `You need 126 credits [2].\n${campusNoticeText("졸업이수학점", "en")}`);
+  assert.equal(out.links[0].title, "졸업이수학점");
+});
+
+test("4번: 쓴 근거가 [서울] 표시 없는 조각뿐이면 그대로 — 안 쓴 [서울] 조각은 보지 않음(이중전공 신청 조건)", () => {
+  const answer = "1학년 과정을 마친 학생은 이중전공을 신청할 수 있습니다. [2]";
+  const out = applyCampusNotice({ question: "이중전공 신청 조건", answer, docs: [GRAD_SEOUL, DOUBLE_MAJOR], lang: "ko" });
+  assert.deepEqual(out, { answer, links: [], noticeOnly: false, log: {} });
+});
+
+test("4번: 인용 번호가 없으면 근거 전체에서 [서울] 조각을 찾음(citedSources와 같은 기준)", () => {
+  const out = applyCampusNotice({ question: "졸업학점", answer: "졸업학점은 126학점입니다.", docs: [GRAD_REQ, GRAD_SEOUL] });
+  assert.equal(out.links[0].title, "졸업이수학점");
+  assert.equal(applyCampusNotice({ question: "졸업 요건", answer: "8회 이상 등록입니다.", docs: [GRAD_REQ, DOUBLE_MAJOR] }).links.length, 0);
+});
+
+test("4번: 질문에 서울만 있으면 그대로(서울을 물었으니 안내 불필요)", () => {
+  const answer = "서울캠퍼스 졸업학점은 126학점입니다. [1]";
+  assert.deepEqual(applyCampusNotice({ question: "서울캠퍼스 졸업학점", answer, docs: [GRAD_SEOUL] }), { answer, links: [], noticeOnly: false, log: {} });
+});
+
+test("4번: 페이지 이름이 서울 전용(GLOBAL HALL(서울) · 교내전화 '서울')이면 [서울] 표시가 있어도 붙이지 않음, 같은 답에 다른 [서울] 페이지가 있으면 그 페이지", () => {
+  const dorm = "입사 신청은 민원센터 기숙사 메뉴에서 합니다. [1]";
+  assert.deepEqual(applyCampusNotice({ question: "기숙사 신청 방법", answer: dorm, docs: [DORM_SEOUL] }).links, []);
+  assert.deepEqual(applyCampusNotice({ question: "PC 수리 전화", answer: "2240입니다. [1]", docs: [PHONE_SEOUL] }).links, []);
+  const out = applyCampusNotice({ question: "기숙사 주차", answer: "기숙사 안내 [1], 주차 안내 [2].", docs: [DORM_SEOUL, PARKING_SEOUL] });
+  assert.deepEqual(out.links, [{ title: "주차시설", url: PARKING_SEOUL.url, campus: true }]);
+});
+
+test("4번: 안내가 이미 붙어 있으면 링크만 두고 문장은 한 번만", () => {
+  const answer = `졸업학점은 126학점입니다. [1]\n${GRAD_NOTICE}`;
+  const out = applyCampusNotice({ question: "졸업학점", answer, docs: [GRAD_SEOUL] });
+  assert.equal(out.answer, answer);
+  assert.equal(out.answer.match(/이 안내는 서울캠퍼스 기준이에요/g).length, 1);
+  assert.equal(out.links.length, 1);
+  const stripped = applyCampusNotice({ question: "졸업학점", answer: `${answer} 글로벌캠퍼스는 담당 부서에 문의하세요.`, docs: [GRAD_SEOUL] });
+  assert.equal(stripped.answer.match(/이 안내는 서울캠퍼스 기준이에요/g).length, 1);
+  assert.match(stripped.answer, /^졸업학점은 126학점입니다\. \[1\]\n이 안내는 서울캠퍼스 기준이에요\. 글로벌캠퍼스 기준은/);
+  const en = `You need 126 credits [1].\n${campusNoticeText("졸업이수학점", "en")}`;
+  assert.equal(applyCampusNotice({ question: "graduation credits", answer: en, docs: [GRAD_SEOUL], lang: "en" }).answer, en);
+});
+
+test("4번: 근거에 글로벌 내용이 있으면(3번) 여전히 그대로", () => {
+  const answer = "서울은 02-2173-2130입니다. [2]";
+  assert.deepEqual(applyCampusNotice({ question: "졸업 문의", answer, docs: [GRAD_SEOUL, GRAD_CONTACT] }), { answer, links: [], noticeOnly: false, log: {} });
 });
 
 // ───── api/ask.js 전체 흐름(가짜 fetch) ─────
@@ -267,6 +333,24 @@ test("ask.js 2번: 근거 없는 글로벌 문장을 지우고 안내를 붙이�
 test("ask.js 3번: 근거에 글로벌 내용이 있으면 답 · 출처 그대로(안내 없음)", async () => {
   const answer = "서울캠퍼스는 국제학사 1층 114호, 글로벌캠퍼스는 학생회관 원스톱서비스센터에서 발급합니다. [1]";
   const { body } = await ask("성적증명서 어디서 발급받아", { docs: [CERT_PLACE], answer });
+  assert.equal(body.mode, "ai");
+  assert.equal(body.answer, answer);
+  assert.equal(body.sources.some((s) => s.campus), false);
+});
+
+test("ask.js 4번: 졸업이수학점 알려줘 → AI가 서울만 말해도 안내 + 출처 맨 위 링크, 캐시에도 안내가 붙은 답", async () => {
+  const { body, calls } = await ask("졸업이수학점 알려줘", { docs: [GRAD_SEOUL, GRAD_REQ], answer: "이중전공을 하는 학생의 졸업학점은 126학점입니다. [1]" });
+  assert.equal(body.mode, "ai");
+  assert.equal(body.answer, `이중전공을 하는 학생의 졸업학점은 126학점입니다. [1]\n${GRAD_NOTICE}`);
+  assert.deepEqual(body.sources.map((s) => [s.title, Boolean(s.campus), s.refs ?? null]), [["졸업이수학점", true, null], ["졸업이수학점", false, [1]]]);
+  assert.equal(calls.cacheSet.length, 1);
+  assert.equal(calls.cacheSet[0].p_answer, body.answer);
+  assert.equal(JSON.parse(calls.logs.at(-1)).campusNotice, "seoul_basis");
+});
+
+test("ask.js 4번: [서울] 표시 없는 근거(이중전공)는 답 · 출처 그대로", async () => {
+  const answer = "1학년 과정을 마친 학생은 이중전공을 신청할 수 있습니다. [1]";
+  const { body } = await ask("이중전공 신청 조건", { docs: [DOUBLE_MAJOR], answer });
   assert.equal(body.mode, "ai");
   assert.equal(body.answer, answer);
   assert.equal(body.sources.some((s) => s.campus), false);
