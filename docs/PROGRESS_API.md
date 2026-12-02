@@ -92,10 +92,10 @@
 | 일일 퀴즈 보너스 | **없앰**(이전: 정답 5개에 +50). 일일 퀘스트 창에는 진행 표시 n/5만 남습니다. `quest-complete`의 `dailyQuiz`는 400(`unknown_quest`) | `DAILY_QUIZ_GOAL` 5(= 하루 지급 개수) |
 | 출석 | **경험치 10**(이전: 포인트 5). 연속 n일째 추가 경험치 **5 × (n − 1)**, 7일째 +30이 상한, **8일째는 1일째로** 다시 셉니다. 하루를 거르면 1일째부터. 12/2 이전의 출석 기록(포인트 5)도 연속 일수에 셉니다 | `CHECKIN_EXP` 10 · `CHECKIN_STREAK_STEP` 5 · `CHECKIN_CYCLE_DAYS` 7 |
 | 포인트 | **전부 없앰**: 퀘스트 · 완주 보상의 포인트 0, 상태창 "★ 포인트" 줄 삭제. DB 칸과 이미 쌓인 값은 그대로 | `QUEST_REWARD` · `STAMP_RALLY_REWARD`의 `points: 0` |
-| 스탬프 | 스탬프 1개마다 **경험치 10**(같은 날 같은 부스는 1회). 완주 보상 경험치 50은 그대로 | `STAMP_EXP` 10 · `STAMP_RALLY_REWARD.exp` 50 |
+| 스탬프 | 스탬프 1개마다 ~~경험치 10~~ **경험치 20**(같은 날 같은 부스는 1회). 완주 보상은 ~~50~~ **80** — **12/2 개발팀 결정(하루 2문제)**: 부스마다 두 문제를 모두 맞혀야 스탬프라 보상을 올림. 첫날 최대: 출석 10 + 퀴즈 120 + 검색 60 + 스탬프 80 + 완주 80 = **350**(Lv.5, 누적 320부터) | `STAMP_EXP` 20 · `STAMP_RALLY_REWARD.exp` 80 |
 | 부스 오답 | ① **오늘 가장 최근에 받은 스탬프 1개 반납**(없으면 반납 없음) ② **그 부스 잠금** — 그 건물 팻말(시설 안내문)을 다시 열어 본 기록이 서버에 생겨야 다시 도전 ③ 다시 열면 **보기 순서를 섞음**(채점은 번호가 아니라 보기 id) | `rallyBoothAnswer` · `rallySignView` · `boothOptions` |
 | 반납된 스탬프 | 다시 맞히면 도장은 돌려받지만 **경험치는 0**. 이미 받은 경험치는 깎지 않습니다 | `reward_log` UNIQUE(날짜 · 부스) |
-| 날짜별 부스 문제 | 그대로(`boothQuestionFor`). 섞는 것은 보기 순서뿐입니다 | — |
+| 오늘의 부스 문제 | **12/2 개발팀 결정: 부스마다 하루 2문제**(`boothQuestionsFor`). 날짜 고정 순서는 없어지고, 한국 날짜 · 부스로 정해지는 섞기가 됨(그날 모두 같은 2문제, 재도전해도 같은 문제. 틀리면 섞이는 것은 보기 순서뿐). 두 문제는 근거 시설 · 정답 글자가 다르고 어려움은 많아야 1개(`canPairBoothQuestions`). 1/2 · 2/2를 차례로 풀고 **한 번에 채점**, 둘 다 맞아야 스탬프 | `BOOTH_QUESTION_COUNT` 2 · `BOOTH_CYCLE_START` |
 | 게스트 | 서버를 부르지 않고 같은 규칙을 메모리로(반납 · 잠금 · 보기 섞기 · n/5). 경험치는 지금처럼 없음 | `src/dailyQuests.js` |
 | 검색 경험치 (12/2 2/3) | 로그인 학생이 빠른 검색창에 물어 **근거 있는 답**(`mode` `ai` 또는 `evidence`)을 받으면 **경험치 20**, 하루 **3번 · 60**까지. 못 찾음(`none`) · 되묻기(`clarify`) · 한도(`busy` · `limit`) · 로컬(`local`) · **같은 날 같은 질문 반복**은 0. 게스트는 없음. 판정 · 지급은 서버(아래 ⑤) | `SEARCH_REWARD_EXP` 20 · `SEARCH_DAILY_COUNT` 3 · `SEARCH_DAILY_CAP` 60 |
 | ~~다트 · 돌림판~~ | 12/2 PM 결정으로 **이번 대회에서 뺌**(만들지 않음) | — |
@@ -128,8 +128,8 @@
 | --- | --- |
 | 퀴즈 하루 상한 | ~~`QUIZ_DAILY_CAP` **50 → 100**(하루 10문제 × 10)~~ → 12/2: 하루 5개 · 120. 같은 문제는 처음 맞힐 때만 인정(12/2부터 DB 함수 `record_quiz_answer_v2`) |
 | ~~일일 퀴즈 보너스~~ (12/2 없앰) | ~~오늘 정답 5개(`DAILY_QUIZ_GOAL`)를 채우면 하루 한 번 **경험치 50**(`DAILY_QUIZ_BONUS_EXP`), 포인트 0. 화면이 5번째 정답 직후 `quest-complete`에 `dailyQuiz`를 보내고, 서버가 오늘 정답 수를 직접 확인~~ |
-| 스탬프 | 부스 문제(3지선다)를 맞히면 `reward_log`에 `source 'stamp'`, `ref_id "<날짜>:<건물 ID>"`, ~~경험치 0~~ **경험치 10(12/2)** · 포인트 0으로 기록. 12/2부터 들고 있는지 · 잠금은 `rally_booth_state`에 따로 둠. 같은 날 같은 부스는 한 번(UNIQUE 조건). 대상 4곳: 도서관 · 국제학사 및 학생회관 · 본관 · 인문과학관. 받는 순서는 자유 |
-| 오늘의 부스 문제 | `shared/stampRally.js` `boothQuestionFor(건물 ID, 한국 날짜)`: 건물마다 후보 8개(인문과학관 6개, 11/30에 3개에서 늘림) 중 날짜로 정해지는 1개(8일 · 6일에 한 바퀴). 서버 코드는 그대로이고 문제 은행만 늘었음. 서버와 화면이 같은 함수를 써서 같은 문제를 고름. ~~오답은 벌점 없이 다시 풀 수 있음~~ 12/2: 오답이면 최근 스탬프 1개 반납 + 부스 잠금 |
+| 스탬프 | 부스의 두 문제(3지선다, 12/2 하루 2문제)를 모두 맞히면 `reward_log`에 `source 'stamp'`, `ref_id "<날짜>:<건물 ID>"`, ~~경험치 0~~ ~~경험치 10~~ **경험치 20(12/2)** · 포인트 0으로 기록. 12/2부터 들고 있는지 · 잠금은 `rally_booth_state`에 따로 둠. 같은 날 같은 부스는 한 번(UNIQUE 조건). 대상 4곳: 도서관 · 국제학사 및 학생회관 · 본관 · 인문과학관. 받는 순서는 자유 |
+| 오늘의 부스 문제 | `shared/stampRally.js` `boothQuestionsFor(건물 ID, 한국 날짜)` → 문제 2개(12/2 개발팀 결정, 그 전에는 `boothQuestionFor`로 1개). 문제 은행은 도서관 15 · 국제학사 18 · 본관 14 · 인문과학관 14 = 61문제. 부스의 문제를 "한 바퀴"(문제 수 ÷ 2일: 7 · 9 · 7 · 7일) 단위로 섞어 둘씩 짝짓고(씨앗 = 건물 ID + 몇 번째 바퀴), 바퀴는 12/3부터 셈 → 한 바퀴 안(12/3~12/9 포함)에서는 같은 문제가 다시 나오지 않음. 서버 · 화면 · 게스트가 같은 함수를 써서 같은 두 문제를 고름. 둘 중 하나라도 틀리면 오답: 최근 스탬프 1개 반납 + 부스 잠금 |
 | 랠리 완주 보상 | 오늘 스탬프 4곳을 다 모으면 하루 한 번 **경험치 50**(~~포인트 10~~ 12/2부터 0, `STAMP_RALLY_REWARD`). 화면이 4번째 스탬프 직후 `quest-complete`에 `stampRally`를 보내고, 서버가 오늘 스탬프를 직접 확인. 다음 날 다시 완주하면 또 받음 |
 | 날짜 붙인 완료 기록 | 일일 퀘스트는 `complete_quest`의 `p_quest_id`에 한국 날짜를 붙임(`stampRally:2026-11-27`, `dailyQuiz:2026-11-27`). `quest_log (user_id, quest_id)` 유일 조건이 하루 한 번을 보장 |
 | 옛 기록 | 11/24 이전의 날짜 없는 `stampRally` 완료 기록은 지우지 않음. id가 달라 새 일일 방식과 충돌하지 않고, 응답 `completedQuests`에서만 뺌 |
@@ -169,26 +169,27 @@
 
 `400`: 없는 문제 ID · `429`: 요청이 너무 잦음
 
-**스탬프 랠리 부스 답 (2026-11-27 추가)** — 같은 주소에 `kind: "booth"`로 보냅니다.
+**스탬프 랠리 부스 답 (2026-11-27 추가, 12/2 하루 2문제로 바뀜)** — 같은 주소에 `kind: "booth"`로 보냅니다.
 
 ```json
-{ "kind": "booth", "buildingId": "library", "choiceId": "o1" }
+{ "kind": "booth", "buildingId": "library", "choiceIds": ["o1", "o0"] }
 ```
 ```json
-{ "result": "ok", "correct": true, "gained": { "exp": 10, "points": 0 }, "returned": null, "leveledUp": false, "progress": { … } }
+{ "result": "ok", "correct": true, "results": [true, true], "gained": { "exp": 20, "points": 0 }, "returned": null, "leveledUp": false, "progress": { … } }
 ```
 ```json
-{ "result": "wrong", "correct": false, "gained": { "exp": 0, "points": 0 }, "returned": "union", "leveledUp": false, "progress": { … } }
+{ "result": "wrong", "correct": false, "results": [true, false], "gained": { "exp": 0, "points": 0 }, "returned": "union", "leveledUp": false, "progress": { … } }
 ```
 
-- `choiceId`(12/2)는 고른 **보기 id**입니다(`shared/stampRally.js` `boothOptions`가 주는 `"o0"` · `"o1"` · `"o2"` — 문제 은행에 적힌 순서의 번호). 화면에서 보기 순서를 섞어도 id는 같아 서버 채점이 달라지지 않습니다. 서버가 오늘의 문제를 다시 골라 채점합니다(화면이 보낸 문제 내용은 받지 않음).
-  - 배포 직후 옛 화면이 보내는 `choiceIndex`(0 · 1 · 2, 섞지 않은 번호)도 같은 뜻으로 받습니다.
+- `choiceIds`(12/2 하루 2문제)는 **오늘의 두 문제에서 고른 보기 id를 문제 순서대로** 적은 배열입니다(`shared/stampRally.js` `boothOptions`가 주는 `"o0"` · `"o1"` · `"o2"` — 문제 은행에 적힌 순서의 번호). 화면에서 보기 순서를 섞어도 id는 같아 서버 채점이 달라지지 않습니다. 서버가 오늘의 두 문제를 다시 골라 한 번에 채점합니다(`gradeBoothChoices`, 화면이 보낸 문제 내용은 받지 않음).
+- `correct`는 **둘 다 정답**일 때만 `true`이고, 이 값이 DB 함수 `answer_rally_booth`의 `p_correct`로 갑니다(DB 함수는 그대로). `results`는 문제별 정답 여부로, 결과 창이 "1번 정답 · 2번 오답"을 보여 주는 데 씁니다.
 - `result`
-  - `ok`: 스탬프를 받음. 그 날짜 · 그 부스에서 처음이면 `gained.exp` 10, 반납됐다가 다시 받은 것이면 0.
+  - `ok`: 두 문제를 모두 맞혀 스탬프를 받음. 그 날짜 · 그 부스에서 처음이면 `gained.exp` 20, 반납됐다가 다시 받은 것이면 0.
   - `already`: 지금 이 부스 스탬프를 들고 있음.
-  - `wrong`: 오답. `returned`에 반납된 스탬프의 건물 ID(오늘 가장 최근에 받은 것, 없으면 `null`). 이 부스는 잠깁니다.
+  - `wrong`: 하나라도 틀림. `returned`에 반납된 스탬프의 건물 ID(오늘 가장 최근에 받은 것, 없으면 `null`). 이 부스는 잠깁니다.
   - `locked`: 잠긴 부스(채점하지 않음, 반납 없음). 팻말을 다시 열어야 풀립니다.
-- `400`: 대상 4곳이 아닌 `buildingId`, 없는 `choiceId`.
+- `409` `{ "error": "booth_refresh_required", "message": "…새로고침…" }`: 배포 직후 **옛 화면이 보내는 보기 1개짜리 요청**(`choiceId` · `choiceIndex`, `choiceIds` 없음). 채점하지 않고 DB 함수도 부르지 않아 스탬프 · 잠금이 그대로입니다. 화면을 새로고침하면 됩니다.
+- `400`: 대상 4곳이 아닌 `buildingId`, 배열이 아니거나 2개가 아닌 `choiceIds`, 없는 보기 id.
 
 **팻말(시설 안내문) 열어 봄 (2026-12-02 추가)** — 같은 주소에 `kind: "sign"`으로 보냅니다(서버 함수 개수를 늘리지 않으려고).
 

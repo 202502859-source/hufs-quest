@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { QUIZ } from "../src/data/quiz.js";
 import { createMockServer } from "../src/data/progressMock.js";
 import { QUIZ_DAILY_REWARD_COUNT, SEARCH_DAILY_COUNT } from "../shared/progressRules.js";
-import { STAMP_RALLY_IDS, boothOptionId, boothQuestionFor } from "../shared/stampRally.js";
+import { STAMP_RALLY_IDS, boothOptionId, boothQuestionsFor } from "../shared/stampRally.js";
 import { applyProgress, resetSession, session, setLang, t } from "../src/state.js";
 import { SMALL_TOAST_LABELS, quizRewardText, searchRewardText, stampRewardText } from "../src/rewardText.js";
 import { claimSearchRewardFor } from "../src/searchReward.js";
@@ -88,22 +88,22 @@ test("검색: 1번째 '+20 EXP · 오늘 검색 1/3번', 3번째 3/3번, 4번째
   assert.deepEqual(both(searchRewardText(same)), ["오늘 이미 물어본 질문이에요 (오늘 검색 3/3번)", "Already asked today (search today 3/3)"]);
 });
 
-test("스탬프: 처음 받으면 '+10 EXP · 오늘 스탬프 1/4', 되찾은 스탬프 · 게스트는 기존 '스탬프 획득! (n/4)'", async () => {
+test("스탬프: 처음 받으면 '+20 EXP · 오늘 스탬프 1/4', 되찾은 스탬프 · 게스트는 기존 '스탬프 획득! (n/4)'", async () => {
   const server = createMockServer({ now: () => NOW });
   student(server);
   const api = {
-    answerBooth: async (buildingId, choiceId) => JSON.parse(JSON.stringify(server.answerBooth({ buildingId, choiceId }))),
+    answerBooth: async (buildingId, choiceIds) => JSON.parse(JSON.stringify(server.answerBooth({ buildingId, choiceIds }))),
     completeQuest: async (questId) => JSON.parse(JSON.stringify(server.completeQuest({ questId }))),
     viewSign: async (buildingId) => JSON.parse(JSON.stringify(server.viewSign({ buildingId }))),
   };
   const day = session.daily.date;
-  const right = (id) => boothOptionId(boothQuestionFor(id, day).answer);
-  const wrong = (id) => boothOptionId((boothQuestionFor(id, day).answer + 1) % 3);
+  const right = (id) => boothQuestionsFor(id, day).map((q) => boothOptionId(q.answer));
+  const wrong = (id) => boothQuestionsFor(id, day).map((q, i) => boothOptionId(i === 1 ? (q.answer + 1) % 3 : q.answer));
   const text = (r) => stampRewardText({ exp: r.stampExp, count: r.count, total: STAMP_TOTAL });
   const first = await submitBoothAnswer("library", right("library"), { now: NOW, api });
-  assert.deepEqual(both(text(first)), ["+10 EXP · 오늘 스탬프 1/4", "+10 EXP · stamps today 1/4"]);
+  assert.deepEqual(both(text(first)), ["+20 EXP · 오늘 스탬프 1/4", "+20 EXP · stamps today 1/4"]);
   const second = await submitBoothAnswer("union", right("union"), { now: NOW, api });
-  assert.deepEqual(both(text(second)), ["+10 EXP · 오늘 스탬프 2/4", "+10 EXP · stamps today 2/4"]);
+  assert.deepEqual(both(text(second)), ["+20 EXP · 오늘 스탬프 2/4", "+20 EXP · stamps today 2/4"]);
   assert.equal(STAMP_TOTAL, STAMP_RALLY_IDS.length);
   // 오답으로 반납한 스탬프를 되찾으면 경험치가 없어 기존 문구
   await submitBoothAnswer("main", wrong("main"), { now: NOW, api });

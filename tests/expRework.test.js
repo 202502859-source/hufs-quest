@@ -8,10 +8,9 @@ import {
   boothOptionId,
   boothOptionOrder,
   boothOptions,
-  boothQuestionFor,
+  boothQuestionsFor,
   emptyRallyState,
-  gradeBooth,
-  gradeBoothChoice,
+  gradeBoothChoices,
   rallyBoothAnswer,
   rallyHeld,
   rallyLocked,
@@ -53,21 +52,25 @@ test("보기 섞기: 틀릴 때마다 앞과 다른 순서, 은행 순서와도 
   assert.deepEqual(boothOptions(null, 1), []);
 });
 
-test("채점은 번호가 아니라 보기 id: 순서를 섞어도 같은 id가 정답, 날짜별 문제는 그대로", () => {
+test("채점은 번호가 아니라 보기 id: 순서를 섞어도 같은 id가 정답, 두 문제를 한 번에 채점(하나라도 틀리면 오답)", () => {
   const day = "2026-12-02";
   for (const id of STAMP_RALLY_IDS) {
-    const question = boothQuestionFor(id, day);
-    const rightId = boothOptionId(question.answer);
+    const questions = boothQuestionsFor(id, day);
+    assert.equal(questions.length, 2, id);
+    const rightIds = questions.map((q) => boothOptionId(q.answer));
     for (let tries = 0; tries <= 6; tries++) {
-      const options = boothOptions(question, tries);
-      const picked = options.filter((o) => gradeBoothChoice(id, day, o.id));
-      assert.deepEqual(picked.map((o) => o.id), [rightId], `${id} ${tries}번`);
-      assert.deepEqual(picked[0].text, question.options[question.answer].text);
+      // 화면에 보이는 순서(섞인 순서)에서 정답 글자의 보기를 골라 보내면 정답
+      const picked = questions.map((question) => boothOptions(question, tries).find((o) => o.text === question.options[question.answer].text).id);
+      assert.deepEqual(picked, rightIds, `${id} ${tries}번`);
+      assert.deepEqual(gradeBoothChoices(id, day, picked), { correct: true, results: [true, true] });
     }
-    assert.equal(gradeBooth(id, day, question.answer), true, "옛 번호 채점도 그대로");
-    for (const bad of ["o3", "", "0", 0, null, undefined]) assert.equal(gradeBoothChoice(id, day, bad), null, String(bad));
+    const miss = (i) => rightIds.map((choice, n) => (n === i ? boothOptionId((questions[n].answer + 1) % 3) : choice));
+    assert.deepEqual(gradeBoothChoices(id, day, miss(0)), { correct: false, results: [false, true] });
+    assert.deepEqual(gradeBoothChoices(id, day, miss(1)), { correct: false, results: [true, false] });
+    // 형식이 틀린 답은 채점하지 않음(null): 보기 1개 · 3개, 없는 id, 번호, 배열이 아닌 값
+    for (const bad of [[rightIds[0]], [...rightIds, "o0"], ["o0", "o3"], ["", "o0"], [0, 1], "o0", 0, null, undefined]) assert.equal(gradeBoothChoices(id, day, bad), null, JSON.stringify(bad));
   }
-  assert.equal(gradeBoothChoice("cyber", day, "o0"), null);
+  assert.equal(gradeBoothChoices("cyber", day, ["o0", "o0"]), null);
 });
 
 test("오답 규칙: 가장 최근 스탬프 1개 반납(없으면 없음) + 그 부스 잠금, 잠긴 부스 · 들고 있는 부스는 반납 없음", () => {
@@ -109,6 +112,9 @@ test("화면 연결: 포인트 줄 삭제, 부스 경고 한 줄 · 도장 떨�
   assert.ok(booth.includes('t("boothWarn")'), "부스 창에 미리 경고 한 줄");
   assert.ok(booth.includes("addStampDrop("), "반납될 때 도장이 떨어지는 연출");
   assert.ok(booth.includes("todayBoothOptions(") && booth.includes("this.choose(option.id)"), "보기 id로 답을 보냄");
+  assert.ok(booth.includes("todayBoothQuestions(") && booth.includes("this.showQuestion(this.step + 1)"), "두 문제를 차례로(1/2 → 2/2)");
+  assert.ok(booth.includes("submitBoothAnswer(this.buildingId, this.picked.slice(0, this.questions.length))"), "두 문제를 다 고른 뒤 한 번에 채점");
+  assert.ok(booth.includes('t("boothStep"') && booth.includes("this.resultLine(result.results)"), "창 머리의 (1/2), 결과 화면의 문제별 정답 · 오답");
   const quiz = read("../src/scenes/QuizScene.js");
   assert.ok(quiz.includes("addStreakBurst("), "연속 보너스를 받으면 가운데 연출");
   const burst = read("../src/ui/streakBurst.js");

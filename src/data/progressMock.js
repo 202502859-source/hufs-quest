@@ -25,8 +25,7 @@ import {
 import {
   STAMP_RALLY_IDS,
   emptyRallyState,
-  gradeBooth,
-  gradeBoothChoice,
+  gradeBoothChoices,
   isRallyStop,
   rallyBoothAnswer,
   rallyComplete,
@@ -187,14 +186,16 @@ export function createMockServer({ now = () => new Date(), seed = null, question
       };
     },
 
-    // ②-2 POST /api/quiz-answer  { kind: "booth", buildingId, choiceId } — 스탬프 랠리 부스
-    // 정답이면 스탬프(경험치는 날짜 · 부스당 1회), 오답이면 최근 스탬프 반납 + 부스 잠금. 옛 화면의 choiceIndex도 받습니다.
-    answerBooth({ buildingId, choiceId, choiceIndex } = {}) {
+    // ②-2 POST /api/quiz-answer  { kind: "booth", buildingId, choiceIds: [id, id] } — 스탬프 랠리 부스(하루 2문제)
+    // 두 문제 모두 정답이면 스탬프(경험치는 날짜 · 부스당 1회), 하나라도 틀리면 최근 스탬프 반납 + 부스 잠금.
+    // 옛 화면의 보기 1개짜리 요청은 스탬프를 건드리지 않고 409(새로고침 안내).
+    answerBooth({ buildingId, choiceIds, choiceId, choiceIndex } = {}) {
       if (!isRallyStop(buildingId)) throw new ProgressApiError(400, "not a rally stop");
-      const correct = choiceId !== undefined ? gradeBoothChoice(buildingId, today(), choiceId) : gradeBooth(buildingId, today(), choiceIndex);
-      if (correct === null) throw new ProgressApiError(400, "bad choice");
-      const { outcome, exp, leveledUp } = scoreBooth(buildingId, correct);
-      return { result: outcome.result, correct, gained: { exp, points: 0 }, returned: outcome.returned, leveledUp, progress: progress() };
+      if (choiceIds === undefined && (choiceId !== undefined || choiceIndex !== undefined)) throw new ProgressApiError(409, "booth_refresh_required");
+      const graded = gradeBoothChoices(buildingId, today(), choiceIds);
+      if (graded === null) throw new ProgressApiError(400, "bad choice");
+      const { outcome, exp, leveledUp } = scoreBooth(buildingId, graded.correct);
+      return { result: outcome.result, correct: graded.correct, results: graded.results, gained: { exp, points: 0 }, returned: outcome.returned, leveledUp, progress: progress() };
     },
 
     // ②-3 POST /api/quiz-answer  { kind: "sign", buildingId } — 팻말(시설 안내문)을 열어 봄 → 잠긴 부스가 풀림

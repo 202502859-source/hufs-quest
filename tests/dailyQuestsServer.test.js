@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { QUIZ } from "../src/data/quiz.js";
 import { QUIZ_DAILY_CAP, STAMP_EXP, STAMP_RALLY_REWARD } from "../shared/progressRules.js";
-import { STAMP_RALLY_IDS, boothOptionId, boothQuestionFor } from "../shared/stampRally.js";
+import { STAMP_RALLY_IDS, boothOptionId, boothQuestionsFor } from "../shared/stampRally.js";
 import { resetProgressRateLimit } from "../api/_lib/progressServer.js";
 import { createProgressHandler } from "../api/progress.js";
 import { createQuizAnswerHandler } from "../api/quiz-answer.js";
@@ -34,32 +34,34 @@ function setup(iso = "2026-11-27T03:00:00Z", options = {}) {
   };
 }
 const DAY = "2026-11-27";
-const rightIndex = (id, day = DAY) => boothQuestionFor(id, day).answer;
-const rightId = (id, day = DAY) => boothOptionId(rightIndex(id, day));
-const wrongId = (id, day = DAY) => boothOptionId((rightIndex(id, day) + 1) % 3);
-const booth = (buildingId, choiceId) => ({ kind: "booth", buildingId, choiceId });
+// 하루 2문제(12/2): 두 문제의 보기 id를 문제 순서대로. rightId = 둘 다 정답, wrongId = 첫 문제 정답 · 둘째 문제 오답
+const rightId = (id, day = DAY) => boothQuestionsFor(id, day).map((q) => boothOptionId(q.answer));
+const wrongId = (id, day = DAY) => boothQuestionsFor(id, day).map((q, i) => boothOptionId(i === 1 ? (q.answer + 1) % 3 : q.answer));
+const booth = (buildingId, choiceIds) => ({ kind: "booth", buildingId, choiceIds });
 const sign = (buildingId) => ({ kind: "sign", buildingId });
 const answer = (q, correct = true) => ({ questionId: q.id, choice: correct ? q.answer : !q.answer });
 
-test("부스 정답: 스탬프 + 경험치 10(날짜 · 부스당 1회), 다시 답하면 already", async () => {
+test("부스 정답(두 문제 모두): 스탬프 + 경험치 20(날짜 · 부스당 1회), 다시 답하면 already", async () => {
   const s = setup();
   const ok = await s.quiz(booth("library", rightId("library")));
   assert.equal(ok.statusCode, 200);
   assert.deepEqual([ok.body.result, ok.body.correct, ok.body.gained, ok.body.returned], ["ok", true, { exp: STAMP_EXP, points: 0 }, null]);
+  assert.deepEqual(ok.body.results, [true, true], "문제별 정답 여부");
   assert.deepEqual(ok.body.progress.daily.stamps, ["library"]);
-  assert.equal(ok.body.progress.exp, 10);
-  assert.deepEqual(s.supabase.rewardLog.map((r) => [r.source, r.ref_id, r.exp, r.points]), [["stamp", "2026-11-27:library", 10, 0]]);
+  assert.equal(ok.body.progress.exp, 20);
+  assert.deepEqual(s.supabase.rewardLog.map((r) => [r.source, r.ref_id, r.exp, r.points]), [["stamp", "2026-11-27:library", 20, 0]]);
 
   const again = await s.quiz(booth("library", rightId("library")));
   assert.deepEqual([again.body.result, again.body.gained], ["already", { exp: 0, points: 0 }]);
   assert.equal(s.supabase.rewardLog.length, 1, "같은 날 같은 부스는 한 번만 기록");
-  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 10);
+  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 20);
 });
 
 test("부스 오답: 스탬프가 없으면 반납 없이 잠금만, 잠긴 부스는 정답을 보내도 locked, 팻말을 열면 풀림", async () => {
   const s = setup();
   const wrong = await s.quiz(booth("library", wrongId("library")));
-  assert.deepEqual([wrong.body.result, wrong.body.correct, wrong.body.returned], ["wrong", false, null]);
+  assert.deepEqual([wrong.body.result, wrong.body.correct, wrong.body.returned, wrong.body.results], ["wrong", false, null, [true, false]], "하나만 틀려도 오답");
+  assert.equal(s.supabase.rpcCalls.find((c) => c.fn === "answer_rally_booth").params.p_correct, false, "DB 함수에는 '둘 다 정답'만 true로");
   assert.deepEqual([wrong.body.progress.daily.stamps, wrong.body.progress.daily.locked, wrong.body.progress.daily.boothTries], [[], ["library"], { library: 1 }]);
   assert.equal(s.supabase.rewardLog.length, 0, "오답은 보상 기록 없음");
 
@@ -74,47 +76,82 @@ test("부스 오답: 스탬프가 없으면 반납 없이 잠금만, 잠긴 부�
   assert.deepEqual([view.statusCode, view.body.result, view.body.progress.daily.locked], [200, "unlocked", []]);
   assert.equal((await s.quiz(sign("library"))).body.result, "ok", "이미 풀린 부스");
   const ok = await s.quiz(booth("library", rightId("library")));
-  assert.deepEqual([ok.body.result, ok.body.gained.exp, ok.body.progress.daily.boothTries], ["ok", 10, { library: 1 }]);
+  assert.deepEqual([ok.body.result, ok.body.gained.exp, ok.body.progress.daily.boothTries], ["ok", 20, { library: 1 }]);
 });
 
 test("부스 오답: 오늘 가장 최근에 받은 스탬프 1개 반납. 받은 경험치는 깎지 않고, 되찾으면 경험치 0", async () => {
   const s = setup();
   for (const id of ["library", "union"]) assert.equal((await s.quiz(booth(id, rightId(id)))).body.result, "ok");
-  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 20);
+  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 40);
 
   const wrong = await s.quiz(booth("main", wrongId("main")));
   assert.deepEqual([wrong.body.result, wrong.body.returned], ["wrong", "union"], "가장 최근(학생회관)을 반납");
   assert.deepEqual([wrong.body.progress.daily.stamps, wrong.body.progress.daily.locked], [["library"], ["main"]]);
-  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 20, "이미 받은 경험치는 그대로");
+  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 40, "이미 받은 경험치는 그대로");
 
   // 반납된 학생회관을 다시 맞히면 도장은 돌려받지만 경험치는 0
   const regain = await s.quiz(booth("union", rightId("union")));
   assert.deepEqual([regain.body.result, regain.body.gained, regain.body.progress.daily.stamps], ["ok", { exp: 0, points: 0 }, ["library", "union"]]);
-  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 20);
+  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 40);
   assert.equal(s.supabase.rewardLog.filter((r) => r.source === "stamp").length, 2);
 
-  // 본관은 팻말을 열어야 다시 도전, 처음 받는 스탬프라 경험치 10
+  // 본관은 팻말을 열어야 다시 도전, 처음 받는 스탬프라 경험치 20
   await s.quiz(sign("main"));
   const main = await s.quiz(booth("main", rightId("main")));
-  assert.deepEqual([main.body.result, main.body.gained.exp], ["ok", 10]);
-  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 30);
+  assert.deepEqual([main.body.result, main.body.gained.exp], ["ok", 20]);
+  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 60);
 });
 
-test("부스 요청 검증: 대상 아닌 건물 · 없는 보기 id는 400, 옛 화면의 choiceIndex도 받음, 응답에 이메일 · user_id 없음", async () => {
+test("부스 요청 검증: 대상 아닌 건물 · 없는 보기 id · 보기 id가 2개가 아닌 요청은 400, 응답에 이메일 · user_id 없음", async () => {
   const s = setup();
-  const bad = [booth("cyber", "o0"), booth("gatehouse", "o0"), booth("library", "o3"), booth("library", 0), booth("library", ""), booth(undefined, "o0"), { kind: "booth" }, sign("cyber"), sign(undefined), { kind: "sign" }];
+  const two = ["o0", "o0"];
+  const bad = [
+    booth("cyber", two),
+    booth("gatehouse", two),
+    booth("library", ["o0", "o3"]),
+    booth("library", ["o0"]),
+    booth("library", ["o0", "o0", "o0"]),
+    booth("library", [0, 1]),
+    booth("library", "o0"),
+    booth("library", []),
+    booth("library", null),
+    booth(undefined, two),
+    { kind: "booth" },
+    { kind: "booth", buildingId: "library" },
+    sign("cyber"),
+    sign(undefined),
+    { kind: "sign" },
+  ];
   for (const body of bad) {
     const res = await s.quiz(body);
     assert.equal(res.statusCode, 400, JSON.stringify(body));
   }
-  for (const body of [{ kind: "booth", buildingId: "library", choiceIndex: 3 }, { kind: "booth", buildingId: "library", choiceIndex: "0" }]) {
-    assert.equal((await s.quiz(body)).statusCode, 400, JSON.stringify(body));
-  }
   assert.equal(s.supabase.rewardLog.length, 0);
   assert.equal(s.supabase.rpcCalls.length, 0, "잘못된 요청은 DB 함수를 부르지 않음");
-  const legacy = await s.quiz({ kind: "booth", buildingId: "union", choiceIndex: rightIndex("union") });
-  assert.equal(legacy.body.result, "ok", "배포 직후 옛 화면(번호)도 채점");
-  assert.doesNotMatch(JSON.stringify(legacy.body), /u-hufs|student@|hufs\.ac\.kr/);
+  const ok = await s.quiz(booth("union", rightId("union")));
+  assert.equal(ok.body.result, "ok");
+  assert.doesNotMatch(JSON.stringify(ok.body), /u-hufs|student@|hufs\.ac\.kr/);
+});
+
+test("옛 화면의 보기 1개짜리 요청(choiceId · choiceIndex): 스탬프를 건드리지 않고 409 새로고침 안내", async () => {
+  const s = setup();
+  assert.equal((await s.quiz(booth("library", rightId("library")))).body.result, "ok");
+  const calls = s.supabase.rpcCalls.length;
+  const legacy = [
+    { kind: "booth", buildingId: "union", choiceId: "o0" },
+    { kind: "booth", buildingId: "union", choiceId: "o1" },
+    { kind: "booth", buildingId: "union", choiceIndex: 0 },
+    { kind: "booth", buildingId: "union", choiceIndex: "0" },
+  ];
+  for (const body of legacy) {
+    const res = await s.quiz(body);
+    assert.equal(res.statusCode, 409, JSON.stringify(body));
+    assert.equal(res.body.error, "booth_refresh_required");
+    assert.match(res.body.message, /새로고침/);
+  }
+  assert.equal(s.supabase.rpcCalls.length, calls, "DB 함수를 부르지 않음 — 맞든 틀리든 스탬프 · 잠금이 그대로");
+  const after = (await s.progress()).body.progress.daily;
+  assert.deepEqual([after.stamps, after.locked, after.boothTries], [["library"], [], {}]);
 });
 
 test("서버가 DB 함수에 넘기는 숫자는 모두 shared/progressRules.js 상수", async () => {
@@ -125,7 +162,8 @@ test("서버가 DB 함수에 넘기는 숫자는 모두 shared/progressRules.js 
   const call = (fn) => s.supabase.rpcCalls.find((c) => c.fn === fn)?.params;
   const quiz = call("record_quiz_answer_v2");
   assert.deepEqual([quiz.p_reward_exp, quiz.p_streak_step, quiz.p_streak_max_bonus, quiz.p_daily_count, quiz.p_daily_cap], [10, 10, 20, 5, 120]);
-  assert.equal(call("answer_rally_booth").p_stamp_exp, 10);
+  assert.equal(call("answer_rally_booth").p_stamp_exp, 20);
+  assert.equal(call("answer_rally_booth").p_correct, true);
   const checkIn = call("daily_check_in_v2");
   assert.deepEqual([checkIn.p_base_exp, checkIn.p_streak_step, checkIn.p_cycle_days], [10, 5, 7]);
   assert.ok(!s.supabase.rpcCalls.some((c) => ["record_quiz_answer", "daily_check_in"].includes(c.fn)), "옛 DB 함수는 부르지 않음");
@@ -175,7 +213,7 @@ test("일일 퀴즈 상한: 연속 5개 10 + 20 + 30 + 30 + 30 = 120, 6번째는
   assert.deepEqual([next.body.result, next.body.gained.exp, next.body.streak.count, next.body.progress.daily.quizCorrect], ["ok", 10, 1, 1]);
 });
 
-test("랠리: 스탬프 3개면 400, 4개면 완주 보상(50 EXP · 포인트 0), 같은 날 두 번째는 already, 다음 날 다시 지급", async () => {
+test("랠리: 스탬프 3개면 400, 4개면 완주 보상(80 EXP · 포인트 0), 같은 날 두 번째는 already, 다음 날 다시 지급", async () => {
   const s = setup("2026-11-27T03:00:00Z");
   for (const id of STAMP_RALLY_IDS.slice(0, 3)) assert.equal((await s.quiz(booth(id, rightId(id)))).body.result, "ok");
   assert.equal((await s.quest({ questId: "stampRally" })).statusCode, 400);
@@ -186,10 +224,10 @@ test("랠리: 스탬프 3개면 400, 4개면 완주 보상(50 EXP · 포인트 0
   assert.equal(last.body.progress.daily.rallyDone, false);
   const done = await s.quest({ questId: "stampRally" });
   assert.deepEqual([done.body.result, done.body.gained], ["ok", STAMP_RALLY_REWARD]);
-  assert.deepEqual(STAMP_RALLY_REWARD, { exp: 50, points: 0 });
+  assert.deepEqual(STAMP_RALLY_REWARD, { exp: 80, points: 0 });
   assert.equal(done.body.progress.daily.rallyDone, true);
   assert.equal((await s.quest({ questId: "stampRally" })).body.result, "already");
-  assert.deepEqual([s.supabase.profiles.get("u-hufs").total_exp, s.supabase.profiles.get("u-hufs").points], [90, 0], "스탬프 4 × 10 + 완주 50");
+  assert.deepEqual([s.supabase.profiles.get("u-hufs").total_exp, s.supabase.profiles.get("u-hufs").points], [160, 0], "스탬프 4 × 20 + 완주 80");
 
   // 한국 시간 자정이 지나면 스탬프 · 완주 · 잠금이 0으로, 다시 모으면 또 받음
   s.setTime("2026-11-27T15:00:00Z"); // 한국 시간 11/28 00:00
@@ -197,10 +235,10 @@ test("랠리: 스탬프 3개면 400, 4개면 완주 보상(50 EXP · 포인트 0
   const d = next.body.progress.daily;
   assert.deepEqual([d.date, d.stamps, d.locked, d.boothTries, d.rallyDone, d.quizCorrect, d.quizStreak], ["2026-11-28", [], [], {}, false, 0, 0]);
   assert.equal((await s.quest({ questId: "stampRally" })).statusCode, 400, "새 날에는 스탬프가 없어 완주 불가");
-  for (const id of STAMP_RALLY_IDS) assert.equal((await s.quiz(booth(id, rightId(id, "2026-11-28")))).body.gained.exp, 10);
+  for (const id of STAMP_RALLY_IDS) assert.equal((await s.quiz(booth(id, rightId(id, "2026-11-28")))).body.gained.exp, 20);
   assert.equal((await s.quest({ questId: "stampRally" })).body.result, "ok");
   assert.deepEqual(s.supabase.questLog.map((r) => r.quest_id), ["stampRally:2026-11-27", "stampRally:2026-11-28"]);
-  assert.deepEqual([s.supabase.profiles.get("u-hufs").total_exp, s.supabase.profiles.get("u-hufs").points], [180, 0]);
+  assert.deepEqual([s.supabase.profiles.get("u-hufs").total_exp, s.supabase.profiles.get("u-hufs").points], [320, 0]);
 });
 
 test("랠리: 반납돼 3개가 되면 완주 불가, 되찾아 4개를 채우면 완주", async () => {
@@ -213,8 +251,8 @@ test("랠리: 반납돼 3개가 되면 완주 불가, 되찾아 4개를 채우�
   assert.equal((await s.quest({ questId: "stampRally" })).statusCode, 400, "본관이 반납된 상태");
   await s.quiz(booth("main", rightId("main")));
   const done = await s.quest({ questId: "stampRally" });
-  assert.deepEqual([done.body.result, done.body.gained.exp], ["ok", 50]);
-  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 90, "스탬프 경험치는 부스마다 한 번씩만(40) + 완주 50");
+  assert.deepEqual([done.body.result, done.body.gained.exp], ["ok", 80]);
+  assert.equal(s.supabase.profiles.get("u-hufs").total_exp, 160, "스탬프 경험치는 부스마다 한 번씩만(80) + 완주 80");
 });
 
 test("출석: 경험치 10 + 연속 보너스, 하루 한 번, 하루를 거르면 1일째부터, 8일째는 1일째로", async () => {

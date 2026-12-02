@@ -52,8 +52,9 @@ export function answerQuiz(questionId, choice) {
 // ②-2 스탬프 랠리 부스 답. choiceId: 보기 id("o0" · "o1" · "o2", shared/stampRally.js boothOptions)
 // → { result: "ok" | "already" | "locked" | "wrong", correct, gained, returned(반납된 건물 id 또는 null), progress }
 // 새 서버 함수 없이 같은 /api/quiz-answer에 kind: "booth"로 보냅니다.
-export function answerBooth(buildingId, choiceId) {
-  const body = { kind: "booth", buildingId, choiceId };
+// 12/2 하루 2문제: choiceIds는 두 문제에서 고른 보기 id를 문제 순서대로 담은 배열
+export function answerBooth(buildingId, choiceIds) {
+  const body = { kind: "booth", buildingId, choiceIds };
   return PROGRESS_MODE === "real" ? request("POST", "/api/quiz-answer", body) : mockCall("answerBooth", body);
 }
 

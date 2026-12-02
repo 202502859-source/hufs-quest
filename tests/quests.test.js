@@ -68,7 +68,7 @@ test("문구(한/영): 일일 퀘스트 창 · 부스 · 팻말", () => {
   assert.equal(both("signLabel")[0], "[시설 안내문]");
   assert.deepEqual(both("boothHint"), ["답은 옆 '시설 안내문'에 있어요", "The answer is on the 'Facility Guide' sign next to the entrance"]);
   // 12/2 부스 오답 규칙: 미리 경고 한 줄 · 반납 · 잠금
-  assert.deepEqual(both("boothWarn"), ["틀리면 최근 스탬프 1개 반납", "A wrong answer returns your latest stamp"]);
+  assert.deepEqual(both("boothWarn"), ["두 문제 중 하나라도 틀리면 최근 스탬프 1개 반납", "Miss either question and you return your latest stamp"]);
   assert.deepEqual(both("boothReturned", { place: "도서관" }), ["도서관 스탬프를 반납했어요", "Returned the 도서관 stamp"]);
   assert.equal(both("boothLockedHint")[0], "옆 '시설 안내문'을 다시 보고 오면 재도전할 수 있어요");
   assert.deepEqual(both("stampCollectedExp", { n: 2, total: 4, exp: 10 }), ["+10 EXP · 오늘 스탬프 2/4", "+10 EXP · stamps today 2/4"]);

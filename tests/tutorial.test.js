@@ -52,15 +52,15 @@ test("글: 한국어 · 영어 둘 다 있고, 2~3문장 + 끝의 괄호(경험�
   assert.doesNotMatch(tutorialText(TUTORIAL_STEPS[7], { touch: true }, t), /N 키/);
 });
 
-test("괄호 숫자는 progressRules.js 상수에서: 20씩 · +20 하루 3번 · 10/20/30 하루 5개 120 · +10 · 4곳 +50 · +10 최대 +30", () => {
-  assert.deepEqual(tutorialVars(), { levelStep: 20, searchExp: 20, searchCount: 3, quizBase: 10, quizSecond: 20, quizMax: 30, quizCount: 5, quizCap: 120, stampExp: 10, stops: 4, rallyExp: 50, checkInExp: 10, checkInMax: 30 });
+test("괄호 숫자는 progressRules.js 상수에서: 20씩 · +20 하루 3번 · 10/20/30 하루 5개 120 · +20 · 4곳 +80 · +10 최대 +30", () => {
+  assert.deepEqual(tutorialVars(), { levelStep: 20, searchExp: 20, searchCount: 3, quizBase: 10, quizSecond: 20, quizMax: 30, quizCount: 5, quizCap: 120, stampExp: 20, stops: 4, rallyExp: 80, checkInExp: 10, checkInMax: 30 });
   setLang("ko");
   const text = Object.fromEntries(TUTORIAL_STEPS.map((s) => [s.id, tutorialText(s, {}, t)]));
   assert.ok(text.status.endsWith("(레벨마다 필요한 경험치가 20씩 늘어요)"));
   assert.ok(text.search.endsWith("(답을 받으면 +20, 하루 3번)"));
   assert.ok(text.quiz.endsWith("(정답 10, 연속이면 20 · 30, 하루 5개 · 120까지)"));
-  assert.ok(text.rally.endsWith("(스탬프마다 +10, 틀리면 최근 스탬프 반납)"));
-  assert.ok(text.daily.endsWith("(4곳 완주 +50)"));
+  assert.ok(text.rally.endsWith("(스탬프마다 +20, 틀리면 최근 스탬프 반납)"));
+  assert.ok(text.daily.endsWith("(4곳 완주 +80)"));
   assert.ok(text.checkin.includes("(매일 +10, 연속이면 최대 +30)"));
   assert.ok(text.checkin.split("\n")[1].includes("[도움말]"), "끝인사는 다시 보는 방법을 알려 줌");
   assert.ok(text.checkin.includes("[출석]"), "출석 설명은 [출석] 버튼을 알려 줌");

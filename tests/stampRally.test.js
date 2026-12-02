@@ -3,7 +3,21 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BUILDING_INFO, SOURCES, allOffices, officeSourceKeys } from "../src/data/buildingInfo.js";
 import { floorLabel, floorsOf } from "../src/ui/officeView.js";
-import { BRAND_EXCEPTION, STAMP_RALLY_IDS, STAMP_RALLY_QUESTIONS, STAMP_RALLY_STOPS, boothQuestionFor, gradeBooth, isRallyStop, nextRallyStop, rallyComplete } from "../shared/stampRally.js";
+import {
+  BOOTH_CYCLE_START,
+  BOOTH_QUESTION_COUNT,
+  STAMP_RALLY_IDS,
+  STAMP_RALLY_QUESTIONS,
+  STAMP_RALLY_STOPS,
+  boothCycleDays,
+  boothOptionId,
+  boothQuestionsFor,
+  canPairBoothQuestions,
+  gradeBoothChoices,
+  isRallyStop,
+  nextRallyStop,
+  rallyComplete,
+} from "../shared/stampRally.js";
 
 const isExternal = (office) => officeSourceKeys(office).some((key) => SOURCES[key]?.kind === "external");
 // 근거로 쓸 수 있는 항목: 학교 · 부서 공식 페이지와 개발팀 현장 확인(12/2 PM 결정으로 허용). 외부 참고 출처 항목만 뺌
@@ -17,22 +31,23 @@ const isFloorQuestion = (q) => q.kind === "floor";
 const isDoesQuestion = (q) => q.kind === "does";
 const doesTexts = (offices) => new Set(offices.map((office) => office.does.ko));
 const allQuestions = STAMP_RALLY_IDS.flatMap((id) => STAMP_RALLY_QUESTIONS[id].map((q) => ({ buildingId: id, q })));
-// 예외(12/2 개발팀 결정): union-18(국제학사 1층 편의점) 하나만 오답 보기에 시설 안내에 없는 이름(GS25 · 세븐일레븐)을 쓰고 정답은 "CU 편의점"을 줄인 "CU".
-// 시설 안내 글자 규칙을 보는 테스트는 이 문제를 빼고 돌고(ruleQuestions), 맨 아래 테스트가 이 문제 하나를 따로 고정합니다.
-const BRAND_IDS = ["union-18"];
-const ruleQuestions = allQuestions.filter(({ q }) => !BRAND_IDS.includes(q.id));
+// 사실 문제(kind: "fact", 12/2 개발팀 결정): 정답은 시설 안내 근거 줄에 적힌 값이고 오답은 그 줄에 없는 값입니다(보기의 from은 null).
+// 시설 이름 · 층 · 하는 일 글자 규칙을 보는 테스트는 이 문제들을 빼고 돌고(ruleQuestions), 맨 아래 테스트들이 사실 문제를 따로 확인합니다.
+const isFactQuestion = (q) => q.kind === "fact";
+const FACT_IDS = ["library-13", "library-14", "library-15", "union-18", "humanities-10", "humanities-11", "humanities-12", "humanities-14"];
+const ruleQuestions = allQuestions.filter(({ q }) => !isFactQuestion(q));
 const isHard = (q) => q.level === "hard";
 // 보기 글자(시설 이름 · 호실)가 가리키는 그 건물의 공식 출처 항목들(101호처럼 한 호실에 두 곳이면 둘 다)
 const officesShown = (buildingId, text) => officialOffices(buildingId).filter((x) => x.name.ko === text || x.room === text);
 // 문제 속 따옴표 글귀가 그 항목의 "하는 일" 또는 "주요 기능" 한 줄에 들어 있는지
 const saysPhrase = (office, phrase) => office.does.ko.includes(phrase) || (office.details?.ko ?? []).some((line) => line.includes(phrase));
-// 건물당 문제 수와 난이도 구성(12/2 PM 결정): 국제학사 14개 이상 · 본관 12개 이상 · 인문과학관 8개 이상, 어려움은 부스마다 1~2개.
-// 도서관 12문제(3 · 3 · 6)는 문제 · 보기 그대로이고, 순서만 12/2 개발팀 결정으로 바꿈(12/3~12/9에는 학생 대부분에게 쓸모 있는 문제)
+// 건물당 문제 수와 난이도 구성(12/2 개발팀 결정: 하루 2문제라 도서관 15 · 국제학사 18 · 본관 14 · 인문과학관 14, 모두 61문제).
+// 어려움은 부스마다 1~2개(도서관만 6개).
 const EXPECTED = {
-  library: { easy: 3, medium: 3, hard: 6 },
+  library: { easy: 4, medium: 5, hard: 6 },
   union: { easy: 9, medium: 7, hard: 2 },
   main: { easy: 5, medium: 7, hard: 2 },
-  humanities: { easy: 4, medium: 3, hard: 2 },
+  humanities: { easy: 6, medium: 6, hard: 2 },
 };
 const MIN_COUNT = { union: 14, main: 12, humanities: 8 };
 // 12/2 이전의 34문제 id는 없애거나 다시 쓰면 안 됩니다(이미 푼 기록과 연결). 내용을 바꿀 때는 새 id.
@@ -42,22 +57,18 @@ const BEFORE_1202 = [
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `main-${n}`),
   ...[1, 2, 3, 4, 5, 6].map((n) => `humanities-${n}`),
 ];
-// 배열 순서 = 날짜별 출제 순서(12/2 개발팀 결정: 12/3~12/9에 서로 다른 문제, 학생 대부분에게 쓸모 있는 문제, 12/9는 보여 주기 좋은 문제). 도서관의 12/1 순서 고정도 이 결정으로 바뀜
-const LIBRARY_ORDER = [10, 7, 9, 8, 1, 5, 4, 12, 2, 11, 3, 6].map((n) => `library-${n}`);
-const ORDER = {
-  library: LIBRARY_ORDER,
-  union: [8, 9, 14, 1, 2, 18, 3, 5, 10, 13, 16, 11, 15, 7, 17, 4, 12, 6].map((n) => `union-${n}`),
-  main: [2, 13, 10, 9, 4, 12, 5, 11, 1, 14, 3, 6, 7, 8].map((n) => `main-${n}`),
-  humanities: [4, 7, 6, 9, 1, 2, 3, 5, 8].map((n) => `humanities-${n}`),
-};
-// 12/3(베타) ~ 12/9(발표일) 출제표(PR 본문 · docs/booth-facilities-check.md 표와 같은 값)
+// 12/3(베타) ~ 12/9(발표일). 날짜 고정 순서는 12/2 개발팀 결정(하루 2문제)으로 없어지고, 날짜 · 부스로 정해지는 섞기가 됨
 const WEEK = ["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"];
+// 그 주의 두 문제 표(PR 본문 · docs/booth-facilities-check.md 표와 같은 값). 문제 은행 · 섞기 규칙을 바꾸면 이 표가 달라지므로 같이 고칩니다.
+const pairs = (id, list) => list.map(([a, b]) => [`${id}-${a}`, `${id}-${b}`]);
 const SCHEDULE = {
-  library: ["library-4", "library-12", "library-2", "library-11", "library-3", "library-6", "library-10"],
-  union: ["union-9", "union-14", "union-1", "union-2", "union-18", "union-3", "union-5"],
-  main: ["main-10", "main-9", "main-4", "main-12", "main-5", "main-11", "main-1"],
-  humanities: ["humanities-9", "humanities-1", "humanities-2", "humanities-3", "humanities-5", "humanities-8", "humanities-4"],
+  library: pairs("library", [[10, 14], [1, 13], [4, 5], [8, 2], [7, 6], [12, 3], [11, 15]]),
+  union: pairs("union", [[11, 7], [16, 17], [8, 12], [6, 2], [4, 1], [18, 9], [15, 13]]),
+  main: pairs("main", [[9, 5], [12, 1], [14, 11], [10, 13], [8, 3], [7, 2], [4, 6]]),
+  humanities: pairs("humanities", [[12, 7], [9, 4], [8, 11], [5, 14], [1, 6], [2, 10], [13, 3]]),
 };
+const dateAfter = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const answerKo = (q) => q.options[q.answer].text.ko;
 // 운영시간 예외(12/1 결정): 이 둘만 자유열람실의 '24시간 개방' 여부를 묻습니다(조건을 문제에 적음, 시각 숫자는 금지).
 const HOURS_EXCEPTION = ["library-11", "library-12"];
 // 과방 · 학과 사무실 · 동아리방 항목인지(이 항목들의 위치는 층 문제로만 묻습니다)
@@ -73,7 +84,7 @@ test("대상은 4곳(도서관 → 학생회관 → 본관 → 인문과학관),
   }
 });
 
-test("문제 수: 도서관 12 · 국제학사 18(14 이상) · 본관 14(12 이상) · 인문과학관 9(8 이상) · 모두 53문제, 보기 3개, 문제 id 중복 없음, 한국어 · 영어 모두 있음", () => {
+test("문제 수: 도서관 15 · 국제학사 18(14 이상) · 본관 14(12 이상) · 인문과학관 14(8 이상) · 모두 61문제, 보기 3개, 문제 id 중복 없음, 한국어 · 영어 모두 있음", () => {
   for (const id of STAMP_RALLY_IDS) {
     const list = STAMP_RALLY_QUESTIONS[id];
     const want = EXPECTED[id];
@@ -88,7 +99,8 @@ test("문제 수: 도서관 12 · 국제학사 18(14 이상) · 본관 14(12 이
       for (const text of [q.question.ko, q.question.en, ...q.options.flatMap((o) => [o.text.ko, o.text.en])]) assert.ok(typeof text === "string" && text.trim(), `${q.id}: 빈 글자`);
     }
   }
-  assert.equal(allQuestions.length, 53);
+  assert.equal(allQuestions.length, 61);
+  assert.deepEqual(STAMP_RALLY_IDS.map((id) => STAMP_RALLY_QUESTIONS[id].length), [15, 18, 14, 14]);
   const ids = allQuestions.map(({ q }) => q.id);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -106,11 +118,10 @@ test("난이도 구성: 대부분 쉬움 · 보통, 어려움은 부스마다 1~
   }
 });
 
-test("id 유지: 12/2 이전 34문제의 id가 모두 남아 있고, 부스마다 번호가 1부터 빠짐없이 이어짐(새 문제는 새 번호). 배열 순서는 정해 둔 출제 순서", () => {
+test("id 유지: 12/2 이전 34문제의 id가 모두 남아 있고, 부스마다 번호가 1부터 빠짐없이 이어짐(새 문제는 새 번호)", () => {
   const ids = new Set(allQuestions.map(({ q }) => q.id));
   for (const id of BEFORE_1202) assert.ok(ids.has(id), `${id}: 없어짐`);
   for (const id of STAMP_RALLY_IDS) {
-    assert.deepEqual(STAMP_RALLY_QUESTIONS[id].map((q) => q.id), ORDER[id], `${id}: 출제 순서`);
     const numbers = STAMP_RALLY_QUESTIONS[id].map((q) => Number(q.id.split("-")[1])).sort((a, b) => a - b);
     assert.deepEqual(numbers, numbers.map((_, i) => i + 1), `${id}: id 번호`);
   }
@@ -166,7 +177,7 @@ test("12/2 PM 결정으로 허용한 것이 실제로 쓰임: 층 문제, 하는
   assert.ok(allQuestions.filter(({ q }) => isFloorQuestion(q)).length >= 8, "층 문제");
   assert.ok(allQuestions.some(({ q }) => isDoesQuestion(q)), "하는 일 문제");
   for (const [label, test] of [["과방", (o) => /과방/.test(o.name.ko)], ["학과 사무실", (o) => o.does.ko === "학과(부) 사무실"], ["동아리방", (o) => (o.details?.ko ?? []).some((l) => l.startsWith("분과:"))]]) {
-    assert.ok(allQuestions.some(({ buildingId, q }) => test(office(buildingId, q))), `${label} 문제 없음`);
+    assert.ok(ruleQuestions.some(({ buildingId, q }) => test(office(buildingId, q))), `${label} 문제 없음`);
   }
   for (const key of ["team1202", "team1202main"]) {
     assert.equal(SOURCES[key].url, null, key);
@@ -184,7 +195,7 @@ test("같은 시설을 다시 물을 때는 다른 내용으로(같은 유형이
     const seen = new Map();
     for (const q of STAMP_RALLY_QUESTIONS[id]) {
       const key = `${q.basis.office}|${q.kind ?? "name"}`;
-      const phrase = isFloorQuestion(q) || isDoesQuestion(q) ? "" : [...q.question.ko.matchAll(/'([^']+)'/g)].map((m) => m[1]).join("|");
+      const phrase = isFactQuestion(q) ? q.basis.quote : isFloorQuestion(q) || isDoesQuestion(q) ? "" : [...q.question.ko.matchAll(/'([^']+)'/g)].map((m) => m[1]).join("|");
       assert.ok(!(seen.get(key) ?? []).includes(phrase), `${q.id}: "${q.basis.office}"를 같은 내용으로 다시 물음`);
       seen.set(key, [...(seen.get(key) ?? []), phrase]);
     }
@@ -345,7 +356,9 @@ test("외부 참고 출처 항목 · 운영시간 · 전화번호 · 이메일�
     // (시각 형식 06:00 · 전화 · 이메일 · "운영시간" 글자는 이 둘도 금지). 다른 문제에는 "24시간" / "24 hours"도 금지
     const allowed24 = HOURS_EXCEPTION.includes(q.id);
     if (!allowed24) assert.doesNotMatch(text, /24\s*시간|24[\s-]*hours?/i, `${q.id}: 24시간 표현은 library-11 · 12만`);
-    const checked = allowed24 ? text.replace(/24시간|24 hours/g, "") : text;
+    // 사실 문제(12/2)의 이용 시간 값("4 hours" · "1 hour")은 운영시간이 아니라 그 글자만 빼고 검사합니다.
+    const quantity = isFactQuestion(q) ? text.replace(/\b\d+ hours?\b/g, "") : text;
+    const checked = allowed24 ? quantity.replace(/24시간|24 hours/g, "") : quantity;
     assert.doesNotMatch(checked, /\d{2,4}-\d{3,4}|@|\d{1,2}:\d{2}|운영시간|전화|이메일|hours|phone|e-?mail/i, q.id);
   }
   assert.deepEqual(allQuestions.filter(({ q }) => /24시간/.test(q.question.ko)).map(({ q }) => q.id).sort(), HOURS_EXCEPTION); // 출제 순서와 상관없이 비교
@@ -384,76 +397,87 @@ test("12/1 도서관 열람실 문제 5개(library-7 · 9 · 10 · 11 · 12): �
   assert.deepEqual(names.filter((n) => laptopNo(room(n))), ["제2자유열람실", "제3자유열람실", "제5자유열람실"]);
 });
 
-// 12/2 개발팀 결정으로 12/1의 순서 고정을 바꿈(문제 · 보기는 그대로). 12/2 library-5 · 12/9(발표일) library-10은 그대로
-test("도서관 출제 날짜 고정(12/2 개발팀 결정): 12/3 스마트플라자 · 12/4 기말고사 24시간 · 12/5 그룹스터디룸 · 12/6 평소 24시간 · 12/7 휴플레이스 · 12/8 무인반납기 · 12/9(발표일) 노트북(제1)", () => {
-  const DATES = { "2026-12-02": "library-5", "2026-12-03": "library-4", "2026-12-04": "library-12", "2026-12-06": "library-11", "2026-12-09": "library-10", "2026-12-10": "library-7" };
-  for (const [date, id] of Object.entries(DATES)) assert.equal(boothQuestionFor("library", date).id, id, date);
-  // 12/2 ~ 12/14 전체(PR 본문 표와 같은 값)
-  const run = Array.from({ length: 13 }, (_, n) => boothQuestionFor("library", new Date(Date.UTC(2026, 11, 2 + n)).toISOString().slice(0, 10)).id);
-  assert.deepEqual(run, ["library-5", "library-4", "library-12", "library-2", "library-11", "library-3", "library-6", "library-10", "library-7", "library-9", "library-8", "library-1", "library-5"]);
-});
-
-test("12/3(베타) ~ 12/9(발표일) 출제표 고정: 부스마다 일곱 날 서로 다른 문제, 12/9는 쉬움 문제(도서관만 노트북 열람실 library-10)", () => {
+// ── 하루 2문제(12/2 개발팀 결정): 날짜 · 부스로 정해지는 섞기. 날짜 고정 순서 테스트를 대신합니다.
+test("하루 2문제: 부스마다 그날 두 문제, 한국 날짜와 부스로만 정해짐(다시 불러도 · 재도전해도 같은 문제)", () => {
+  assert.equal(BOOTH_QUESTION_COUNT, 2);
   for (const id of STAMP_RALLY_IDS) {
-    const week = WEEK.map((date) => boothQuestionFor(id, date));
-    assert.deepEqual(week.map((q) => q.id), SCHEDULE[id], id);
-    assert.equal(new Set(week.map((q) => q.id)).size, 7, `${id}: 일곱 날 서로 다른 문제`);
-    if (id === "library") continue;
-    const demo = week[6];
-    assert.equal(demo.level, "easy", `${id}: 12/9 문제는 쉬움`);
-    assert.equal(demo.kind, undefined, `${id}: 12/9 문제는 상황 · 하는 일 → 시설 유형`);
-    // 그 주에 어려움은 많아야 1개
-    assert.ok(week.filter(isHard).length <= 1, `${id}: 12/3~12/9 어려움 문제 수`);
-  }
-});
-
-test("12/2 문제는 네 부스 모두 그대로, 12/10 문제(12/2 개발팀 결정)", () => {
-  const on = (date) => STAMP_RALLY_IDS.map((id) => boothQuestionFor(id, date).id);
-  assert.deepEqual(on("2026-12-02"), ["library-5", "union-8", "main-13", "humanities-6"]);
-  assert.deepEqual(on("2026-12-10"), ["library-7", "union-10", "main-14", "humanities-7"]);
-});
-
-test("12/3~12/9 도서관 · 국제학사 · 본관은 정답 글자도 서로 다름(인문과학관만 우편취급국을 다른 내용으로 두 번 묻는 예외)", () => {
-  for (const id of STAMP_RALLY_IDS) {
-    const answers = WEEK.map((date) => boothQuestionFor(id, date)).map((q) => q.options[q.answer].text.ko);
-    if (id !== "humanities") {
-      assert.equal(new Set(answers).size, 7, `${id}: 12/3~12/9 정답 글자 중복(${answers.join(" · ")})`);
-      continue;
+    for (let n = 0; n < 60; n++) {
+      const date = dateAfter("2026-11-20", n);
+      const today = boothQuestionsFor(id, date);
+      assert.equal(today.length, 2, `${id} ${date}`);
+      assert.ok(today.every((q) => STAMP_RALLY_QUESTIONS[id].includes(q)), `${id} ${date}: 그 부스의 문제`);
+      const again = boothQuestionsFor(id, date);
+      assert.ok(again[0] === today[0] && again[1] === today[1], `${id} ${date}: 같은 날은 같은 두 문제(순서도)`);
     }
-    // 인문과학관: 우편취급국만 두 번(12/4 '우편 · 택배' · 12/8 '각종 금융서비스'), 나머지는 한 번씩
-    const count = new Map();
-    for (const answer of answers) count.set(answer, (count.get(answer) ?? 0) + 1);
-    assert.deepEqual([...count].filter(([, n]) => n > 1), [["우편취급국", 2]], answers.join(" · "));
-    const post = WEEK.map((date) => boothQuestionFor(id, date)).filter((q) => q.options[q.answer].text.ko === "우편취급국");
-    assert.deepEqual(post.map((q) => q.id), ["humanities-1", "humanities-8"]);
-    assert.notEqual(post[0].question.ko, post[1].question.ko);
   }
+  assert.deepEqual(boothQuestionsFor("cyber", "2026-12-03"), []);
+  assert.deepEqual(boothQuestionsFor("library", "날짜아님"), []);
 });
 
-test("오늘의 문제: 한국 날짜로만 정해지고(결정적), 날마다 다음 후보로 바뀌며 문제 수만큼의 날이면 한 바퀴(도서관 12 · 국제학사 18 · 본관 14 · 인문과학관 9일)", () => {
-  const dayAfter = (n) => new Date(Date.UTC(2026, 10, 27 + n)).toISOString().slice(0, 10);
-  assert.equal(dayAfter(0), "2026-11-27");
+test("짝 조건: 같은 날 두 문제는 근거 시설 · 정답 글자가 서로 다르고 어려움은 많아야 1개", () => {
+  for (const id of STAMP_RALLY_IDS) {
+    for (let n = 0; n < 120; n++) {
+      const date = dateAfter("2026-11-20", n);
+      const [a, b] = boothQuestionsFor(id, date);
+      assert.notEqual(a.id, b.id, `${id} ${date}`);
+      assert.ok(canPairBoothQuestions(a, b), `${id} ${date}: ${a.id} + ${b.id}`);
+      // 함수가 아니라 데이터로 한 번 더
+      if (a.basis.office || b.basis.office) assert.notEqual(a.basis.office, b.basis.office, `${id} ${date}: 근거 시설이 같음`);
+      assert.notEqual(answerKo(a), answerKo(b), `${id} ${date}: 정답 글자가 같음`);
+      assert.ok([a, b].filter(isHard).length <= 1, `${id} ${date}: 어려움 2개`);
+    }
+  }
+  // canPairBoothQuestions 자체: 같은 문제 · 같은 근거 시설 · 같은 정답 글자 · 어려움 둘은 안 됨
+  const q = (id) => allQuestions.find((x) => x.q.id === id).q;
+  assert.equal(canPairBoothQuestions(q("library-13"), q("library-13")), false);
+  assert.equal(canPairBoothQuestions(q("library-13"), q("library-14")), false, "둘 다 열람실 좌석 키오스크 줄");
+  assert.equal(canPairBoothQuestions(q("humanities-13"), q("humanities-14")), false, "둘 다 Boo's Booth 줄");
+  assert.equal(canPairBoothQuestions(q("library-7"), q("library-9")), false, "어려움 둘");
+  assert.equal(canPairBoothQuestions(q("library-13"), q("library-15")), true);
   for (const id of STAMP_RALLY_IDS) {
     const list = STAMP_RALLY_QUESTIONS[id];
-    const days = Array.from({ length: list.length + 1 }, (_, n) => boothQuestionFor(id, dayAfter(n)));
-    assert.equal(boothQuestionFor(id, "2026-11-27"), days[0], "같은 날은 같은 문제");
-    assert.ok(days.every((q) => list.includes(q)));
-    assert.equal(new Set(days.slice(0, list.length)).size, list.length, `${id}: ${list.length}일 동안 서로 다른 문제`);
-    assert.equal(days[list.length], days[0], `${id}: ${list.length}일 뒤 처음 문제로`);
+    for (const a of list) for (const b of list) if (a !== b && answerKo(a) === answerKo(b)) assert.equal(canPairBoothQuestions(a, b), false, `${a.id} + ${b.id}: 정답 글자가 같음`);
   }
-  assert.equal(boothQuestionFor("cyber", "2026-11-27"), null);
-  assert.equal(boothQuestionFor("library", "날짜아님"), null);
 });
 
-test("채점: 정답 번호만 true, 0~2가 아닌 값 · 대상 아닌 건물은 null", () => {
-  const day = "2026-11-27";
+test("한 바퀴(문제 수 ÷ 2일: 도서관 7 · 국제학사 9 · 본관 7 · 인문과학관 7일) 안에서는 같은 문제가 다시 나오지 않고, 바퀴는 12/3부터 셈", () => {
+  assert.equal(BOOTH_CYCLE_START, "2026-12-03");
+  assert.deepEqual(STAMP_RALLY_IDS.map(boothCycleDays), [7, 9, 7, 7]);
   for (const id of STAMP_RALLY_IDS) {
-    const q = boothQuestionFor(id, day);
-    assert.equal(gradeBooth(id, day, q.answer), true);
-    assert.equal(gradeBooth(id, day, (q.answer + 1) % 3), false);
-    for (const bad of [-1, 3, 1.5, "1", null, undefined]) assert.equal(gradeBooth(id, day, bad), null);
+    const days = boothCycleDays(id);
+    const seen = [];
+    for (let cycle = -2; cycle < 6; cycle++) {
+      const ids = Array.from({ length: days }, (_, n) => boothQuestionsFor(id, dateAfter(BOOTH_CYCLE_START, cycle * days + n))).flatMap((today) => today.map((x) => x.id));
+      assert.equal(new Set(ids).size, days * 2, `${id} ${cycle}번째 바퀴: 같은 문제가 다시 나옴`);
+      seen.push(ids.join(","));
+    }
+    assert.ok(new Set(seen).size > 1, `${id}: 바퀴마다 짝이 달라짐`);
   }
-  assert.equal(gradeBooth("cyber", day, 0), null);
+});
+
+test("12/3(베타) ~ 12/9(발표일) 두 문제 표: 부스마다 일곱 날 14문제가 모두 다르고, PR · 문서의 표와 같음", () => {
+  for (const id of STAMP_RALLY_IDS) {
+    const week = WEEK.map((date) => boothQuestionsFor(id, date));
+    assert.equal(new Set(week.flat().map((q) => q.id)).size, 14, `${id}: 일곱 날 14문제가 서로 달라야 함`);
+    assert.deepEqual(week.map((today) => today.map((q) => q.id)), SCHEDULE[id], id);
+  }
+});
+
+test("채점(gradeBoothChoices): 보기 id 2개를 한 번에. 둘 다 맞아야 correct, 문제별 결과는 results. 보기 1개짜리 답 · 없는 id · 대상 아닌 건물은 null", () => {
+  for (const date of ["2026-11-27", ...WEEK]) {
+    for (const id of STAMP_RALLY_IDS) {
+      const questions = boothQuestionsFor(id, date);
+      const right = questions.map((q) => boothOptionId(q.answer));
+      const wrongAt = (i) => right.map((choice, n) => (n === i ? boothOptionId((questions[n].answer + 1) % 3) : choice));
+      assert.deepEqual(gradeBoothChoices(id, date, right), { correct: true, results: [true, true] });
+      assert.deepEqual(gradeBoothChoices(id, date, wrongAt(0)), { correct: false, results: [false, true] });
+      assert.deepEqual(gradeBoothChoices(id, date, wrongAt(1)), { correct: false, results: [true, false] });
+      assert.deepEqual(gradeBoothChoices(id, date, [wrongAt(0)[0], wrongAt(1)[1]]), { correct: false, results: [false, false] });
+      for (const bad of [right[0], [right[0]], [...right, right[0]], [right[0], "o3"], [right[0], 1], [], null, undefined, 0]) assert.equal(gradeBoothChoices(id, date, bad), null, JSON.stringify(bad));
+    }
+  }
+  assert.equal(gradeBoothChoices("cyber", "2026-12-03", ["o0", "o0"]), null);
+  assert.equal(gradeBoothChoices("library", "날짜아님", ["o0", "o0"]), null);
 });
 
 test("다음 목적지는 표시 순서에서 아직 안 받은 첫 곳(받는 순서는 자유)", () => {
@@ -465,32 +489,73 @@ test("다음 목적지는 표시 순서에서 아직 안 받은 첫 곳(받는 �
   assert.equal(rallyComplete(["humanities", "library", "union", "main"]), true);
 });
 
-test("예외 문제(12/2 개발팀 결정): union-18 하나만 시설 안내에 없는 이름을 오답으로 쓰고, 그 밖의 문제에는 그런 보기가 없음", () => {
-  assert.deepEqual(BRAND_EXCEPTION, BRAND_IDS);
-  // 예외가 아닌 문제의 보기는 모두 어느 건물의 것인지(from) 적혀 있음
+test("사실 문제(kind: 'fact', 12/2 개발팀 결정) 8개: 정답 글자가 시설 안내 근거 줄에 그대로 있고, 오답은 그 줄에 없는 값", () => {
+  assert.deepEqual(allQuestions.filter(({ q }) => isFactQuestion(q)).map(({ q }) => q.id), FACT_IDS);
+  // 사실 문제가 아닌 문제의 보기는 모두 어느 건물의 것인지(from) 적혀 있음
   for (const { q } of ruleQuestions) for (const option of q.options) assert.ok(STAMP_RALLY_IDS.includes(option.from), `${q.id}: 보기 "${option.text.ko}"의 from`);
+  for (const { buildingId, q } of allQuestions.filter(({ q }) => isFactQuestion(q))) {
+    const info = BUILDING_INFO[buildingId];
+    for (const option of q.options) assert.equal(option.from, null, `${q.id}: 사실 문제의 보기는 시설 이름이 아님`);
+    assert.ok(typeof q.basis.quote === "string" && q.basis.quote.trim(), `${q.id}: basis.quote`);
+    assert.notEqual(q.level, "hard", q.id);
+    // 근거 줄: 건물 소개 글(use) 또는 그 건물 공식 출처 항목의 이름 · 하는 일 · 주요 기능 한 줄
+    let line;
+    if (q.basis.field === "use") {
+      assert.equal(q.basis.office, undefined, q.id);
+      line = info.use.ko;
+      assert.deepEqual([...q.basis.src].sort(), [...info.useSrc].sort(), `${q.id}: 출처 키(건물 소개 글)`);
+    } else {
+      const office = officialOffices(buildingId).find((x) => x.name.ko === q.basis.office);
+      assert.ok(office, `${q.id}: 근거 항목 "${q.basis.office}"`);
+      assert.ok(["name", "does", "details"].includes(q.basis.field), `${q.id}: basis.field '${q.basis.field}'`);
+      line = q.basis.field === "name" ? office.name.ko : q.basis.field === "does" ? office.does.ko : (office.details?.ko ?? []).find((x) => x.includes(q.basis.quote));
+      assert.deepEqual([...q.basis.src].sort(), [...officeSourceKeys(office)].sort(), `${q.id}: 출처 키`);
+    }
+    assert.ok(line && line.includes(q.basis.quote), `${q.id}: 근거 글귀 "${q.basis.quote}"가 시설 안내 데이터에 없음`);
+    for (const key of q.basis.src) {
+      assert.ok(SOURCES[key], `${q.id}: 출처 ${key}`);
+      assert.notEqual(SOURCES[key].kind, "external", `${q.id}: 외부 참고 출처 ${key}`);
+    }
+    q.options.forEach((option, i) => {
+      const inQuote = q.basis.quote.includes(option.text.ko);
+      // 보통 문제: 정답만 근거 글귀에 있음. "아닌 것" 문제(negative): 오답 둘이 근거 글귀에 있고 정답만 없음
+      const expected = q.negative ? i !== q.answer : i === q.answer;
+      assert.equal(inQuote, expected, `${q.id}: 보기 "${option.text.ko}"`);
+      // 근거 줄 전체에도 없어야 함(건물 소개 글은 긴 문장이라 근거 글귀 "건물번호 1"만 봄)
+      if (!expected && q.basis.field !== "use") assert.ok(!line.includes(option.text.ko), `${q.id}: "${option.text.ko}"가 근거 줄에 있음`);
+      assert.doesNotMatch(option.text.en, /[가-힣]/, `${q.id}: 영어 보기 "${option.text.en}"`);
+    });
+    assert.doesNotMatch(q.question.en, /[가-힣]/, `${q.id}: 영어 문장`);
+    if (q.negative) assert.match(q.question.ko, /아닌 것/, `${q.id}: '아닌 것' 문제`);
+  }
+  assert.deepEqual(allQuestions.filter(({ q }) => q.negative).map(({ q }) => q.id), ["humanities-10"]);
+});
+
+test("사실 문제의 정답 값(12/2): 4시간 · 1시간 · 200원 · CU · 5,000원(아닌 것) · 1 · 2.5층 · 교육지원팀", () => {
+  const answers = Object.fromEntries(allQuestions.filter(({ q }) => isFactQuestion(q)).map(({ q }) => [q.id, answerKo(q)]));
+  assert.deepEqual(answers, {
+    "library-13": "4시간",
+    "library-14": "1시간",
+    "library-15": "200원",
+    "union-18": "CU",
+    "humanities-10": "5,000원",
+    "humanities-11": "1",
+    "humanities-12": "2.5층",
+    "humanities-14": "교육지원팀",
+  });
+  // union-18(국제학사 1층 편의점): 오답은 시설 안내 어디에도 없는 이름 — 캠퍼스에 실제로 있는 다른 편의점이면 정답이 둘이 될 수 있어 막음
   const q = STAMP_RALLY_QUESTIONS.union.find((x) => x.id === "union-18");
-  assert.equal(q.level, "easy");
-  assert.equal(q.kind, undefined);
   assert.equal(q.question.ko, "국제학사 1층에 있는 편의점은?");
-  assert.doesNotMatch(q.question.en, /[가-힣]/);
   assert.deepEqual(q.options.map((o) => o.text.ko).sort(), ["CU", "GS25", "세븐일레븐"]);
   assert.deepEqual(q.options.map((o) => o.text.en).sort(), ["7-Eleven", "CU", "GS25"]);
-  assert.deepEqual(q.basis, { office: "CU 편의점", field: "name", src: ["welfare", "lifeguide2026"] });
-  // 정답: 시설 안내 "CU 편의점"(1층)의 이름을 줄인 "CU". 출처 키는 그 줄과 같음
   const office = officialOffices("union").find((x) => x.name.ko === q.basis.office);
-  assert.ok(office, "CU 편의점 줄이 없음");
-  const answer = q.options[q.answer];
-  assert.equal(answer.text.ko, "CU");
-  assert.equal(answer.from, "union");
-  assert.ok(office.name.ko.startsWith(answer.text.ko));
   assert.ok(floorsOf(office).some((f) => floorLabel(f, "ko") === "1층"));
-  assert.deepEqual([...q.basis.src].sort(), [...officeSourceKeys(office)].sort());
-  // 오답: 시설 안내 어디에도 없는 이름(from 없음) — 캠퍼스에 실제로 있는 다른 편의점이면 정답이 둘이 될 수 있어 막음
   const everyName = Object.values(BUILDING_INFO).flatMap((info) => allOffices(info.offices ?? []).map((x) => x.name.ko));
   q.options.forEach((option, i) => {
-    if (i === q.answer) return;
-    assert.equal(option.from, null, option.text.ko);
-    assert.ok(!everyName.some((name) => name.includes(option.text.ko)), `오답 "${option.text.ko}"가 시설 안내에 있음`);
+    if (i !== q.answer) assert.ok(!everyName.some((name) => name.includes(option.text.ko)), `오답 "${option.text.ko}"가 시설 안내에 있음`);
   });
+  // humanities-13(시설 이름 문제)은 Boo's Booth 줄의 하는 일이 근거
+  const bb = STAMP_RALLY_QUESTIONS.humanities.find((x) => x.id === "humanities-13");
+  assert.equal(bb.kind, undefined);
+  assert.equal(answerKo(bb), "Boo's Booth(BB)");
 });
