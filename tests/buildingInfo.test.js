@@ -13,8 +13,9 @@ const offices = entries.flatMap(([id, info]) => [
 test("근거: 학교 공식 사이트(*.hufs.ac.kr), 현장 · 팀 확인(url null), 종헌이 준 외부 주소(kind external, 제목에 외부 참고)만", () => {
   for (const [key, source] of Object.entries(SOURCES)) {
     assert.ok(source.title, `${key}: title 없음`);
+    assert.doesNotMatch(source.title, /종헌|중혁|현규/, `${key}: 화면에 나오는 출처 제목에 팀원 이름(12/2: "개발팀"으로 적음)`);
     if (source.url === null) {
-      assert.match(source.title, /(현장|팀) 확인\(.+, \d{4}-\d{2}-\d{2}\)/, `${key}: 현장 · 팀 확인 표기`);
+      assert.match(source.title, /^개발팀 (현장 )?확인\(\d{4}-\d{2}-\d{2}\)/, `${key}: 개발팀 (현장) 확인 표기`);
       continue;
     }
     if (source.kind === "external") {

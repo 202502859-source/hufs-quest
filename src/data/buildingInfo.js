@@ -85,7 +85,7 @@ export const SOURCES = {
   cert: { title: "학생지원 > 증명서", url: "https://www.hufs.ac.kr/hufs/11304/subview.do" },
   onestop: { title: "원스톱서비스센터 > 위치 및 연락처", url: "https://dep.hufs.ac.kr/onestop/13394/subview.do" },
   iei: { title: "교육혁신원", url: "https://iei.hufs.ac.kr/" },
-  team: { title: "팀 현장 확인(이종헌, 2026-11-19)", url: null },
+  team: { title: "개발팀 현장 확인(2026-11-19)", url: null },
   guide2026: { title: "2026학년도 신입생 대학생활안내(교무처 학사종합지원센터, 2026.2.20) 서울캠퍼스 표기 부분", url: "https://www.hufs.ac.kr/sites/hufs/download/studentlifeguide2026.pdf" },
   counseling: { title: "학생상담센터", url: "https://sccs.hufs.ac.kr/" },
   disability: { title: "장애학생지원센터", url: "http://support.hufs.ac.kr/" },
@@ -93,7 +93,7 @@ export const SOURCES = {
   academic: { title: "학사종합지원센터(학사 공지)", url: "https://www.hufs.ac.kr/hufs/11282/subview.do" },
   // 아래 두 개는 2026-11-24에 추가했습니다. lifeguide2026 주소는 학교 홈페이지 '대학생활 길라잡이' 게시판(2026판 게시)입니다.
   lifeguide2026: { title: "Life@HUFS 2026 대학생활 길라잡이(2026.3)", url: "https://www.hufs.ac.kr/hufs/11415/subview.do" },
-  team1124: { title: "팀 확인(이종헌, 2026-11-24)", url: null },
+  team1124: { title: "개발팀 확인(2026-11-24)", url: null },
   // 서울도서관 홈페이지(2026-11-24 확인). 층별 상세는 floor-detail?tabIndex=1(B1F)~8(6F). 로그인 없이 열리는 공개 메뉴입니다.
   libFloor: { title: "서울도서관 홈페이지 > 층별안내", url: "https://lib.hufs.ac.kr/service/facility/floor" },
   libHours: { title: "서울도서관 홈페이지 > 이용시간", url: "https://lib.hufs.ac.kr/service/facility/hours" },
@@ -105,14 +105,14 @@ export const SOURCES = {
   libStudyRoom: { title: "서울도서관 홈페이지 > 개인스터디룸 이용안내", url: "https://lib.hufs.ac.kr/" },
   // 12/1 추가: ① "2026년 2학기 도서관 운영시간 안내" 이미지(9/1~12/21, libHoursFall2026)가 도서관 페이지에서 내려가, 종헌이 갖고 있는 원본 이미지로 다시 확인(자유열람실 운영시간 · 노트북 사용 여부).
   // ② 도서관 첫 화면 배너 "2026년 2학기 기말고사기간 열람실 운영시간 확대 안내(12/1~12/21)" — 종헌 확인: 자유열람실 24시간 확대가 맞음. 주소가 따로 없어 팀 확인으로 적습니다.
-  team1201: { title: "팀 확인(이종헌, 2026-12-01)", url: null },
+  team1201: { title: "개발팀 확인(2026-12-01)", url: null },
   // 12/1 추가(도서관 기말고사 기간 운영시간 2단계: 12/1~12/6 · 12/21은 평소와 같고 자유열람실만 24시간, 12/7~12/20은 스마트플라자 · 휴플레이스 · 로비도 24시간).
   // 원본 이미지 2장은 PR #160 댓글에 종헌이 올렸고, 글자로 옮긴 표와 시설별 대조표는 docs/booth-facilities-check.md 1장에 있습니다.
   // libExamNotice2026의 주소는 도서관 공지 게시판(/bbs/)입니다. 출처 링크로 보여 주기만 하고, 스크립트 · 테스트 · 수집에서 이 주소를 자동으로 열지 않습니다(CLAUDE.md 규칙).
   libExamNotice2026: { title: "서울도서관 공지 > 2026-2학기 기말시험기간 도서관 운영시간 확대 안내(2026-12-01 확인)", url: "https://lib.hufs.ac.kr/library/bbs/notice/26387" },
   libExamBanner2026: { title: "서울도서관 홈페이지 첫 화면 > 2026년 2학기 기말고사기간 열람실 운영시간 확대 안내(이미지, 2026-12-01 확인)", url: "https://lib.hufs.ac.kr/" },
   // 11/25 추가(#71 피드백)
-  team1125: { title: "팀 확인(이종헌, 2026-11-25)", url: null },
+  team1125: { title: "개발팀 확인(2026-11-25)", url: null },
   campus3d: { title: "HUFS 3D 복셀 캠퍼스(서울캠퍼스)", url: "https://www.hufs.ac.kr/sites/hufs/campus3d/index.html?campus=seoul" },
   // 11/30: 정보지원팀 · 정보전략팀도 이 출처를 써서 제목을 "정보처 > 정보시스템팀"에서 넓혔습니다.
   ois: { title: "정보처(정보지원팀 · 정보전략팀 · 정보시스템팀)", url: "https://ois.hufs.ac.kr/ois/index.do" },
@@ -127,7 +127,7 @@ export const SOURCES = {
   hufsjp1Site: { title: "일본언어문화학부 홈페이지 첫 화면(영문 학부명, 대소문자만 맞춤)", url: "https://hufsjp1.hufs.ac.kr/hufsjp/index.do" },
   examSite: { title: "공공인재개발원 홈페이지 첫 화면(영문 기관명)", url: "https://exam.hufs.ac.kr/exam/index.do" },
   // 12/2 추가: 국제학사 1층 안내판 · 문패 · 근무시간 안내판, 2026-1 자치공간 현황 도면(대조표 docs/facility-sign-1202-check.md)
-  team1202: { title: "팀 현장 확인(이종헌, 2026-12-02): 국제학사 1층 안내판 · 119 · 122호 문패 · 국제학사운영팀 근무시간 안내판(종헌 현장 촬영) · 2026-1 자치공간 현황 도면(종헌 제공)", url: null },
+  team1202: { title: "개발팀 현장 확인(2026-12-02): 국제학사 1층 안내판 · 119 · 122호 문패 · 국제학사운영팀 근무시간 안내판(개발팀 현장 촬영) · 2026-1 자치공간 현황 도면", url: null },
   // 12/2 추가: 하는 일의 근거로 쓴 학생자치기구 · 예비군 공식 페이지(2026-12-02 확인). 위치가 도면과 다르면 도면(team1202)을 따르고 대조표에 적었습니다.
   studentCouncil: { title: "대학생활 > 자치기구·단체 > 총학생회", url: "https://www.hufs.ac.kr/hufs/11166/subview.do" },
   hufsJournal: { title: "대학생활 > 자치기구·단체 > 교지 편집위원회", url: "https://www.hufs.ac.kr/hufs/11168/subview.do" },
@@ -139,11 +139,11 @@ export const SOURCES = {
   rotc: { title: "대학생활 > 자치기구·단체 > 한국외대119학군단", url: "https://www.hufs.ac.kr/hufs/11176/subview.do" },
   reserve: { title: "대학생활 > 예비군", url: "https://www.hufs.ac.kr/hufs/11296/subview.do" },
   // 12/2 추가: 사이버관 종합안내도(종헌 촬영, 사진은 저장소에 넣지 않음)와 종헌 현장 정정. 사이버관 호실 · 이름은 이 자료가 기존 값보다 우선(대조표 docs/facility-sign-1202-check.md 7장)
-  team1202cyber: { title: "팀 현장 확인(이종헌, 2026-12-02): 사이버관 종합안내도(종헌 촬영) · 종헌 현장 정정", url: null },
+  team1202cyber: { title: "개발팀 현장 확인(2026-12-02): 사이버관 종합안내도(개발팀 현장 촬영) · 개발팀 현장 정정", url: null },
   // 12/2 추가: 사이버관 경영대학원 사무실의 하는 일 근거(2026-12-02 확인). 위치는 안내도(team1202cyber)를 따르고 대조표에 적었습니다.
   bizMba: { title: "경영대학 · 경영대학원 > 경영대학원 > 소개", url: "https://biz.hufs.ac.kr/biz/7873/subview.do" },
   // 12/2 추가: 본관 층별 안내판(종헌 촬영, 사진은 저장소에 넣지 않음)과 종헌 현장 정정. 본관 호실 · 이름은 이 자료가 기존 값보다 우선(대조표 8장)
-  team1202main: { title: "팀 현장 확인(이종헌, 2026-12-02): 본관 층별 안내판(종헌 촬영) · 종헌 현장 정정", url: null },
+  team1202main: { title: "개발팀 현장 확인(2026-12-02): 본관 층별 안내판(개발팀 현장 촬영) · 개발팀 현장 정정", url: null },
   // 12/2 추가: 본관 새 줄의 하는 일 근거(2026-12-02 확인)
   flexSite: { title: "FLEX 센터 홈페이지 첫 화면(하단 위치: FLEX CENTER 본관 709호)", url: "https://flex.hufs.ac.kr/" },
   hufsQna: { title: "대학 생활 > HUFS 문의 > 1:1 문의(문의 부서별 업무)", url: "https://www.hufs.ac.kr/hufs/11287/subview.do" },
@@ -1036,7 +1036,7 @@ export const BUILDING_INFO = {
         kwa("ELLT학과", "236"),
         councilRoom("영어대학", "237", { phone: ["02-2173-2275"], extraSrc: { phone: "phone" } }),
         space("Language & Trade학부 과방 · 학생회실", "238", ...KIND.kwaCouncil),
-        space("일본학대학 학회실", "240", "단과대학 학회실", "College academic society room"),
+        space("일본학대학 학생회실", "240", ...KIND.council) /* 12/2 PM 정정: 학회실 → 학생회실(409호와 이름이 같아도 그대로 둠) */,
         kwa("일본학대학", "241"),
       ]),
       group1202("bodies", "2F", [

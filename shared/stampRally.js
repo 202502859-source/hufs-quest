@@ -1,25 +1,34 @@
 // 캠퍼스 스탬프 랠리(일일 퀘스트)의 대상 건물과 부스 문제 은행입니다. 서버(api/quiz-answer.js)와 화면이 같이 씁니다.
 // 이 파일에는 브라우저 전용 코드를 넣지 않습니다. 부스 · 팻말 좌표는 화면 쪽(src/data/stampRallySpots.js)에 있습니다.
 //
-// 문제 규칙(11/27 PM 결정: 이종헌) — tests/stampRally.test.js가 확인합니다.
+// 문제 규칙(11/27 PM 결정, 12/2 PM 결정으로 고침) — tests/stampRally.test.js가 확인합니다.
 // - 문제 · 정답 · 오답 보기는 모두 src/data/buildingInfo.js의 시설 안내 내용에서만 가져옵니다(지어내지 않음).
-// - 교육 목적(11/30 PM 결정: 이종헌): "알고 있으면 학교생활에 실제로 도움이 되는 정보"만 묻습니다.
-//   좋은 문제: 상황 → 시설, 시설 → 서비스, 이용 규칙(대출 · 예약 · 노트북 가능 열람실 · 시험 응시 대상 등).
-//   안 되는 문제: 호실 · 층만 묻는 문제, 학과 사무실 위치 문제.
-//   그래서 정답은 시설 이름이고, 모든 문제의 basis.field에 does(하는 일) 또는 details(주요 기능)가 들어 있어야 합니다(없으면 테스트 실패).
-// - 정답은 그 건물 시설 안내 화면에 보이는 글자 그대로, 오답 보기는 "다른 건물"의 시설 안내에 실제로 있는 글자입니다.
-//   예외(11/30 결정: 이종헌): 어려움(level: "hard") 문제만 같은 건물의 헷갈리는 시설을 오답으로 씁니다(예: 정보지원팀 · 정보전략팀 · 정보시스템팀).
+//   답은 그 건물 [시설 안내문] 팻말(부스 바로 옆)에서 찾을 수 있어야 합니다.
+// - 교육 목적(11/30 PM 결정): "알고 있으면 학교생활에 실제로 도움이 되는 정보"만 묻습니다. 말장난 · 함정은 넣지 않습니다.
+// - 문제 유형(kind) — 12/2 PM 결정으로 층 문제 · 하는 일 문제를 허용합니다.
+//   · (kind 없음) 상황 · 하는 일 → 시설: 정답은 시설 이름. basis.field에 does(하는 일) 또는 details(주요 기능)가 있어야 합니다.
+//   · kind "floor" 시설 → 층: 문제에 시설 이름을 적고, 보기 3개는 그 건물 시설 안내에 실제로 있는 층("2층" · "2F", "지하 1층" · "B1"). basis.field는 "floor".
+//     근거 시설은 그 건물에서 한 층에만 나와야 합니다. 보기 층이 3개가 안 되는 건물(인문과학관: 1 · 2층뿐)은 층 문제를 내지 않습니다.
+//   · kind "does" 시설 → 하는 일: 문제에 시설 이름을 적고, 보기 3개는 시설 안내의 "하는 일" 글자 그대로. basis.field는 "does".
+// - 위치 문제(12/2 PM 결정으로 바뀜): 과방 · 학과 사무실 · 동아리방 · 사무실의 위치를 물을 수 있지만 건물 · 층까지만 묻습니다.
+//   호실 번호는 묻지 않습니다(정답 · 보기 · 문제 문장에 "○○○호"를 쓰지 않음). 과방 · 학과 사무실 · 동아리방은 층 문제(kind "floor")로만 냅니다.
+// - 근거 출처(12/2 PM 결정으로 바뀜): 학교 공식 페이지 항목과 개발팀 현장 확인 항목(team1202 · team1202main 등, 주소 없음)을 모두 근거로 씁니다.
+//   외부 참고(SOURCES의 kind: "external") 항목은 문제 · 정답 · 오답 보기에 쓰지 않습니다.
+// - 정답은 그 건물 시설 안내 화면에 보이는 글자 그대로, 오답 보기는 "다른 건물"의 시설 안내에 실제로 있는 글자입니다(층 문제는 같은 건물의 다른 층).
+//   예외(11/30 결정): 어려움(level: "hard") 문제만 같은 건물의 헷갈리는 시설을 오답으로 씁니다(예: 정보지원팀 · 정보전략팀 · 정보시스템팀).
 //     쉬움 · 보통 문제에 같은 건물 오답이 들어가면 테스트가 실패합니다.
-// - 난이도(level): easy(한 가지 사실) · medium(용도와 시설 묶기) · hard(같은 건물의 헷갈리는 시설 구분).
-//   국제학사 · 본관은 쉬움 3 · 보통 3 · 어려움 2(8문제), 도서관은 3 · 3 · 6(12문제 — 12/1 종헌 결정: 노트북 · 24시간 열람실 문제 5개를 어려움으로 추가, library-7 되살림), 인문과학관은 2 · 2 · 2(6문제, 공식 출처 시설이 7곳뿐이라 같은 시설을 두 번 묻지 않음). 모두 34문제.
-// - id는 바꾸지 않습니다(11/30 PM 결정으로 내용은 교육 목적에 맞게 교체). 문제를 빼도 남은 id는 당겨 쓰지 않습니다. 배열 순서가 날짜별 출제 순서입니다.
-//   도서관만 배열 순서가 id 번호 순서와 다릅니다(12/1 종헌 결정): 베타 · 발표 기간에 노트북 · 24시간 문제가 나오도록 날짜에 맞춰 놓았습니다.
-//   12/3 library-7 · 12/4 library-9 · 12/7 library-11 · 12/8 library-12 · 12/9(발표일) library-10. 순서를 바꾸면 이 날짜가 달라집니다(tests/stampRally.test.js가 고정).
+// - 난이도(level): easy(한 가지 사실) · medium(용도와 시설 묶기, 여러 층 중 고르기) · hard(같은 건물의 헷갈리는 시설 구분). 어려움은 부스마다 1~2개(도서관만 6개).
+//   국제학사 쉬움 8 · 보통 7 · 어려움 2(17문제), 본관 5 · 7 · 2(14문제), 인문과학관 3 · 3 · 2(8문제), 도서관 3 · 3 · 6(12문제, 12/1 결정 그대로). 모두 51문제.
+// - id는 바꾸지 않고 다시 쓰지도 않습니다. 내용을 바꿀 때는 새 id를 씁니다. 문제를 빼도 남은 id는 당겨 쓰지 않습니다.
+// - 출제 순서: 문제는 id 순서로 적어 두고, 날짜별 출제 순서는 아래 UNION_ORDER · MAIN_ORDER · HUMANITIES_ORDER(도서관은 배열 순서 그대로)가 정합니다.
+//   12/3(베타)~12/9(발표일)에 부스마다 서로 다른 문제가 나오고, 12/9에는 가장 쉽고 보여 주기 좋은 문제가 나오게 맞췄습니다(tests/stampRally.test.js가 고정).
+//   도서관(12/1 결정 그대로): 12/3 library-7 · 12/4 library-9 · 12/7 library-11 · 12/8 library-12 · 12/9(발표일) library-10. 순서를 바꾸면 이 날짜가 달라집니다.
 // - 문제 속 따옴표 글귀는 근거 항목의 "하는 일"(does) 또는 "주요 기능"(details) 한 줄에 글자 그대로 있어야 합니다.
 // - 운영시간 · 전화번호 · 이메일은 묻지 않습니다.
-//   예외(12/1 결정: 이종헌): 도서관 자유열람실의 '24시간 개방' 여부만, 조건(시험기간이 아닌 평소 / 기말고사 기간과 날짜)을 문제에 적어 묻습니다(library-11 · 12).
+//   예외(12/1 결정): 도서관 자유열람실의 '24시간 개방' 여부만, 조건(시험기간이 아닌 평소 / 기말고사 기간과 날짜)을 문제에 적어 묻습니다(library-11 · 12).
 //     시각(06:00 같은 숫자)은 문제 · 보기에 넣지 않고, 정답은 그대로 시설 이름입니다.
-// - 출처가 외부 참고(SOURCES의 kind: "external")인 항목은 문제 · 정답 · 오답 보기에 쓰지 않습니다.
+// - 영어: 보기는 시설 안내 화면과 같은 표기(영어 이름, 없으면 한국어 이름). 영어 이름이 없는 시설을 문제 문장에 적을 때는 뜻을 풀어 쓰고
+//   팻말에서 찾을 수 있게 한국어 이름을 괄호로 붙입니다(예: "the fitness room (체력단련실)"). 그 밖의 한글은 영어 문장에 쓰지 않습니다.
 // - 각 문제의 basis: 정답이 적힌 곳(BUILDING_INFO[건물].offices의 이름 · 칸)과 그 줄의 출처 키(SOURCES).
 //   출처 링크는 buildingInfo.js SOURCES[키].url 입니다.
 
@@ -36,20 +45,43 @@ export const isRallyStop = (buildingId) => STAMP_RALLY_IDS.includes(buildingId);
 
 // 보기 한 줄: text(화면 글자, 영어 이름이 없는 곳은 시설 안내 화면처럼 한국어 이름), from(그 글자가 있는 건물 id)
 const opt = (ko, en, from) => ({ text: { ko, en: en ?? ko }, from });
+// 층 보기(kind "floor"): 시설 안내 화면의 층 표시 그대로("3층" · "3F", 지하는 "지하 1층" · "B1")
+const floorOpt = (n, from) => (n < 0 ? opt(`지하 ${-n}층`, `B${-n}`, from) : opt(`${n}층`, `${n}F`, from));
 
 /*
- * 건물마다 3지선다 후보 8개(도서관 12개 · 인문과학관 6개). answer는 options에서 정답의 번호(0부터)입니다.
+ * 날짜별 출제 순서(12/2 PM 결정) — 문제 id의 번호를 출제 순서대로 적습니다. 오늘의 문제는 (날 수 + 부스 순번) % 문제 수 번째입니다(boothQuestionFor).
+ * 12/3(베타)~12/9(발표일) 일곱 날에 서로 다른 문제가 나오고, 12/9는 가장 쉽고 보여 주기 좋은 문제입니다.
+ *   국제학사(17문제, 12/3 = 0번째): 12/3 union-9 · 12/4 union-14 · 12/5 union-1 · 12/6 union-13 · 12/7 union-10 · 12/8 union-16 · 12/9 union-5
+ *   본관(14문제, 12/3 = 2번째): 12/3 main-10 · 12/4 main-9 · 12/5 main-4 · 12/6 main-12 · 12/7 main-5 · 12/8 main-11 · 12/9 main-1
+ *   인문과학관(8문제, 12/3 = 1번째): 12/3 humanities-7 · 12/4 humanities-1 · 12/5 humanities-2 · 12/6 humanities-8 · 12/7 humanities-3 · 12/8 humanities-5 · 12/9 humanities-4
+ * 문제 수가 바뀌면 12/3이 몇 번째인지도 달라지므로 이 순서를 다시 맞춰야 합니다(tests/stampRally.test.js가 날짜 → 문제를 고정).
+ */
+const UNION_ORDER = [9, 14, 1, 13, 10, 16, 5, 2, 11, 15, 3, 7, 17, 4, 12, 6, 8];
+const MAIN_ORDER = [2, 13, 10, 9, 4, 12, 5, 11, 1, 14, 3, 6, 7, 8];
+const HUMANITIES_ORDER = [6, 7, 1, 2, 8, 3, 5, 4];
+// id 순서로 적은 문제 목록을 출제 순서로 늘어놓습니다. 순서에 없는 문제 · 없는 번호가 있으면 바로 오류(빠뜨림 방지)
+const inOrder = (buildingId, order, list) => {
+  const sorted = order.map((n) => list.find((q) => q.id === `${buildingId}-${n}`));
+  if (sorted.includes(undefined) || new Set(order).size !== list.length) throw new Error(`${buildingId}: 출제 순서와 문제 목록이 맞지 않음`);
+  return sorted;
+};
+
+/*
+ * 건물마다 3지선다 후보(도서관 12 · 국제학사 17 · 본관 14 · 인문과학관 8개). answer는 options에서 정답의 번호(0부터)입니다.
  * 문제별 근거 원문은 docs/booth-facilities-check.md에 표로 있습니다.
  * 출처 링크(SOURCES): libFloor https://lib.hufs.ac.kr/service/facility/floor · phone https://www.hufs.ac.kr/hufs/11159/subview.do
  *   lifeguide2026 https://www.hufs.ac.kr/hufs/11415/subview.do · cert https://www.hufs.ac.kr/hufs/11304/subview.do
  *   counseling https://sccs.hufs.ac.kr/ · iei https://iei.hufs.ac.kr/ · ois https://ois.hufs.ac.kr/ois/index.do
  *   welfare https://www.hufs.ac.kr/hufs/11316/subview.do · software https://www.hufs.ac.kr/hufs/11338/subview.do
  *   rental https://www.hufs.ac.kr/hufs/11321/subview.do · access https://www.hufs.ac.kr/hufs/11308/subview.do
- *   libHours https://lib.hufs.ac.kr/service/facility/hours · team1124 팀 확인(주소 없음)
- *   onestop https://dep.hufs.ac.kr/onestop/13394/subview.do · team1202 팀 현장 확인(12/2, 국제학사 1층 안내판 · 자치공간 도면, 주소 없음)
+ *   libHours https://lib.hufs.ac.kr/service/facility/hours · team1124 개발팀 확인(주소 없음)
+ *   onestop https://dep.hufs.ac.kr/onestop/13394/subview.do · team1202 개발팀 현장 확인(12/2, 국제학사 1층 안내판 · 자치공간 도면, 주소 없음)
  *   libExamNotice2026 도서관 공지 "2026-2학기 기말시험기간 도서관 운영시간 확대 안내"(게시판 주소라 자동으로 열지 않음) · libExamBanner2026 도서관 첫 화면 배너 이미지(12/1 종헌 확인)
  *     — 12/1: 시설 줄의 출처가 늘어 문제의 출처 키(basis.src)만 맞춤. 문제 문구 · 정답 · 순서는 그대로
- *   libHoursFall2026 같은 이용시간 페이지의 2026년 2학기 운영시간 안내 이미지(9/1~12/21) · team1201 팀 확인(이종헌 12/1, 주소 없음)
+ *   libHoursFall2026 같은 이용시간 페이지의 2026년 2학기 운영시간 안내 이미지(9/1~12/21) · team1201 개발팀 확인(12/1, 주소 없음)
+ *   12/2 추가: health https://www.hufs.ac.kr/hufs/11317/subview.do(보건실, 주소는 SOURCES.health가 기준) · disability http://support.hufs.ac.kr/
+ *   studentCouncil https://www.hufs.ac.kr/hufs/11166/subview.do · flexSite https://flex.hufs.ac.kr/ · hufsQna https://www.hufs.ac.kr/hufs/11287/subview.do
+ *   team1202main 개발팀 현장 확인(12/2, 본관 층별 안내판, 주소 없음)
  */
 export const STAMP_RALLY_QUESTIONS = {
   library: [
@@ -173,9 +205,9 @@ export const STAMP_RALLY_QUESTIONS = {
       basis: { office: "제2자유열람실", field: "name · hours · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201", "libExamNotice2026", "libExamBanner2026"] },
     },
   ],
-  union: [
+  union: inOrder("union", UNION_ORDER, [
     {
-      // 근거: union.offices "원스톱서비스센터"(118호, 12/2 종헌 재확인) does "증명서 발급" — 출처 cert · lifeguide2026 (호실 onestop · team1202)
+      // 근거: union.offices "원스톱서비스센터"(118호, 12/2 현장 재확인) does "증명서 발급" — 출처 cert · lifeguide2026 (호실 onestop · team1202)
       id: "union-1",
       level: "medium",
       question: { ko: "국제학사 및 학생회관에서 '증명서 발급'을 맡는 곳은?", en: "Which office in GlobeeDorm & Student Union handles 'Certificates'?" },
@@ -248,9 +280,96 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 2,
       basis: { office: "학생지원팀", field: "name · does", src: ["lifeguide2026", "phone"] },
     },
-  ],
-  // 본관: 학과 사무실을 빼면 시설이 8곳(안내실 2 · 교육혁신원 · 정보처 세 팀 · 장비대출실 · iBT FLEX 시험장)이라 정보지원팀 · 정보시스템팀은 서로 다른 업무로 두 번 묻습니다.
-  main: [
+    // ── 12/2 추가(union-9 ~ 17): 오늘 갱신한 시설 안내문 바탕. 층 문제(kind "floor")는 건물 · 층까지만 묻습니다.
+    {
+      // 근거: union.offices "보건실"(2F) 주요 기능 "응급처치 · 간단한 의약품 제공" — 출처 health · lifeguide2026
+      id: "union-9",
+      level: "easy",
+      question: { ko: "몸이 안 좋을 때 '응급처치 · 간단한 의약품 제공'을 받을 수 있는 곳은?", en: "Where can you get 'first aid and basic medicine' when you feel unwell?" },
+      options: [opt("복사실", "Copy room", "humanities"), opt("보건실", "Health room", "union"), opt("장비대출실", "Equipment loan room", "main")],
+      answer: 1,
+      basis: { office: "보건실", field: "name · details", src: ["health", "lifeguide2026"] },
+    },
+    {
+      // 근거: union.offices "원스톱서비스센터"(1F) 주요 기능 "습득물 · 분실물 관리" — 출처 cert · lifeguide2026 · onestop · team1202
+      id: "union-10",
+      level: "easy",
+      question: { ko: "학교에서 물건을 잃어버렸을 때 찾아갈, '습득물 · 분실물 관리'를 하는 곳은?", en: "If you lose something on campus, which office handles 'lost and found'?" },
+      options: [opt("원스톱서비스센터", "One-Stop Service Center", "union"), opt("우편취급국", "Post office", "humanities"), opt("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "library")],
+      answer: 0,
+      basis: { office: "원스톱서비스센터", field: "name · details", src: ["cert", "lifeguide2026", "onestop", "team1202"] },
+    },
+    {
+      // 근거: union.offices "현장실습지원센터"(1F) does "국내 · 해외 현장실습 운영" — 출처 lifeguide2026
+      id: "union-11",
+      level: "medium",
+      question: { ko: "'국내 · 해외 현장실습 운영'을 맡는 곳은?", en: "Which office runs 'internships in Korea and abroad'?" },
+      options: [opt("공공인재개발원", "Public Human Resources Development Institute", "library"), opt("교육혁신원", "Institute for Educational Innovation", "main"), opt("현장실습지원센터", "Cooperative Education Center", "union")],
+      answer: 2,
+      basis: { office: "현장실습지원센터", field: "name · does", src: ["lifeguide2026"] },
+    },
+    {
+      // 근거: union.offices "장애학생지원센터"(1F) 주요 기능 "수강신청 등록 지원 · 평가 및 시험 편의" · "보조기기 대여 · 상담 · 장학금 지원" — 출처 disability · phone · lifeguide2026
+      id: "union-12",
+      level: "medium",
+      question: { ko: "'평가 및 시험 편의'와 '보조기기 대여'를 지원하는 곳은?", en: "Which office provides 'exam accommodations' and 'assistive device loans'?" },
+      options: [opt("정보지원팀", "IT Support Team", "main"), opt("장애학생지원센터", "Support Center for Disabled Students", "union"), opt("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "library")],
+      answer: 1,
+      basis: { office: "장애학생지원센터", field: "name · details", src: ["disability", "phone", "lifeguide2026"] },
+    },
+    {
+      // 근거: union.offices "체력단련실"(지하 1층) — 출처 team1202(개발팀 현장 확인 · 자치공간 도면)
+      id: "union-13",
+      kind: "floor",
+      level: "easy",
+      question: { ko: "국제학사 및 학생회관에서 체력단련실은 어느 층에 있을까?", en: "Which floor of GlobeeDorm & Student Union is the fitness room (체력단련실) on?" },
+      options: [floorOpt(-1, "union"), floorOpt(2, "union"), floorOpt(4, "union")],
+      answer: 0,
+      basis: { office: "체력단련실", field: "floor", src: ["team1202"] },
+    },
+    {
+      // 근거: union.offices "총학생회실"(4F) — 출처 studentCouncil · team1202 · phone
+      id: "union-14",
+      kind: "floor",
+      level: "easy",
+      question: { ko: "국제학사 및 학생회관에서 총학생회실은 어느 층에 있을까?", en: "Which floor of GlobeeDorm & Student Union is the General Student Council office (총학생회실) on?" },
+      options: [floorOpt(1, "union"), floorOpt(3, "union"), floorOpt(4, "union")],
+      answer: 2,
+      basis: { office: "총학생회실", field: "floor", src: ["studentCouncil", "team1202", "phone"] },
+    },
+    {
+      // 근거: union.offices "여학생 휴게실"(2F) — 출처 team1202
+      id: "union-15",
+      kind: "floor",
+      level: "easy",
+      question: { ko: "국제학사 및 학생회관에서 여학생 휴게실은 어느 층에 있을까?", en: "Which floor of GlobeeDorm & Student Union is the women's lounge (여학생 휴게실) on?" },
+      options: [floorOpt(1, "union"), floorOpt(2, "union"), floorOpt(4, "union")],
+      answer: 1,
+      basis: { office: "여학생 휴게실", field: "floor", src: ["team1202"] },
+    },
+    {
+      // 근거: union.offices "단과대학 · 학과 공간" 묶음의 "경영학부 과방"(2F) — 출처 team1202. 과방 위치는 층까지만(12/2 PM 결정)
+      id: "union-16",
+      kind: "floor",
+      level: "medium",
+      question: { ko: "국제학사 및 학생회관에서 경영학부 과방은 어느 층에 있을까?", en: "Which floor of GlobeeDorm & Student Union is the Business Administration student room (경영학부 과방) on?" },
+      options: [floorOpt(2, "union"), floorOpt(3, "union"), floorOpt(4, "union")],
+      answer: 0,
+      basis: { office: "경영학부 과방", field: "floor", src: ["team1202"] },
+    },
+    {
+      // 근거: union.offices "동아리방" 묶음의 "앵글스"(3F, 하는 일 "사진촬영") — 출처 lifeguide2026. 동아리방 위치는 층까지만(12/2 PM 결정)
+      id: "union-17",
+      kind: "floor",
+      level: "medium",
+      question: { ko: "사진 동아리 앵글스의 동아리방은 국제학사 및 학생회관 어느 층에 있을까?", en: "Which floor of GlobeeDorm & Student Union is the photography club's room (앵글스) on?" },
+      options: [floorOpt(-1, "union"), floorOpt(3, "union"), floorOpt(4, "union")],
+      answer: 1,
+      basis: { office: "앵글스", field: "floor", src: ["lifeguide2026"] },
+    },
+  ]),
+  // 본관: 정보지원팀 · 정보시스템팀은 서로 다른 업무로 두 번 묻습니다. 12/2에 본관 층별 안내판(team1202main)으로 넣은 줄에서 층 문제 · 하는 일 문제를 더했습니다.
+  main: inOrder("main", MAIN_ORDER, [
     {
       // 근거: main.offices "장비대출실"(443호) does "행사 · 수업용 장비 대여(프리젠터 · 마이크 · 포터블 앰프 · 케이블 등)" — 출처 rental
       id: "main-1",
@@ -325,10 +444,79 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 2,
       basis: { office: "정보전략팀", field: "name · details", src: ["ois", "lifeguide2026"] },
     },
-  ],
-  // 인문과학관: 공식 출처 시설이 7곳(학생 식당 · 매점 · 우편취급국 · 문구점 · 복사실 · 주차권 발급 · 대강당)뿐이라 6문제입니다.
+    // ── 12/2 추가(main-9 ~ 14): 본관 층별 안내판(team1202main)으로 넣은 줄 바탕. 학과 사무실 · 사무실 위치는 층까지만 묻습니다.
+    {
+      // 근거: main.offices "재무회계팀"(1F) does "등록 · 분할등록 문의" — 출처 team1202main · hufsQna(1:1 문의 부서별 업무)
+      // 하는 일 문제(kind "does"): 오답은 다른 건물 시설의 하는 일(장학팀 · 학술정보팀 정보봉사파트)
+      id: "main-9",
+      kind: "does",
+      level: "medium",
+      question: { ko: "본관 재무회계팀에 문의할 수 있는 것은?", en: "What can you ask the Finance and Accounting Team (재무회계팀) in the Main Building about?" },
+      options: [
+        opt("장학금 신청 · 상담, 학자금 대출 안내", "Scholarship applications and advice, student loan guidance", "union"),
+        opt("등록 · 분할등록 문의", "Tuition payment and installment payment inquiries", "main"),
+        opt("자료 대출 · 반납, 이용자 정보서비스", "Book loans and returns, user information services", "library"),
+      ],
+      answer: 1,
+      basis: { office: "재무회계팀", field: "does", src: ["team1202main", "hufsQna"] },
+    },
+    {
+      // 근거: main.offices "FLEX센터 운영팀"(7F) — 출처 flexSite · team1202main
+      id: "main-10",
+      kind: "floor",
+      level: "easy",
+      question: { ko: "본관에서 FLEX센터 운영팀은 어느 층에 있을까?", en: "Which floor of the Main Building is the FLEX Center office (FLEX센터 운영팀) on?" },
+      options: [floorOpt(1, "main"), floorOpt(4, "main"), floorOpt(7, "main")],
+      answer: 2,
+      basis: { office: "FLEX센터 운영팀", field: "floor", src: ["flexSite", "team1202main"] },
+    },
+    {
+      // 근거: main.offices "학생상담센터 상담실"(8F, 하는 일 "학생상담센터 상담 공간(센터는 국제학사 345호)") — 출처 team1202main · counseling
+      id: "main-11",
+      kind: "floor",
+      level: "medium",
+      question: { ko: "본관에도 학생상담센터 상담실이 있다. 어느 층일까?", en: "The Main Building also has Student Counseling Center counseling rooms (학생상담센터 상담실). Which floor are they on?" },
+      options: [floorOpt(2, "main"), floorOpt(6, "main"), floorOpt(8, "main")],
+      answer: 2,
+      basis: { office: "학생상담센터 상담실", field: "floor", src: ["team1202main", "counseling"] },
+    },
+    {
+      // 근거: main.offices "서양어대학" 묶음(3F: 네덜란드어과 · 노어과 · 독일어과 · 프랑스어학부 · 스칸디나비아어과 · 스페인어과 · 포르투갈어과 · 이탈리아어과) — 출처 lifeguide2026
+      // 학과 사무실 위치는 층까지만(12/2 PM 결정). 근거 항목은 문제에 적은 스페인어과
+      id: "main-12",
+      kind: "floor",
+      level: "medium",
+      question: { ko: "본관에서 스페인어과 · 독일어과 등 서양어대학 학과 사무실이 모여 있는 층은?", en: "Which floor of the Main Building has the Western-language department offices, such as the Department of Spanish and the Department of German?" },
+      options: [floorOpt(2, "main"), floorOpt(3, "main"), floorOpt(4, "main")],
+      answer: 1,
+      basis: { office: "스페인어과", field: "floor", src: ["lifeguide2026"] },
+    },
+    {
+      // 근거: main.offices "사범대학" 묶음(4F: 영어교육과 · 한국어교육과 · 외국어교육학부 세 전공) — 출처 lifeguide2026
+      // 학과 사무실 위치는 층까지만(12/2 PM 결정). 근거 항목은 문제에 적은 영어교육과
+      id: "main-13",
+      kind: "floor",
+      level: "medium",
+      question: { ko: "본관에서 영어교육과 · 한국어교육과 등 사범대학 학과 사무실이 모여 있는 층은?", en: "Which floor of the Main Building has the College of Education department offices, such as English Education (영어교육과)?" },
+      options: [floorOpt(1, "main"), floorOpt(3, "main"), floorOpt(4, "main")],
+      answer: 2,
+      basis: { office: "영어교육과", field: "floor", src: ["lifeguide2026"] },
+    },
+    {
+      // 근거: main.offices "융합전공 공용사무실"(1F) — 출처 team1202main
+      id: "main-14",
+      kind: "floor",
+      level: "easy",
+      question: { ko: "본관에서 융합전공 공용사무실은 어느 층에 있을까?", en: "Which floor of the Main Building is the shared office for interdisciplinary majors (융합전공 공용사무실) on?" },
+      options: [floorOpt(1, "main"), floorOpt(6, "main"), floorOpt(9, "main")],
+      answer: 0,
+      basis: { office: "융합전공 공용사무실", field: "floor", src: ["team1202main"] },
+    },
+  ]),
+  // 인문과학관: 시설이 7곳(학생 식당 · 매점 · 우편취급국 · 문구점 · 복사실 · 주차권 발급 · 대강당)뿐이라 8문제이고, 학생 식당 · 우편취급국은 서로 다른 글귀로 두 번 묻습니다.
+  // 층이 1 · 2층뿐이라(보기 3개를 못 채움) 층 문제는 내지 않습니다.
   // 주차권 발급은 정답이 될 이름("주차권 발급(동원안전시스템)")에 답이 그대로 들어 있어 문제로 쓰지 않습니다(11/30).
-  humanities: [
+  humanities: inOrder("humanities", HUMANITIES_ORDER, [
     {
       // 근거: humanities.offices "우편취급국"(1F) does "우편 · 택배" — 출처 welfare · lifeguide2026
       id: "humanities-1",
@@ -385,13 +573,32 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 1,
       basis: { office: "대강당", field: "name · does", src: ["access"] },
     },
-  ],
+    // ── 12/2 추가(humanities-7 · 8): 이미 물은 시설을 다른 글귀(주요 기능)로 한 번 더 묻습니다.
+    {
+      // 근거: humanities.offices "학생 식당"(1F) 주요 기능 "스낵 메뉴: 라면 · 토스트 등" — 출처 welfare · lifeguide2026
+      id: "humanities-7",
+      level: "easy",
+      question: { ko: "인문과학관에서 '라면 · 토스트' 같은 스낵 메뉴를 먹을 수 있는 곳은?", en: "Where in the Humanities Building can you get snack items like 'ramen and toast'?" },
+      options: [opt("기념품점", "Souvenir shop", "union"), opt("휴플레이스", "Hyu Place (lounge)", "library"), opt("학생 식당", "Student cafeteria", "humanities")],
+      answer: 2,
+      basis: { office: "학생 식당", field: "name · details", src: ["welfare", "lifeguide2026"] },
+    },
+    {
+      // 근거: humanities.offices "우편취급국"(1F) 주요 기능 "우편 업무 · 각종 금융서비스" — 출처 welfare · lifeguide2026
+      id: "humanities-8",
+      level: "medium",
+      question: { ko: "인문과학관에서 '각종 금융서비스'도 이용할 수 있는 곳은?", en: "Which place in the Humanities Building also offers 'various financial services'?" },
+      options: [opt("우편취급국", "Post office", "humanities"), opt("원스톱서비스센터", "One-Stop Service Center", "union"), opt("스마트플라자", "Smart Plaza", "library")],
+      answer: 0,
+      basis: { office: "우편취급국", field: "name · details", src: ["welfare", "lifeguide2026"] },
+    },
+  ]),
 };
 
 // "YYYY-MM-DD"(한국 날짜, progressRules.js kstToday) → 1970-01-01부터의 날 수
 const dayNumber = (kstDate) => Math.floor(Date.parse(`${kstDate}T00:00:00Z`) / 86_400_000);
 
-// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(8문제면 8일, 12문제면 12일, 6문제면 6일에 한 바퀴).
+// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(문제 수만큼의 날에 한 바퀴: 17 · 14 · 12 · 8일).
 // 후보가 0개면 null("준비 중"), 1개면 매일 그 문제.
 export function boothQuestionFor(buildingId, kstDate) {
   const list = STAMP_RALLY_QUESTIONS[buildingId];
