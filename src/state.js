@@ -206,6 +206,8 @@ const STRINGS = {
   aiEvidenceOnly: { ko: "(AI 연결 없이 찾은 공식 안내 원문입니다)", en: "(Official guide text found without the AI)" },
   aiSources: { ko: "출처 (누르면 학교 홈페이지로 이동)", en: "Sources (opens the university website)" },
   aiCollectedAt: { ko: "{date} 수집", en: "collected {date}" },
+  // 글로벌캠퍼스 안내 줄(12/2, api/_lib/campusNotice.js): 출처 목록 맨 위
+  aiCampusLink: { ko: "글로벌캠퍼스 기준: {title}", en: "For Global Campus: {title}" },
   aiNotice: { ko: "※ AI 답변은 참고용이며 최종 확인은 학교 공식 안내를 따르세요 · 학번·이름 등 개인정보는 입력하지 마세요", en: "※ AI answers are for reference only; confirm with official notices. · Do not enter personal info." },
   aiClose: { ko: "닫기 (Esc)", en: "Close (Esc)" },
   aiPrevPage: { ko: "◀ 이전", en: "◀ Previous" },

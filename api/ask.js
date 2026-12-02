@@ -48,6 +48,7 @@ import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs, narrowCreditQueri
 import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
+import { globalOnlyNotice, applyCampusNotice } from "./_lib/campusNotice.js";
 
 const CLOVA_BASE = "https://clovastudio.stream.ntruss.com";
 const CHAT_URL = `${CLOVA_BASE}/v3/chat-completions/HCX-005`;
@@ -519,6 +520,14 @@ export default async function handler(req, res) {
     return res.status(200).json({ mode: "none", answer: null, sources: [], ...calendarExtra, ...evalDebug });
   }
 
+  // 글로벌캠퍼스만 묻는 질문은 AI 답 대신 "서울캠퍼스 기준" 안내 + 학교 페이지 링크만 돌려줍니다(api/_lib/campusNotice.js 1번, 12/2).
+  const globalOnly = globalOnlyNotice(question, docs, lang);
+  if (globalOnly) {
+    if (evalMode) evalDebug.debug.fallbackReason = "global_only";
+    console.log(JSON.stringify({ mode: "campus", reason: "global_only", cacheHit: false, retrieval, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ms: Date.now() - started }));
+    return res.status(200).json({ mode: "campus", ...globalOnly, ...evalDebug });
+  }
+
   // 출력 토큰 상한을 정하려고 답변 언어 · 글자 수 · 토큰 수만 로그에 남깁니다. 질문과 답변 내용은 남기지 않습니다.
   // 답변 생성 쪽 이름(promptTokens 등)에는 접두어가 없고, 검색어 정리 쪽은 rewrite로 시작합니다.
   let usage = {};
@@ -535,7 +544,7 @@ export default async function handler(req, res) {
     // droppedCitations: 넘긴 자료 수를 넘어 지운 인용 번호 개수(모든 로그에 함께 남김)
     // truncated: 출력 토큰 상한에 걸려 끝난 문장까지만 남겼는지(모든 로그에 함께 남김)
     usage = { maxTokens: ANSWER_MAX_TOKENS, ...result.usage, chars: result.answer.length, droppedCitations: result.droppedCitations, truncated: result.truncated };
-    const { answer } = result;
+    let { answer } = result;
     // 학사일정 바로 찾기를 했는데 답에 그 일정의 날짜(월 · 일)가 하나도 없으면(다른 학기 자료로 답하거나 "공개되지 않았다"고 함)
     // 숫자 검사와 똑같이 원문 보여 주기로 넘깁니다. 원문 맨 앞이 그 학기 일정 줄입니다. 로그 reason "calendar_mismatch".
     if (calendarRoute && !answerHasRouteDate(answer, calendarRoute)) {
@@ -570,9 +579,12 @@ export default async function handler(req, res) {
     if (unsupported.numbers.length || unsupported.timeWords.length) {
       throw Object.assign(new Error("answer has numbers not in sources"), { unsupported });
     }
+    // 근거에 없는 글로벌캠퍼스 문장은 지우고 끝에 "서울캠퍼스 기준" 안내 · 출처 맨 위 링크를 붙입니다(api/_lib/campusNotice.js 2 · 3번, 12/2).
+    const campus = applyCampusNotice({ question, answer, docs, lang });
+    answer = campus.answer;
     const collectedDates = await fetchCollectedDates(docs, rpc);
-    const sources = citedSources(answer, docs, collectedDates);
-    console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
+    const sources = [...campus.links, ...(campus.noticeOnly ? [] : citedSources(answer, docs, collectedDates))];
+    console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ...campus.log, ms: Date.now() - started }));
     if (useCache && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
       await setAnswerCache({ cacheKey, lang, answer, sources });
     }
