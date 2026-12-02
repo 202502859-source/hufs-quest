@@ -17,17 +17,18 @@
 // - 정답은 그 건물 시설 안내 화면에 보이는 글자 그대로, 오답 보기는 "다른 건물"의 시설 안내에 실제로 있는 글자입니다(층 문제는 같은 건물의 다른 층).
 //   예외(11/30 결정): 어려움(level: "hard") 문제만 같은 건물의 헷갈리는 시설을 오답으로 씁니다(예: 정보지원팀 · 정보전략팀 · 정보시스템팀).
 //     쉬움 · 보통 문제에 같은 건물 오답이 들어가면 테스트가 실패합니다.
-//   예외(12/2 개발팀 결정): union-18(국제학사 1층 편의점) 하나만 오답 보기에 시설 안내에 없는 이름(GS25 · 세븐일레븐)을 쓰고,
-//     정답은 시설 안내의 "CU 편의점"을 줄인 "CU"입니다(basis.field "name"). 다른 문제에는 이 예외를 쓰지 않습니다(BRAND_EXCEPTION, 테스트가 id로 고정).
+//   예외(12/2 개발팀 결정) — 사실 문제(kind "fact"): 오답 보기가 시설 안내에 없는 값(다른 편의점 이름 · 다른 숫자)인 문제입니다.
+//     정답 글자는 그 건물 시설 안내의 근거 줄에 데이터로 있어야 하고(basis.quote = 근거 줄에 글자 그대로 있는 글귀, 정답 글자를 포함),
+//     오답 글자는 그 글귀에 없어야 합니다. "아닌 것"을 묻는 문제(negative: true)는 반대로 오답 둘이 글귀에 있고 정답이 없습니다.
+//     근거가 건물 소개 글이면 basis.office 없이 basis.field "use". 보기의 from은 null입니다. union-18 · humanities-10~12 · 14, library-13~15.
 // - 난이도(level): easy(한 가지 사실) · medium(용도와 시설 묶기, 여러 층 중 고르기) · hard(같은 건물의 헷갈리는 시설 구분). 어려움은 부스마다 1~2개(도서관만 6개).
-//   국제학사 쉬움 9 · 보통 7 · 어려움 2(18문제), 본관 5 · 7 · 2(14문제), 인문과학관 4 · 3 · 2(9문제), 도서관 3 · 3 · 6(12문제). 모두 53문제.
+//   국제학사 쉬움 9 · 보통 7 · 어려움 2(18문제), 본관 5 · 7 · 2(14문제), 인문과학관 6 · 6 · 2(14문제), 도서관 4 · 5 · 6(15문제). 모두 61문제.
 // - id는 바꾸지 않고 다시 쓰지도 않습니다. 내용을 바꿀 때는 새 id를 씁니다. 문제를 빼도 남은 id는 당겨 쓰지 않습니다.
-// - 출제 순서: 문제는 id 순서로 적어 두고, 날짜별 출제 순서는 아래 LIBRARY_ORDER · UNION_ORDER · MAIN_ORDER · HUMANITIES_ORDER가 정합니다.
-//   12/3(베타)~12/9(발표일)에 부스마다 서로 다른 문제가 나오고, 12/9에는 가장 쉽고 보여 주기 좋은 문제가 나오게 맞췄습니다(tests/stampRally.test.js가 고정).
-//   12/2 개발팀 결정: 12/3~12/9에는 학생 대부분에게 쓸모 있는 문제를 냅니다(한 학과 · 기숙사생만 쓰는 내용은 12/10 이후).
-//   도서관도 이 결정으로 12/1의 순서 고정을 바꿨습니다(문제 · 보기는 그대로, 순서만). 12/9(발표일) library-10은 그대로입니다.
+// - 출제(12/2 개발팀 결정: 하루 2문제): 부스마다 하루 2문제를 냅니다(boothQuestionsFor). 한국 날짜 · 부스로 정해지는 섞기라
+//   그날은 모두 같은 2문제이고 재도전해도 같은 문제입니다. 두 문제는 근거 시설 · 정답 글자가 서로 다르고 어려움은 많아야 1개.
+//   두 문제를 다 맞아야 스탬프를 받습니다(gradeBoothChoices). 날짜별 고정 순서(UNION_ORDER 등)는 없앴습니다.
 // - 문제 속 따옴표 글귀는 근거 항목의 "하는 일"(does) 또는 "주요 기능"(details) 한 줄에 글자 그대로 있어야 합니다.
-// - 운영시간 · 전화번호 · 이메일은 묻지 않습니다.
+// - 운영시간 · 전화번호 · 이메일은 묻지 않습니다. (사실 문제의 이용 시간 길이 "4시간" · 가격은 운영시간이 아니라 허용)
 //   예외(12/1 결정): 도서관 자유열람실의 '24시간 개방' 여부만, 조건(시험기간이 아닌 평소 / 기말고사 기간과 날짜)을 문제에 적어 묻습니다(library-11 · 12).
 //     시각(06:00 같은 숫자)은 문제 · 보기에 넣지 않고, 정답은 그대로 시설 이름입니다.
 // - 영어: 보기는 시설 안내 화면과 같은 표기(영어 이름, 없으면 한국어 이름). 영어 이름이 없는 시설을 문제 문장에 적을 때는 뜻을 풀어 쓰고
@@ -35,13 +36,16 @@
 // - 각 문제의 basis: 정답이 적힌 곳(BUILDING_INFO[건물].offices의 이름 · 칸)과 그 줄의 출처 키(SOURCES).
 //   출처 링크는 buildingInfo.js SOURCES[키].url 입니다.
 
-// 표시 순서. label은 도장 안에 찍히는 약칭입니다.
+// 표시 순서. label은 도장 안에 찍히는 약칭, booth는 부스 이름표 · 부스 창 머리에 붙는 건물 이름입니다
+// (12/2 23시 PM 결정: "[도서관 스탬프 랠리 부스]"처럼 건물마다 다르게. 영어는 시설 안내의 건물 영어 이름, 국제학사만 International Dormitory).
 export const STAMP_RALLY_STOPS = [
-  { buildingId: "library", label: { ko: "도서관", en: "Library" } },
-  { buildingId: "union", label: { ko: "학생회관", en: "Union" } },
-  { buildingId: "main", label: { ko: "본관", en: "Main" } },
-  { buildingId: "humanities", label: { ko: "인문", en: "Human." } },
+  { buildingId: "library", label: { ko: "도서관", en: "Library" }, booth: { ko: "도서관", en: "Library" } },
+  { buildingId: "union", label: { ko: "학생회관", en: "Union" }, booth: { ko: "국제학사", en: "International Dormitory" } },
+  { buildingId: "main", label: { ko: "본관", en: "Main" }, booth: { ko: "본관", en: "Main Hall" } },
+  { buildingId: "humanities", label: { ko: "인문", en: "Human." }, booth: { ko: "인문과학관", en: "Humanities Hall" } },
 ];
+// 부스 이름에 붙는 건물 이름(대상이 아니면 빈 글자)
+export const boothPlaceName = (buildingId, lang = "ko") => STAMP_RALLY_STOPS.find((stop) => stop.buildingId === buildingId)?.booth[lang] ?? "";
 
 export const STAMP_RALLY_IDS = STAMP_RALLY_STOPS.map((stop) => stop.buildingId);
 export const isRallyStop = (buildingId) => STAMP_RALLY_IDS.includes(buildingId);
@@ -49,34 +53,12 @@ export const isRallyStop = (buildingId) => STAMP_RALLY_IDS.includes(buildingId);
 // 보기 한 줄: text(화면 글자, 영어 이름이 없는 곳은 시설 안내 화면처럼 한국어 이름), from(그 글자가 있는 건물 id)
 const opt = (ko, en, from) => ({ text: { ko, en: en ?? ko }, from });
 // 층 보기(kind "floor"): 시설 안내 화면의 층 표시 그대로("3층" · "3F", 지하는 "지하 1층" · "B1")
-// 시설 안내에 없는 이름을 오답 보기로 쓰는 예외 문제(12/2 개발팀 결정: union-18 하나만). 이 보기의 from은 null입니다.
-export const BRAND_EXCEPTION = ["union-18"];
+// 사실 문제(kind "fact")의 보기: 시설 안내의 근거 줄에 있는 값과 없는 값. 어느 건물의 시설 이름이 아니라 from은 null입니다.
+const fact = (ko, en) => opt(ko, en, null);
 const floorOpt = (n, from) => (n < 0 ? opt(`지하 ${-n}층`, `B${-n}`, from) : opt(`${n}층`, `${n}F`, from));
 
 /*
- * 날짜별 출제 순서(12/2 PM 결정) — 문제 id의 번호를 출제 순서대로 적습니다. 오늘의 문제는 (날 수 + 부스 순번) % 문제 수 번째입니다(boothQuestionFor).
- * 12/3(베타)~12/9(발표일) 일곱 날에 서로 다른 문제가 나오고, 12/9는 가장 쉽고 보여 주기 좋은 문제입니다.
- *   국제학사(18문제, 12/3 = 1번째 — 12/2 정보 채우기로 union-18을 더하며 순서를 다시 맞춤, 날짜별 문제는 그대로): 12/3 union-9 · 12/4 union-14 · 12/5 union-1 · 12/6 union-2 · 12/7 union-18 · 12/8 union-3 · 12/9 union-5 · 12/10 union-10
- *     (12/2 개발팀 결정: 12/3~12/9에는 학생 대부분에게 쓸모 있는 문제만. 기숙사생 전용 체력단련실 union-13 · 한 학과의 과방 union-16은 12/10 이후)
- *   본관(14문제, 12/3 = 2번째): 12/3 main-10 · 12/4 main-9 · 12/5 main-4 · 12/6 main-12 · 12/7 main-5 · 12/8 main-11 · 12/9 main-1
- *   인문과학관(9문제, 12/3 = 3번째): 12/2 humanities-6 · 12/3 humanities-9 · 12/4 humanities-1 · 12/5 humanities-2 · 12/6 humanities-3 · 12/7 humanities-5 · 12/8 humanities-8 · 12/9 humanities-4 · 12/10 humanities-7
- *     (우편취급국은 12/4 '우편 · 택배' · 12/8 '각종 금융서비스'로 두 번 나오지만 묻는 내용이 달라 허용. 라면 · 토스트 humanities-7은 12/10 이후)
- *   도서관(12문제, 12/3 = 6번째 — 12/2 개발팀 결정으로 12/1 순서를 바꿈): 12/2 library-5 · 12/3 library-4 · 12/4 library-12 · 12/5 library-2 · 12/6 library-11 · 12/7 library-3 · 12/8 library-6 · 12/9 library-10 · 12/10 library-7
- * 문제 수가 바뀌면 12/3이 몇 번째인지도 달라지므로 이 순서를 다시 맞춰야 합니다(tests/stampRally.test.js가 날짜 → 문제를 고정).
- */
-const UNION_ORDER = [8, 9, 14, 1, 2, 18, 3, 5, 10, 13, 16, 11, 15, 7, 17, 4, 12, 6];
-const MAIN_ORDER = [2, 13, 10, 9, 4, 12, 5, 11, 1, 14, 3, 6, 7, 8];
-const HUMANITIES_ORDER = [4, 7, 6, 9, 1, 2, 3, 5, 8];
-const LIBRARY_ORDER = [10, 7, 9, 8, 1, 5, 4, 12, 2, 11, 3, 6];
-// id 순서로 적은 문제 목록을 출제 순서로 늘어놓습니다. 순서에 없는 문제 · 없는 번호가 있으면 바로 오류(빠뜨림 방지)
-const inOrder = (buildingId, order, list) => {
-  const sorted = order.map((n) => list.find((q) => q.id === `${buildingId}-${n}`));
-  if (sorted.includes(undefined) || new Set(order).size !== list.length) throw new Error(`${buildingId}: 출제 순서와 문제 목록이 맞지 않음`);
-  return sorted;
-};
-
-/*
- * 건물마다 3지선다 후보(도서관 12 · 국제학사 18 · 본관 14 · 인문과학관 9개). answer는 options에서 정답의 번호(0부터)입니다.
+ * 건물마다 3지선다 후보(도서관 15 · 국제학사 18 · 본관 14 · 인문과학관 14개). 목록 순서는 id 순서일 뿐 출제 순서가 아닙니다(출제는 boothQuestionsFor). answer는 options에서 정답의 번호(0부터)입니다.
  * 문제별 근거 원문은 docs/booth-facilities-check.md에 표로 있습니다.
  * 출처 링크(SOURCES): libFloor https://lib.hufs.ac.kr/service/facility/floor · phone https://www.hufs.ac.kr/hufs/11159/subview.do
  *   lifeguide2026 https://www.hufs.ac.kr/hufs/11415/subview.do · cert https://www.hufs.ac.kr/hufs/11304/subview.do
@@ -93,8 +75,7 @@ const inOrder = (buildingId, order, list) => {
  *   team1202main 개발팀 현장 확인(12/2, 본관 층별 안내판, 주소 없음)
  */
 export const STAMP_RALLY_QUESTIONS = {
-  library: inOrder("library", LIBRARY_ORDER, [
-    // 날짜별 출제 순서는 LIBRARY_ORDER(12/2 개발팀 결정으로 12/1의 순서 고정을 바꿈). 아래 목록의 순서는 출제 순서와 상관없습니다.
+  library: [
     {
       // 근거: library.offices "제1자유열람실"(5F) 주요 기능 "노트북 사용 가능" — 출처 libFloor · libHoursFall2026 · team1201
       // 어려움: 오답은 같은 건물의 제2 · 제5자유열람실(주요 기능 "노트북 사용 금지")
@@ -112,7 +93,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "도서관에서 '자료 대출 · 반납, 이용자 정보서비스'를 맡는 곳은?", en: "Which Library office handles 'Book loans and returns, user information services'?" },
       options: [opt("원스톱서비스센터", "One-Stop Service Center", "union"), opt("학술정보팀 정보봉사파트", "Academic Info Team (Information Services)", "library"), opt("교육혁신원", "Institute for Educational Innovation", "main")],
       answer: 1,
-      basis: { office: "학술정보팀 정보봉사파트", field: "name · does", src: ["libFloor", "libHours", "lifeguide2026"] },
+      basis: { office: "학술정보팀 정보봉사파트", field: "name · does", src: ["libFloor", "libHours", "lifeguide2026", "libLoan"] },
     },
     {
       // 근거: library.offices "그룹스터디룸"(1F) does "16실(4 · 6 · 8 · 12인실), 예약 후 이용" — 출처 libFloor · libHours
@@ -213,8 +194,39 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 2,
       basis: { office: "제2자유열람실", field: "name · hours · details", src: ["libFloor", "libHoursFall2026", "team1124", "team1201", "libExamNotice2026", "libExamBanner2026"] },
     },
-  ]),
-  union: inOrder("union", UNION_ORDER, [
+    // ── 12/2 추가(library-13 ~ 15, 개발팀 결정): 사실 문제. 근거 줄에 정답 값을 데이터로 넣었습니다.
+    {
+      // 근거: library.offices "열람실 좌석 키오스크" 주요 기능 "좌석 배정 1회 이용 시간: 4시간" — team1202lib(개발팀 확인)
+      id: "library-13",
+      kind: "fact",
+      level: "easy",
+      question: { ko: "도서관 열람실 좌석 배정의 1회 이용 시간은?", en: "How long is one seat assignment in the Library reading rooms?" },
+      options: [fact("3시간", "3 hours"), fact("4시간", "4 hours"), fact("5시간", "5 hours")],
+      answer: 1,
+      basis: { office: "열람실 좌석 키오스크", field: "details", quote: "좌석 배정 1회 이용 시간: 4시간", src: ["lifeguide2026", "team1202lib"] },
+    },
+    {
+      // 근거: 같은 줄 주요 기능 "연장: 이용 종료 1시간 전부터" — team1202lib. library-13과 근거 시설이 같아 같은 날 함께 나오지 않습니다.
+      id: "library-14",
+      kind: "fact",
+      level: "medium",
+      question: { ko: "배정받은 열람실 좌석은 이용 종료 몇 시간 전부터 연장할 수 있을까?", en: "From how long before your time ends can you extend a reading room seat?" },
+      options: [fact("30분", "30 minutes"), fact("1시간", "1 hour"), fact("1시간 30분", "1 hour 30 minutes")],
+      answer: 1,
+      basis: { office: "열람실 좌석 키오스크", field: "details", quote: "연장: 이용 종료 1시간 전부터", src: ["lifeguide2026", "team1202lib"] },
+    },
+    {
+      // 근거: library.offices "학술정보팀 정보봉사파트" 주요 기능 "연체료: 1책당 1일 200원(2026.9.1 이후 대출 도서)" — libLoan(도서관 첫 화면 안내)
+      id: "library-15",
+      kind: "fact",
+      level: "medium",
+      question: { ko: "대출 도서 연체료는 하루에 얼마일까? (2026.9.1부터)", en: "How much is the overdue fee per day for a borrowed book? (from Sept 1, 2026)" },
+      options: [fact("200원", "200 won"), fact("300원", "300 won"), fact("500원", "500 won")],
+      answer: 0,
+      basis: { office: "학술정보팀 정보봉사파트", field: "details", quote: "연체료: 1책당 1일 200원", src: ["libFloor", "libHours", "lifeguide2026", "libLoan"] },
+    },
+  ],
+  union: [
     {
       // 근거: union.offices "원스톱서비스센터"(118호, 12/2 현장 재확인) does "증명서 발급" — 출처 cert · lifeguide2026 (호실 onestop · team1202)
       id: "union-1",
@@ -380,17 +392,18 @@ export const STAMP_RALLY_QUESTIONS = {
     },
     {
       // 근거: union.offices "CU 편의점"(1F) 이름 — 출처 welfare · lifeguide2026
-      // 예외(12/2 개발팀 결정, BRAND_EXCEPTION): 정답은 이름을 줄인 "CU", 오답 GS25 · 세븐일레븐은 시설 안내에 없는 이름(from: null)
+      // 사실 문제(12/2 개발팀 결정): 정답은 이름을 줄인 "CU", 오답 GS25 · 세븐일레븐은 시설 안내에 없는 이름
       id: "union-18",
+      kind: "fact",
       level: "easy",
       question: { ko: "국제학사 1층에 있는 편의점은?", en: "Which convenience store is on the 1st floor of GlobeeDorm & Student Union?" },
-      options: [opt("GS25", "GS25", null), opt("CU", "CU", "union"), opt("세븐일레븐", "7-Eleven", null)],
+      options: [fact("GS25", "GS25"), fact("CU", "CU"), fact("세븐일레븐", "7-Eleven")],
       answer: 1,
-      basis: { office: "CU 편의점", field: "name", src: ["welfare", "lifeguide2026"] },
+      basis: { office: "CU 편의점", field: "name", quote: "CU 편의점", src: ["welfare", "lifeguide2026"] },
     },
-  ]),
+  ],
   // 본관: 정보지원팀 · 정보시스템팀은 서로 다른 업무로 두 번 묻습니다. 12/2에 본관 층별 안내판(team1202main)으로 넣은 줄에서 층 문제 · 하는 일 문제를 더했습니다.
-  main: inOrder("main", MAIN_ORDER, [
+  main: [
     {
       // 근거: main.offices "장비대출실"(443호) does "행사 · 수업용 장비 대여(프리젠터 · 마이크 · 포터블 앰프 · 케이블 등)" — 출처 rental
       id: "main-1",
@@ -534,11 +547,11 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 0,
       basis: { office: "융합전공 공용사무실", field: "floor", src: ["team1202main"] },
     },
-  ]),
+  ],
   // 인문과학관: 시설이 7곳(학생 식당 · 매점 · 우편취급국 · 문구점 · 복사실 · 주차권 발급 · 대강당)뿐이라 학생 식당 · 우편취급국 · 대강당은 서로 다른 글귀로 두 번 묻습니다(9문제).
   // 층이 1 · 2층뿐이라(보기 3개를 못 채움) 층 문제는 내지 않습니다.
   // 주차권 발급은 정답이 될 이름("주차권 발급(동원안전시스템)")에 답이 그대로 들어 있어 문제로 쓰지 않습니다(11/30).
-  humanities: inOrder("humanities", HUMANITIES_ORDER, [
+  humanities: [
     {
       // 근거: humanities.offices "우편취급국"(1F) does "우편 · 택배" — 출처 welfare · lifeguide2026
       id: "humanities-1",
@@ -573,7 +586,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "인문과학관에서 '한식 · 양식 · 면 · 분식'을 먹을 수 있는 곳은?", en: "Where in the Humanities Building can you eat 'Korean, Western, noodles and snacks'?" },
       options: [opt("CU 편의점", "CU convenience store", "union"), opt("학생 식당", "Student cafeteria", "humanities"), opt("휴플레이스", "Hyu Place (lounge)", "library")],
       answer: 1,
-      basis: { office: "학생 식당", field: "name · does", src: ["welfare", "lifeguide2026"] },
+      basis: { office: "학생 식당", field: "name · does", src: ["welfare", "lifeguide2026", "team1202hum"] },
     },
     {
       // 근거: humanities.offices "매점"(1F) 주요 기능 "음료 · 과자류 · 간이식품 · 생필품 판매" — 출처 welfare · lifeguide2026
@@ -603,7 +616,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "인문과학관에서 '라면 · 토스트' 같은 스낵 메뉴를 먹을 수 있는 곳은?", en: "Where in the Humanities Building can you get snack items like 'ramen and toast'?" },
       options: [opt("기념품점", "Souvenir shop", "union"), opt("휴플레이스", "Hyu Place (lounge)", "library"), opt("학생 식당", "Student cafeteria", "humanities")],
       answer: 2,
-      basis: { office: "학생 식당", field: "name · details", src: ["welfare", "lifeguide2026"] },
+      basis: { office: "학생 식당", field: "name · details", src: ["welfare", "lifeguide2026", "team1202hum"] },
     },
     {
       // 근거: humanities.offices "우편취급국"(1F) 주요 기능 "우편 업무 · 각종 금융서비스" — 출처 welfare · lifeguide2026
@@ -627,38 +640,164 @@ export const STAMP_RALLY_QUESTIONS = {
       answer: 1,
       basis: { office: "대강당", field: "name · details", src: ["access", "oisVenues"] },
     },
-  ]),
+    // ── 12/2 추가(humanities-10 ~ 14, 개발팀 결정). 근거는 개발팀 현장 확인(team1202hum) · 교육혁신원 공지(bbNotice) · 학교시설 페이지(koreanFacilities)
+    {
+      // 사실 문제("아닌 것"): 근거 humanities.offices "학생 식당" 주요 기능 "학식 3,000원 · 4,000원(2026-2학기)" — team1202hum
+      id: "humanities-10",
+      kind: "fact",
+      negative: true,
+      level: "medium",
+      question: { ko: "인문과학관 학생 식당의 학식 가격대가 아닌 것은?", en: "Which is NOT a student meal price at the Humanities Building cafeteria?" },
+      options: [fact("3,000원", "3,000 won"), fact("4,000원", "4,000 won"), fact("5,000원", "5,000 won")],
+      answer: 2,
+      basis: { office: "학생 식당", field: "details", quote: "학식 3,000원 · 4,000원", src: ["welfare", "lifeguide2026", "team1202hum"] },
+    },
+    {
+      // 사실 문제: 근거는 건물 소개 글(use) "건물번호 1" — koreanFacilities(학교시설 페이지 표 "1 인문과학관")
+      id: "humanities-11",
+      kind: "fact",
+      level: "easy",
+      question: { ko: "인문과학관의 건물번호는?", en: "What is the building number of the Humanities Building?" },
+      options: [fact("1", "1"), fact("2", "2"), fact("3", "3")],
+      answer: 0,
+      basis: { field: "use", quote: "건물번호 1", src: ["koreanFacilities"] },
+    },
+    {
+      // 사실 문제: 근거 humanities.offices "교수학습개발원 연결 통로" does "인문관과 교수학습개발원 사이 통로(2.5층)" — team1202hum
+      id: "humanities-12",
+      kind: "fact",
+      level: "medium",
+      question: { ko: "인문관과 교수학습개발원 사이 통로가 있는 층은?", en: "On which floor is the passage between the Humanities Building and the Center for Teaching and Learning?" },
+      options: [fact("2층", "2F"), fact("2.5층", "2.5F"), fact("3.5층", "3.5F")],
+      answer: 1,
+      basis: { office: "교수학습개발원 연결 통로", field: "does", quote: "통로(2.5층)", src: ["team1202hum"] },
+    },
+    {
+      // 근거: humanities.offices "Boo's Booth(BB)"(1F) does "방음 부스(콘텐츠 제작 소프트웨어 · 촬영 장비)" — bbNotice · team1202hum
+      id: "humanities-13",
+      level: "easy",
+      question: { ko: "1층에서 '콘텐츠 제작 소프트웨어 · 촬영 장비'를 갖춘 방음 부스는?", en: "Which soundproof booth on the 1st floor of the Humanities Building has 'content-creation software and filming equipment'?" },
+      options: [opt("그룹스터디룸", "Group study rooms", "library"), opt("Boo's Booth(BB)", "Boo's Booth (BB)", "humanities"), opt("기념품점", "Souvenir shop", "union")],
+      answer: 1,
+      basis: { office: "Boo's Booth(BB)", field: "name · does", src: ["bbNotice", "team1202hum"] },
+    },
+    {
+      // 사실 문제: 근거 같은 줄 주요 기능 "대여 신청서 접수: 교육지원팀(본관 303호)" — team1202hum(2025.9 자료). 정답 부서는 인문과학관의 시설 줄이 아니라 사실 문제로 둠
+      // humanities-13과 근거 시설이 같아 같은 날 함께 나오지 않습니다.
+      id: "humanities-14",
+      kind: "fact",
+      level: "medium",
+      question: { ko: "Boo's Booth 대여 신청서를 접수하는 부서는?", en: "Which office accepts Boo's Booth rental applications?" },
+      options: [fact("원스톱서비스센터", "One-Stop Service Center"), fact("교육지원팀", "Education Support Team"), fact("정보시스템팀", "Information Systems Team")],
+      answer: 1,
+      basis: { office: "Boo's Booth(BB)", field: "details", quote: "대여 신청서 접수: 교육지원팀", src: ["bbNotice", "team1202hum"] },
+    },
+  ],
 };
 
 // "YYYY-MM-DD"(한국 날짜, progressRules.js kstToday) → 1970-01-01부터의 날 수
 const dayNumber = (kstDate) => Math.floor(Date.parse(`${kstDate}T00:00:00Z`) / 86_400_000);
 
-// 오늘의 부스 문제. 한국 날짜로만 정해지므로 서버와 화면이 같은 문제를 고릅니다. 날마다 다음 후보로 바뀝니다(문제 수만큼의 날에 한 바퀴: 도서관 12 · 국제학사 18 · 본관 14 · 인문과학관 9일).
-// 후보가 0개면 null("준비 중"), 1개면 매일 그 문제.
-export function boothQuestionFor(buildingId, kstDate) {
+/*
+ * 오늘의 부스 문제 2개(12/2 개발팀 결정: 하루 2문제). 한국 날짜와 부스로만 정해지는 섞기라 서버 · 화면 · 게스트가 같은 문제를 고르고,
+ * 그날은 누구에게나 같은 2문제이며 재도전해도 같습니다(무작위가 아님).
+ * 고르는 방법
+ * - 부스의 문제를 "한 바퀴"(문제 수 ÷ 2일, 도서관 7 · 국제학사 9 · 본관 7 · 인문과학관 7일) 단위로 섞어 둘씩 짝짓습니다.
+ *   씨앗은 건물 id + 몇 번째 바퀴인지라서, 한 바퀴 안에서는 같은 문제가 두 번 나오지 않고 바퀴마다 짝이 달라집니다.
+ * - 짝 조건(canPairBoothQuestions): 근거 시설 · 정답 글자가 다르고 어려움은 많아야 1개.
+ * - 12/3(베타) ~ 12/9(발표일) 일곱 날은 섞지 않고 고정표(BOOTH_FIXED_WEEK, 12/2 개발팀 결정)를 씁니다:
+ *   학생 대부분에게 쓸모 있는 문제만 나오게 사람이 정한 표이고, 부스마다 같은 문제가 다시 나오지 않습니다.
+ * - 바퀴는 고정표가 끝난 다음 날(12/10)부터 셉니다. 그 전 날짜(12/2 등)도 같은 섞기로 정해집니다.
+ * 후보가 없으면 [] ("준비 중"), 1개뿐이면 그 문제만 돌려줍니다.
+ */
+export const BOOTH_QUESTION_COUNT = 2;
+export const BOOTH_CYCLE_START = "2026-12-10";
+// 12/3 ~ 12/9 고정표: 날짜 순서대로 [1/2 문제 번호, 2/2 문제 번호]. 이 주에 안 나오는 문제(library-9, union-13 · 15 · 16 · 17)는 12/10 이후에 나옵니다.
+export const BOOTH_FIXED_START = "2026-12-03";
+export const BOOTH_FIXED_WEEK = {
+  library: [[3, 12], [13, 7], [2, 15], [14, 11], [6, 1], [5, 8], [4, 10]],
+  union: [[9, 14], [1, 3], [2, 11], [6, 8], [10, 12], [4, 7], [5, 18]],
+  main: [[5, 11], [9, 12], [4, 3], [2, 13], [6, 8], [14, 7], [1, 10]],
+  humanities: [[7, 12], [1, 2], [9, 14], [4, 11], [8, 5], [6, 3], [13, 10]],
+};
+const seedOf = (text) => {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+// 씨앗으로 정해지는 난수(mulberry32) — 같은 씨앗이면 어디서나 같은 순서
+const seededRandom = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) >>> 0;
+  let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+  return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+};
+const answerText = (q) => q.options[q.answer].text.ko;
+// 근거 시설(건물 소개 글이 근거인 문제는 그 문제만의 값)
+const basisKey = (q) => q.basis.office ?? `use:${q.id}`;
+// 두 문제가 같은 날 함께 나올 수 있는지: 근거 시설 · 정답 글자가 다르고 어려움은 많아야 1개
+export const canPairBoothQuestions = (a, b) => a.id !== b.id && basisKey(a) !== basisKey(b) && answerText(a) !== answerText(b) && !(a.level === "hard" && b.level === "hard");
+// 한 바퀴의 날 수(문제 수 ÷ 2, 나머지 한 문제는 그 바퀴에 쉬어 감)
+export const boothCycleDays = (buildingId) => Math.floor((STAMP_RALLY_QUESTIONS[buildingId]?.length ?? 0) / BOOTH_QUESTION_COUNT);
+
+// 씨앗으로 섞은 뒤 앞에서부터 조건에 맞는 문제끼리 짝짓습니다.
+function pairUp(list, seedText) {
+  const random = seededRandom(seedOf(seedText));
+  const rest = [...list];
+  for (let i = rest.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  const pairs = [];
+  while (rest.length >= BOOTH_QUESTION_COUNT) {
+    const first = rest.shift();
+    const at = rest.findIndex((q) => canPairBoothQuestions(first, q));
+    if (at >= 0) pairs.push([first, rest.splice(at, 1)[0]]);
+  }
+  return pairs;
+}
+const cycleCache = new Map();
+// 그 바퀴의 짝 목록. 섞은 결과로 날 수만큼 짝이 안 나오면(조건 때문에 남는 문제가 생기면) 씨앗의 시도 번호를 올려 다시 섞습니다(결정적).
+function boothCycle(buildingId, cycle) {
+  const key = `${buildingId}|${cycle}`;
+  if (cycleCache.has(key)) return cycleCache.get(key);
   const list = STAMP_RALLY_QUESTIONS[buildingId];
-  const stopIndex = STAMP_RALLY_IDS.indexOf(buildingId);
-  if (stopIndex < 0 || !list?.length) return null;
-  const day = dayNumber(kstDate);
-  if (!Number.isFinite(day)) return null;
-  return list[(((day + stopIndex) % list.length) + list.length) % list.length];
+  const want = boothCycleDays(buildingId);
+  let best = [];
+  for (let attempt = 0; attempt < 200 && best.length < want; attempt += 1) {
+    const pairs = pairUp(list, `${key}|${attempt}`);
+    if (pairs.length > best.length) best = pairs;
+  }
+  cycleCache.set(key, best);
+  return best;
 }
 
-// 채점(보기 번호). choiceIndex가 0 · 1 · 2가 아니거나 문제가 없으면 null.
-// 번호는 문제 은행에 적힌 순서(섞기 전)입니다. 12/2부터 화면은 보기 id(gradeBoothChoice)를 보내고, 이 함수는 옛 화면 요청 · 테스트용으로 남깁니다.
-export function gradeBooth(buildingId, kstDate, choiceIndex) {
-  const question = boothQuestionFor(buildingId, kstDate);
-  if (!question || !Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= question.options.length) return null;
-  return choiceIndex === question.answer;
+export function boothQuestionsFor(buildingId, kstDate) {
+  const list = STAMP_RALLY_QUESTIONS[buildingId];
+  if (!STAMP_RALLY_IDS.includes(buildingId) || !list?.length) return [];
+  const day = dayNumber(kstDate);
+  if (!Number.isFinite(day)) return [];
+  if (list.length < BOOTH_QUESTION_COUNT) return [list[0]];
+  // 고정표 기간이면 표의 두 문제(번호가 문제 은행에 없으면 섞기로 넘어감)
+  const fixed = BOOTH_FIXED_WEEK[buildingId]?.[day - dayNumber(BOOTH_FIXED_START)];
+  if (fixed) {
+    const pair = fixed.map((n) => list.find((q) => q.id === `${buildingId}-${n}`));
+    if (pair.every(Boolean)) return pair;
+  }
+  const offset = day - dayNumber(BOOTH_CYCLE_START);
+  const days = boothCycleDays(buildingId);
+  const pairs = boothCycle(buildingId, Math.floor(offset / days));
+  if (!pairs.length) return [list[0]];
+  return pairs[(((offset % days) + days) % days) % pairs.length];
 }
 
 /*
  * 보기 id와 섞기(12/2 PM 결정: 이종헌) — 부스에서 틀린 뒤 다시 열면 보기 순서를 섞습니다.
  * - 보기 id는 문제 은행에 적힌 순서의 번호로 만든 "o0" · "o1" · "o2"입니다. 화면에서 순서가 바뀌어도 id는 그대로라
- *   서버는 번호가 아니라 id로 채점합니다(gradeBoothChoice).
+ *   서버는 번호가 아니라 id로 채점합니다(gradeBoothChoices).
  * - 순서는 오늘 그 부스에서 틀린 횟수(tries)로 정해집니다. 0번이면 은행에 적힌 순서, 그 뒤로는 틀릴 때마다 앞과 다른 순서.
  *   무작위가 아니라서 화면을 다시 그려도(HUD 갱신 · 새로고침) 같은 순서가 나옵니다.
- * - 날짜별 문제 순서(boothQuestionFor)는 바꾸지 않습니다. 섞는 것은 보기뿐입니다.
+ * - 오늘의 문제(boothQuestionsFor)는 바꾸지 않습니다. 섞는 것은 보기뿐이고, 두 문제에 같은 틀린 횟수를 씁니다.
  */
 export const boothOptionId = (index) => `o${index}`;
 const boothOptionIndex = (question, choiceId) => question.options.findIndex((_, i) => boothOptionId(i) === choiceId);
@@ -684,12 +823,22 @@ export function boothOptions(question, tries = 0) {
   if (!question) return [];
   return boothOptionOrder(question.options.length, tries).map((i) => ({ id: boothOptionId(i), text: question.options[i].text }));
 }
-// 채점(보기 id). 없는 id이거나 문제가 없으면 null.
-export function gradeBoothChoice(buildingId, kstDate, choiceId) {
-  const question = boothQuestionFor(buildingId, kstDate);
-  if (!question || typeof choiceId !== "string") return null;
-  const index = boothOptionIndex(question, choiceId);
-  return index < 0 ? null : index === question.answer;
+/*
+ * 채점(12/2 개발팀 결정: 두 문제를 한 번에). choiceIds는 문제 순서대로 고른 보기 id 배열(["o1", "o0"])입니다.
+ * 개수가 오늘 문제 수와 다르거나 없는 id가 있으면 null(옛 화면의 보기 1개짜리 요청도 여기서 null → 스탬프를 건드리지 않음).
+ * 결과: { correct(모두 정답이어야 true), results(문제별 정답 여부) }
+ */
+export function gradeBoothChoices(buildingId, kstDate, choiceIds) {
+  const questions = boothQuestionsFor(buildingId, kstDate);
+  if (!questions.length || !Array.isArray(choiceIds) || choiceIds.length !== questions.length) return null;
+  const results = [];
+  for (let i = 0; i < questions.length; i += 1) {
+    if (typeof choiceIds[i] !== "string") return null;
+    const index = boothOptionIndex(questions[i], choiceIds[i]);
+    if (index < 0) return null;
+    results.push(index === questions[i].answer);
+  }
+  return { correct: results.every(Boolean), results };
 }
 
 /*
@@ -709,19 +858,16 @@ export function gradeBoothChoice(buildingId, kstDate, choiceId) {
 export const emptyRallyState = () => ({ seq: 0, booths: {} });
 const boothState = (state, buildingId) => (state.booths[buildingId] ??= { held: false, earnedSeq: 0, locked: false, wrong: 0, paid: false });
 
-// 결과: { result: "ok" | "already" | "locked" | "wrong", pay(경험치를 줄지), returned(반납된 건물 id 또는 null) }
+// 결과: { result: "ok" | "already" | "locked" | "wrong", pay(경험치를 줄지), returned }
+// 12/2 23시 PM 결정: 오답이어도 이미 받은 스탬프는 반납하지 않습니다(그 부스만 잠김). returned는 응답 모양을 지키려고 남긴 칸이고 늘 null입니다.
 export function rallyBoothAnswer(state, buildingId, correct) {
   const booth = boothState(state, buildingId);
   if (booth.held) return { result: "already", pay: false, returned: null };
   if (booth.locked) return { result: "locked", pay: false, returned: null };
   if (!correct) {
-    const latest = Object.entries(state.booths)
-      .filter(([, b]) => b.held)
-      .sort(([, a], [, b]) => b.earnedSeq - a.earnedSeq)[0];
-    if (latest) latest[1].held = false;
     booth.locked = true;
     booth.wrong += 1;
-    return { result: "wrong", pay: false, returned: latest ? latest[0] : null };
+    return { result: "wrong", pay: false, returned: null };
   }
   state.seq += 1;
   booth.held = true;

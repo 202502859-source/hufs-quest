@@ -42,10 +42,12 @@ export function quizAnswerOutcome({ correct, alreadyRewarded = false, streak = 0
   return { result: "ok", exp, bonus: Math.max(0, exp - QUIZ_REWARD_EXP), streak: next };
 }
 
-// 캠퍼스 스탬프 랠리(일일 퀘스트): 스탬프 1개마다 경험치 10(같은 날 같은 부스는 1회, 반납됐다가 다시 받으면 0).
-// 오늘 부스 4곳(shared/stampRally.js) 스탬프를 다 모으면 하루 한 번 완주 보상 50. 포인트는 12/2부터 없습니다.
-export const STAMP_EXP = 10;
-export const STAMP_RALLY_REWARD = { exp: 50, points: 0 };
+// 캠퍼스 스탬프 랠리(일일 퀘스트): 스탬프 1개마다 경험치 20(같은 날 같은 부스는 1회, 반납됐다가 다시 받으면 0).
+// 오늘 부스 4곳(shared/stampRally.js) 스탬프를 다 모으면 하루 한 번 완주 보상 80. 포인트는 12/2부터 없습니다.
+// 12/2 개발팀 결정(부스 하루 2문제): 스탬프 10 → 20, 완주 50 → 80. 부스마다 두 문제를 다 맞아야 스탬프를 받습니다.
+//   처음 하는 날 최대: 출석 10 + 퀴즈 120 + 검색 60 + 스탬프 80 + 완주 80 = 350(Lv.5 시작 누적 320을 넘음)
+export const STAMP_EXP = 20;
+export const STAMP_RALLY_REWARD = { exp: 80, points: 0 };
 
 // 퀘스트 완료: 퀘스트마다 한 번, 경험치 10(포인트는 12/2부터 0).
 export const QUEST_REWARD = { exp: 10, points: 0 };
