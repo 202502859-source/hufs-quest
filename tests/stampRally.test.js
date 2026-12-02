@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BUILDING_INFO, SOURCES, allOffices, officeSourceKeys } from "../src/data/buildingInfo.js";
 import { floorLabel, floorsOf } from "../src/ui/officeView.js";
-import { STAMP_RALLY_IDS, STAMP_RALLY_QUESTIONS, STAMP_RALLY_STOPS, boothQuestionFor, gradeBooth, isRallyStop, nextRallyStop, rallyComplete } from "../shared/stampRally.js";
+import { BRAND_EXCEPTION, STAMP_RALLY_IDS, STAMP_RALLY_QUESTIONS, STAMP_RALLY_STOPS, boothQuestionFor, gradeBooth, isRallyStop, nextRallyStop, rallyComplete } from "../shared/stampRally.js";
 
 const isExternal = (office) => officeSourceKeys(office).some((key) => SOURCES[key]?.kind === "external");
 // 근거로 쓸 수 있는 항목: 학교 · 부서 공식 페이지와 개발팀 현장 확인(12/2 PM 결정으로 허용). 외부 참고 출처 항목만 뺌
@@ -17,6 +17,10 @@ const isFloorQuestion = (q) => q.kind === "floor";
 const isDoesQuestion = (q) => q.kind === "does";
 const doesTexts = (offices) => new Set(offices.map((office) => office.does.ko));
 const allQuestions = STAMP_RALLY_IDS.flatMap((id) => STAMP_RALLY_QUESTIONS[id].map((q) => ({ buildingId: id, q })));
+// 예외(12/2 개발팀 결정): union-18(국제학사 1층 편의점) 하나만 오답 보기에 시설 안내에 없는 이름(GS25 · 세븐일레븐)을 쓰고 정답은 "CU 편의점"을 줄인 "CU".
+// 시설 안내 글자 규칙을 보는 테스트는 이 문제를 빼고 돌고(ruleQuestions), 맨 아래 테스트가 이 문제 하나를 따로 고정합니다.
+const BRAND_IDS = ["union-18"];
+const ruleQuestions = allQuestions.filter(({ q }) => !BRAND_IDS.includes(q.id));
 const isHard = (q) => q.level === "hard";
 // 보기 글자(시설 이름 · 호실)가 가리키는 그 건물의 공식 출처 항목들(101호처럼 한 호실에 두 곳이면 둘 다)
 const officesShown = (buildingId, text) => officialOffices(buildingId).filter((x) => x.name.ko === text || x.room === text);
@@ -26,7 +30,7 @@ const saysPhrase = (office, phrase) => office.does.ko.includes(phrase) || (offic
 // 도서관 12문제(3 · 3 · 6)는 12/1 결정 그대로(개수 · 순서를 바꾸지 않음)
 const EXPECTED = {
   library: { easy: 3, medium: 3, hard: 6 },
-  union: { easy: 8, medium: 7, hard: 2 },
+  union: { easy: 9, medium: 7, hard: 2 },
   main: { easy: 5, medium: 7, hard: 2 },
   humanities: { easy: 3, medium: 3, hard: 2 },
 };
@@ -42,7 +46,7 @@ const BEFORE_1202 = [
 const LIBRARY_ORDER = ["library-10", "library-1", "library-2", "library-3", "library-4", "library-5", "library-7", "library-9", "library-6", "library-8", "library-11", "library-12"];
 const ORDER = {
   library: LIBRARY_ORDER,
-  union: [9, 14, 1, 13, 10, 16, 5, 2, 11, 15, 3, 7, 17, 4, 12, 6, 8].map((n) => `union-${n}`),
+  union: [8, 9, 14, 1, 13, 10, 16, 5, 18, 2, 11, 15, 3, 7, 17, 4, 12, 6].map((n) => `union-${n}`),
   main: [2, 13, 10, 9, 4, 12, 5, 11, 1, 14, 3, 6, 7, 8].map((n) => `main-${n}`),
   humanities: [6, 7, 1, 2, 8, 3, 5, 4].map((n) => `humanities-${n}`),
 };
@@ -69,7 +73,7 @@ test("대상은 4곳(도서관 → 학생회관 → 본관 → 인문과학관),
   }
 });
 
-test("문제 수: 도서관 12 · 국제학사 17(14 이상) · 본관 14(12 이상) · 인문과학관 8(8 이상) · 모두 51문제, 보기 3개, 문제 id 중복 없음, 한국어 · 영어 모두 있음", () => {
+test("문제 수: 도서관 12 · 국제학사 18(14 이상) · 본관 14(12 이상) · 인문과학관 8(8 이상) · 모두 52문제, 보기 3개, 문제 id 중복 없음, 한국어 · 영어 모두 있음", () => {
   for (const id of STAMP_RALLY_IDS) {
     const list = STAMP_RALLY_QUESTIONS[id];
     const want = EXPECTED[id];
@@ -84,7 +88,7 @@ test("문제 수: 도서관 12 · 국제학사 17(14 이상) · 본관 14(12 이
       for (const text of [q.question.ko, q.question.en, ...q.options.flatMap((o) => [o.text.ko, o.text.en])]) assert.ok(typeof text === "string" && text.trim(), `${q.id}: 빈 글자`);
     }
   }
-  assert.equal(allQuestions.length, 51);
+  assert.equal(allQuestions.length, 52);
   const ids = allQuestions.map(({ q }) => q.id);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -117,7 +121,7 @@ test("id 유지: 12/2 이전 34문제의 id가 모두 남아 있고, 부스마�
 });
 
 test("문제 유형(12/2 PM 결정): 시설 이름 문제는 근거에 하는 일 · 주요 기능, 층 문제는 floor, 하는 일 문제는 does. 호실 번호는 어디에도 묻지 않음", () => {
-  for (const { buildingId, q } of allQuestions) {
+  for (const { buildingId, q } of ruleQuestions) {
     assert.ok([undefined, "floor", "does"].includes(q.kind), `${q.id}: kind '${q.kind}'`);
     const fields = q.basis.field.split(" · ");
     const office = officialOffices(buildingId).find((x) => x.name.ko === q.basis.office);
@@ -188,7 +192,7 @@ test("같은 시설을 다시 물을 때는 다른 내용으로(같은 유형이
 });
 
 test("정답은 그 건물 시설 안내(공식 출처 항목)에 글자 그대로 있고, 근거 항목 · 출처 키가 실제 데이터와 맞음", () => {
-  for (const { buildingId, q } of allQuestions) {
+  for (const { buildingId, q } of ruleQuestions) {
     const offices = officialOffices(buildingId);
     const answer = q.options[q.answer];
     assert.equal(answer.from, buildingId, `${q.id}: 정답은 그 건물 것이어야 함`);
@@ -222,7 +226,7 @@ test("정답은 그 건물 시설 안내(공식 출처 항목)에 글자 그대�
 });
 
 test("쉬움 · 보통 문제의 오답은 다른 건물의 실제 시설 안내 글자이고 문제 건물에는 없는 글자(하는 일 문제는 하는 일 글자). 층 문제만 예외로 같은 건물의 실제 층 값", () => {
-  for (const { buildingId, q } of allQuestions) {
+  for (const { buildingId, q } of ruleQuestions) {
     if (isHard(q)) continue;
     if (isFloorQuestion(q)) {
       // 층 문제: 보기 3개 모두 그 건물 시설 안내(공식 출처)에 실제로 있는 floor 값
@@ -259,7 +263,7 @@ test("쉬움 · 보통 문제의 오답은 다른 건물의 실제 시설 안내
 });
 
 test("어려움 문제(11/30 결정): 오답은 같은 건물의 실제 시설 · 호실이고, 정답이 둘이 되지 않음", () => {
-  for (const { buildingId, q } of allQuestions) {
+  for (const { buildingId, q } of ruleQuestions) {
     if (!isHard(q)) continue;
     assert.notEqual(q.kind, "floor", `${q.id}: 어려움 문제는 층 문제 형식을 쓰지 않음`);
     const answerOffice = officialOffices(buildingId).find((x) => x.name.ko === q.basis.office);
@@ -283,7 +287,7 @@ test("어려움 문제(11/30 결정): 오답은 같은 건물의 실제 시설 �
 });
 
 test("정답이 둘이 되지 않게(모든 문제): 오답 보기가 가리키는 시설은 문제의 따옴표 글귀를 하는 일 · 주요 기능에 갖고 있지 않음", () => {
-  for (const { q } of allQuestions) {
+  for (const { q } of ruleQuestions) {
     if (isFloorQuestion(q)) continue;
     const quoted = [...q.question.ko.matchAll(/'([^']+)'/g)].map((m) => m[1]);
     q.options.forEach((option, i) => {
@@ -294,7 +298,7 @@ test("정답이 둘이 되지 않게(모든 문제): 오답 보기가 가리키�
 });
 
 test("영어 보기는 시설 안내 화면과 같은 표기(영어 이름, 없으면 한국어 이름, 호실은 Room N, 층은 9F)", () => {
-  for (const { q } of allQuestions) {
+  for (const { q } of ruleQuestions) {
     if (isFloorQuestion(q)) {
       const ko = [...floorTexts(officialOffices(q.options[0].from), "ko")];
       const en = [...floorTexts(officialOffices(q.options[0].from), "en")];
@@ -319,7 +323,7 @@ test("영어 보기는 시설 안내 화면과 같은 표기(영어 이름, 없�
 });
 
 test("영어 문장 · 보기에 한글이 없음. 예외(12/2): 영어 이름이 없는 근거 시설을 문제에 적을 때만 팻말에서 찾을 수 있게 한국어 이름을 괄호로 붙임", () => {
-  for (const { buildingId, q } of allQuestions) {
+  for (const { buildingId, q } of ruleQuestions) {
     const office = officialOffices(buildingId).find((x) => x.name.ko === q.basis.office);
     const tag = `(${office.name.ko})`;
     // 괄호 이름은 층 · 하는 일 문제에서, 영어 이름이 없는 시설일 때만
@@ -435,4 +439,34 @@ test("다음 목적지는 표시 순서에서 아직 안 받은 첫 곳(받는 �
   assert.equal(nextRallyStop(["humanities", "library", "union", "main"]), null);
   assert.equal(rallyComplete(["library", "union", "main"]), false);
   assert.equal(rallyComplete(["humanities", "library", "union", "main"]), true);
+});
+
+test("예외 문제(12/2 개발팀 결정): union-18 하나만 시설 안내에 없는 이름을 오답으로 쓰고, 그 밖의 문제에는 그런 보기가 없음", () => {
+  assert.deepEqual(BRAND_EXCEPTION, BRAND_IDS);
+  // 예외가 아닌 문제의 보기는 모두 어느 건물의 것인지(from) 적혀 있음
+  for (const { q } of ruleQuestions) for (const option of q.options) assert.ok(STAMP_RALLY_IDS.includes(option.from), `${q.id}: 보기 "${option.text.ko}"의 from`);
+  const q = STAMP_RALLY_QUESTIONS.union.find((x) => x.id === "union-18");
+  assert.equal(q.level, "easy");
+  assert.equal(q.kind, undefined);
+  assert.equal(q.question.ko, "국제학사 1층에 있는 편의점은?");
+  assert.doesNotMatch(q.question.en, /[가-힣]/);
+  assert.deepEqual(q.options.map((o) => o.text.ko).sort(), ["CU", "GS25", "세븐일레븐"]);
+  assert.deepEqual(q.options.map((o) => o.text.en).sort(), ["7-Eleven", "CU", "GS25"]);
+  assert.deepEqual(q.basis, { office: "CU 편의점", field: "name", src: ["welfare", "lifeguide2026"] });
+  // 정답: 시설 안내 "CU 편의점"(1층)의 이름을 줄인 "CU". 출처 키는 그 줄과 같음
+  const office = officialOffices("union").find((x) => x.name.ko === q.basis.office);
+  assert.ok(office, "CU 편의점 줄이 없음");
+  const answer = q.options[q.answer];
+  assert.equal(answer.text.ko, "CU");
+  assert.equal(answer.from, "union");
+  assert.ok(office.name.ko.startsWith(answer.text.ko));
+  assert.ok(floorsOf(office).some((f) => floorLabel(f, "ko") === "1층"));
+  assert.deepEqual([...q.basis.src].sort(), [...officeSourceKeys(office)].sort());
+  // 오답: 시설 안내 어디에도 없는 이름(from 없음) — 캠퍼스에 실제로 있는 다른 편의점이면 정답이 둘이 될 수 있어 막음
+  const everyName = Object.values(BUILDING_INFO).flatMap((info) => allOffices(info.offices ?? []).map((x) => x.name.ko));
+  q.options.forEach((option, i) => {
+    if (i === q.answer) return;
+    assert.equal(option.from, null, option.text.ko);
+    assert.ok(!everyName.some((name) => name.includes(option.text.ko)), `오답 "${option.text.ko}"가 시설 안내에 있음`);
+  });
 });

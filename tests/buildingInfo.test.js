@@ -249,7 +249,7 @@ test("11/25 결정: 여행사 없음, 대학원 카페 HUFS동문커피, 오바�
   assert.equal(SOURCES[namu.extraSrc.hours].kind, "external");
   const obama = BUILDING_INFO.minerva.offices.find((office) => office.name.ko === "오바마홀");
   assert.equal(obama.floor, "B1 · B2");
-  assert.deepEqual(officeSourceKeys(obama).sort(), ["campus3d", "team1125"]);
+  assert.deepEqual(officeSourceKeys(obama).sort(), ["campus3d", "oisVenues", "team1125"]); // 12/2: 좌석 수 · 대관(oisVenues)
   const hall = BUILDING_INFO.humanities.offices.find((office) => office.name.ko === "대강당");
   assert.equal(hall.floor, "2F");
   // 11/30: 나무위키(외부 참고) → 공식 페이지(장애학생지원 > 주요시설 및 설비)
@@ -259,6 +259,7 @@ test("11/25 결정: 여행사 없음, 대학원 카페 HUFS동문커피, 오바�
 });
 
 // 11/30 랠리 4곳 시설 보강(종헌 승인): 새로 넣은 줄은 학교 공식 페이지 근거만, 전화 · 운영시간 · 이메일 없음
+const PHONE_1202 = { "진로취업 상담실": ["02-2173-2142"], 장비대출실: ["02-2173-2247"] };
 const NEW_1130 = {
   library: ["고시 연구실(603~608호)", "국립외교원시험 연구실", "임용고시 연구실", "행정고시 연구실(사민재)", "CPA시험 연구실(한림정)", "HUFS Pre-Law School(의향재)", "언론고시 연구실(데모스)", "무인반납기"],
   union: ["진로취업 상담실", "시너지플레이스"],
@@ -276,11 +277,15 @@ test("11/30 새 시설 줄: 출처는 hufs.ac.kr 하위 도메인, 전화 · 운
         assert.ok(SOURCES[key].url, `${name}: 출처 ${key}에 주소 없음(팀 확인은 새 줄의 근거로 쓰지 않음)`);
         assert.match(new URL(SOURCES[key].url).hostname, /(^|\.)hufs\.ac\.kr$/, `${name}: ${SOURCES[key].url}`);
       }
-      assert.equal(office.phone, null, `${name}: 새 줄에는 전화번호를 넣지 않음`);
+      // 12/2 정보 채우기: 이 두 줄만 전화안내(phone)의 번호를 덧붙임
+      if (PHONE_1202[name]) {
+        assert.deepEqual(office.phone, PHONE_1202[name], name);
+        assert.equal(office.extraSrc.phone, "phone", name);
+      } else assert.equal(office.phone, null, `${name}: 새 줄에는 전화번호를 넣지 않음`);
       assert.equal(office.hours, null, `${name}: 새 줄에는 운영시간을 넣지 않음`);
       assert.equal(office.checkedAt, "2026-11-30", `${name}: 확인일`);
       assert.ok(office.does.ko && office.does.en, `${name}: 하는 일 한국어 · 영어`);
-      const text = JSON.stringify({ ...office, children: undefined });
+      const text = JSON.stringify({ ...office, children: undefined, ...(PHONE_1202[name] ? { phone: undefined } : {}) });
       assert.doesNotMatch(text, /\d{3,4}-\d{4}|@|\d{1,2}:\d{2}|담당자|원$/, `${name}: 전화 · 이메일 · 시각 · 담당자`);
     }
   }
@@ -324,7 +329,11 @@ test("12/2 현장 확인: 원스톱 118호, 119호 문패 두 곳(창업인재�
   assert.match(dorm.hours.ko, /^주간 09:00~15:00\(점심 12:00~13:00\) · 야간 18:00~22:00 · 토 · 일요일 · 공휴일 근무 없음$/);
   assert.equal(dorm.extraSrc.hours, "team1202");
   const minerva = allOffices(BUILDING_INFO.minerva.offices);
-  assert.equal(minerva.find((x) => x.room === "B2-06호").name.ko, "PRESIDENT BARACK OBAMA MEETING ROOM");
+  // 12/2 정보 채우기(개발팀 결정): B2-06은 국제회의실과 같은 방. 영어 이름은 문패 표기 그대로, 학생자치기구 묶음 밖(오바마홀 옆 줄)
+  const meeting = minerva.find((x) => x.room === "B2-06호");
+  assert.deepEqual(meeting.name, { ko: "국제회의실", en: "PRESIDENT BARACK OBAMA MEETING ROOM" });
+  assert.equal(meeting.does.ko, "행사용 회의실");
+  assert.ok(BUILDING_INFO.minerva.offices.includes(meeting), "국제회의실은 묶음 안이 아니라 건물 줄");
   assert.equal(minerva.find((x) => x.name.ko === "오바마홀").floor, "B1 · B2");
   assert.equal(minerva.find((x) => x.room === "B1-06호").name.ko, "피스랩");
   assert.equal(minerva.some((x) => x.room === "B1-05호"), false, "B1-05 동아리연합회 공실은 넣지 않음");
@@ -420,4 +429,66 @@ test("12/2 본관: 종헌이 고른 새 줄 · 학장실 8곳 · 층마다 강�
     assert.equal(x.checkedAt, "2026-12-02", x.name.ko);
     if (x.does.ko !== "학과(부) 사무실" && x.name.ko !== "안내실") assert.equal(x.name.en, null, `${x.name.ko}: 영어 이름`);
   }
+});
+
+// 12/2 정보 채우기: 공식 자료로 확인한 전화 · 호실 · 좌석 수 · 하는 일만 덧붙임(대조표 docs/facility-sign-1202-check.md 9장)
+test("12/2 정보 채우기: 전화는 phone 칸 + extraSrc.phone 근거, 호실 2곳, 행사용 시설 좌석 수, 체력단련실 · 대학일자리플러스본부 하는 일", () => {
+  for (const key of ["ebook2026", "oisVenues", "hellohufsDorm", "orgChart"]) assert.match(new URL(SOURCES[key].url).hostname, /(^|\.)hufs\.ac\.kr$/, key);
+  const find = (id, name) => allOffices(BUILDING_INFO[id].offices).find((x) => x.name.ko === name);
+  // [건물, 이름, 전화, 전화 근거(extraSrc.phone이 없으면 그 줄의 src)]
+  const PHONES = [
+    ["union", "현장실습지원센터", "02-2173-2144, 2146", "ebook2026"],
+    ["union", "진로취업 상담실", "02-2173-2142", "phone"],
+    ["union", "채용상담실", "02-2173-2145", "phone"],
+    ["union", "서울캠퍼스타운 창업플랫폼", "02-2173-2396", "phone"],
+    ["union", "특수외국어교육진흥원운영팀", "02-2173-2843, 2846, 2585", "phone"],
+    ["union", "119학군단(ROTC)", "02-2173-2595", "phone"],
+    ["union", "외대교지", "02-2173-2775", "phone"],
+    ["cyber", "지식출판콘텐츠원", "02-2173-2492, 3984", "phone"],
+    ["cyber", "경영대학원 사무실", "02-2173-2399, 2408~9", "bizMba"],
+    ["main", "안내실", "02-2173-2618", "phone"],
+    ["main", "4층 안내실", "02-2173-2633", "phone"],
+    ["main", "장비대출실", "02-2173-2247", "phone"],
+    ["main", "학생상담센터 상담실", "02-2173-3572", "phone"],
+    ["main", "교육혁신원", "02-2173-2249", "iei"],
+    ["main", "재무회계팀", "02-2173-2184", "ebook2026"],
+    ["main", "FLEX센터 운영팀", "02-2173-2537", "flexSite"],
+    ["main", "영어대학장실", "02-2173-2261", "phone"],
+    ["main", "서양어대학장실", "02-2173-2276", "phone"],
+    ["main", "아시아언어문화대학장실", "02-2173-2291", "phone"],
+    ["main", "중국학대학장실", "02-2173-2412", "phone"],
+    ["main", "일본학대학장실", "02-2173-2413", "phone"],
+    ["main", "사범대학장실", "02-2173-2336", "phone"],
+    ["main", "AI융합대학 학장실", "02-2173-2682", "phone"],
+    ["main", "미네르바 교양대학 학장실", "02-2173-3237", "phone"],
+  ];
+  for (const [id, name, phone, src] of PHONES) {
+    const office = find(id, name);
+    assert.deepEqual(office.phone, [phone], name);
+    assert.equal(office.extraSrc?.phone ?? office.src, src, `${name}: 전화 근거`);
+  }
+  const academic = find("cyber", "학사종합지원센터");
+  assert.deepEqual(academic.phone, ["02-2173-2130", "02-2173-2189"]);
+  assert.ok(academic.extraSrc.phone.includes("ebook2026"));
+  // 호실(층은 그대로 2층)
+  for (const [name, room] of [["예비군연대", "243호"], ["보건실", "201호"]]) {
+    const office = find("union", name);
+    assert.equal(office.room, room, name);
+    assert.equal(office.floor, "2F", name);
+    assert.equal(office.extraSrc.room, "ebook2026", name);
+  }
+  // 행사용 시설 좌석 수 · 대관(oisVenues)
+  for (const [id, name, seats] of [["minerva", "국제회의실", "96석"], ["minerva", "오바마홀", "1,700석"], ["cyber", "사이버관 대강당", "404석"]]) {
+    const office = find(id, name);
+    assert.deepEqual(office.details.ko, [`${seats} · 유료 대관(총괄지원팀 접수)`], name);
+    assert.equal(office.extraSrc.details, "oisVenues", name);
+  }
+  const gym = find("union", "체력단련실");
+  assert.equal(gym.does.ko, "국제학사(기숙사) 입주생 전용 운동 공간");
+  assert.equal(gym.src, "hellohufsDorm");
+  assert.equal(gym.floor, "B1");
+  const jobs = find("cyber", "대학일자리플러스본부");
+  assert.equal(jobs.does.ko, "학생·인재개발처의 다른 이름(진로취업 · 현장실습 · 장학 · 학생상담 등)");
+  assert.equal(jobs.src, "orgChart");
+  assert.equal(jobs.room, "102-2호");
 });

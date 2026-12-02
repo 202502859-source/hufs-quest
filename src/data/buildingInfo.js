@@ -146,6 +146,11 @@ export const SOURCES = {
   team1202main: { title: "개발팀 현장 확인(2026-12-02): 본관 층별 안내판(개발팀 현장 촬영) · 개발팀 현장 정정", url: null },
   // 12/2 추가: 본관 새 줄의 하는 일 근거(2026-12-02 확인)
   flexSite: { title: "FLEX 센터 홈페이지 첫 화면(하단 위치: FLEX CENTER 본관 709호)", url: "https://flex.hufs.ac.kr/" },
+  // 12/2 추가(정보 채우기): 전화 · 호실 · 좌석 수 · 하는 일의 공식 근거(2026-12-02 확인)
+  ebook2026: { title: "2026학년도 신입생 대학생활 안내(서울캠퍼스) 2쪽 주요 문의처", url: "http://e-book.hufs.ac.kr/src/viewer/main.php?host=main&site=20260213_f_h1" },
+  oisVenues: { title: "정보처 > 행사용시설", url: "https://ois.hufs.ac.kr/ois/12357/subview.do" },
+  hellohufsDorm: { title: "Hello HUFS > Seoul Campus > Dormitories", url: "https://hellohufs.hufs.ac.kr/Campus-Life/Seoul-Campus/Dormitories" },
+  orgChart: { title: "기구표", url: "https://www.hufs.ac.kr/hufs/11113/subview.do" },
   hufsQna: { title: "대학 생활 > HUFS 문의 > 1:1 문의(문의 부서별 업무)", url: "https://www.hufs.ac.kr/hufs/11287/subview.do" },
   // 외부 참고: 종헌이 직접 준 주소만(학교 공식 사이트가 아님)
   oliveyoung: { title: "올리브영(외부 참고) > 매장 안내", url: "https://www.oliveyoung.co.kr/store/store/store-detail.do?strNo=B205", kind: "external" },
@@ -487,13 +492,25 @@ function deptOffices(buildingId) {
 const cyberSpace = (ko, room, doesKo, doesEn, extra = {}) => space(ko, room, doesKo, doesEn, { src: "team1202cyber", ...extra });
 const CYBER_1202 = [
   // 1층(대강당은 1 · 2층에 걸쳐 있음)
-  cyberSpace("사이버관 대강당", null, "대강당(시설대관 대상)", "Auditorium (available for rental)", { floor: "1F · 2F", src: "rental", extraSrc: { floor: "team1202cyber" } }),
+  cyberSpace("사이버관 대강당", null, "대강당(시설대관 대상)", "Auditorium (available for rental)", {
+    floor: "1F · 2F",
+    src: "rental",
+    details: L(["404석 · 유료 대관(총괄지원팀 접수)"], ["404 seats · paid rental (apply to the General Support Team)"]),
+    extraSrc: { floor: "team1202cyber", details: "oisVenues" },
+  }),
   cyberSpace("지식출판콘텐츠원", "101", "출판(편집 · 도서제작) · 카페 · 서점 운영 · 학교기념품", "Publishing, café and bookstore operations, and university souvenirs", {
     src: "phone",
+    phone: ["02-2173-2492, 3984"],
     extraSrc: { room: "team1202cyber" },
   }),
-  // [정정 · 추가] 하는 일을 적은 공식 페이지를 찾지 못함(길라잡이의 '대학일자리플러스센터'와 같은 조직인지 확인 전) → 공간 종류만
-  cyberSpace("대학일자리플러스본부", "102-2", "행정 부서 사무실", "Administrative office"),
+  // [정정 · 추가] 하는 일: 기구표(orgChart)에 학생·인재개발처의 다른 이름으로 적혀 있음(12/2 정보 채우기)
+  cyberSpace(
+    "대학일자리플러스본부",
+    "102-2",
+    "학생·인재개발처의 다른 이름(진로취업 · 현장실습 · 장학 · 학생상담 등)",
+    "Another name for the Office of Student and Talent Development (career services, internships, scholarships, student counseling and more)",
+    { src: "orgChart", extraSrc: { room: "team1202cyber" } }
+  ),
   // [정정 · 추가] 안내도에 호실 없음
   cyberSpace("창업멘토링실", null, "창업 멘토링 공간", "Startup mentoring room", { floor: "1F" }),
   // 2층 [정정]: 안내도의 "전자도서관"(호실 없음)의 정식 이름 = 문패(12/2 종헌 촬영). 하는 일을 적은 공식 페이지를 찾지 못해 공간 종류만
@@ -507,27 +524,31 @@ const CYBER_1202 = [
     extraSrc: { room: "team1202cyber" },
   }),
   // 경영대학원 홈페이지는 Full-time MBA · Global MBA 위치가 502호, 안내도는 512호 경영대학원 사무실(502호는 AACSB 자료실 · 세미나실) → 512호(종헌 확인)
-  cyberSpace("경영대학원 사무실", "512", "경영대학원(MBA) 행정 사무실", "Graduate School of Business (MBA) office", { extraSrc: { does: "bizMba" } }),
+  cyberSpace("경영대학원 사무실", "512", "경영대학원(MBA) 행정 사무실", "Graduate School of Business (MBA) office", {
+    phone: ["02-2173-2399, 2408~9"],
+    extraSrc: { does: "bizMba", phone: "bizMba" },
+  }),
   cyberSpace("강의실(514~515호)", null, "강의실", "Classrooms", { floor: "5F" }),
 ];
 // ── 12/2 본관 층별 안내판(종헌 촬영) · 종헌 현장 정정(team1202main)으로 넣은 공간 ──
 // 학부생이 자주 찾을 곳으로 종헌이 고른 목록만(이 밖의 방은 넣지 않음). 하는 일은 공식 페이지에서 찾은 것만, 못 찾으면 공간 종류만.
 const mainSpace = (ko, room, doesKo, doesEn, extra = {}) => space(ko, room, doesKo, doesEn, { src: "team1202main", ...extra });
+// 학장실 전화는 전화안내(phone). 미네르바 교양대학은 전화안내 표기가 '학부장'(12/2 정보 채우기)
 const DEAN = ["단과대학 학장실", "College dean's office"];
 const MAIN_1202 = [
   // 1층. 재무회계팀은 1:1 문의 페이지(hufsQna)에 "재무회계팀 — 등록, 분할등록"이 있어 넣음(입학팀 102 · 교무행정팀 112는 학생 대상 업무 근거가 없어 넣지 않음, 대조표 8장)
   mainSpace("융합전공 공용사무실", "114-2", "융합전공 공용 사무실", "Shared office for interdisciplinary majors"),
   mainSpace("윤강로 LAI/SSAI LAB", "117", "실습 공간(LAB)", "Lab"),
-  mainSpace("재무회계팀", "120", "등록 · 분할등록 문의", "Tuition payment and installment payment inquiries", { extraSrc: { does: "hufsQna" } }),
+  mainSpace("재무회계팀", "120", "등록 · 분할등록 문의", "Tuition payment and installment payment inquiries", { phone: ["02-2173-2184"], extraSrc: { does: "hufsQna", phone: "ebook2026" } }),
   mainSpace("강의실(115 · 118호)", null, "115호 윤덕병 강의실 · 118호 멀티미디어강의실", "Room 115 (named classroom) and Room 118 (multimedia classroom)", { floor: "1F" }),
   // 2층
-  mainSpace("일본학대학장실", "207", ...DEAN),
-  mainSpace("중국학대학장실", "209", ...DEAN),
+  mainSpace("일본학대학장실", "207", ...DEAN, { phone: ["02-2173-2413"], extraSrc: { phone: "phone" } }),
+  mainSpace("중국학대학장실", "209", ...DEAN, { phone: ["02-2173-2412"], extraSrc: { phone: "phone" } }),
   mainSpace("강의실(211 · 225호)", null, "211호 양인모 강의실 · 225호 전성철 강의실", "Rooms 211 and 225 (named classrooms)", { floor: "2F" }),
   // 3층. 교육혁신원 상담실: 교육혁신원(303호)의 상담 공간. 무엇을 상담하는지 306호와 이어 적은 공식 근거가 없어 공간 종류만
   mainSpace("교육혁신원 상담실", "306", "교육혁신원 상담 공간", "Counseling room of the Institute for Educational Innovation"),
-  mainSpace("아시아언어문화대학장실", "317", ...DEAN),
-  mainSpace("서양어대학장실", "327", ...DEAN),
+  mainSpace("아시아언어문화대학장실", "317", ...DEAN, { phone: ["02-2173-2291"], extraSrc: { phone: "phone" } }),
+  mainSpace("서양어대학장실", "327", ...DEAN, { phone: ["02-2173-2276"], extraSrc: { phone: "phone" } }),
   mainSpace(
     "강의실(328~330 · 333 · 338호)",
     null,
@@ -536,20 +557,27 @@ const MAIN_1202 = [
     { floor: "3F" }
   ),
   // 4층
-  mainSpace("영어대학장실", "401", ...DEAN),
-  mainSpace("사범대학장실", "405", ...DEAN),
-  mainSpace("AI융합대학 학장실", "412", ...DEAN),
+  mainSpace("영어대학장실", "401", ...DEAN, { phone: ["02-2173-2261"], extraSrc: { phone: "phone" } }),
+  mainSpace("사범대학장실", "405", ...DEAN, { phone: ["02-2173-2336"], extraSrc: { phone: "phone" } }),
+  mainSpace("AI융합대학 학장실", "412", ...DEAN, { phone: ["02-2173-2682"], extraSrc: { phone: "phone" } }),
   mainSpace("강의실(403 · 404 · 425 · 426호)", null, "403 · 425 · 426호 멀티미디어강의실, 404호 김종국 강의실", "Rooms 403, 425 and 426 (multimedia classrooms) and Room 404 (named classroom)", { floor: "4F" }),
   // 6층
   mainSpace("멀티미디어 강의실", "605", "강의실", "Classroom"),
   // 7층: FLEX 센터 위치는 FLEX 센터 홈페이지 "FLEX CENTER (본관 709호)"(flexSite). 졸업 외국어인증과 FLEX를 잇는 공식 문장은 찾지 못해 적지 않음
   mainSpace("FLEX평가실", "704", "FLEX 평가 공간", "FLEX test room"),
   mainSpace("FLEX평가실", "706", "FLEX 평가 공간", "FLEX test room"),
-  mainSpace("FLEX센터 운영팀", "709", "FLEX(Foreign Language EXamination) 외국어능력시험 운영", "Runs FLEX (Foreign Language EXamination)", { src: "flexSite", extraSrc: { room: ["flexSite", "team1202main"] } }),
+  mainSpace("FLEX센터 운영팀", "709", "FLEX(Foreign Language EXamination) 외국어능력시험 운영", "Runs FLEX (Foreign Language EXamination)", {
+    src: "flexSite",
+    phone: ["02-2173-2537"],
+    extraSrc: { room: ["flexSite", "team1202main"], phone: "flexSite" },
+  }),
   // 8층. 학생상담센터 상담실: 센터(국제학사 345호, counseling)의 본관 상담 공간. 하는 일은 센터 줄과 어긋나지 않게 공간 종류만
-  mainSpace("미네르바 교양대학 학장실", "807", ...DEAN),
+  mainSpace("미네르바 교양대학 학장실", "807", ...DEAN, { phone: ["02-2173-3237"], extraSrc: { phone: "phone" } }),
   mainSpace("멀티미디어 강의실", "809", "강의실", "Classroom"),
-  mainSpace("학생상담센터 상담실", "811", "학생상담센터 상담 공간(센터는 국제학사 345호)", "Student Counseling Center room (the center is in Room 345, International Dormitory)", { extraSrc: { does: "counseling" } }),
+  mainSpace("학생상담센터 상담실", "811", "학생상담센터 상담 공간(센터는 국제학사 345호)", "Student Counseling Center room (the center is in Room 345, International Dormitory)", {
+    phone: ["02-2173-3572"],
+    extraSrc: { does: "counseling", phone: "phone" },
+  }),
 ];
 // 도서관 6층 공공인재개발원 연구실(고시반) 한 줄. 전화 · 운영시간은 넣지 않습니다(11/30 규칙).
 const lab = (ko, room, doesKo, doesEn, en = null) => o(ko, en, null, room, doesKo, doesEn, "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 });
@@ -582,10 +610,16 @@ export const BUILDING_INFO = {
     },
     offices: [
       // 12/2: 호실 101호는 본관 층별 안내판(team1202main)
-      o("안내실", "Information desk", "1F", "101호", "건물 안내", "Building information", "health", { ...OFFICE, extraSrc: { room: "team1202main" }, checkedAt: ADDED_1202 }),
-      o("4층 안내실", "4th-floor information desk", "4F", null, "층 안내", "Floor information", "phone", OFFICE),
+      o("안내실", "Information desk", "1F", "101호", "건물 안내", "Building information", "health", {
+        ...OFFICE,
+        phone: ["02-2173-2618"],
+        extraSrc: { room: "team1202main", phone: "phone" },
+        checkedAt: ADDED_1202,
+      }),
+      o("4층 안내실", "4th-floor information desk", "4F", null, "층 안내", "Floor information", "phone", { ...OFFICE, phone: ["02-2173-2633"], checkedAt: ADDED_1202 }),
       o("교육혁신원", "Institute for Educational Innovation", null, "303호", "교육과정 개선 · 원격교육 지원", "Curriculum improvement and remote-learning support", "iei", {
         ...OFFICE,
+        phone: ["02-2173-2249"],
         details: L(
           [
             "IR센터: 대학 성과관리, 교육성과 분석 · 환류",
@@ -602,7 +636,7 @@ export const BUILDING_INFO = {
             "Education Support Team: online course setup and operation, lecture filming support",
           ]
         ),
-        extraSrc: "lifeguide2026",
+        extraSrc: { details: "lifeguide2026", phone: "iei" },
         checkedAt: ADDED,
       }),
       // 정보처 세 팀(정보지원팀 · 정보전략팀 · 정보시스템팀): 정보처 사이트(ois)의 서울캠퍼스 줄만 옮김(11/30 종헌). 전화는 팀 "업무총괄" 줄의 대표 번호 하나만, 업무별 내선은 넣지 않음.
@@ -655,6 +689,8 @@ export const BUILDING_INFO = {
       // 시설대관 페이지 "장비대출실에서는 행사, 수업관련 아래 품목을 대여할 수 있습니다 … 서 울 : 본관 443호"
       o("장비대출실", "Equipment loan room", null, "443호", "행사 · 수업용 장비 대여(프리젠터 · 마이크 · 포터블 앰프 · 케이블 등)", "Equipment loans for events and classes (presenters, microphones, portable amps, cables)", "rental", {
         ...OFFICE,
+        phone: ["02-2173-2247"],
+        extraSrc: { phone: "phone" },
         checkedAt: ADDED_1130,
       }),
       // 길라잡이 75쪽(PDF 39쪽) FLEX센터 시험소개 셋째 칸 "iBT-영어, 중국어 시험 … 시험장소 : 서울캠퍼스 본관 116호"(11/30 종헌이 쪽 이미지로 확인)
@@ -810,7 +846,7 @@ export const BUILDING_INFO = {
         extraSrc: "lifeguide2026",
         checkedAt: ADDED,
       }),
-      o("보건실", "Health room", "2F", null, "보건 진료", "Basic health care", "health", {
+      o("보건실", "Health room", "2F", "201호", "보건 진료", "Basic health care", "health", {
         ...OFFICE,
         phone: ["02-2173-2139"],
         details: L(
@@ -823,7 +859,7 @@ export const BUILDING_INFO = {
             "Student insurance and a rest room",
           ]
         ),
-        extraSrc: "lifeguide2026",
+        extraSrc: { phone: "lifeguide2026", details: "lifeguide2026", room: "ebook2026" },
         checkedAt: ADDED,
       }),
       // 영어: 1층 안내판 표기(12/2, team1202)
@@ -918,6 +954,8 @@ export const BUILDING_INFO = {
       }),
       o("현장실습지원센터", "Cooperative Education Center", "1F", "122호", "국내 · 해외 현장실습 운영", "Domestic and overseas internships", "lifeguide2026", {
         ...OFFICE,
+        phone: ["02-2173-2144, 2146"],
+        extraSrc: { phone: "ebook2026" },
         details: L(
           ["학기 중 · 방학 중 국내 현장실습 운영", "선발 학생 실습지원금 · 학점인정", "해외 현장실습 운영", "KOTRA 해외무역관 현장실습"],
           [
@@ -931,7 +969,11 @@ export const BUILDING_INFO = {
       }),
       // 119호 문패 두 곳(12/2, team1202). 예전 "창업인재양성센터"(길라잡이 119호) 줄을 문패 이름으로 바꿈.
       // 창업인재양성센터와 같은 조직인지 우리 자료로 확인하지 못해 주요 기능(길라잡이 창업교과목 · 창업캠프 등)은 옮기지 않았습니다.
-      space("서울캠퍼스타운 창업플랫폼", "119", "창업 공간(서울캠퍼스타운)", "Startup space (Seoul Campus Town)", { en: "Campustown Business Startup Platform" }),
+      space("서울캠퍼스타운 창업플랫폼", "119", "창업 공간(서울캠퍼스타운)", "Startup space (Seoul Campus Town)", {
+        en: "Campustown Business Startup Platform",
+        phone: ["02-2173-2396"],
+        extraSrc: { phone: "phone" },
+      }),
       space("글로벌창업지원단", "119", "창업 지원 조직", "Startup support organization", { en: "HUFS Startup Support Foundation" }),
       space("글로벌창업지원단장실", "114", "글로벌창업지원단장 사무실", "Office of the director of the HUFS Startup Support Foundation", { en: "Director of HUFS Startup Support Foundation" }),
       space("사회봉사센터", "101", "학생 · 인재개발처 소속 센터", "Center under the Office of Student and Talent Development", {
@@ -941,6 +983,8 @@ export const BUILDING_INFO = {
       }),
       space("특수외국어교육진흥원운영팀", "112", "특수외국어교육진흥원 운영 사무실", "Administrative office of the Center for Critical Foreign Languages Education", {
         en: "Management Team of Center for Critical Foreign Languages Education",
+        phone: ["02-2173-2843, 2846, 2585"],
+        extraSrc: { phone: "phone" },
       }),
       space("국제학사 사생자치회실", "117", "기숙사생 자치회 사무실", "Dormitory residents' council office"),
       // 123-1~5호(1층 안내판). AI면접실의 하는 일은 길라잡이 진로취업지원센터 서비스 글귀
@@ -951,7 +995,7 @@ export const BUILDING_INFO = {
           space("취업Dream룸", "123-1", ...KIND.career),
           space("AI면접실-2", "123-2", "모의면접 · 온라인면접 · 동영상 촬영(대실관리시스템)", "Mock and online interviews, video recording (book online)", { src: "lifeguide2026", extraSrc: { room: "team1202" } }),
           space("Job Cafe", "123-3", ...KIND.career),
-          space("채용상담실", "123-4", "채용 상담 공간", "Recruiting consultation room"),
+          space("채용상담실", "123-4", "채용 상담 공간", "Recruiting consultation room", { phone: ["02-2173-2145"], extraSrc: { phone: "phone" } }),
           space("AI면접실-1", "123-5", "모의면접 · 온라인면접 · 동영상 촬영(대실관리시스템)", "Mock and online interviews, video recording (book online)", { src: "lifeguide2026", extraSrc: { room: "team1202" } }),
         ].sort(byRoom),
       }),
@@ -995,7 +1039,12 @@ export const BUILDING_INFO = {
         checkedAt: ADDED_1202,
       }),
       // 길라잡이 33쪽(PDF 18쪽) "상담실 위치 : 국제학사 1층 122-1~6호"
-      o("진로취업 상담실", "Career counseling rooms", null, "122-1~6호", "1:1 진로 · 취업 상담", "One-on-one career and job counseling", "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 }),
+      o("진로취업 상담실", "Career counseling rooms", null, "122-1~6호", "1:1 진로 · 취업 상담", "One-on-one career and job counseling", "lifeguide2026", {
+        ...OFFICE,
+        phone: ["02-2173-2142"],
+        extraSrc: { phone: "phone" },
+        checkedAt: ADDED_1130,
+      }),
       // 시설대관 페이지 "스터디룸, 말하기 연습부스 등의 대여는 대관사이트에서 … 서 울 : … 국제학사 시너지플레이스(3층)"
       o("시너지플레이스", "Synergy Place", "3F", null, "스터디룸 · 말하기 연습부스(대관사이트에서 대여)", "Study rooms and speaking practice booths (book on the facility booking site)", "rental", { ...OFFICE, checkedAt: ADDED_1130 }),
       // ── 2층(2026-1 자치공간 현황 도면, team1202) ──
@@ -1005,13 +1054,14 @@ export const BUILDING_INFO = {
         floor: "2F",
         en: "ROTC (Reserve Officers' Training Corps)",
         src: "rotc",
-        extraSrc: { floor: "team1202" },
+        phone: ["02-2173-2595"],
+        extraSrc: { floor: "team1202", phone: "phone" },
       }),
-      space("예비군연대", null, "대학 직장예비군 편성 · 예비군 전입 신청 · 교육훈련 안내", "University reserve forces: registration and training guidance", {
+      space("예비군연대", "243", "대학 직장예비군 편성 · 예비군 전입 신청 · 교육훈련 안내", "University reserve forces: registration and training guidance", {
         floor: "2F",
         src: "reserve",
         phone: ["02-2173-2513, 2514"],
-        extraSrc: { floor: "team1202" },
+        extraSrc: { floor: "team1202", room: "ebook2026" },
       }),
       space("학생처장실", null, "학생처장 사무실", "Office of the dean of student affairs", { floor: "2F" }),
       group1202("college", "2F", [
@@ -1089,7 +1139,8 @@ export const BUILDING_INFO = {
         }),
         space("외대교지", "336", "학내언론(자치언론기구), 연 2회(여름 · 겨울) 정기호 발간", "Campus media (student-run magazine), two issues a year", {
           src: "hufsJournal",
-          extraSrc: { room: "team1202" },
+          phone: ["02-2173-2775"],
+          extraSrc: { room: "team1202", phone: "phone" },
         }),
         space("GSA", "337", ...KIND.self),
       ]),
@@ -1127,7 +1178,13 @@ export const BUILDING_INFO = {
         space("동아리연합회 세미나실", "452", ...KIND.seminar),
       ]),
       // ── 지하 1층 ──
-      space("체력단련실", null, "운동 공간(체력단련실)", "Fitness room", { floor: "B1", category: "amenity" }),
+      // 하는 일: Hello HUFS 기숙사 안내(hellohufsDorm), 층은 도면
+      space("체력단련실", null, "국제학사(기숙사) 입주생 전용 운동 공간", "Fitness room for International Dormitory residents only", {
+        floor: "B1",
+        category: "amenity",
+        src: "hellohufsDorm",
+        extraSrc: { floor: "team1202" },
+      }),
       ...clubRooms("union"),
     ],
     checkedAt: ADDED_1202,
@@ -1585,8 +1642,6 @@ export const BUILDING_INFO = {
       group1202("bodies", "B2", [
         space("동아리연합회 세미나실", "B2-02", ...KIND.seminar),
         space("동아리연합회 세미나실", "B2-04", ...KIND.seminar),
-        // 오바마홀(대강당)과 다른 공간(12/2 종헌 확인). 이름은 도면 표기 그대로
-        space("PRESIDENT BARACK OBAMA MEETING ROOM", "B2-06", ...KIND.meeting),
         space("문예갈래협의회 · 오디오필", "B2-14", ...KIND.self), // 도면 "문갈협 | 오디오필"
         // 공식 페이지(11174) "서울 : 지하캠퍼스 B2-15, B2-16 풍물패연습실"(한국외대풍물패연합회), 도면은 "특별기구 문예갈래협의회 풍물패 연습실"
         space("풍물패 연습실", "B2-15", "풍물패 연습 공간", "Pungmul (Korean percussion) practice room", { src: "pungmul" }),
@@ -1595,8 +1650,16 @@ export const BUILDING_INFO = {
       // 존재 · 이름: 공식 3D 복셀 캠퍼스. 층(B1 · B2) · 용도(대강당): 11/25 종헌 확인
       o("오바마홀", "Obama Hall", "B1 · B2", null, "대강당", "Auditorium", "campus3d", {
         ...OFFICE,
-        extraSrc: { floor: "team1125", does: "team1125" },
-        checkedAt: ADDED_1125,
+        details: L(["1,700석 · 유료 대관(총괄지원팀 접수)"], ["1,700 seats · paid rental (apply to the General Support Team)"]),
+        extraSrc: { floor: "team1125", does: "team1125", details: "oisVenues" },
+        checkedAt: ADDED_1202,
+      }),
+      // B2-06: 도면 · 문패의 "PRESIDENT BARACK OBAMA MEETING ROOM"은 국제회의실과 같은 방(12/2 개발팀 결정). 오바마홀(대강당)과는 다른 공간.
+      // 영어 이름은 문패 표기 그대로, 좌석 수 · 대관은 정보처 행사용시설(oisVenues)
+      space("국제회의실", "B2-06", "행사용 회의실", "Meeting room for events", {
+        en: "PRESIDENT BARACK OBAMA MEETING ROOM",
+        details: L(["96석 · 유료 대관(총괄지원팀 접수)"], ["96 seats · paid rental (apply to the General Support Team)"]),
+        extraSrc: { name: "team1202", details: "oisVenues" },
       }),
     ],
     checkedAt: ADDED_1202,
@@ -1614,7 +1677,7 @@ export const BUILDING_INFO = {
       ...CYBER_1202,
       o("학사종합지원센터", "Academic Support Center", null, "105호", "학사 · 학적 업무(수강 · 휴복학 · 졸업 등)", "Academic records, registration, leave and graduation", "academic", {
         ...OFFICE,
-        phone: ["02-2173-2130"],
+        phone: ["02-2173-2130", "02-2173-2189"], // 2189는 종합안내(ebook2026 2쪽)
         details: L(
           [
             "수강신청 · 강의개설 · 성적처리 · 계절학기",
@@ -1631,7 +1694,7 @@ export const BUILDING_INFO = {
             "Foreign language certificate submission, absence notes and teacher training",
           ]
         ),
-        extraSrc: "lifeguide2026",
+        extraSrc: { phone: ["lifeguide2026", "ebook2026"], details: "lifeguide2026" },
         checkedAt: ADDED,
       }),
       o("올리브영", "Olive Young", "1F", null, "헬스 · 뷰티 제품", "Health and beauty", "welfare", {
