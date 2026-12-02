@@ -4,7 +4,7 @@
  * - 찍힌 도장: 빨간 인주 원 + 안쪽 건물 약칭, 약간 기울어진 각도, 가장자리에 인주가 번진 작은 점 몇 개
  * - 찍힐 때(animate): 위에서 살짝 크게(1.3배) 내려와 꾹 눌리고(0.25초) 아주 짧게 흔들립니다.
  */
-import { FONT } from "./widgets.js";
+import { PIXEL_FONT } from "./theme.js"; // 도장 글자는 도장 그림의 일부라 도트 글꼴 그대로(12/3 화면 스타일 변경에서 제외)
 
 const INK = 0xd93f3f;
 const INK_TEXT = "#d93f3f";
@@ -65,7 +65,7 @@ export function addStampMark(scene, x, y, radius, label, { animate = false, seed
   }
   const mark = stampText(label, radius);
   const text = scene.add
-    .text(0, 0, mark.text, { fontFamily: FONT, fontSize: `${mark.size}px`, color: INK_TEXT, align: "center", lineSpacing: -1 })
+    .text(0, 0, mark.text, { fontFamily: PIXEL_FONT, fontSize: `${mark.size}px`, color: INK_TEXT, align: "center", lineSpacing: -1 })
     .setOrigin(0.5);
   container.add([g, text]);
   container.setAngle(angle);

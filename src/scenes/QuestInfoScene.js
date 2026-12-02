@@ -41,7 +41,7 @@ export class QuestInfoScene extends Phaser.Scene {
     const right = BOX.x + BOX.w - 28;
     addButton(this, right - 120, buttonY, 120, 42, t("questClose"), () => this.closeInfo(), { size: 16, border: COLOR.line });
     if (quest.minigame && !locked) {
-      addButton(this, right - 268, buttonY, 140, 42, t("questStart"), () => this.startMinigame(), { size: 16, color: "#f2c94c" });
+      addButton(this, right - 268, buttonY, 140, 42, t("questStart"), () => this.startMinigame(), { size: 16, primary: true });
     }
 
     this.input.keyboard.on("keydown-ESC", () => this.closeInfo());

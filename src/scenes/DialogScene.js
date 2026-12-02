@@ -24,6 +24,9 @@ const MAX_TITLE = 38;
 const AI_LOOK = "npc-4";
 
 // 게임 화면과 따로 그려서 카메라 확대의 영향을 받지 않는 대화창과 AI 답변 패널입니다.
+// 대화창 · 답변 창은 어두운 막 없이 맵 위에 바로 떠서, 긴 글 뒤로 맵 이름표가 비치지 않게 다른 창(92%)보다 조금 더 짙게 칠합니다(12/3).
+const READ_ALPHA = 0.97;
+
 export class DialogScene extends Phaser.Scene {
   constructor() {
     super("Dialog");
@@ -37,7 +40,7 @@ export class DialogScene extends Phaser.Scene {
     // 일반 대화창(대사를 한 줄씩 넘기는 창)입니다. 지금은 건물 NPC를 없애 쓰지 않지만, 이후 이벤트 대사용으로 남겨 둡니다.
     this.nameTabGraphics = this.add.graphics();
     this.boxGraphics = this.add.graphics();
-    drawPanel(this.boxGraphics, BOX.x, BOX.y, BOX.w, BOX.h);
+    drawPanel(this.boxGraphics, BOX.x, BOX.y, BOX.w, BOX.h, { fillAlpha: READ_ALPHA });
     this.nameText = this.add.text(NAME_TAB.x + 16, NAME_TAB.y + 8, "", { fontFamily: FONT, fontSize: "20px", color: "#f2c94c" });
     this.bodyText = this.add.text(BOX.x + 28, BOX.y + 22, "", { fontFamily: FONT, fontSize: "24px", color: "#ffffff", lineSpacing: 10 });
     this.nextMark = this.add
@@ -181,7 +184,7 @@ export class DialogScene extends Phaser.Scene {
       return o;
     };
     const panel = add(this.add.graphics());
-    drawPanel(panel, ANSWER_BOX.x, ANSWER_BOX.y, ANSWER_BOX.w, ANSWER_BOX.h);
+    drawPanel(panel, ANSWER_BOX.x, ANSWER_BOX.y, ANSWER_BOX.w, ANSWER_BOX.h, { fillAlpha: READ_ALPHA });
     const tabText = add(this.add.text(ANSWER_TAB.x + 16, ANSWER_TAB.y + 8, t("aiName"), { fontFamily: FONT, fontSize: "20px", color: "#f2c94c" }));
     const tab = add(this.add.graphics());
     drawPanel(tab, ANSWER_TAB.x, ANSWER_TAB.y, tabText.width + 32, ANSWER_TAB.h);

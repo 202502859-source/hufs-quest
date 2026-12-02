@@ -1,3 +1,4 @@
+import { PIXEL_FONT_SMALL } from "../ui/theme.js";
 import Phaser from "phaser";
 import { MAP_BASE_DATE, OFFICIAL_MAP_URL } from "../data/buildingInfo.js";
 import { WORLD } from "../data/world.js";
@@ -78,7 +79,7 @@ export class MapScene extends Phaser.Scene {
       backgroundColor: "#10182a",
       padding: { x: 2, y: 1 },
       align: "center",
-      fontFamily: "Galmuri9, sans-serif",
+      fontFamily: PIXEL_FONT_SMALL, // 10px 글자라 도트 글꼴 유지(12/3)
       wordWrap: { width: Math.max(place.labelWidth * this.perWorld - 2, MIN_LABEL_WIDTH), useAdvancedWrap: true },
     }).setOrigin(0.5);
   }
