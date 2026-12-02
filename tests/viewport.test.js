@@ -78,3 +78,26 @@ test("입력칸에 포커스가 있으면(휴대폰 키보드) 크기를 바꾸�
   assert.deepEqual(game.calls, []);
   document.activeElement = null;
 });
+
+test("12/2 휴대폰: 보이는 크기는 visualViewport 기준(확대한 상태는 되돌려 셈), 없으면 window", async () => {
+  const { visibleSize } = await import("../src/viewport.js");
+  assert.deepEqual(visibleSize({ innerWidth: 844, innerHeight: 390 }), { width: 844, height: 390 });
+  assert.deepEqual(visibleSize({ innerWidth: 844, innerHeight: 390, visualViewport: { width: 844, height: 340, scale: 1 } }), { width: 844, height: 340 }, "사파리 탭 막대만큼 낮음");
+  assert.deepEqual(visibleSize({ innerWidth: 844, innerHeight: 390, visualViewport: { width: 422, height: 170, scale: 2 } }), { width: 844, height: 340 });
+  assert.deepEqual(visibleSize({ innerWidth: 800, innerHeight: 400, visualViewport: { width: 0, height: 0 } }), { width: 800, height: 400 });
+});
+
+test("12/2 freezeViewport: 켜 둔 동안은 크기를 바꾸지 않고, 끄면 바로 다시 맞춤", async () => {
+  const { freezeViewport } = await import("../src/viewport.js");
+  const game = fakeGame();
+  setupViewport(game);
+  freezeViewport(true);
+  game.calls.length = 0;
+  window.innerWidth = 1500;
+  window.innerHeight = 800;
+  listeners.window.resize();
+  assert.deepEqual(game.calls, [], "고정 중에는 아무것도 안 함");
+  freezeViewport(false);
+  assert.ok(game.calls.indexOf("getParentBounds") >= 0 && game.calls.indexOf("getParentBounds") < game.calls.indexOf("refresh"), "풀면 #180 순서대로 다시 맞춤");
+  assert.deepEqual(game.scale.fitted, { width: 1500, height: 800 });
+});
