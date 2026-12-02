@@ -416,7 +416,12 @@ for (const [i, c] of CASES.entries()) {
 
   let r;
   try {
-    r = await ask(c.q, c.lang || "ko");
+    // (12/01 추가) 요청이 AbortSignal과 상관없이 멈추는 경우(20:58 · 17:11 두 번 발생) 35초 뒤 시간 초과로 넘어갑니다. 채점은 그대로.
+    let hardTimer;
+    r = await Promise.race([
+      ask(c.q, c.lang || "ko"),
+      new Promise((_, reject) => { hardTimer = setTimeout(() => reject(new Error("hard timeout 35s")), 35000); }),
+    ]).finally(() => clearTimeout(hardTimer));
   } catch (err) {
     r = { status: 0, ms: 0, answer: `오류: ${err.message}` };
   }

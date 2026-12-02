@@ -6,7 +6,7 @@
 //   node --env-file=<.env> scripts/eval-repeat.mjs \
 //     --target live=https://hufs-quest.vercel.app --target preview=https://<Preview 주소> \
 //     [--rounds 3] [--suite all] [--variant-rounds 1 --variants-script <eval-variants.mjs 경로> --variants-from <기준 결과>.json]
-//     [--expect-rpc live=match_chunks --expect-rpc preview=match_chunks_next] [--only suite|variants] [--stop-at 09:00] [--dry-run]
+//     [--expect-rpc live=match_chunks --expect-rpc preview=match_chunks_next] [--only suite|variants] [--stop-at 09:00] [--round-timeout-min 30] [--dry-run]
 // 결과: .local/eval-repeat/<시각>/ (원자료 · rounds.json · summary.md). 커밋하지 않습니다.
 // eval은 한 번에 한 명만 돌립니다(실서비스 · Preview를 동시에 돌리지 않음). 이 스크립트도 회차를 하나씩 순서대로 돌립니다.
 // eval 토큰(ASK_EVAL_TOKEN)은 환경 변수에서만 읽고 출력하지 않습니다. 숨긴 문항 옵션(--hidden-file)은 받지 않습니다.
@@ -45,6 +45,9 @@ const variantsFrom = all("--variants-from");
 const only = one("--only");
 const stopAt = one("--stop-at"); // "HH:MM"(한국 시각). 이 시각이 지나면 새 회차를 시작하지 않습니다.
 const dryRun = args.includes("--dry-run");
+// (12/01 추가) 회차 감시: eval.mjs가 이 시간(분)을 넘기면 강제 종료(16~17시 하이브리드 live-r3 45분 멈춤 대응).
+const roundTimeoutMin = Number(one("--round-timeout-min", 30));
+if (!(roundTimeoutMin > 0)) throw new Error("--round-timeout-min은 0보다 큰 숫자(분)");
 if (!Number.isInteger(rounds) || rounds < 1) throw new Error("--rounds는 1 이상의 정수");
 if (!Number.isInteger(variantRounds) || variantRounds < 0) throw new Error("--variant-rounds는 0 이상의 정수");
 if (only && !["suite", "variants"].includes(only)) throw new Error("--only suite|variants");
@@ -73,6 +76,7 @@ const plan = [
 ];
 console.log(`반복 평가 ${kst()} · 결과 ${OUT}`);
 for (const t of targets) console.log(`  ${t.name}: ${t.base} (예상 rpc ${t.rpc})`);
+console.log(`  회차 감시 ${roundTimeoutMin}분`);
 console.log(`  순서: ${plan.map((p) => `${p.kind === "variants" ? "V" : ""}${p.target}${p.round}`).join(" ")}${stopAt ? ` · ${stopAt} 이후 새 회차 시작 안 함` : ""}`);
 // 실제 공개 문항 목록을 네트워크 호출 없이 확보.
 const manifestRun = spawnSync(
@@ -178,9 +182,16 @@ function run(cmd, cmdArgs, { cwd, env, log }) {
   return new Promise((resolve) => {
     const child = spawn(cmd, cmdArgs, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
     const chunks = [];
+    const watchdog = setTimeout(() => {
+      chunks.push(Buffer.from(`
+[감시] ${roundTimeoutMin}분 초과로 강제 종료
+`));
+      child.kill();
+    }, roundTimeoutMin * 60e3);
     child.stdout.on("data", (d) => chunks.push(d));
     child.stderr.on("data", (d) => chunks.push(d));
     child.on("close", async (code) => {
+      clearTimeout(watchdog);
       await writeFile(log, Buffer.concat(chunks));
       resolve(code);
     });
