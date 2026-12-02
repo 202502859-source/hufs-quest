@@ -1,6 +1,6 @@
 /*
  * 캠퍼스 맵 새 그림체(B방식)의 건물 외관. 그리기는 campusV2PaintB.js가 하고, 여기는 "어느 건물을 몇 px 높이로, 벽 · 지붕을 어떤 무늬로"만 정합니다.
- * 기준: docs/GRAPHICS.md 14장. 참고 사진은 보기만 하고 새로 그렸습니다. 사진이 없는 건물(교수회관 · 교수연구동 · 출판부)은 공통 무늬입니다.
+ * 기준: docs/GRAPHICS.md 14장. 참고 사진은 보기만 하고 새로 그렸습니다. 사진이 없는 건물(교수회관 · 교수연구동)은 공통 무늬입니다. (출판부는 12/2 18차에 신관이 됨 — 맵 데이터의 칸 id는 그대로 "press")
  *
  * B_BUILDINGS[건물 id] = { h(벽 높이 px) 또는 parts[{ h, tower, facade, roof }](다각형마다), facade(벽 무늬), roof(지붕 색), canopy(문 처마 색) }
  *   - 벽 높이는 그리는 쪽에서 그 덩어리 화면 높이의 45%로 자릅니다(campusV2PaintB.js wallHeightOf).
@@ -10,7 +10,11 @@
  */
 
 import { toWorld } from "../data/campusV2.js";
-import { MINERVA_ENTRANCE_M } from "../data/campusV2Data.js";
+import { BUILDINGS_M, MINERVA_ENTRANCE_M } from "../data/campusV2Data.js";
+
+// 신관 치수(px): 꼭대기 높이(본관 탑 124px보다 조금 높게 = 캠퍼스에서 가장 높음) · 기단 · 로비 꼭대기 · 캔틸레버 밑 그늘 · 층 높이 · 무늬 층 수 · 코어 폭 · 바깥 계단 폭 · 로비 문 높이
+export const NEWHALL = { top: 132, base: 14, lobbyTop: 37, soffit: 3, floor: 6, floors: 15, patternFloors: 4, core: 6, stairW: 17, doorH: 11 };
+const NEWHALL_POLY_M = BUILDINGS_M.find((b) => b.id === "press").b.polys[0];
 
 // 창문 격자 벽: 아래부터 받침 → 층(floorH px)마다 [창 줄 + 층 선] → 처마 그늘 · 처마.
 // lower: 아래 몇 개 층을 다른 재질(분홍 화강암 · 유리)로. ribbon: 창이 가로로 이어지는 띠창(기둥만 period마다).
@@ -215,14 +219,120 @@ export const B_BUILDINGS = {
     canopy: "portico",
     facade: grid({ ...WHITE, floorH: 6, period: 7, w0: 2, w1: 4, lower: PINK_LOWER(1) }),
     parts: [{ h: 28, roof: ROOF.gray }, { h: 28, roof: ROOF.white }, { h: 22, roof: ROOF.gray }],
+    // 12/2 18차 손질: 원통 · 막대 · 연결부 사이에 갇힌 작은 잔디 틈을 연결부 지붕으로 메움(그림만 — 재질 · 걷기 판정은 그대로, 세 건물에 둘러싸여 닿을 수 없는 자리)
+    fillGaps: ROOF.gray,
   },
   // 일반대학원 — 아래층 분홍 화강암 + 위층 회색, 처마 지붕(사진 11-CHECK-field-side-building-entrance-winter)
-  grad: { h: 28, roof: ROOF.green, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(1) }) },
+  //   12/2 18차 손질(종헌): 신관에 아래쪽 벽이 가려 납작한 초록 판처럼 보이던 지붕을 — 둘레의 두꺼운 회백색 화강석 격자 틀(위성 사진의 흰 테두리 ·
+  //   사진 속 맨 위층의 열린 격자 틀) + 잔디와 다른 짙은 녹색 방수 바닥(줄눈 · 배수구) + 옥상 설비 3개로(gradRoof). 그림만
+  grad: { h: 28, roof: { ...ROOF.green, art: gradRoof }, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(1) }) },
   // 사진이 없는 건물: 공통 무늬(지붕 색은 항공사진 기준)
   club: { h: 28, roof: ROOF.green, facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4 }) },
   faculty: { h: 28, roof: ROOF.gray, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4 }) },
-  press: { h: 16, roof: ROOF.gray, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4 }) },
+  // 신관(12/2 18차, 종헌 사진 19-newhall-01~11-own) — 출판부 자리에 선 신축 유리 타워. 캠퍼스에서 가장 높은 건물이라 본관 탑처럼
+  //   "벽 높이 ≤ 45%" 규칙의 예외이고, 건물 전체를 별도 이미지(sprite)로 올려 뒤쪽(골목)에 선 캐릭터가 가려집니다(깊이 = 건물 밑변 y).
+  //   바닥 그림에는 낮은 받침(4px)만 칠합니다. 화면에 보이는 벽은 아래쪽 면(큰길 쪽) 하나이고, 정문은 왼쪽 면(운동장 · 진입광장 쪽)입니다.
+  newhall: {
+    h: 4, roof: ROOF.gray, facade: () => "nhBronze",
+    raised: [{ polyM: NEWHALL_POLY_M, base: 0, top: NEWHALL.top, facade: newhallWall, roof: { base: "nhCore", rim: "nhBand", speck: "nhCoreShade", eave: "nhBand" }, tower: true, sprite: "newhall", shadow: { dir: [0.15, -1], len: 220, fade: 30, onto: ["grad"] }, roofUnits: true }],
+  },
 };
+
+// ── 일반대학원 지붕(12/2 18차 손질). 지붕 둘레에서 안쪽으로 d px(1 = 가장자리 줄), s = 가장자리를 따라가는 자리. 색 이름 또는 null(기본 지붕)
+// 바깥 화강석 틀(밝은 윗면 1 · 틀 2 · 안쪽 그늘 1) → 열린 격자 칸 5px(칸마다 9px 간격의 2px 가로대, 칸 안 위 · 왼쪽 그늘) → 안쪽 틀 2 → 방수 바닥
+export const GRAD_ROOF = { outer: 5, cells: 5, inner: 2, period: 9, beam: 2, joint: [16, 19], drains: [[16, 16], [56, 16], [16, 150], [56, 150]], units: [[22, 28, 13, 8, "box"], [41, 64, 11, 11, "fan"], [20, 104, 30, 5, "duct"]], sideBand: 0 };
+function gradRoof({ d, s, rx, ry, hash }) {
+  const G = GRAD_ROOF, cellEnd = G.outer + G.cells, innerEnd = cellEnd + G.inner;
+  if (d <= 1) return null; // 맨 가장자리 줄은 기본(진한 윤곽)
+  // (선택, 지금은 끔 sideBand: 0) 운동장 쪽 긴 가장자리의 옆면 띠: 베이지 + 분홍 화강석 기둥 줄
+  if (G.sideBand && rx <= G.sideBand) return rx === G.sideBand ? "beigeShade" : ry % 7 < 2 ? "pinkStone" : "beige";
+  if (d === 2) return "gdFrameLight";
+  if (d < G.outer) return "gdFrame";
+  if (d === G.outer) return "gdFrameShade";
+  if (d <= cellEnd) {
+    const m = ((s % G.period) + G.period) % G.period;
+    if (m < G.beam) return m === 0 ? "gdFrame" : "gdFrameShade"; // 가로대(밝은 면 + 그늘)
+    return d === G.outer + 1 || m === G.beam ? "gdCellDeep" : "gdCell"; // 칸 속: 바깥 틀 · 앞 가로대 쪽 1px 깊은 그늘
+  }
+  if (d <= innerEnd) return d === cellEnd + 1 ? "gdFrame" : "gdFrameShade";
+  // 방수 바닥: 설비 · 배수구 · 줄눈
+  for (const [ux, uy, uw, uh, kind] of G.units) {
+    if (rx >= ux && rx < ux + uw && ry >= uy && ry < uy + uh) {
+      if (kind === "fan") { const r = Math.hypot(rx - ux - (uw - 1) / 2, ry - uy - (uh - 1) / 2); return rx === ux + uw - 1 || ry === uy + uh - 1 ? "gdUnitSide" : r < 2 ? "gdUnitTop" : r < 4.2 ? "gdFan" : "gdUnit"; }
+      if (kind === "duct") return ry === uy ? "gdUnitTop" : ry === uy + uh - 1 ? "gdUnitSide" : (rx - ux) % 6 === 5 ? "gdUnitSide" : "gdUnit";
+      return ry === uy ? "gdUnitTop" : rx === ux + uw - 1 || ry === uy + uh - 1 ? "gdUnitSide" : (rx - ux) % 4 === 3 && ry > uy + 1 ? "gdUnitSide" : "gdUnit";
+    }
+    if ((rx === ux + uw && ry > uy && ry <= uy + uh) || (ry === uy + uh && rx > ux && rx <= ux + uw)) return "gdMembraneLine"; // 설비 그림자(오른쪽 · 아래 1px)
+  }
+  for (const [dx, dy] of G.drains) { const r = Math.max(Math.abs(rx - dx), Math.abs(ry - dy)); if (r <= 1) return r === 0 ? "gdDrain" : "gdDrainRim"; }
+  if (ry % G.joint[0] === 0 || rx % G.joint[1] === 0) return "gdMembraneLine";
+  return hash(rx, ry) < 0.05 ? "gdMembraneLight" : "gdMembrane";
+}
+
+// ── 신관 벽(화면 아래쪽 면, 폭 72px × 높이 132px). u = 벽 왼쪽 끝에서 오른쪽으로 몇 px, v = 바닥에서 위로 몇 px
+// 아래부터: 회갈색 금속 패널 기단(+ 오른쪽에 철제 바깥 계단 · 빨간 기둥) → 안으로 들어간 유리 로비 2개 층(아래 = 흰 틀 세로 접이식 유리문 줄, 위 = 큰 유리)
+//   → 캔틸레버 밑 그늘 → 튀어나온 윗덩어리(청록 유리 커튼월 가는 격자, 아래쪽 4개 층은 삼각 · 빗금 기하 무늬) → 꼭대기 띠. 왼쪽 끝 6px는 뒤쪽 회색 코어 탑.
+function newhallWall({ x, v, H, cx, half, hash }) {
+  const N = NEWHALL, u = x - (cx - half), W = half * 2;
+  if (v >= H - 1) return "nhBand";
+  // 정문(왼쪽 면 — 운동장 · 진입광장 쪽): 벽 왼쪽 끝에 흰 틀 유리문 + 작은 처마로 표시(문 자리 = 건물 밑변에서 18px 위)
+  if (u <= 8 && v >= N.base && v <= N.base + 13) {
+    const k = v - N.base;
+    if (k >= 12) return k === 13 ? "nhFrame" : "nhSoffit";
+    if (u === 0 || u === 8 || k === 11) return "nhFrame";
+    return u === 4 ? "doorGap" : k === 10 ? "nhLobby" : "doorGlass";
+  }
+  // 뒤쪽 코어 탑(창 없는 회색 콘크리트): 왼쪽 끝, 유리 몸통보다 조금 높음
+  if (u < N.core) return v < N.base ? (u === N.core - 1 ? "nhBronzeDark" : "nhBronze") : u === N.core - 1 ? "nhCoreShade" : v % 11 === 10 ? "nhCoreShade" : "nhCore";
+  if (v < N.base) {
+    // 기단: 금속 패널(세로 이음 9px · 가로 이음 1줄) + 작은 문 + 오른쪽 철제 계단
+    const s = W - 1 - u; // 오른쪽 끝에서 몇 px
+    if (s < N.stairW) {
+      // 철제 바깥 계단: 지그재그 디딤판 2단 + 난간 + 빨간 기둥
+      if (s === 2 || s === N.stairW - 3) return v < N.base - 1 ? "nhRed" : "nhSteel";
+      const t = v < 7 ? v : v - 7, run = v < 7 ? s - 3 : N.stairW - 4 - s; // 아래 단은 오른쪽 위로, 위 단은 왼쪽 위로
+      if (run === t * 2 || run === t * 2 + 1) return "nhSteelLight";
+      if (run === t * 2 - 2 || run === t * 2 - 1) return "nhSteel";
+      if (v === 7 || v === N.base - 1) return "nhSteel";
+      return "nhBronzeDark";
+    }
+    if (v === 0) return "nhBronzeDark";
+    if (u >= N.core + 8 && u <= N.core + 12 && v <= 8) return u === N.core + 10 ? "nhBronzeDark" : v === 8 ? "nhBronzeLight" : "doorGlass"; // 기단의 작은 철문
+    if (v === N.base - 1) return "nhBronzeLight";
+    if ((u - N.core) % 9 === 0 || v === 7) return "nhBronzeDark";
+    return hash(Math.floor((u - N.core) / 9), Math.floor(v / 7) + 3) > 0.7 ? "nhBronzeLight" : "nhBronze";
+  }
+  if (v < N.lobbyTop) {
+    // 들어간 유리 로비: 양옆 3px는 그늘(들어간 깊이), 아래층 = 흰 틀 접이식 유리문 줄, 위층 = 큰 유리 + 가는 틀
+    const k = v - N.base, inset = u < N.core + 3 || u >= W - 3;
+    if (inset) return "nhSoffit";
+    if (k === 0) return "nhFrame";
+    if (k < N.doorH) return (u - N.core) % 3 === 0 ? "nhFrame" : k === N.doorH - 1 ? "nhFrame" : hash(Math.floor((u - N.core) / 3), 2) > 0.6 ? "nhLobby" : "nhLobbyDark";
+    if (k === N.doorH) return "nhFrame";
+    if ((u - N.core) % 8 === 0) return "nhFrame";
+    return (u + k) % 13 === 0 ? "nhShine" : k > N.lobbyTop - N.base - 4 ? "nhLobbyDark" : "nhLobby";
+  }
+  if (v < N.lobbyTop + N.soffit) return v === N.lobbyTop + N.soffit - 1 ? "nhSoffitEdge" : "nhSoffit"; // 캔틸레버 밑면 그늘 + 윗덩어리 아래 가장자리
+  // 윗덩어리: 유리 커튼월
+  const k = v - N.lobbyTop - N.soffit, floor = Math.floor(k / N.floor), fv = k % N.floor, g = u - N.core;
+  if (v >= H - 4) return v === H - 4 ? "nhGlassDeep" : "nhMullion"; // 꼭대기 띠
+  if (u === W - 1) return "nhGlassDeep";
+  if (fv === N.floor - 1) return "nhMullion"; // 층 띠
+  if (g % 4 === 0) return floor < N.patternFloors ? "nhGlassDark" : "nhMullion"; // 세로 멀리온
+  if (floor < N.patternFloors) {
+    // 삼각 · 빗금 기하 무늬: 12px 폭 삼각형이 층마다 엇갈림
+    const p = (((g + floor * 6) % 12) + 12) % 12, tri = p < 6 ? p : 11 - p;
+    if (tri === fv || tri === fv + 1) return "nhShine";
+    return tri > fv ? "nhPattern" : "nhGlassDark";
+  }
+  const s = g + k * 0.55;
+  if ((s >= 30 && s < 32) || (s >= 78 && s < 79.5)) return "nhShine"; // 가는 대각선 반사
+  const top = floor >= N.floors - 4;
+  const r = hash(Math.floor(g / 4), floor + 11);
+  if (r > (top ? 0.55 : 0.82)) return "nhGlassLight";
+  if (r < 0.12) return "nhGlassDeep"; // 밖으로 열린 작은 창
+  return fv === 0 ? "nhGlassDark" : top ? "nhGlass" : floor < N.patternFloors + 4 ? "nhGlassDark" : "nhGlass";
+}
 
 // ── 본관 정면(가운데 블록의 동쪽 면). dx = 정문에서 화면 오른쪽으로 몇 px, v = 벽 바닥선에서 위로 몇 px
 // 좌우 대칭: 열주(|dx| ≤ 24) → 날개(1층 기둥 회랑 + 위층 네모 창) → 양 끝 파빌리온(raised) / 그 뒤 가운데에 탑(raised)
