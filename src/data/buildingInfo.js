@@ -754,7 +754,13 @@ export const BUILDING_INFO = {
       }),
       o("주차권 발급(동원안전시스템)", "Parking passes (Dongwon Safety System)", null, "104호", "주차권 신규 발급", "New parking passes", "parking", OFFICE),
       // 주요시설 및 설비 > 강당 "인문과학관 2층에 위치한 대강당에는 무대 앞과 뒤쪽에 장애인 전용좌석을 확보"(11/30 나무위키 → 공식 페이지)
-      o("대강당", "Auditorium", "2F", null, "강당(무대 앞 · 뒤쪽에 장애인 전용좌석)", "Auditorium (accessible seating at the front and back of the hall)", "access", { ...OFFICE, checkedAt: ADDED_1130 }),
+      o("대강당", "Auditorium", "2F", null, "강당(무대 앞 · 뒤쪽에 장애인 전용좌석)", "Auditorium (accessible seating at the front and back of the hall)", "access", {
+        ...OFFICE,
+        // 12/2 정보 채우기: 좌석 수 · 접수 방법은 정보처 행사용시설(oisVenues)
+        details: L(["460석 · 학생 전용 인터넷 접수(행사일 90일 전부터)"], ["460 seats · student-only online booking (from 90 days before the event)"]),
+        extraSrc: { details: "oisVenues" },
+        checkedAt: ADDED_1202,
+      }),
     ],
     checkedAt: ADDED_1130,
   },

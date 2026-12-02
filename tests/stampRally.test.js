@@ -46,7 +46,7 @@ const BEFORE_1202 = [
 const LIBRARY_ORDER = ["library-10", "library-1", "library-2", "library-3", "library-4", "library-5", "library-7", "library-9", "library-6", "library-8", "library-11", "library-12"];
 const ORDER = {
   library: LIBRARY_ORDER,
-  union: [8, 9, 14, 1, 13, 10, 16, 5, 18, 2, 11, 15, 3, 7, 17, 4, 12, 6].map((n) => `union-${n}`),
+  union: [8, 9, 14, 1, 2, 18, 3, 5, 10, 13, 16, 11, 15, 7, 17, 4, 12, 6].map((n) => `union-${n}`),
   main: [2, 13, 10, 9, 4, 12, 5, 11, 1, 14, 3, 6, 7, 8].map((n) => `main-${n}`),
   humanities: [6, 7, 1, 2, 8, 3, 5, 4].map((n) => `humanities-${n}`),
 };
@@ -54,7 +54,7 @@ const ORDER = {
 const WEEK = ["2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09"];
 const SCHEDULE = {
   library: ["library-7", "library-9", "library-6", "library-8", "library-11", "library-12", "library-10"],
-  union: ["union-9", "union-14", "union-1", "union-13", "union-10", "union-16", "union-5"],
+  union: ["union-9", "union-14", "union-1", "union-2", "union-18", "union-3", "union-5"],
   main: ["main-10", "main-9", "main-4", "main-12", "main-5", "main-11", "main-1"],
   humanities: ["humanities-7", "humanities-1", "humanities-2", "humanities-8", "humanities-3", "humanities-5", "humanities-4"],
 };

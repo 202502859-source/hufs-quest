@@ -55,12 +55,13 @@ const floorOpt = (n, from) => (n < 0 ? opt(`지하 ${-n}층`, `B${-n}`, from) : 
 /*
  * 날짜별 출제 순서(12/2 PM 결정) — 문제 id의 번호를 출제 순서대로 적습니다. 오늘의 문제는 (날 수 + 부스 순번) % 문제 수 번째입니다(boothQuestionFor).
  * 12/3(베타)~12/9(발표일) 일곱 날에 서로 다른 문제가 나오고, 12/9는 가장 쉽고 보여 주기 좋은 문제입니다.
- *   국제학사(18문제, 12/3 = 1번째 — 12/2 정보 채우기로 union-18을 더하며 순서를 다시 맞춤, 날짜별 문제는 그대로): 12/3 union-9 · 12/4 union-14 · 12/5 union-1 · 12/6 union-13 · 12/7 union-10 · 12/8 union-16 · 12/9 union-5
+ *   국제학사(18문제, 12/3 = 1번째 — 12/2 정보 채우기로 union-18을 더하며 순서를 다시 맞춤, 날짜별 문제는 그대로): 12/3 union-9 · 12/4 union-14 · 12/5 union-1 · 12/6 union-2 · 12/7 union-18 · 12/8 union-3 · 12/9 union-5 · 12/10 union-10
+ *     (12/2 개발팀 결정: 12/3~12/9에는 학생 대부분에게 쓸모 있는 문제만. 기숙사생 전용 체력단련실 union-13 · 한 학과의 과방 union-16은 12/10 이후)
  *   본관(14문제, 12/3 = 2번째): 12/3 main-10 · 12/4 main-9 · 12/5 main-4 · 12/6 main-12 · 12/7 main-5 · 12/8 main-11 · 12/9 main-1
  *   인문과학관(8문제, 12/3 = 1번째): 12/3 humanities-7 · 12/4 humanities-1 · 12/5 humanities-2 · 12/6 humanities-8 · 12/7 humanities-3 · 12/8 humanities-5 · 12/9 humanities-4
  * 문제 수가 바뀌면 12/3이 몇 번째인지도 달라지므로 이 순서를 다시 맞춰야 합니다(tests/stampRally.test.js가 날짜 → 문제를 고정).
  */
-const UNION_ORDER = [8, 9, 14, 1, 13, 10, 16, 5, 18, 2, 11, 15, 3, 7, 17, 4, 12, 6];
+const UNION_ORDER = [8, 9, 14, 1, 2, 18, 3, 5, 10, 13, 16, 11, 15, 7, 17, 4, 12, 6];
 const MAIN_ORDER = [2, 13, 10, 9, 4, 12, 5, 11, 1, 14, 3, 6, 7, 8];
 const HUMANITIES_ORDER = [6, 7, 1, 2, 8, 3, 5, 4];
 // id 순서로 적은 문제 목록을 출제 순서로 늘어놓습니다. 순서에 없는 문제 · 없는 번호가 있으면 바로 오류(빠뜨림 방지)
@@ -337,7 +338,8 @@ export const STAMP_RALLY_QUESTIONS = {
       kind: "floor",
       level: "easy",
       question: { ko: "국제학사 및 학생회관에서 총학생회실은 어느 층에 있을까?", en: "Which floor of GlobeeDorm & Student Union is the General Student Council office (총학생회실) on?" },
-      options: [floorOpt(1, "union"), floorOpt(3, "union"), floorOpt(4, "union")],
+      // 보기 정정(12/2 개발팀 결정, 출제 전이라 id 그대로): 3층에 "총학생회 세미나실"이 있어 함정이 되므로 3층 → 2층
+      options: [floorOpt(1, "union"), floorOpt(2, "union"), floorOpt(4, "union")],
       answer: 2,
       basis: { office: "총학생회실", field: "floor", src: ["studentCouncil", "team1202", "phone"] },
     },
@@ -357,8 +359,9 @@ export const STAMP_RALLY_QUESTIONS = {
       kind: "floor",
       level: "medium",
       question: { ko: "국제학사 및 학생회관에서 경영학부 과방은 어느 층에 있을까?", en: "Which floor of GlobeeDorm & Student Union is the Business Administration student room (경영학부 과방) on?" },
-      options: [floorOpt(2, "union"), floorOpt(3, "union"), floorOpt(4, "union")],
-      answer: 0,
+      // 보기 정정(12/2 개발팀 결정, 출제 전이라 id 그대로): 3층에 "경영대학 스터디룸 · 팀플룸"이 있어 함정이 되므로 3층 → 지하 1층
+      options: [floorOpt(-1, "union"), floorOpt(2, "union"), floorOpt(4, "union")],
+      answer: 1,
       basis: { office: "경영학부 과방", field: "floor", src: ["team1202"] },
     },
     {
@@ -480,7 +483,8 @@ export const STAMP_RALLY_QUESTIONS = {
       kind: "floor",
       level: "easy",
       question: { ko: "본관에서 FLEX센터 운영팀은 어느 층에 있을까?", en: "Which floor of the Main Building is the FLEX Center office (FLEX센터 운영팀) on?" },
-      options: [floorOpt(1, "main"), floorOpt(4, "main"), floorOpt(7, "main")],
+      // 보기 정정(12/2 개발팀 결정, 출제 전이라 id 그대로): 1층에 "iBT FLEX(영어·중국어) 시험장"이 있어 함정이 되므로 1층 → 3층
+      options: [floorOpt(3, "main"), floorOpt(4, "main"), floorOpt(7, "main")],
       answer: 2,
       basis: { office: "FLEX센터 운영팀", field: "floor", src: ["flexSite", "team1202main"] },
     },
@@ -585,7 +589,7 @@ export const STAMP_RALLY_QUESTIONS = {
       question: { ko: "인문과학관에서 '무대 앞 · 뒤쪽에 장애인 전용좌석'이 있는 곳은?", en: "Which place in the Humanities Building has 'accessible seating at the front and back of the hall'?" },
       options: [opt("학생 식당", "Student cafeteria", "humanities"), opt("대강당", "Auditorium", "humanities"), opt("복사실", "Copy room", "humanities")],
       answer: 1,
-      basis: { office: "대강당", field: "name · does", src: ["access"] },
+      basis: { office: "대강당", field: "name · does", src: ["access", "oisVenues"] },
     },
     // ── 12/2 추가(humanities-7 · 8): 이미 물은 시설을 다른 글귀(주요 기능)로 한 번 더 묻습니다.
     {
