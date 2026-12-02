@@ -52,7 +52,7 @@
  */
 
 // 화면에 보여 줄 맵 기준일입니다. 맵을 다시 현행화하면 이 값을 고칩니다.
-export const MAP_BASE_DATE = "2026-11";
+export const MAP_BASE_DATE = "2026-12";
 
 // 전체 지도 화면의 링크입니다. 학교 공식 캠퍼스 안내 페이지(서울캠퍼스 탭 선택)입니다.
 export const OFFICIAL_MAP_URL = "https://www.hufs.ac.kr/campusMap/hufs/view.do";
