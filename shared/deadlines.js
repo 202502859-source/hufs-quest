@@ -366,6 +366,18 @@ export const DEADLINES = [
     checked: { on: "2026-11-30", by: "임현규" },
   },
   {
+    id: "notice-275153",
+    title: {
+      ko: "2026학년도 동계방학 <HUFS 사회봉사단> 참가자 모집",
+      en: "2026 Winter Break HUFS Volunteer Corps Recruitment",
+    },
+    dept: { ko: "학생지원팀", en: "Student Support Team" },
+    category: "campus",
+    deadline: "2026-12-17T13:00:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2180/275153/artclView.do",
+        checked: { on: "2026-12-01", by: "임현규" },
+  },
+  {
     id: "notice-274978",
     title: {
       ko: "[공통] 2026-겨울계절학기 폐강 교과목 및 추가 수강신청(2차) 일정 공고",
