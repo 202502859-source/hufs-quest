@@ -219,9 +219,13 @@ export const B_BUILDINGS = {
     canopy: "portico",
     facade: grid({ ...WHITE, floorH: 6, period: 7, w0: 2, w1: 4, lower: PINK_LOWER(1) }),
     parts: [{ h: 28, roof: ROOF.gray }, { h: 28, roof: ROOF.white }, { h: 22, roof: ROOF.gray }],
+    // 12/2 18차 손질: 원통 · 막대 · 연결부 사이에 갇힌 작은 잔디 틈을 연결부 지붕으로 메움(그림만 — 재질 · 걷기 판정은 그대로, 세 건물에 둘러싸여 닿을 수 없는 자리)
+    fillGaps: ROOF.gray,
   },
   // 일반대학원 — 아래층 분홍 화강암 + 위층 회색, 처마 지붕(사진 11-CHECK-field-side-building-entrance-winter)
-  grad: { h: 28, roof: ROOF.green, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(1) }) },
+  //   12/2 18차 손질(종헌): 신관에 아래쪽 벽이 가려 납작한 초록 판처럼 보이던 지붕을 — 둘레의 두꺼운 회백색 화강석 격자 틀(위성 사진의 흰 테두리 ·
+  //   사진 속 맨 위층의 열린 격자 틀) + 잔디와 다른 짙은 녹색 방수 바닥(줄눈 · 배수구) + 옥상 설비 3개로(gradRoof). 그림만
+  grad: { h: 28, roof: { ...ROOF.green, art: gradRoof }, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4, lower: PINK_LOWER(1) }) },
   // 사진이 없는 건물: 공통 무늬(지붕 색은 항공사진 기준)
   club: { h: 28, roof: ROOF.green, facade: grid({ ...BEIGE, floorH: 6, period: 6, w0: 2, w1: 4 }) },
   faculty: { h: 28, roof: ROOF.gray, facade: grid({ ...GRAY, floorH: 6, period: 6, w0: 2, w1: 4 }) },
@@ -230,9 +234,40 @@ export const B_BUILDINGS = {
   //   바닥 그림에는 낮은 받침(4px)만 칠합니다. 화면에 보이는 벽은 아래쪽 면(큰길 쪽) 하나이고, 정문은 왼쪽 면(운동장 · 진입광장 쪽)입니다.
   newhall: {
     h: 4, roof: ROOF.gray, facade: () => "nhBronze",
-    raised: [{ polyM: NEWHALL_POLY_M, base: 0, top: NEWHALL.top, facade: newhallWall, roof: { base: "nhCore", rim: "nhBand", speck: "nhCoreShade", eave: "nhBand" }, tower: true, sprite: "newhall", shadow: { len: 46, rise: 0.4 }, roofUnits: true }],
+    raised: [{ polyM: NEWHALL_POLY_M, base: 0, top: NEWHALL.top, facade: newhallWall, roof: { base: "nhCore", rim: "nhBand", speck: "nhCoreShade", eave: "nhBand" }, tower: true, sprite: "newhall", shadow: { dir: [0.15, -1], len: 220, fade: 30, onto: ["grad"] }, roofUnits: true }],
   },
 };
+
+// ── 일반대학원 지붕(12/2 18차 손질). 지붕 둘레에서 안쪽으로 d px(1 = 가장자리 줄), s = 가장자리를 따라가는 자리. 색 이름 또는 null(기본 지붕)
+// 바깥 화강석 틀(밝은 윗면 1 · 틀 2 · 안쪽 그늘 1) → 열린 격자 칸 5px(칸마다 9px 간격의 2px 가로대, 칸 안 위 · 왼쪽 그늘) → 안쪽 틀 2 → 방수 바닥
+export const GRAD_ROOF = { outer: 5, cells: 5, inner: 2, period: 9, beam: 2, joint: [16, 19], drains: [[16, 16], [56, 16], [16, 150], [56, 150]], units: [[22, 28, 13, 8, "box"], [41, 64, 11, 11, "fan"], [20, 104, 30, 5, "duct"]], sideBand: 0 };
+function gradRoof({ d, s, rx, ry, hash }) {
+  const G = GRAD_ROOF, cellEnd = G.outer + G.cells, innerEnd = cellEnd + G.inner;
+  if (d <= 1) return null; // 맨 가장자리 줄은 기본(진한 윤곽)
+  // (선택, 지금은 끔 sideBand: 0) 운동장 쪽 긴 가장자리의 옆면 띠: 베이지 + 분홍 화강석 기둥 줄
+  if (G.sideBand && rx <= G.sideBand) return rx === G.sideBand ? "beigeShade" : ry % 7 < 2 ? "pinkStone" : "beige";
+  if (d === 2) return "gdFrameLight";
+  if (d < G.outer) return "gdFrame";
+  if (d === G.outer) return "gdFrameShade";
+  if (d <= cellEnd) {
+    const m = ((s % G.period) + G.period) % G.period;
+    if (m < G.beam) return m === 0 ? "gdFrame" : "gdFrameShade"; // 가로대(밝은 면 + 그늘)
+    return d === G.outer + 1 || m === G.beam ? "gdCellDeep" : "gdCell"; // 칸 속: 바깥 틀 · 앞 가로대 쪽 1px 깊은 그늘
+  }
+  if (d <= innerEnd) return d === cellEnd + 1 ? "gdFrame" : "gdFrameShade";
+  // 방수 바닥: 설비 · 배수구 · 줄눈
+  for (const [ux, uy, uw, uh, kind] of G.units) {
+    if (rx >= ux && rx < ux + uw && ry >= uy && ry < uy + uh) {
+      if (kind === "fan") { const r = Math.hypot(rx - ux - (uw - 1) / 2, ry - uy - (uh - 1) / 2); return rx === ux + uw - 1 || ry === uy + uh - 1 ? "gdUnitSide" : r < 2 ? "gdUnitTop" : r < 4.2 ? "gdFan" : "gdUnit"; }
+      if (kind === "duct") return ry === uy ? "gdUnitTop" : ry === uy + uh - 1 ? "gdUnitSide" : (rx - ux) % 6 === 5 ? "gdUnitSide" : "gdUnit";
+      return ry === uy ? "gdUnitTop" : rx === ux + uw - 1 || ry === uy + uh - 1 ? "gdUnitSide" : (rx - ux) % 4 === 3 && ry > uy + 1 ? "gdUnitSide" : "gdUnit";
+    }
+    if ((rx === ux + uw && ry > uy && ry <= uy + uh) || (ry === uy + uh && rx > ux && rx <= ux + uw)) return "gdMembraneLine"; // 설비 그림자(오른쪽 · 아래 1px)
+  }
+  for (const [dx, dy] of G.drains) { const r = Math.max(Math.abs(rx - dx), Math.abs(ry - dy)); if (r <= 1) return r === 0 ? "gdDrain" : "gdDrainRim"; }
+  if (ry % G.joint[0] === 0 || rx % G.joint[1] === 0) return "gdMembraneLine";
+  return hash(rx, ry) < 0.05 ? "gdMembraneLight" : "gdMembrane";
+}
 
 // ── 신관 벽(화면 아래쪽 면, 폭 72px × 높이 132px). u = 벽 왼쪽 끝에서 오른쪽으로 몇 px, v = 바닥에서 위로 몇 px
 // 아래부터: 회갈색 금속 패널 기단(+ 오른쪽에 철제 바깥 계단 · 빨간 기둥) → 안으로 들어간 유리 로비 2개 층(아래 = 흰 틀 세로 접이식 유리문 줄, 위 = 큰 유리)

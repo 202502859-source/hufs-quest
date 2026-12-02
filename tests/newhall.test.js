@@ -95,3 +95,26 @@ test("신관 이름표: 벽 그림 위(건물 자리 안, 앞면 벽) 고정 자
     assert.ok(nh.labelAt.depth > nh.box.y1, "이름표가 벽 그림 밑에 깔림");
   }
 });
+
+// 12/2 18차 손질(그림만): 일반대학원 지붕 틀 · 방수 바닥, 신관 그림자가 대학원 지붕에, 국제관 잔디 틈 메움
+test("그림: 대학원 지붕은 화강석 틀 + 잔디와 다른 짙은 녹색 바닥, 신관 그림자가 대학원 지붕 위에, 국제관 덩어리 사이 잔디 틈은 메워짐", async () => {
+  const { paintRegionB, B_PALETTE } = await import("../src/gfx/campusV2PaintB.js");
+  const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)].join(",");
+  const at = (x, y) => { const p = paintRegionB(x, y, 1, 1); return `${p[0]},${p[1]},${p[2]}`; };
+  const grad = byId("grad"), x0 = Math.ceil(grad.box.x0), y0 = Math.ceil(grad.box.y0);
+  // 틀(가장자리 윤곽에서 2px 안쪽) · 방수 바닥(그림자 밖 왼쪽 위)
+  assert.equal(at(x0 + 1, y0 + 60), hex(B_PALETTE.gdFrame), "대학원 지붕 왼쪽 틀"); // 가장자리 윤곽 1px · 밝은 윗면 1px 다음
+  const membrane = new Set([B_PALETTE.gdMembrane, B_PALETTE.gdMembraneLight, B_PALETTE.gdMembraneLine].map(hex));
+  assert.ok(membrane.has(at(x0 + 15, y0 + 42)), "대학원 지붕 바닥이 방수 바닥 색이 아님");
+  const lawn = new Set([B_PALETTE.lawn, B_PALETTE.lawnDark, B_PALETTE.lawnLight, B_PALETTE.lawnPatch].map(hex));
+  assert.ok(!lawn.has(at(x0 + 15, y0 + 42)));
+  // 그림자: 신관 바로 위 대학원 지붕 오른쪽은 같은 줄의 그림자 밖(왼쪽 끝 바닥)보다 어두움
+  const lum = (s) => s.split(",").map(Number).reduce((a, b) => a + b, 0);
+  const sy = y0 + 140;
+  assert.ok(lum(at(x0 + 55, sy)) < lum(at(x0 + 15, y0 + 42)) * 0.85, "신관 그림자가 대학원 지붕에 없음");
+  // 국제관: 원통 · 막대 · 연결부 사이에 갇힌 칸(재질은 잔디 그대로)이 잔디 색으로 남지 않음
+  const intl = byId("intl"), id = BUILDING_BASE + intl.index;
+  let pocket = 0;
+  for (let y = 846; y < 856; y++) for (let x = 1460; x < 1482; x++) if (matAt(x, y) !== id) { pocket += 1; assert.ok(!lawn.has(at(x, y)), `국제관 틈 (${x}, ${y})이 잔디 색`); }
+  assert.ok(pocket > 20, `틈 칸 ${pocket}`);
+});

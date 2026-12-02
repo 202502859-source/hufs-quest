@@ -762,6 +762,13 @@ function* buildLayer() {
           const roof = ps.roof ?? spec.roof ?? {};
           if (!roofAt(x, y + 1) || !roofAt(x, y + 2)) { set(j, C[roof.eave ?? "eave"]); continue; }
           const ring = (r) => [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dy]) => roofAt(x + dx, y + dy));
+          if (roof.art) {
+            // 지붕 무늬 함수(일반대학원): 가장자리에서 안쪽으로 몇 px(d)인지와, 가장 가까운 가장자리를 따라가는 자리(s)를 넘김
+            const far = (dx, dy) => { let r = 1; while (r <= 24 && roofAt(x + dx * r, y + dy * r)) r++; return r; };
+            const dh = Math.min(far(-1, 0), far(1, 0)), dv = Math.min(far(0, -1), far(0, 1));
+            const art = roof.art({ d: Math.min(dh, dv), s: dh <= dv ? y : x, rx: x - Math.ceil(b.box.x0), ry: y - Math.ceil(b.box.y0), hash });
+            if (art) { set(j, C[art]); continue; }
+          }
           if (!ring(1)) { set(j, C.roofEdge); continue; }
           if (!ring(3)) { set(j, C[roof.rim ?? "roofRim"]); continue; }
           if (!ring(4)) { set(j, C[roof.shade ?? "roofShade"]); continue; }
@@ -874,6 +881,42 @@ function* buildLayer() {
         for (let xx = -3; xx <= 4; xx++) if (ok(ox + xx, oy + 1) && mask[at(ox + xx, oy + 1)]) darken(at(ox + xx, oy + 1), 0.8);
       }
     }
+    // 덩어리 사이에 갇힌 작은 땅(국제관 원통 · 막대 · 연결부 사이 잔디 틈)을 지붕으로 메움. 그림만 — 재질 · 걷기 판정은 그대로(둘러싸여 닿을 수 없는 자리)
+    if (spec.fillGaps) {
+      const reach = new Uint8Array(bw * (Y1 - Y0 + 1));
+      const stack = [];
+      for (let x = X0; x <= X1; x++) stack.push([x, Y0], [x, Y1]);
+      for (let y = Y0; y <= Y1; y++) stack.push([X0, y], [X1, y]);
+      while (stack.length) {
+        const [x, y] = stack.pop();
+        if (x < X0 || y < Y0 || x > X1 || y > Y1 || same(x, y)) continue;
+        const k = (y - Y0) * bw + x - X0;
+        if (reach[k]) continue;
+        reach[k] = 1;
+        stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      }
+      const R = spec.fillGaps;
+      for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+        if (same(x, y) || reach[(y - Y0) * bw + x - X0] || !ok(x, y) || !inRect[at(x, y)]) continue;
+        const j = at(x, y);
+        set(j, hash(x, y) < 0.05 ? C[R.speck] : C[R.base]);
+        cls[j] = CLS.building;
+        // 메운 자리 둘레 3px 안의 지붕 윤곽 · 처마 · 테두리 줄은 그 덩어리의 지붕 바탕으로(이음매가 선으로 남지 않게)
+        for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (!same(xx, yy) || !inRect[at(xx, yy)]) continue;
+          const rf = partSpec(partAt(xx, yy)).roof ?? R;
+          set(at(xx, yy), hash(xx, yy) < 0.05 ? C[rf.speck ?? R.speck] : C[rf.base ?? R.base]);
+        }
+      }
+      // 바깥으로 열린 좁은 홈(정문 옆: 원통 벽 끝 · 연결부 사이의 잔디 삼각형): 세 방향 이상(8px 안)이 이 건물인 잔디 칸은 정문 앞과 같은 화강석 포장으로
+      const hits = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => { for (let r = 1; r <= 8; r++) if (same(x + dx * r, y + dy * r)) return true; return false; }).length;
+      for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+        if (same(x, y) || !ok(x, y) || !inRect[at(x, y)] || !GREEN.has(cls[at(x, y)]) || hits(x, y) < 3) continue;
+        set(at(x, y), y % 5 === 4 ? C.graniteMid : C.graniteLight);
+        cls[at(x, y)] = CLS.pave;
+      }
+    }
     if (spec.raised) raisedJobs.push({ b, spec });
   }
   // 8-1) 솟은 덩어리(본관 탑 · 파빌리온): 건물 지붕 위에 선 더 높은 상자. 바닥 모양 T를 위로 base · top px 올려 벽(그 사이)과 지붕(top)을 그립니다.
@@ -895,8 +938,24 @@ function* buildLayer() {
         const [fcx] = toWorld([e1, (n0 + n1) / 2]); // 정면(동쪽 면) 가운데의 화면 x
         cx = Math.round(fcx); half = Math.round(((n1 - n0) * PX_PER_M * Math.sin((65.6 * Math.PI) / 180)) / 2);
       }
-      // 긴 그림자(높은 건물): 바닥 모양 오른쪽 땅을 비스듬히 어둡게 — 건물 · 다른 건물 지붕은 건드리지 않음
-      if (rv.shadow) {
+      // 긴 그림자(높은 건물): 바닥 모양을 dir 방향으로 len px 끌어 땅 · onto 건물(지붕)을 어둡게 — 그 밖의 건물은 건드리지 않음.
+      //   신관(12/2 18차 손질): 위쪽(살짝 오른쪽)으로 길게 — 바로 위 일반대학원 지붕에 드리워 신관의 높이가 보이게
+      if (rv.shadow?.dir) {
+        const S = rv.shadow, onto = new Set((S.onto ?? []).map((id) => BUILDING_BASE + BUILDINGS.find((q) => q.id === id).index));
+        const done = new Uint8Array(W * H);
+        for (const [x, bot] of botY) for (let y = topY.get(x); y <= bot; y++) for (let d = 1; d <= S.len; d++) {
+          const sx = Math.round(x + d * S.dir[0]), sy = Math.round(y + d * S.dir[1]);
+          if (!ok(sx, sy)) continue;
+          const j = at(sx, sy);
+          if (done[j] || pointInPolygon([sx + 0.5, sy + 0.5], T)) continue;
+          const ground = cls[j] !== CLS.building && mat[j] < BUILDING_BASE;
+          if (!ground && !onto.has(mat[j])) continue;
+          // 끝 fade px는 옅게(바닥 모양 위쪽 끝에서 그림자 방향으로 잰 거리)
+          const far = (topY.get(x) - sy) / Math.abs(S.dir[1]) > S.len - (S.fade ?? 8);
+          done[j] = 1;
+          darken(j, far ? 0.88 : onto.has(mat[j]) ? 0.74 : 0.8);
+        }
+      } else if (rv.shadow) {
         const xr = Math.max(...botY.keys());
         for (const [x, bot] of botY) { if (x !== xr) continue; const top = topY.get(x);
           for (let d = 1; d <= rv.shadow.len; d++) for (let y = top; y <= bot; y++) { const sx = x + d, sy = Math.round(y - d * rv.shadow.rise); if (ok(sx, sy) && cls[at(sx, sy)] !== CLS.building && mat[at(sx, sy)] < BUILDING_BASE) darken(at(sx, sy), d > rv.shadow.len - 8 ? 0.9 : 0.8); } }

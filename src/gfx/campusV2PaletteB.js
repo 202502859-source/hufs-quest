@@ -83,6 +83,10 @@ export const B_PALETTE = {
   nhLobby: "#8cc8cb", nhLobbyDark: "#5a99a2", nhFrame: "#f5f7f4", nhSoffit: "#262c31", nhSoffitEdge: "#dfe6e4",
   nhBronze: "#5d5349", nhBronzeLight: "#766a5d", nhBronzeDark: "#463e37", nhSteel: "#3a4046", nhSteelLight: "#69727a", nhRed: "#c93c31",
   nhCore: "#b4bab9", nhCoreShade: "#8f9796", nhBrick: "#ad5440", nhBrickDark: "#8c4133", nhBrickLight: "#c66e56",
+  // 일반대학원 지붕(12/2 18차 손질): 회백색 화강석 격자 틀(밝은 윗면 · 틀 · 안쪽 그늘 · 칸 속 깊은 그늘) + 짙은 녹색 방수 바닥(줄눈 · 배수구) + 옥상 설비
+  gdFrameLight: "#f4f1ea", gdFrame: "#e1ddd2", gdFrameShade: "#b8b2a5", gdCell: "#4a5a50", gdCellDeep: "#33403a",
+  gdMembrane: "#335c4a", gdMembraneLine: "#294c3d", gdMembraneLight: "#3d6956", gdDrain: "#18221f", gdDrainRim: "#8e9893",
+  gdUnitTop: "#c3cac7", gdUnit: "#9ba5a2", gdUnitSide: "#6f7a78", gdFan: "#4b5559",
   // 소품
   lampPole: "#dfe2e0", lampDark: "#4a5258",
   letter: "#f6f4ec", letterShade: "#5f6166", heart: "#d9443f", heartLight: "#ee7a70",
