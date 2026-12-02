@@ -10,6 +10,9 @@
  * 2. 근거 조각 어디에도 글로벌캠퍼스 내용이 없는데 AI 답에 글로벌캠퍼스 문장이 있으면: 그 문장(쉼표로 이어진 부분이면
  *    그 부분)을 지우고 답 끝에 안내. 질문에 서울 · 글로벌이 둘 다 있으면 서울 답 + 안내(applyCampusNotice).
  * 3. 근거 조각에 글로벌캠퍼스 내용이 실제로 있으면(예: 증명서 발급 장소) 지금 그대로.
+ * 4. (12/3) 질문에 캠퍼스가 없고 쓴 근거에 [서울] 표시 조각이 있으면(그 페이지에 캠퍼스별 기준이 따로 있음) AI가 서울만
+ *    말했어도 답 끝에 안내 + 링크를 항상 붙입니다("졸업이수학점 알려줘"). 이미 붙어 있으면 중복 없이. 서울 전용 이름의
+ *    페이지(GLOBAL HALL(서울) 등)와 [서울] 표시가 없는 근거에는 붙이지 않습니다(applyCampusNotice).
  *
  * 안내 링크 페이지: 쓴 근거 중 [서울] 표시 조각의 페이지(같은 페이지에 글로벌 내용이 있음), 없으면 가장 관련 높은 근거 페이지.
  * 링크는 출처 목록 맨 위 한 줄({ title, url, campus: true })로 돌려주고, 화면(src/scenes/DialogScene.js)이
@@ -149,20 +152,59 @@ export function stripGlobalSentences(answer) {
   return { text, removed };
 }
 
-// 2 · 3번: AI 답(근거 검사를 통과한 원래 답)을 다듬습니다.
+// 페이지 이름 자체가 서울 전용인 페이지(GLOBAL HALL(서울) · 국제학사 GlobeeDorm(서울) · 교내전화 '서울')는
+// [서울] 표시가 있어도 같은 페이지에 글로벌캠퍼스 기준이 없으므로 4번 안내 링크로 쓰지 않습니다.
+const SEOUL_ONLY_PAGE = /\(서울\)\s*$|^서울$/;
+// 이미 붙은 안내(한/영, campusNoticeText 모양). 안내 문장에도 '글로벌캠퍼스'가 있어 문장 지우기에 걸리므로,
+// 다듬기 전에 빼고 본문만 본 뒤 붙일 때 한 번만 다시 붙입니다(중복 없음).
+const NOTICE_SENTENCES =
+  /[ \t]*\n?[ \t]*(?:이 안내는 서울캠퍼스 기준이에요\. 글로벌캠퍼스 기준은 학교 홈페이지(?: \[[^\]\n]*\] 페이지)?에서 확인하세요\.|This guide is based on the Seoul Campus\. For the Global Campus, please check (?:the \[[^\]\n]*\] page on )?the university website\.)/g;
+
+function withoutNotice(text) {
+  return String(text ?? "").replace(NOTICE_SENTENCES, "").trim();
+}
+
+// 4번: 쓴 근거(인용 번호가 없으면 근거 전체) 중 [서울] 표시 조각 = 그 페이지에 캠퍼스별 기준이 따로 있음.
+// 그 페이지를 돌려주고, 없으면 null. 서울 전용 이름의 페이지는 빼고 봅니다.
+export function seoulBasisPage(docs = [], answer = "") {
+  const cited = new Set([...String(answer).matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1]) - 1));
+  const pick = docs.find(
+    (d, i) =>
+      d?.url &&
+      (!cited.size || cited.has(i)) &&
+      SEOUL_MARK.test(String(d.text ?? "")) &&
+      !SEOUL_ONLY_PAGE.test(String(d.page || d.title || "").trim()),
+  );
+  return pick ? { title: pageName(pick), url: pick.url } : null;
+}
+
+// 2 · 3 · 4번: AI 답(근거 검사를 통과한 원래 답)을 다듬습니다.
 // 돌려주는 값: { answer, links(출처 목록 맨 위에 넣을 안내 링크, 없으면 []), noticeOnly(본문이 다 지워져 안내만 남음), log }
 export function applyCampusNotice({ question = "", answer = "", docs = [], lang = "ko" } = {}) {
   const unchanged = { answer, links: [], noticeOnly: false, log: {} };
   if (evidenceHasGlobal(docs)) return unchanged; // 3번
+  const body = withoutNotice(answer);
   const both = mentionsGlobalCampus(question) && mentionsSeoulCampus(question);
-  const { text, removed } = stripGlobalSentences(answer);
-  if (!removed && !both) return unchanged;
-  const page = pickNoticePage(docs, text || answer);
-  const notice = campusNoticeText(page?.title, lang);
+  const { text, removed } = stripGlobalSentences(body);
+  if (removed || both) {
+    const page = pickNoticePage(docs, text || body);
+    const notice = campusNoticeText(page?.title, lang);
+    return {
+      answer: text ? `${text}\n${notice}` : notice,
+      links: linkOf(page),
+      noticeOnly: !text,
+      log: { campusNotice: removed ? "stripped" : "appended", ...(removed ? { campusStripped: removed } : {}) },
+    };
+  }
+  // 4번(12/3): 질문에 캠퍼스가 없고 쓴 근거에 [서울] 표시 조각이 있으면, AI가 서울만 말했어도 안내 + 링크를 항상 붙입니다.
+  // [서울] 표시가 없는 근거(캠퍼스 구분이 없는 페이지)와 서울만 물은 질문은 그대로.
+  if (!body || mentionsGlobalCampus(question) || mentionsSeoulCampus(question)) return unchanged;
+  const page = seoulBasisPage(docs, body);
+  if (!page) return unchanged;
   return {
-    answer: text ? `${text}\n${notice}` : notice,
+    answer: `${body}\n${campusNoticeText(page.title, lang)}`,
     links: linkOf(page),
-    noticeOnly: !text,
-    log: { campusNotice: removed ? "stripped" : "appended", ...(removed ? { campusStripped: removed } : {}) },
+    noticeOnly: false,
+    log: { campusNotice: "seoul_basis" },
   };
 }
