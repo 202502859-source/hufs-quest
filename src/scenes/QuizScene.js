@@ -1,10 +1,10 @@
 import Phaser from "phaser";
 import { QUIZ_CATEGORIES } from "../data/quiz.js";
 import { recordAnswer } from "../quizProgress.js";
-import { QUIZ_DAILY_CAP, QUIZ_DAILY_REWARD_COUNT } from "../../shared/progressRules.js";
 import { getLang, isGuest, session, t } from "../state.js";
 import { COLOR, FONT, addButton, addLabel, addShade, centerLayout, drawPanel } from "../ui/widgets.js";
 import { addStreakBurst } from "../ui/streakBurst.js";
+import { quizRewardText } from "../rewardText.js";
 
 // 960x540 기준 배치입니다. AI 답변 패널과 같은 이름표+패널 모양을 씁니다.
 const PANEL = { x: 150, y: 92, w: 660, h: 404 };
@@ -108,7 +108,8 @@ export class QuizScene extends Phaser.Scene {
     y += link.height + 12;
 
     const rewardLabel = addLabel(this, LEFT, y, isGuest() ? "" : t("quizSaving"), { size: 14, color: "#a9b6cf" });
-    const { result, exp, streak, bonus } = await pending;
+    const answer = await pending;
+    const { result, exp, streak, bonus } = answer;
     const burst = result === "ok" && bonus > 0 ? { streak, exp } : null;
     // 응답을 기다리는 사이 창을 닫았으면 그리지 않고, 받은 경험치만 HUD에 바로 반영합니다(연속 정답 연출도 HUD가 띄움).
     if (openId !== this.openId || !this.scene.isActive()) {
@@ -117,14 +118,16 @@ export class QuizScene extends Phaser.Scene {
       return;
     }
 
-    const rewardText = {
-      // 연속 보너스를 받았으면 "+20 EXP (연속 정답 ×2 보너스 +10 포함)"
-      ok: { text: burst ? t("quizStreakLine", { exp, n: streak, bonus }) : `+${exp} EXP`, color: "#f2c94c" },
-      guest: { text: t("quizGuest"), color: "#a9b6cf" },
-      already: { text: t("quizAlready"), color: "#a9b6cf" },
-      cap: { text: t("quizCap", { cap: QUIZ_DAILY_CAP, count: QUIZ_DAILY_REWARD_COUNT }), color: "#a9b6cf" },
-      error: { text: t("saveFailed"), color: "#ff9a9a" },
-    }[result];
+    // 경험치를 받았을 때 · 오늘 한도에 닿았을 때는 "오늘 퀴즈 2/5문제"를 같이 보여 줍니다(src/rewardText.js, 숫자는 서버 응답).
+    // 예: "+10 EXP · 오늘 퀴즈 1/5문제", "+20 EXP (연속 ×2 보너스 +10) · 오늘 퀴즈 2/5문제", "오늘 퀴즈 경험치는 다 받았어요 (5/5문제)"
+    const hint = quizRewardText(answer);
+    const rewardText = hint
+      ? { text: t(hint.key, hint.vars), color: hint.earned ? "#f2c94c" : "#a9b6cf" }
+      : {
+          guest: { text: t("quizGuest"), color: "#a9b6cf" },
+          already: { text: t("quizAlready"), color: "#a9b6cf" },
+          error: { text: t("saveFailed"), color: "#ff9a9a" },
+        }[result];
     rewardLabel.setText(rewardText?.text ?? "").setColor(rewardText?.color ?? "#a9b6cf");
     rewardLabel.setWordWrapWidth(WIDTH - CLOSE.w - 12, true);
     // 연속 보너스: 화면 가운데에 "연속 정답 ×2  +20 EXP"가 커지며 나타나 반짝이고 2초 뒤 사라집니다(조작은 막지 않음).

@@ -222,7 +222,7 @@ test("화면: 재학생이 영수증 붙은 ai · evidence 답을 받았을 때�
   assert.equal(api.calls.length, 1, "게스트는 서버를 부르지 않음");
 });
 
-test("화면: 같은 질문 0 · 4번째 0, 표시 문구 '+20 경험치 (오늘 2/3)'. 요청이 실패해도 오류 없이 null", async () => {
+test("화면: 같은 질문 0 · 4번째 0, 표시 문구 '+20 EXP · 오늘 검색 2/3번'. 요청이 실패해도 오류 없이 null", async () => {
   const server = createMockServer({ now: () => NOW });
   student(server);
   const api = mockApi(server);
@@ -231,17 +231,17 @@ test("화면: 같은 질문 0 · 4번째 0, 표시 문구 '+20 경험치 (오늘
   const second = await ask("둘", "evidence");
   setLang("ko");
   const text = searchRewardText(second);
-  assert.deepEqual([text.key, text.earned, t(text.key, text.vars)], ["searchReward", true, "+20 경험치 (오늘 2/3)"]);
+  assert.deepEqual([text.key, text.earned, t(text.key, text.vars)], ["searchReward", true, "+20 EXP · 오늘 검색 2/3번"]);
   setLang("en");
-  assert.equal(t(text.key, text.vars), "+20 EXP (today 2/3)");
+  assert.equal(t(text.key, text.vars), "+20 EXP · search today 2/3");
   setLang("ko");
   const same = await ask(" 하나 ");
   assert.deepEqual([same.result, same.exp, searchRewardText(same).earned], ["already", 0, false]);
-  assert.equal(t(searchRewardText(same).key, searchRewardText(same).vars), "오늘 이미 물어본 질문이에요 (오늘 2/3)");
+  assert.equal(t(searchRewardText(same).key, searchRewardText(same).vars), "오늘 이미 물어본 질문이에요 (오늘 검색 2/3번)");
   await ask("셋");
   const fourth = await ask("넷");
   assert.deepEqual([fourth.result, fourth.exp, fourth.count], ["cap", 0, 3]);
-  assert.equal(t(searchRewardText(fourth).key, searchRewardText(fourth).vars), "오늘 검색 경험치를 다 받았어요 (3/3)");
+  assert.equal(t(searchRewardText(fourth).key, searchRewardText(fourth).vars), "오늘 검색 경험치는 다 받았어요 (3/3번)");
   assert.equal(session.exp, 10, "누적 60 → Lv.2 10/70");
   assert.equal(searchRewardText(null), null);
 
