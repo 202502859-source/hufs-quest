@@ -6,7 +6,9 @@ const TIMEOUT_MS = 25_000;
 
 /*
  * 상단 검색창의 질문을 서버(api/ask.js)에 보냅니다.
- * 돌려받는 값: { mode: "ai" | "evidence" | "local" | "none" | "busy" | "limit" | "clarify", answer, sources: [{ title, url }] }
+ * 돌려받는 값: { mode: "ai" | "evidence" | "local" | "none" | "busy" | "limit" | "clarify" | "campus", answer, sources: [{ title, url }] }
+ * - campus(12/2): 글로벌캠퍼스만 물은 질문. answer는 "서울캠퍼스 기준" 안내 문장이고 sources는 안내 링크 한 줄({ title, url, campus: true })뿐.
+ *   ai 답에서 근거 없는 글로벌캠퍼스 문장을 지웠으면 sources 맨 앞에 같은 안내 링크가 옵니다(api/_lib/campusNotice.js).
  * - 날짜 질문(학사일정 바로 찾기, 11/27~)이면 termBasis: { label, labelEn } · alternatives: [{ label, labelEn, question }]가 더 올 수 있고,
  *   clarify면 answer 없이 alternatives만 옵니다(어느 학기인지 되묻기).
  * - busy: 1분 한도에 걸림(잠시 후 다시) · limit: 오늘 한도(학생 계정 · 게스트 IP 하루 또는 서비스 전체 하루)에 걸림

@@ -395,11 +395,15 @@ export class DialogScene extends Phaser.Scene {
     this.showAnswerPage();
 
 
-    const sources = dedupe(result.sources || []).slice(0, MAX_SOURCES);
+    // 글로벌캠퍼스 안내 링크(api/_lib/campusNotice.js, 12/2)는 출처 목록 맨 위 한 줄로 따로 그립니다.
+    // 같은 페이지가 일반 출처에 또 있어도 두 줄 다 보여 주고, 일반 출처 3줄(MAX_SOURCES) 몫을 차지하지 않습니다.
+    const campusLink = (result.sources || []).find((s) => s?.campus && s.url && s.title);
+    const sources = dedupe((result.sources || []).filter((s) => !s?.campus)).slice(0, MAX_SOURCES);
+    const rows = campusLink ? [campusLink, ...sources] : sources;
 
     this.sourceObjects = [];
 
-    if (sources.length) {
+    if (rows.length) {
       this.answerPages.push("");
 
       const sourceTitle = this.add.text(
@@ -416,10 +420,10 @@ export class DialogScene extends Phaser.Scene {
       this.answerObjects.push(sourceTitle);
       this.sourceObjects.push(sourceTitle);
 
-      sources.forEach((source, i) => {
+      rows.forEach((source, i) => {
         const link = this.addSourceLink(
           source,
-          i,
+          campusLink ? i - 1 : i,
           this.answerText.y + 36 + i * 30
         );
 
@@ -438,8 +442,12 @@ export class DialogScene extends Phaser.Scene {
     const title = source.title.length > MAX_TITLE ? `${source.title.slice(0, MAX_TITLE)}…` : source.title;
     const collected = formatCollectedAt(source.collectedAt, getLang());
     const suffix = collected ? ` · ${collected}` : "";
+    // 글로벌캠퍼스 안내 줄은 인용 번호 · 수집일 없이 "글로벌캠퍼스 기준: 페이지 이름"(같은 글씨 · 색 · 새 탭)
+    const label = source.campus
+      ? t("aiCampusLink", { title })
+      : `${(source.refs || [index + 1]).map((n) => `[${n}]`).join("")} ${title}${suffix}`;
     const link = this.add
-      .text(TEXT_LEFT, y, `↗ ${(source.refs || [index + 1]).map((n) => `[${n}]`).join("")} ${title}${suffix}`, { fontFamily: FONT, fontSize: "14px", color: "#9fd0ff" })
+      .text(TEXT_LEFT, y, `↗ ${label}`, { fontFamily: FONT, fontSize: "14px", color: "#9fd0ff" })
       .setInteractive({ useHandCursor: true });
     link.on("pointerover", () => link.setColor("#ffffff"));
     link.on("pointerout", () => link.setColor("#9fd0ff"));
