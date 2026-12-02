@@ -680,6 +680,7 @@ export class CampusScene extends Phaser.Scene {
     const { w, h } = measure(spot.scale, spot.lines);
     // 지붕 가운데 대안 자리가 정문 그림에 가리면(정문안내실) 이름표만 위로 올립니다.
     tag.setPosition(spot.x, liftClear(spot.x, spot.y, w, h, gate));
+    tag.setDepth(place.labelAt?.depth ?? DEPTH.NAME_TAG); // 신관: 이름표를 벽 그림 위에(campusV2.js)
   }
 
   stopPlayer() {

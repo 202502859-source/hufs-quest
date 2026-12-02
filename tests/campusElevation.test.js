@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BUILDINGS, BUILDING_BASE, GRID_H, GRID_W, MAT, SPAWN, WORLD_H, WORLD_W, doorOf, matAt, pointInPolygon, rasterize, toWorld, walkGrid, walkGridOf } from "../src/data/campusV2.js";
+import { BUILDINGS, BUILDING_BASE, GRID_H, GRID_W, MAT, SPAWN, WORLD_H, WORLD_W, doorOf, matAt, pointInPolygon, rasterOf, rasterize, toWorld, walkGrid, walkGridOf } from "../src/data/campusV2.js";
 import { ELEVATION_LINE_M, MAP_B_ZONES_M, STAIR_ZONES_M } from "../src/data/campusV2Data.js";
 import { paintRegion } from "../src/gfx/campusV2Paint.js";
 import { B_BUILDING_IDS, B_PALETTE, GOALS_M, GOAL_PX, HOOP_PX, LEDGE_PX, WALL_MAX_RATIO, inZones, paintRegionB, pickPaintRegion, readMapStyle, releaseLayer, sampleLayer, stepLayer, toMeters, wallHeightOf } from "../src/gfx/campusV2PaintB.js";
@@ -99,9 +99,12 @@ test("높이 데이터는 걷기 판정에 연결되지 않음: 예전 판정 �
   // 12/1 14차: 사이버관 뒤 화단 통과(+16) · 도서관 뒤편 맵 바깥 틈을 보도로 엶(+203) · 가로수 화단 · 빵명장 둥근 화단 막음(−93) → 9c600525 · 61,744칸
   // 12/1 15차: 빵명장을 찻길 자리로 옮기고 둘레 찻길을 보도로(찻길 +76 · 맵 바깥 +35 · 화단 칸 93 → 72) → e67936bd · 61,876칸
   // 12/1 16차: 옛 빵명장 자리를 보도로 메움(+154) · 빵명장 남쪽 ~ 횡단보도 찻길을 보도로(+116) → 865ecd77 · 62,146칸
-  assert.equal(fnv(walkGrid()), "865ecd77");
-  assert.equal(walkGrid().reduce((s, v) => s + v, 0), 62146);
-  assert.equal(fnv(rasterize().mat), "3907ad10");
+  // 12/2 18차: 국제관 · 대학원을 운동장과 나란하게 돌리고 출판부 자리에 신관을 세움(새 그림체만) — 옛 건물 자리 855칸 열림 · 새 건물 자리 946칸 막힘 → f6dbf5f0 · 62,055칸
+  assert.equal(fnv(walkGrid()), "f6dbf5f0");
+  assert.equal(walkGrid().reduce((s, v) => s + v, 0), 62055);
+  // 재질 격자는 18차부터 그림체마다 하나씩: 예전 그림은 작업 전과 같고(3907ad10), 새 그림체는 건물 윤곽 3곳 + 새 보도가 다름
+  assert.equal(fnv(rasterOf("default").mat), "3907ad10");
+  assert.equal(fnv(rasterize().mat), "48365686");
   assert.deepEqual(SPAWN, { x: 998, y: 1378 });
   const door = doorOf(BUILDINGS.find((b) => b.id === "library"));
   assert.deepEqual([door.x, door.y, door.face], [618, 1002, "right"]);

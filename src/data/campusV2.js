@@ -1,4 +1,4 @@
-import { AREAS, BUILDINGS_M, CYBER_BACK_PX, DECK_STEPS_M, FACULTY_WALK_PX, LIB_BACK_PX, DOOR_OVERRIDES, DOOR_OVERRIDES_B, HISTORY_FOUNTAIN_M, HISTORY_LABEL_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
+import { AREAS, AREAS_B, BUILDINGS_M, CYBER_BACK_PX, DECK_STEPS_M, FACULTY_WALK_PX, LIB_BACK_PX, DOOR_OVERRIDES, DOOR_OVERRIDES_B, HISTORY_FOUNTAIN_M, HISTORY_LABEL_M, GATE_PILLARS_M, MINERVA_ENTRANCE_M, OPEN_SPACES_M, PASSAGES_M, ROTATION_DEG, SPAWN_M, TREES } from "./campusV2Data.js";
 import { buildingInfo } from "./buildingInfo.js";
 
 /*
@@ -20,6 +20,7 @@ const COS = Math.cos(ANGLE);
 export const toScreenM = ([E, N]) => [E * SIN + N * COS, E * COS - N * SIN];
 
 // 그릴 범위: 모든 다각형을 감싸는 사각형 + 여유 4m
+// (건물은 예전 그림 윤곽만 셉니다 — 새 그림체 전용 윤곽("b")은 이 범위 안에 있어야 하고, 그래야 두 그림체의 맵 크기가 같습니다)
 const allPts = [...AREAS.flatMap(([, p]) => p), ...BUILDINGS_M.flatMap((b) => b.polys.flat()), ...TREES.map(([E, N]) => [E, N])].map(toScreenM);
 const PAD = 4;
 const MIN_X = Math.min(...allPts.map((p) => p[0])) - PAD;
@@ -100,9 +101,17 @@ const centroid = (pts) => [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.r
 
 // 전체 지도 이름표가 이웃과 겹치는 곳만 mapLabelOffset(월드 px)으로 옮깁니다.
 const offset = ([x, y], o) => (o ? [x + o[0], y + o[1]] : [x, y]);
-const named = (id) => {
+// 이름은 buildingInfo.js에서. 거기에 없는 건물(예전 그림에만 남은 출판부)은 맵 데이터에 적어 둔 이름을 씁니다.
+const named = (id, own = {}) => {
+  if (own.name) return { name: own.name, mapName: own.mapName, nameEn: own.nameEn ?? null };
   const { name, mapName, nameEn } = buildingInfo(id);
   return { name, mapName, nameEn };
+};
+// 그림체별 건물 모양: 새 그림체("b")는 campusV2Data.js의 "b" 칸으로 덮어씁니다(국제관 · 대학원 각도, 출판부 칸 = 신관). 목록의 순서 · 개수는 같습니다.
+const shapeOf = (raw, variant) => {
+  if (variant !== "b" || !raw.b) return raw;
+  const { b, name, mapName, nameEn, ...rest } = raw;
+  return { ...rest, ...b };
 };
 
 // (BUILDINGS를 만들 때 쓰려고 MAP_VARIANT와 같은 값을 여기서 먼저 계산합니다)
@@ -112,13 +121,14 @@ const named = (id) => {
 //   ("default"는 코드 안에서 예전 그림을 가리키는 이름으로 그대로 둡니다 — walkGridOf("default") 등. ?map=v1 은 이것과 별개인 옛 맵 전체 되돌리기입니다)
 export const mapVariantOf = (search = "") => (new URLSearchParams(search).get("mapStyle") === "classic" ? "default" : "b");
 const MAP_VARIANT_EARLY = mapVariantOf(typeof location !== "undefined" ? location.search : "");
-export const BUILDINGS = BUILDINGS_M.map((b, index) => {
+export const BUILDINGS = BUILDINGS_M.map((raw, index) => {
+  const b = shapeOf(raw, MAP_VARIANT_EARLY);
   const polysPx = b.polys.map((p) => p.map(toWorld));
   const areaPolys = (b.footprint ? [b.footprint] : b.polys).map((p) => p.map(toWorld));
   const box = bboxOf(polysPx);
   const largest = areaPolys.reduce((p, q) => (polyArea(q) > polyArea(p) ? q : p));
   const built = {
-    ...b, ...named(b.id), index, kind: "building", polysPx, areaPolys, box,
+    ...b, ...named(b.id, b), index, kind: "building", polysPx, areaPolys, box,
     tag: { x: (box.x0 + box.x1) / 2, y: box.y0 + 10 },
     mapLabel: offset(centroid(largest), b.mapLabelOffset),
   };
@@ -136,6 +146,11 @@ export const BUILDINGS = BUILDINGS_M.map((b, index) => {
     // 새 그림체: 역사기념관 이름표를 지붕 위쪽 가운데로(12/1 종헌) — 벽의 금색 글자 · 미네르바 입구를 가리지 않게
     built.labelAt = { x: HISTORY_LABEL_M.px[0], y: HISTORY_LABEL_M.px[1], scale: 1, maxW: HISTORY_LABEL_M.maxW };
   }
+  if (MAP_VARIANT_EARLY === "b" && b.id === "newhall") {
+    // 새 그림체: 신관은 높은 벽 그림(별도 이미지)이 건물 자리를 통째로 덮어 지붕 위 자리가 없습니다 → 이름표를 앞면 벽(무늬 층 높이)에 붙입니다.
+    // depth: 벽 그림(깊이 = 밑변 y) 바로 위. 건물 뒤에 선 캐릭터는 원래 가려지고, 앞에 선 캐릭터는 이름표보다 앞입니다.
+    built.labelAt = { x: Math.round((box.x0 + box.x1) / 2), y: Math.round(box.y1) - 42, scale: 1, maxW: 68, depth: Math.ceil(box.y1) + 1 };
+  }
   return built;
 });
 export const OPEN_SPACES = OPEN_SPACES_M.map((s) => {
@@ -147,15 +162,20 @@ export const OPEN_SPACES = OPEN_SPACES_M.map((s) => {
 });
 
 // ── 재질 격자(텍스처 해상도) ──────────────────────────────
-let raster = null;
-export function rasterize() {
-  if (raster) return raster;
+// 재질 격자는 그림체마다 하나씩(건물 윤곽이 다름). rasterize() = 지금 화면의 그림체, rasterOf("default") = 예전 그림(걷기 판정 walkGridOf("default")의 바탕)
+const rasters = new Map();
+export function rasterOf(variant = "default") {
+  const key = variant === "b" ? "b" : "default";
+  if (rasters.has(key)) return rasters.get(key);
   const mat = new Uint8Array(WORLD_W * WORLD_H); // 0 = 캠퍼스 밖
   for (const [kind, poly] of AREAS) fillPolygon(mat, WORLD_W, WORLD_H, poly.map(toWorld), MAT[kind]);
-  BUILDINGS.forEach((b) => b.polysPx.forEach((p) => fillPolygon(mat, WORLD_W, WORLD_H, p, BUILDING_BASE + b.index)));
-  raster = { W: WORLD_W, H: WORLD_H, mat };
-  return raster;
+  if (key === "b") for (const [kind, poly] of AREAS_B) fillPolygon(mat, WORLD_W, WORLD_H, poly.map(toWorld), MAT[kind]);
+  BUILDINGS_M.forEach((raw, index) => shapeOf(raw, key).polys.forEach((p) => fillPolygon(mat, WORLD_W, WORLD_H, p.map(toWorld), BUILDING_BASE + index)));
+  const r = { W: WORLD_W, H: WORLD_H, mat };
+  rasters.set(key, r);
+  return r;
 }
+export const rasterize = () => rasterOf(MAP_VARIANT_EARLY);
 export const matAt = (x, y) => {
   const { mat } = rasterize();
   const i = Math.floor(x);
@@ -329,10 +349,10 @@ const grids = new Map();
 // variant "default" = 기존 판정(모든 테스트 · 기본 그림), "b" = 새 그림체 지형 변경을 더한 판정
 export function walkGridOf(variant = "default") {
   if (grids.has(variant)) return grids.get(variant);
-  const base = buildWalkGrid();
+  const base = buildWalkGrid(variant);
   if (variant === "b") {
     const minerva = BUILDING_BASE + BUILDINGS_M.findIndex((b) => b.id === "minerva");
-    const { mat } = rasterize();
+    const { mat } = rasterOf("b");
     for (let j = 0; j < GRID_H; j++) for (let i = 0; i < GRID_W; i++) {
       const px = i * CELL_PX + 2, py = j * CELL_PX + 2;
       const change = terrainChangeB(...toMetersM(px + 0.5, py + 0.5));
@@ -345,8 +365,8 @@ export function walkGridOf(variant = "default") {
   return base;
 }
 export const walkGrid = () => walkGridOf(MAP_VARIANT);
-function buildWalkGrid() {
-  const { mat } = rasterize();
+function buildWalkGrid(variant) {
+  const { mat } = rasterOf(variant);
   const walk = new Uint8Array(GRID_W * GRID_H);
   for (let j = 0; j < GRID_H; j++) {
     for (let i = 0; i < GRID_W; i++) {

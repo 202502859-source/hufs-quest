@@ -78,6 +78,11 @@ export const B_PALETTE = {
   fountainWater: "#24465c", fountainMid: "#2f5a73", fountainDeep: "#1a3446", fountainLight: "#5c8ea8", fountainSpark: "#cfe6f0", jet: "#f7fbfd", jetBlue: "#bfe0ef",
   // 운동장 골대(그물) · 농구 골대(기둥 · 백보드 · 링)
   goalNet: "#dfe4e4", goalNetDark: "#9aa5a8", hoopPole: "#5b656b", backboard: "#f6f7f4", backboardShade: "#b9c2c4", hoopRim: "#e0702e",
+  // 신관(12/2): 청록빛 유리 커튼월 4단계 + 흰 멀리온 · 반사 · 기하 무늬, 유리 로비(흰 틀), 캔틸레버 밑 그늘, 회갈색 금속 기단, 철제 바깥 계단 + 빨간 기둥, 회색 코어, 붉은 벽돌 단
+  nhGlass: "#58aab4", nhGlassLight: "#93d2d6", nhGlassDark: "#3f8c99", nhGlassDeep: "#2d6f7d", nhMullion: "#b9e0e2", nhBand: "#dff1f0", nhShine: "#e8f8f6", nhPattern: "#7fc6c8",
+  nhLobby: "#8cc8cb", nhLobbyDark: "#5a99a2", nhFrame: "#f5f7f4", nhSoffit: "#262c31", nhSoffitEdge: "#dfe6e4",
+  nhBronze: "#5d5349", nhBronzeLight: "#766a5d", nhBronzeDark: "#463e37", nhSteel: "#3a4046", nhSteelLight: "#69727a", nhRed: "#c93c31",
+  nhCore: "#b4bab9", nhCoreShade: "#8f9796", nhBrick: "#ad5440", nhBrickDark: "#8c4133", nhBrickLight: "#c66e56",
   // 소품
   lampPole: "#dfe2e0", lampDark: "#4a5258",
   letter: "#f6f4ec", letterShade: "#5f6166", heart: "#d9443f", heartLight: "#ee7a70",

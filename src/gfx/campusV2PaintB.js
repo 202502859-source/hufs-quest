@@ -1,3 +1,4 @@
+import { NEWHALL_FRONT_PX } from "../data/campusV2Data.js";
 import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, breadSitePt, cleanedTrees, libBackFinalPx, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
 import { AREAS, CYBER_BACK_PX, DECK_STEPS_M, ELEVATION_LINE_M, FACULTY_WALK_PX, LIB_BACK_PX, MAIN_FRONT_M, MINERVA_EXTRAS_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
 import { PALETTE, paintRegion } from "./campusV2Paint.js";
@@ -179,9 +180,14 @@ export function wallHeightOf(b, part) {
 
 // 별도 이미지로 올리는 솟은 덩어리(본관 탑)의 자리: 그림을 그리지 않고 바닥 모양만으로 계산합니다.
 // { x, y, w, h } = 이미지가 놓일 월드 px 사각형, baseY = 화면에서 탑 벽의 맨 아래 y(이 값이 깊이 — 캐릭터 y가 이보다 작으면 탑 뒤)
-function raisedBox(rv) {
+// 솟은 덩어리의 바닥 모양(월드 px): poly = 미터 사각형 [E0, E1, N0, N1], polyM = 미터 다각형(돌아간 건물 — 신관)
+const raisedShape = (rv) => {
+  if (rv.polyM) return rv.polyM.map(toWorld);
   const [e0, e1, n0, n1] = rv.poly;
-  const T = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]].map(toWorld);
+  return [[e0, n0], [e1, n0], [e1, n1], [e0, n1]].map(toWorld);
+};
+function raisedBox(rv) {
+  const T = raisedShape(rv);
   const xa = Math.floor(Math.min(...T.map((p) => p[0]))), xb = Math.ceil(Math.max(...T.map((p) => p[0])));
   const ya = Math.floor(Math.min(...T.map((p) => p[1]))), yb = Math.ceil(Math.max(...T.map((p) => p[1])));
   let top = Infinity, bot = -Infinity;
@@ -874,14 +880,27 @@ function* buildLayer() {
   //      건물 바닥 모양 밖(뒤쪽 땅 · 다른 덩어리 지붕)까지 덮을 수 있고, 덮은 자리는 나무 · 소품이 그려지지 않게 건물로 표시합니다.
   for (const { b, spec } of raisedJobs) {
     for (const rv of spec.raised) {
-      const [e0, e1, n0, n1] = rv.poly;
-      const T = [[e0, n0], [e1, n0], [e1, n1], [e0, n1]].map(toWorld);
+      const T = raisedShape(rv);
       const xa = Math.floor(Math.min(...T.map((p) => p[0]))), xb = Math.ceil(Math.max(...T.map((p) => p[0])));
       const ya = Math.floor(Math.min(...T.map((p) => p[1]))), yb2 = Math.ceil(Math.max(...T.map((p) => p[1])));
       const topY = new Map(), botY = new Map();
       for (let x = xa; x <= xb; x++) for (let y = ya; y <= yb2; y++) if (pointInPolygon([x + 0.5, y + 0.5], T)) { if (!topY.has(x)) topY.set(x, y); botY.set(x, y); }
-      const [fcx] = toWorld([e1, (n0 + n1) / 2]); // 정면(동쪽 면) 가운데의 화면 x
-      const cx = Math.round(fcx), half = Math.round(((n1 - n0) * PX_PER_M * Math.sin((65.6 * Math.PI) / 180)) / 2);
+      let cx, half;
+      if (rv.polyM) {
+        // 돌아간 건물(화면에 반듯한 사각형): 벽 가운데 · 반폭은 실제로 칠해지는 칸에서
+        const xs = [...botY.keys()];
+        cx = Math.round((Math.min(...xs) + Math.max(...xs) + 1) / 2); half = Math.round((Math.max(...xs) - Math.min(...xs) + 1) / 2);
+      } else {
+        const [e0, e1, n0, n1] = rv.poly;
+        const [fcx] = toWorld([e1, (n0 + n1) / 2]); // 정면(동쪽 면) 가운데의 화면 x
+        cx = Math.round(fcx); half = Math.round(((n1 - n0) * PX_PER_M * Math.sin((65.6 * Math.PI) / 180)) / 2);
+      }
+      // 긴 그림자(높은 건물): 바닥 모양 오른쪽 땅을 비스듬히 어둡게 — 건물 · 다른 건물 지붕은 건드리지 않음
+      if (rv.shadow) {
+        const xr = Math.max(...botY.keys());
+        for (const [x, bot] of botY) { if (x !== xr) continue; const top = topY.get(x);
+          for (let d = 1; d <= rv.shadow.len; d++) for (let y = top; y <= bot; y++) { const sx = x + d, sy = Math.round(y - d * rv.shadow.rise); if (ok(sx, sy) && cls[at(sx, sy)] !== CLS.building && mat[at(sx, sy)] < BUILDING_BASE) darken(at(sx, sy), d > rv.shadow.len - 8 ? 0.9 : 0.8); } }
+      }
       const Hh = rv.top - rv.base;
       const kind = (x, y) => { // 0 없음 · 1 벽 · 2 지붕
         if (!botY.has(x)) return 0;
@@ -921,7 +940,7 @@ function* buildLayer() {
       }
     }
     // 지붕 위 가는 국기 게양대(작게): 흰 깃대 + 2px 깃발. 지난번에 뺀 깃발 PNG와는 다른, 지붕 위 장식입니다.
-    const blockH = wallHeightOf(b, 1);
+    const blockH = spec.flagpoles ? wallHeightOf(b, 1) : 0;
     (spec.flagpoles ?? []).forEach(([E, N], i) => {
       const [fx, fy0] = toWorld([E, N]).map(Math.round);
       const fy = fy0 - blockH;
@@ -931,6 +950,27 @@ function* buildLayer() {
     });
   }
 
+  // 8-1b) 신관 앞마당(12/2 18차, 그림만): 회색 판석(큰 판 12×8px, 줄눈) + 운동장 쪽 붉은 벽돌 계단식 단(왼쪽으로 갈수록 낮음: 단마다 밝은 윗면 + 어두운 앞선) + 작은 관목 화단
+  {
+    const F = NEWHALL_FRONT_PX, S = F.slab, K = F.brick;
+    for (let y = K.y0; y < S.y1; y++) for (let x = K.x0; x < S.x1; x++) {
+      if (!ok(x, y)) continue;
+      const j = at(x, y);
+      if (cls[j] !== CLS.pave || mat[j] !== MAT.pave) continue;
+      if (x < K.x1) {
+        const sx = (x - K.x0) % K.stepPx;
+        set(j, sx === 0 ? C.nhBrickDark : sx === 1 ? C.nhBrickLight : (y + Math.floor((x - K.x0) / K.stepPx) * 2) % 4 === 0 || (x * 3 + y) % 7 === 0 ? C.nhBrickDark : C.nhBrick);
+      } else {
+        const gx = (x - S.x0) % 12, gy = (y - S.y0 + (Math.floor((x - S.x0) / 12) % 2) * 4) % 8;
+        set(j, gx === 0 || gy === 0 ? C.stoneDark : hash(Math.floor((x - S.x0) / 12), Math.floor((y - S.y0) / 8) + 5) > 0.7 ? C.stoneLight : C.stone);
+      }
+    }
+    for (const [px, py] of F.planters) for (let dy = -3; dy <= 3; dy++) for (let dx = -4; dx <= 4; dx++) {
+      if (!ok(px + dx, py + dy) || cls[at(px + dx, py + dy)] !== CLS.pave) continue;
+      const edge = Math.abs(dx) === 4 || Math.abs(dy) === 3;
+      set(at(px + dx, py + dy), edge ? C.curb : (dx + dy) % 3 === 0 ? C.canopyLight : dy > 0 ? C.canopy : C.canopyMid);
+    }
+  }
   yield; // ── 여기까지 한 단계(나눠 그릴 때 쉬는 자리)
   // 8-2) 땅보다 내려간 자리(지하주차장 경사로 · 미네르바 입구 마당). 바닥을 깊이만큼 화면 아래로 내려 그려, 서쪽 끝 벽(카메라를 향한 면)과
   //      북쪽 옆벽의 앞면이 드러나게 합니다(안쪽으로 갈수록 옆벽 앞면이 넓어짐). 남쪽 옆벽에 가려지는 바닥은 그리지 않습니다.
