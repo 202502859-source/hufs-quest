@@ -1,5 +1,5 @@
 // 퀴즈 출제 순서와 답 기록입니다.
-// 재학생: 답을 서버(progressApi.answerQuiz)에 보내고, 정답 확인 · 경험치 · 하루 상한은 서버가 정합니다.
+// 재학생: 답을 서버(progressApi.answerQuiz)에 보내고, 정답 확인 · 경험치 · 연속 보너스 · 하루 상한은 서버가 정합니다.
 // 게스트: 서버를 부르지 않고 이번 접속 동안 메모리에만 기억합니다(경험치 없음).
 import { QUIZ } from "./data/quiz.js";
 import { answerQuiz } from "./data/progressApi.js";
@@ -37,24 +37,30 @@ export function nextQuestion(exclude = new Set()) {
 }
 
 // 사용자가 고른 답(O = true, X = false)을 기록합니다.
-// 결과: "ok" | "wrong" | "guest" | "already" | "cap" | "error"(서버에 저장하지 못함)
+// 결과: { result, exp, streak, bonus }
+//   result: "ok" | "wrong" | "guest" | "already" | "cap" | "error"(서버에 저장하지 못함)
+//   exp: 이번에 받은 경험치(연속 보너스 포함) · streak: 이 답 뒤의 연속 정답 수 · bonus: 그중 연속 보너스(0이면 연출 없음)
 export async function recordAnswer(question, choice) {
+  const none = { exp: 0, streak: 0, bonus: 0 };
   if (isGuest()) {
     if (!local.guestAnswered.includes(question.id)) local.guestAnswered.push(question.id);
     const guestResult = choice === question.answer ? "guest" : "wrong";
-    await afterQuizAnswer(question.id, guestResult); // 일일 퀴즈 "맞춘 정답 n/5"(게스트는 메모리)
-    return guestResult;
+    afterQuizAnswer(question.id, guestResult); // 일일 퀴즈 "맞춘 정답 n/5"(게스트는 메모리, 경험치 없음)
+    return { ...none, result: guestResult };
   }
   try {
     const response = await answerQuiz(question.id, choice);
     applyProgress(response.progress);
-    if (response.result === "ok") notifyReward(response.gained); // 퀴즈 창을 닫으면 HUD가 "+10 EXP"를 알립니다.
-    // 일일 퀴즈: 목표(DAILY_QUIZ_GOAL)번째 정답 직후면 보너스를 자동으로 요청합니다(조건은 서버가 다시 확인).
-    if (response.result === "ok") await afterQuizAnswer(question.id, response.result);
-    return response.result;
+    if (response.result === "ok") notifyReward(response.gained); // 퀴즈 창을 닫으면 HUD가 "+20 EXP"처럼 알립니다.
+    return {
+      result: response.result,
+      exp: response.gained?.exp ?? 0,
+      streak: response.streak?.count ?? 0,
+      bonus: response.streak?.bonus ?? 0,
+    };
   } catch (error) {
     // 경험치를 화면에서 임시로 주지 않고 "저장하지 못했어요"로 안내합니다(PROGRESS_API.md 결정 4).
     console.warn("[quiz] 답을 저장하지 못했습니다", error);
-    return "error";
+    return { ...none, result: "error" };
   }
 }

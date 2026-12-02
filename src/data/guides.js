@@ -49,7 +49,7 @@ function roofUnder(rect) {
 
 // 정문 대신 이름표 옆에 세우는 건물과 이유
 export const GUIDE_NEAR_LABEL = {
-  minerva: "11/25 종헌 확정: 지하캠퍼스라 정문 대신 맵 위 \"Minerva Complex\" 이름표 옆",
+  minerva: "12/1 12:24 종헌 정정: 역사기념관 동쪽 면 입구(부채꼴 계단 아래 마당, 12/1 13:03부터 동쪽 면 가운데) — 새 그림체 ?mapStyle=b. 기본 그림에서는 11/25 결정대로 맵 위 \"Minerva Complex\" 이름표 옆",
 };
 
 // 건물 이름표 사각형(한/영 어림 크기, 안내원 글자 칸을 피하기 전 자리)
@@ -94,7 +94,9 @@ export const GUIDE_FALLBACK = new Set();
 export function guideSpotOf(building) {
   if (spots.has(building.id)) return spots.get(building.id);
   if (Object.hasOwn(GUIDE_NEAR_LABEL, building.id)) {
-    const near = hasOfficeInfo(building.id) ? spotNearLabel(building) : null;
+    // 새 그림체: 정해 둔 자리(입구 앞 마당)가 걸어서 닿는 칸이면 그 자리, 아니면 이름표 옆 규칙으로
+    const fixed = building.guideAt && fits(building.guideAt.x, building.guideAt.y) && isReachable(building.guideAt.x, building.guideAt.y) ? { ...building.guideAt } : null;
+    const near = hasOfficeInfo(building.id) ? fixed ?? spotNearLabel(building) : null;
     spots.set(building.id, near);
     return near;
   }

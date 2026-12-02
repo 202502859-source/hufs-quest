@@ -3,6 +3,7 @@
 > 이종헌(게임 화면)과 임현규(서버·DB)가 같은 약속을 보고 따로 작업하기 위한 문서입니다.
 > **이 문서의 응답 형식이 확정되면, 서버가 완성되기 전에도 화면 쪽은 가짜 응답으로 먼저 개발합니다.**
 > 상태: **확정 (2026-11-17)** · 바꿀 일이 생기면 이 문서를 PR로 고치고 아래 결정 사항 표에 기록합니다.
+> **2026-12-02 경험치 개편(PM 결정: 이종헌)** — 4장 「경험치 개편 규칙」이 지금 규칙입니다. 그 아래 11/24 · 11/27 표는 바뀐 줄에 ~~취소선~~을 긋고 남겨 둡니다.
 
 ## 1. 지금 상태 (코드 기준)
 
@@ -53,31 +54,53 @@
 
 ```json
 {
-  "level": 3,
-  "exp": 10,
-  "expMax": 30,
+  "level": 2,
+  "exp": 40,
+  "expMax": 70,
   "points": 0,
-  "completedQuests": ["doubleMajor"],
+  "completedQuests": [],
   "quiz": {
     "rewarded": ["seasonal-credits", "warning-dismissal", "grad-2025"],
     "answered": ["seasonal-credits", "warning-dismissal", "grad-2025", "minor-credits"],
-    "todayExp": 30,
-    "dailyCap": 100
+    "todayExp": 60,
+    "dailyCap": 120
   },
   "daily": {
-    "date": "2026-11-27",
+    "date": "2026-12-02",
     "quizCorrect": 3,
     "quizGoal": 5,
-    "quizBonusDone": false,
+    "quizStreak": 3,
     "stamps": ["library", "union"],
+    "locked": ["main"],
+    "boothTries": { "main": 1 },
     "rallyDone": false
   }
 }
 ```
 
-- `level`, `exp`, `expMax`는 서버가 누적 경험치(`total_exp`)에서 `shared/progressRules.js` `levelFromTotalExp`로 계산해서 줍니다(위 예: 퀴즈 3문제 30 + 퀘스트 10 = 누적 40 → Lv.3 10/30). 화면 · 가짜 진행 저장 · 게스트(`gainExp`)도 같은 규칙입니다.
+- `level`, `exp`, `expMax`는 서버가 누적 경험치(`total_exp`)에서 `shared/progressRules.js` `levelFromTotalExp`로 계산해서 줍니다(위 예: 퀴즈 연속 정답 3개 10 + 20 + 30 = 60, 스탬프 2개 20, 출석 10 = 누적 90 → Lv.2 40/70). 화면 · 가짜 진행 저장 · 게스트(`gainExp`)도 같은 규칙입니다.
+- `points`는 12/2부터 **쓰지 않습니다**(항상 받던 값 그대로, 새로 주지 않음). DB 칸(`profiles.points`)과 응답 칸은 남겨 두고 화면에서만 뺐습니다.
 
-**레벨 규칙 (2026-11-24 변경)**
+**경험치 개편 규칙 (2026-12-02, PM 결정: 이종헌)** — 숫자는 전부 `shared/progressRules.js` 상수이고, 서버 · 가짜 진행 저장(`progressMock`) · 게스트 화면 · 안내 문구가 같은 값을 씁니다. 지급 · 상한 · 연속 판정은 서버가 한국 날짜로 합니다.
+
+| 항목 | 규칙 | 상수 |
+| --- | --- | --- |
+| 레벨 | 다음 레벨까지 필요한 경험치 = **50 + 20 × (레벨 − 1)** (Lv.1 50, Lv.2 70, Lv.3 90, Lv.4 110 …). Lv.L을 시작하는 누적 = **(L − 1)(10L + 30)** (Lv.2 50, Lv.3 120, Lv.4 210, Lv.5 320). `total_exp`는 그대로 두고 레벨만 다시 계산(SQL 없음). 도달하면 레벨업 · 남은 경험치 이월은 그대로 | `EXP_BASE` 50 · `EXP_STEP` 20 |
+| 일일 퀴즈 정답 | 정답 **10**. 같은 날 연속 정답이면 2번째 +10(합 20), 3번째부터 +20(합 30, 상한). **틀리면 연속 0** | `QUIZ_REWARD_EXP` 10 · `QUIZ_STREAK_STEP` 10 · `QUIZ_STREAK_MAX_BONUS` 20 |
+| 일일 퀴즈 상한 | 경험치를 주는 정답은 **하루 5개**, 하루 합계 **120**까지(10 + 20 + 30 + 30 + 30). 그 뒤로는 풀 수는 있지만 0(`cap`). 문제당 평생 1회 지급은 그대로 | `QUIZ_DAILY_REWARD_COUNT` 5 · `QUIZ_DAILY_CAP` 120 |
+| 연속 정답 세는 법 | **경험치를 받은 정답**이 이어질 때만 1씩 오릅니다. 오답은 어떤 문제든(이미 받은 문제 포함) 0으로. 이미 경험치를 받은 문제를 다시 맞히거나(`already`) 상한 뒤에 맞히면(`cap`) 연속은 그대로(오르지도 끊기지도 않음). 한국 날짜가 바뀌면 0 | `quizAnswerOutcome` |
+| 일일 퀴즈 보너스 | **없앰**(이전: 정답 5개에 +50). 일일 퀘스트 창에는 진행 표시 n/5만 남습니다. `quest-complete`의 `dailyQuiz`는 400(`unknown_quest`) | `DAILY_QUIZ_GOAL` 5(= 하루 지급 개수) |
+| 출석 | **경험치 10**(이전: 포인트 5). 연속 n일째 추가 경험치 **5 × (n − 1)**, 7일째 +30이 상한, **8일째는 1일째로** 다시 셉니다. 하루를 거르면 1일째부터. 12/2 이전의 출석 기록(포인트 5)도 연속 일수에 셉니다 | `CHECKIN_EXP` 10 · `CHECKIN_STREAK_STEP` 5 · `CHECKIN_CYCLE_DAYS` 7 |
+| 포인트 | **전부 없앰**: 퀘스트 · 완주 보상의 포인트 0, 상태창 "★ 포인트" 줄 삭제. DB 칸과 이미 쌓인 값은 그대로 | `QUEST_REWARD` · `STAMP_RALLY_REWARD`의 `points: 0` |
+| 스탬프 | 스탬프 1개마다 **경험치 10**(같은 날 같은 부스는 1회). 완주 보상 경험치 50은 그대로 | `STAMP_EXP` 10 · `STAMP_RALLY_REWARD.exp` 50 |
+| 부스 오답 | ① **오늘 가장 최근에 받은 스탬프 1개 반납**(없으면 반납 없음) ② **그 부스 잠금** — 그 건물 팻말(시설 안내문)을 다시 열어 본 기록이 서버에 생겨야 다시 도전 ③ 다시 열면 **보기 순서를 섞음**(채점은 번호가 아니라 보기 id) | `rallyBoothAnswer` · `rallySignView` · `boothOptions` |
+| 반납된 스탬프 | 다시 맞히면 도장은 돌려받지만 **경험치는 0**. 이미 받은 경험치는 깎지 않습니다 | `reward_log` UNIQUE(날짜 · 부스) |
+| 날짜별 부스 문제 | 그대로(`boothQuestionFor`). 섞는 것은 보기 순서뿐입니다 | — |
+| 게스트 | 서버를 부르지 않고 같은 규칙을 메모리로(반납 · 잠금 · 보기 섞기 · n/5). 경험치는 지금처럼 없음 | `src/dailyQuests.js` |
+| 검색 경험치 (12/2 2/3) | 로그인 학생이 빠른 검색창에 물어 **근거 있는 답**(`mode` `ai` 또는 `evidence`)을 받으면 **경험치 20**, 하루 **3번 · 60**까지. 못 찾음(`none`) · 되묻기(`clarify`) · 한도(`busy` · `limit`) · 로컬(`local`) · **같은 날 같은 질문 반복**은 0. 게스트는 없음. 판정 · 지급은 서버(아래 ⑤) | `SEARCH_REWARD_EXP` 20 · `SEARCH_DAILY_COUNT` 3 · `SEARCH_DAILY_CAP` 60 |
+| ~~다트 · 돌림판~~ | 12/2 PM 결정으로 **이번 대회에서 뺌**(만들지 않음) | — |
+
+**~~레벨 규칙 (2026-11-24 변경)~~ — 12/2에 위 「경험치 개편 규칙」으로 바뀜. 아래는 기록용**
 
 | 항목 | 규칙 |
 | --- | --- |
@@ -89,21 +112,25 @@
 | 레벨 업 알림 | 퀴즈 · 퀘스트 응답으로 레벨이 오르면 HUD에 "레벨 업! Lv.N"을 한 번(여러 레벨이 올라도 마지막 레벨만). 로그인해서 처음 불러올 때는 띄우지 않음 |
 | 그대로인 것 | 퀴즈 보상 10 · 하루 상한 50(11/27부터 100), 퀘스트 완료 10 · 포인트 10, 출석 포인트 5, 응답 `progress` 형식 |
 - `quiz.answered`는 다음 상자에 아직 안 푼 문제를 먼저 내는 데 씁니다. 순서는 처음 푼 순서입니다.
-- `daily`(2026-11-27 추가)는 오늘(한국 날짜 `date`)의 일일 퀘스트 상태입니다. 한국 시간 자정이 지나면 서버가 0으로 돌려줍니다.
+- `daily`(2026-11-27 추가, 12/2 변경)는 오늘(한국 날짜 `date`)의 일일 퀘스트 상태입니다. 한국 시간 자정이 지나면 서버가 0으로 돌려줍니다.
+  - **12/2 출석 창 추가:** `checkIn: { done, day, exp }` — 오늘 출석했는지, 오늘이 연속 며칠째(1~7, 아직 출석 전이면 "지금 출석하면 며칠째"), 오늘 받은 경험치. `reward_log`의 `check-in` 줄(최근 400일)로 계산하고 DB 함수 `daily_check_in_v2`와 같은 규칙(`shared/progressRules.js` `checkInStatus`)이라 **새 SQL이 없습니다.** 화면의 출석 창(`src/scenes/CheckInScene.js`)이 이 값으로 오늘부터 7일 칸을 만듭니다(`checkInWeek`).
+  - **12/2 2/3 추가:** `searchCount`(오늘 검색 경험치를 받은 횟수) · `searchGoal`(3).
+  - **12/2 추가:** `quizStreak`(지금 연속 정답 수), `locked`(오답으로 잠긴 부스 건물 ID — 팻말을 다시 열면 풀림), `boothTries`(오늘 부스별 오답 횟수 — 화면이 이 값으로 보기 순서를 정함). **12/2 삭제:** `quizBonusDone`.
+  - `stamps`는 **지금 들고 있는** 스탬프입니다(반납된 것은 빠짐).
   - `quizCorrect`: 오늘 `reward_log`에서 `source = 'quiz'`로 경험치를 받은 개수(= 일일 퀴즈 "맞춘 정답 n/5"). `quizGoal`은 5(`DAILY_QUIZ_GOAL`, 11/27 서버 리뷰로 10 → 5: 문제당 평생 1회만 경험치를 줘서 목표 10이면 60문항으로 보너스가 1인당 6일뿐. #120에서 100문항이 되어 목표 5개면 20일). 하루 상한(10문제)까지는 5를 넘어 계속 셉니다.
-  - `quizBonusDone`: 오늘 일일 퀴즈 보너스를 받았는지(`quest_log`에 `dailyQuiz:<날짜>`).
+  - ~~`quizBonusDone`: 오늘 일일 퀴즈 보너스를 받았는지(`quest_log`에 `dailyQuiz:<날짜>`).~~ 12/2 삭제
   - `stamps`: 오늘 받은 스탬프 랠리 건물 ID(표시 순서: `library` · `union` · `main` · `humanities`). `rallyDone`: 오늘 완주 보상을 받았는지(`stampRally:<날짜>`).
   - 일일 퀘스트 완료 기록(`stampRally:<날짜>` · `dailyQuiz:<날짜>`, 11/24 이전에 저장된 날짜 없는 `stampRally` 포함)은 `completedQuests`에 **싣지 않습니다**.
 
-**일일 퀘스트 규칙 (2026-11-27 추가, PM 결정: 이종헌)** — 새 서버 함수 파일 · 새 SQL 없이 기존 `quiz-answer` · `quest-complete` · DB 함수를 넓혀 씁니다.
+**일일 퀘스트 규칙 (2026-11-27 추가, PM 결정: 이종헌)** — 12/2에 바뀐 줄은 ~~취소선~~, 지금 규칙은 위 「경험치 개편 규칙」입니다.
 
 | 항목 | 규칙 |
 | --- | --- |
-| 퀴즈 하루 상한 | `QUIZ_DAILY_CAP` **50 → 100**(하루 10문제 × 10). 문제당 경험치 10, 같은 문제는 처음 맞힐 때만 인정(DB 함수 `record_quiz_answer` 그대로, 상한은 인자로 넘김) |
-| 일일 퀴즈 보너스 | 오늘 정답 5개(`DAILY_QUIZ_GOAL`)를 채우면 하루 한 번 **경험치 50**(`DAILY_QUIZ_BONUS_EXP`), 포인트 0. 화면이 5번째 정답 직후 `quest-complete`에 `dailyQuiz`를 보내고, 서버가 오늘 정답 수를 직접 확인 |
-| 스탬프 | 부스 문제(3지선다)를 맞히면 `reward_log`에 `source 'stamp'`, `ref_id "<날짜>:<건물 ID>"`, 경험치 0 · 포인트 0으로 기록. 같은 날 같은 부스는 한 번(UNIQUE 조건). 대상 4곳: 도서관 · 국제학사 및 학생회관 · 본관 · 인문과학관. 받는 순서는 자유 |
-| 오늘의 부스 문제 | `shared/stampRally.js` `boothQuestionFor(건물 ID, 한국 날짜)`: 건물마다 후보 8개(인문과학관 6개, 11/30에 3개에서 늘림) 중 날짜로 정해지는 1개(8일 · 6일에 한 바퀴). 서버 코드는 그대로이고 문제 은행만 늘었음. 서버와 화면이 같은 함수를 써서 같은 문제를 고름. 오답은 벌점 없이 다시 풀 수 있음 |
-| 랠리 완주 보상 | 오늘 스탬프 4곳을 다 모으면 하루 한 번 **경험치 50 · 포인트 10**(`STAMP_RALLY_REWARD`). 화면이 4번째 스탬프 직후 `quest-complete`에 `stampRally`를 보내고, 서버가 오늘 스탬프를 직접 확인. 다음 날 다시 완주하면 또 받음 |
+| 퀴즈 하루 상한 | ~~`QUIZ_DAILY_CAP` **50 → 100**(하루 10문제 × 10)~~ → 12/2: 하루 5개 · 120. 같은 문제는 처음 맞힐 때만 인정(12/2부터 DB 함수 `record_quiz_answer_v2`) |
+| ~~일일 퀴즈 보너스~~ (12/2 없앰) | ~~오늘 정답 5개(`DAILY_QUIZ_GOAL`)를 채우면 하루 한 번 **경험치 50**(`DAILY_QUIZ_BONUS_EXP`), 포인트 0. 화면이 5번째 정답 직후 `quest-complete`에 `dailyQuiz`를 보내고, 서버가 오늘 정답 수를 직접 확인~~ |
+| 스탬프 | 부스 문제(3지선다)를 맞히면 `reward_log`에 `source 'stamp'`, `ref_id "<날짜>:<건물 ID>"`, ~~경험치 0~~ **경험치 10(12/2)** · 포인트 0으로 기록. 12/2부터 들고 있는지 · 잠금은 `rally_booth_state`에 따로 둠. 같은 날 같은 부스는 한 번(UNIQUE 조건). 대상 4곳: 도서관 · 국제학사 및 학생회관 · 본관 · 인문과학관. 받는 순서는 자유 |
+| 오늘의 부스 문제 | `shared/stampRally.js` `boothQuestionFor(건물 ID, 한국 날짜)`: 건물마다 후보 8개(인문과학관 6개, 11/30에 3개에서 늘림) 중 날짜로 정해지는 1개(8일 · 6일에 한 바퀴). 서버 코드는 그대로이고 문제 은행만 늘었음. 서버와 화면이 같은 함수를 써서 같은 문제를 고름. ~~오답은 벌점 없이 다시 풀 수 있음~~ 12/2: 오답이면 최근 스탬프 1개 반납 + 부스 잠금 |
+| 랠리 완주 보상 | 오늘 스탬프 4곳을 다 모으면 하루 한 번 **경험치 50**(~~포인트 10~~ 12/2부터 0, `STAMP_RALLY_REWARD`). 화면이 4번째 스탬프 직후 `quest-complete`에 `stampRally`를 보내고, 서버가 오늘 스탬프를 직접 확인. 다음 날 다시 완주하면 또 받음 |
 | 날짜 붙인 완료 기록 | 일일 퀘스트는 `complete_quest`의 `p_quest_id`에 한국 날짜를 붙임(`stampRally:2026-11-27`, `dailyQuiz:2026-11-27`). `quest_log (user_id, quest_id)` 유일 조건이 하루 한 번을 보장 |
 | 옛 기록 | 11/24 이전의 날짜 없는 `stampRally` 완료 기록은 지우지 않음. id가 달라 새 일일 방식과 충돌하지 않고, 응답 `completedQuests`에서만 뺌 |
 | 게스트 | 서버를 부르지 않음. 스탬프 · 완주 · 정답 수는 화면 메모리로만, 경험치 없음 |
@@ -126,32 +153,54 @@
 `choice`는 사용자가 고른 답(O = `true`, X = `false`)입니다. **정답 여부는 서버가 `src/data/quiz.js`와 비교해서 판단합니다.**
 
 ```json
-{ "result": "ok", "correct": true, "gained": { "exp": 10, "points": 0 }, "leveledUp": false, "progress": { … } }
+{ "result": "ok", "correct": true, "gained": { "exp": 20, "points": 0 }, "streak": { "count": 2, "bonus": 10 }, "leveledUp": false, "progress": { … } }
 ```
+
+- `streak`(12/2 추가): `count`는 이 답 뒤의 연속 정답 수, `bonus`는 이번에 받은 경험치 중 연속 보너스. 화면은 `bonus`가 0보다 크면 가운데에 "연속 정답 ×2  +20" 연출을 띄웁니다(`gained.exp`가 합계).
 
 `result` 값은 지금 `recordAnswer()`가 돌려주는 값과 같습니다. 화면 메시지를 그대로 다시 쓸 수 있습니다.
 
 | `result` | 뜻 | 화면 메시지 (`state.js`) |
 | --- | --- | --- |
-| `ok` | 정답, 경험치 지급 | `quizCorrect` |
-| `wrong` | 오답 | `quizWrong` |
+| `ok` | 정답, 경험치 지급(10 · 20 · 30) | `quizCorrect` |
+| `wrong` | 오답(연속 정답 0으로) | `quizWrong` |
 | `already` | 이미 경험치를 받은 문제 | `quizAlready` |
-| `cap` | 오늘 상한(100, 11/27 이전 50) 도달 | `quizCap` |
+| `cap` | 오늘 상한(정답 5개 또는 120, 12/2 이전 100) 도달. 풀 수는 있지만 0 | `quizCap` |
 
 `400`: 없는 문제 ID · `429`: 요청이 너무 잦음
 
 **스탬프 랠리 부스 답 (2026-11-27 추가)** — 같은 주소에 `kind: "booth"`로 보냅니다.
 
 ```json
-{ "kind": "booth", "buildingId": "library", "choiceIndex": 1 }
+{ "kind": "booth", "buildingId": "library", "choiceId": "o1" }
 ```
 ```json
-{ "result": "ok", "correct": true, "gained": { "exp": 0, "points": 0 }, "leveledUp": false, "progress": { … } }
+{ "result": "ok", "correct": true, "gained": { "exp": 10, "points": 0 }, "returned": null, "leveledUp": false, "progress": { … } }
+```
+```json
+{ "result": "wrong", "correct": false, "gained": { "exp": 0, "points": 0 }, "returned": "union", "leveledUp": false, "progress": { … } }
 ```
 
-- `choiceIndex`는 고른 보기 번호(0 · 1 · 2)입니다. 서버가 `shared/stampRally.js`로 오늘의 문제를 다시 골라 채점합니다(화면이 보낸 문제 내용은 받지 않음).
-- `result`: `ok`(스탬프를 새로 받음) · `already`(오늘 이 부스 스탬프를 이미 받음) · `wrong`(오답, 기록 없음). 경험치는 주지 않습니다.
-- `400`: 대상 4곳이 아닌 `buildingId`, 0~2가 아닌 `choiceIndex`.
+- `choiceId`(12/2)는 고른 **보기 id**입니다(`shared/stampRally.js` `boothOptions`가 주는 `"o0"` · `"o1"` · `"o2"` — 문제 은행에 적힌 순서의 번호). 화면에서 보기 순서를 섞어도 id는 같아 서버 채점이 달라지지 않습니다. 서버가 오늘의 문제를 다시 골라 채점합니다(화면이 보낸 문제 내용은 받지 않음).
+  - 배포 직후 옛 화면이 보내는 `choiceIndex`(0 · 1 · 2, 섞지 않은 번호)도 같은 뜻으로 받습니다.
+- `result`
+  - `ok`: 스탬프를 받음. 그 날짜 · 그 부스에서 처음이면 `gained.exp` 10, 반납됐다가 다시 받은 것이면 0.
+  - `already`: 지금 이 부스 스탬프를 들고 있음.
+  - `wrong`: 오답. `returned`에 반납된 스탬프의 건물 ID(오늘 가장 최근에 받은 것, 없으면 `null`). 이 부스는 잠깁니다.
+  - `locked`: 잠긴 부스(채점하지 않음, 반납 없음). 팻말을 다시 열어야 풀립니다.
+- `400`: 대상 4곳이 아닌 `buildingId`, 없는 `choiceId`.
+
+**팻말(시설 안내문) 열어 봄 (2026-12-02 추가)** — 같은 주소에 `kind: "sign"`으로 보냅니다(서버 함수 개수를 늘리지 않으려고).
+
+```json
+{ "kind": "sign", "buildingId": "main" }
+```
+```json
+{ "result": "unlocked", "progress": { … } }
+```
+
+- 화면은 **잠긴 부스의 건물** 팻말을 열 때만 보냅니다. 서버가 `rally_booth_state.sign_viewed_at`을 적고 잠금을 풉니다.
+- `result`: `unlocked`(잠금이 풀림) · `ok`(잠겨 있지 않았음). `400`: 대상 4곳이 아닌 `buildingId`.
 
 ### ③ `POST /api/quest-complete` — 퀘스트 완료 기록
 
@@ -159,14 +208,14 @@
 { "questId": "doubleMajor" }
 ```
 ```json
-{ "result": "ok", "gained": { "exp": 10, "points": 10 }, "leveledUp": false, "progress": { … } }
+{ "result": "ok", "gained": { "exp": 10, "points": 0 }, "leveledUp": false, "progress": { … } }
 ```
-- 영구 퀘스트(`REWARD_QUESTS`, 지금은 `doubleMajor`): 서버는 허용된 퀘스트 ID 목록에 있는지만 확인합니다. 보상은 `shared/progressRules.js`에서 정합니다(퀘스트마다 경험치 10, 포인트 10).
+- 영구 퀘스트(`REWARD_QUESTS`, 지금은 `doubleMajor`): 서버는 허용된 퀘스트 ID 목록에 있는지만 확인합니다. 보상은 `shared/progressRules.js`에서 정합니다(퀘스트마다 경험치 10, 포인트는 12/2부터 0).
 - 이미 완료한 퀘스트면 `"result": "already"`, 보상 없음.
 - 범위 밖 기능인 `mockReg`(모의 수강신청)는 목록에 넣지 않습니다.
-- **일일 퀘스트(`DAILY_QUESTS`, 2026-11-27 추가)**: `questId`가 `stampRally` 또는 `dailyQuiz`이면 서버가 조건을 직접 확인합니다.
-  - `stampRally`: 오늘 스탬프 4곳이 모두 있어야 함 → `complete_quest(p_quest_id "stampRally:<날짜>", 경험치 50, 포인트 10)`
-  - `dailyQuiz`: 오늘 `quizCorrect` ≥ 10이어야 함 → `complete_quest(p_quest_id "dailyQuiz:<날짜>", 경험치 50, 포인트 0)`
+- **일일 퀘스트(`DAILY_QUESTS`, 2026-11-27 추가)**: `questId`가 `stampRally`이면 서버가 조건을 직접 확인합니다(12/2: `dailyQuiz`는 보너스를 없애 목록에서 뺌 → `400`).
+  - `stampRally`: 오늘 스탬프 4곳이 모두 있어야 함 → `complete_quest(p_quest_id "stampRally:<날짜>", 경험치 50, 포인트 0)`
+  - ~~`dailyQuiz`: 오늘 `quizCorrect` ≥ 10이어야 함 → `complete_quest(p_quest_id "dailyQuiz:<날짜>", 경험치 50, 포인트 0)`~~ 12/2 없앰. 옛 완료 기록(`dailyQuiz:<날짜>`)은 지우지 않고 `completedQuests`에서만 계속 뺍니다.
   - 조건을 못 채웠으면 `400`(`quest_not_ready`). 같은 날 두 번째는 `already`. 날짜를 직접 붙인 `questId`(예: `stampRally:2026-11-27`)는 `400`.
 
 ### ④ `POST /api/check-in` — 하루 첫 접속 보상
@@ -174,11 +223,41 @@
 로그인 직후 `GET /api/progress` 다음에 한 번 부릅니다. 요청 본문은 없습니다.
 
 ```json
-{ "result": "ok", "gained": { "exp": 0, "points": 5 }, "progress": { … } }
+{ "result": "ok", "gained": { "exp": 20, "points": 0 }, "streak": { "day": 3, "base": 10, "bonus": 10 }, "progress": { … } }
 ```
-- 한국 시간 기준 하루에 한 번만 지급합니다. 오늘 이미 받았으면 `"result": "already"`.
+- 한국 시간 기준 하루에 한 번만 지급합니다. 오늘 이미 받았으면 `"result": "already"`(`streak` 없음).
+- `streak`(12/2 추가): `day`는 연속 며칠째(1~7, 8일째는 1), `base`는 출석 경험치 10, `bonus`는 연속 보너스 5 × (day − 1). `gained.exp` = `base` + `bonus`.
 - `GET /api/progress`에서 보상까지 주지 않고 따로 나눈 이유: 불러오기는 몇 번을 불러도 결과가 같아야 오류 처리와 재시도가 쉽습니다.
-- 화면은 `ok`일 때만 "출석 보상 +5 포인트" 같은 알림을 띄웁니다.
+- ~~화면은 `ok`일 때만 "출석 3일째 +10 · 연속 보너스 +10" 같은 알림을 띄웁니다~~ → 12/2: `ok`(그날 첫 로그인)이면 캠퍼스에 들어오자마자 **출석 창**을 한 번 띄우고(처음 접속해 튜토리얼이 뜨는 날은 튜토리얼 뒤에), 위쪽 알림은 띄우지 않습니다. 출석 창은 상태창 아래 [출석] 버튼으로 다시 볼 수 있습니다.
+
+### ⑤ `POST /api/search-reward` — 검색 경험치 (2026-12-02 추가)
+
+빠른 검색창 답이 화면에 뜬 직후, 답에 **영수증**(`rewardReceipt`)이 붙어 있으면 재학생 화면이 한 번 부릅니다. 이 요청이 실패해도 답변 표시는 그대로입니다.
+
+```json
+{ "receipt": "<api/ask.js가 준 문자열 그대로>" }
+```
+```json
+{ "result": "ok", "gained": { "exp": 20, "points": 0 }, "today": { "count": 2, "limit": 3 }, "leveledUp": false, "progress": { … } }
+```
+
+**영수증(서명 영수증 방식, PM 결정: 이종헌)** — `api/ask.js`는 답의 종류를 어디에도 기록하지 않으므로, 답을 줄 때 서버가 서명한 영수증을 응답에 한 칸 덧붙입니다. 지시문 · 검색 설정 · 답변 내용 · 캐시 동작은 그대로이고 DB 쓰기도 없습니다(`api/_lib/searchReceipt.js`).
+
+| 항목 | 내용 |
+| --- | --- |
+| 누구에게 | 로그인 학생(`@hufs.ac.kr`)이 `ai` 또는 `evidence` 답을 받을 때만. 캐시에서 바로 돌려주는 답(`ai`)에도 붙음. 게스트 · eval · `none` · `clarify` · 429에는 없음 |
+| 내용 | 계정 해시(검색창 사용량 제한과 같은 해시: 소금 + 한국 날짜 + 계정) · 한국 날짜 · 질문 해시(공백 · 대소문자 정리 뒤, 소금 + 계정 해시를 섞어 다른 사람 · 다른 날과 이어 볼 수 없음) · `mode` · 발급 시각. **질문 내용 · 이메일 · user id는 들어가지 않음** |
+| 서명 | HMAC-SHA256, 키 = `"search-reward:"` + `ASK_IP_SALT`(새 환경 변수 없음). 화면은 내용을 고칠 수 없음 |
+| 유효 | 발급 뒤 **10분**, 발급한 한국 날짜 당일, 발급받은 계정만 |
+
+| `result` | 뜻 |
+| --- | --- |
+| `ok` | 경험치 20 지급. `today.count`는 오늘 받은 횟수(화면 "+20 경험치 (오늘 2/3)") |
+| `already` | 오늘 같은 질문으로 이미 받음 → 0 |
+| `cap` | 오늘 3번(60)을 다 받음 → 0 |
+
+- `400` `invalid_receipt`(`reason`: `malformed` · `signature` · `account` · `date` · `expired` · `mode`): 위조 · 다른 계정 · 어제 · 만료 영수증. `401` · `403`: 로그인 없음 · 학교 메일 아님.
+- 지급은 DB 함수 `grant_search_reward`(`supabase/014_search_reward.sql`)가 `reward_log`(`source 'search'`, `ref_id "<날짜>:<질문 해시>"`)에 한 번에 기록합니다. UNIQUE 조건이 같은 질문 반복을, 함수가 하루 3번 · 60을 막습니다.
 
 ### 행사 참여 보상 (나중에)
 
@@ -193,7 +272,24 @@ SQL은 `supabase/` 폴더에 저장합니다.
 | `profiles` | `user_id`(PK, auth.users 참조), `email`, `total_exp`, `points`, `created_at`, `updated_at` | 첫 `GET /api/progress` 때 생성 |
 | `quiz_log` | `user_id`, `question_id`, `correct`, `rewarded`, `answered_at`, `rewarded_at` · PK(`user_id`, `question_id`) | 하루 경험치는 `rewarded_at`이 오늘(한국 시간)인 행으로 계산 |
 | `quest_log` | `user_id`, `quest_id`, `completed_at` · PK(`user_id`, `quest_id`) | |
-| `reward_log` | `user_id`, `source`, `ref_id`, `exp`, `points`, `created_at` · UNIQUE(`user_id`, `source`, `ref_id`) | 모든 보상 지급 기록. `source`: `quiz` · `quest` · `check-in` · `event` · `stamp`(11/27, 스탬프 랠리. `ref_id` `"2026-11-27:library"`, 경험치 · 포인트 0) · 앞으로 추가될 것. 출석은 `ref_id`에 날짜(`2026-11-19`)를 넣어 하루 한 번을 DB가 보장 |
+| `reward_log` | `user_id`, `source`, `ref_id`, `exp`, `points`, `created_at` · UNIQUE(`user_id`, `source`, `ref_id`) | 모든 보상 지급 기록. `source`: `quiz` · `quest` · `check-in` · `event` · `search`(12/2, 검색 경험치. `ref_id` `"2026-12-02:<질문 해시>"`, 경험치 20) · `stamp`(11/27, 스탬프 랠리. `ref_id` `"2026-11-27:library"`, 12/2부터 경험치 10) · 앞으로 추가될 것. 출석은 `ref_id`에 날짜(`2026-11-19`)를 넣어 하루 한 번을 DB가 보장 |
+
+**12/2 추가(`supabase/013_exp_rework.sql`, 실행 전 — 실행은 이종헌이 PR Merge 직전에)**
+
+| 테이블 · 함수 | 내용 |
+| --- | --- |
+| `daily_state` | `user_id`, `kst_date`, `quiz_streak`, `updated_at` · PK(`user_id`, `kst_date`). 오늘의 퀴즈 연속 정답 수. RLS 켬(본인 조회만) |
+| `rally_booth_state` | `user_id`, `kst_date`, `building_id`, `held`(지금 들고 있는지), `earned_at`, `locked`, `wrong_count`, `sign_viewed_at` · PK(`user_id`, `kst_date`, `building_id`). RLS 켬(본인 조회만) |
+| `record_quiz_answer_v2` | 연속 보너스 · 하루 5개 · 120 상한. 숫자는 서버가 인자로 넘김 |
+| `daily_check_in_v2` | 출석 경험치 + 연속 보너스(연속 일수는 `reward_log` `check-in` 줄의 날짜로 셈) |
+| `answer_rally_booth` | 스탬프 지급(경험치는 날짜 · 부스당 1회) · 오답 시 최근 스탬프 반납 + 부스 잠금 |
+| `record_sign_view` | 팻말 열어 본 기록 · 잠금 해제 |
+
+- **12/2 2/3 추가(`supabase/014_search_reward.sql`, 실행 전):** 함수 `grant_search_reward` 1개만(새 표 없음, `service_role` 전용). 013과 같은 때에 이어서 실행합니다.
+- 기존 함수(`record_quiz_answer` · `daily_check_in` · `complete_quest`)는 **지우지도 바꾸지도 않습니다**. SQL을 먼저 실행해도 Merge 전 실서비스(옛 코드)는 그대로 동작합니다. `complete_quest`는 새 코드도 그대로 씁니다(포인트 인자만 0).
+- 새 함수 4개는 `service_role`만 실행할 수 있습니다(`anon` · `authenticated` 권한 회수).
+- SQL을 실행하기 전에 새 코드가 먼저 배포되면 진행 불러오기(`GET /api/progress`)는 옛 방식으로 동작하고(새 표가 없으면 건너뜀), 퀴즈 · 부스 · 출석 저장은 "저장하지 못했어요"가 됩니다. 그래서 **SQL 실행 → Preview 확인 → Merge** 순서입니다.
+- 실행한 날 옛 코드로 받은 스탬프(`reward_log`에만 있음)는 새 함수가 부를 때마다 그 사용자의 오늘 줄을 `rally_booth_state`로 옮겨 이어서 씁니다.
 
 `reward_log`를 따로 두는 이유: 포인트를 얻는 방법이 앞으로 더 늘어날 예정이라, 새 방법이 생겨도 `source` 이름만 하나 추가하면 됩니다. 같은 보상이 두 번 들어가는 것도 UNIQUE 조건이 막아 줍니다. `profiles`의 `total_exp`, `points`는 이 기록을 더한 값과 항상 같아야 합니다.
 
@@ -205,8 +301,8 @@ SQL은 `supabase/` 폴더에 저장합니다.
 
 | 파일 | 담당 | 내용 |
 | --- | --- | --- |
-| `shared/progressRules.js` (새로 만듦) | 임현규 | 레벨 계산식, 퀴즈 보상 10(하루 상한 100), 퀘스트 완료 보상(경험치 10·포인트 10), 출석 보상(포인트 5), 퀘스트 목록, 일일 퀘스트 상수(11/27). **서버와 화면이 같이 씀** |
-| `shared/stampRally.js` (11/27 새로 만듦) | 이종헌 | 스탬프 랠리 대상 4곳 · 부스 문제 은행 · 오늘의 문제 고르기 · 채점. **서버와 화면이 같이 씀** |
+| `shared/progressRules.js` (새로 만듦) | 임현규 | 레벨 계산식, 퀴즈 보상 · 연속 보너스 · 하루 상한, 퀘스트 완료 보상, 출석 보상 · 연속 보너스, 스탬프 경험치, 퀘스트 목록(12/2 경험치 개편). **서버와 화면이 같이 씀** |
+| `shared/stampRally.js` (11/27 새로 만듦) | 이종헌 | 스탬프 랠리 대상 4곳 · 부스 문제 은행 · 오늘의 문제 고르기 · 채점 · 보기 id와 섞기 · 반납 · 잠금 규칙(12/2). **서버와 화면이 같이 씀** |
 | `api/progress.js`, `api/quiz-answer.js`, `api/quest-complete.js`, `api/check-in.js` | 임현규 | 위 API (**11/19 구현 완료, 11/19 확인 완료**) |
 | `supabase/*.sql` | 임현규 | 테이블, RLS |
 | `src/data/progressApi.js` (새로 만듦) | 이종헌 | API 호출 함수. **처음엔 가짜 응답으로 만들고, 서버가 되면 진짜로 교체** |
@@ -240,13 +336,15 @@ SQL은 `supabase/` 폴더에 저장합니다.
 | 7 | 인증 메일 발송 | ✅ 베타테스트(20명) 전에 Supabase 메일 발송 한도 확인 |
 | 11 | 레벨별 필요 경험치 (2026-11-24) | ✅ 레벨 n → n+1에 **10 × n**, 도달하면 레벨업 · 이월. 누적 경험치로 다시 계산하므로 저장 데이터 변경 없음(4장 레벨 규칙 표) |
 | 12 | 일일 퀘스트 (2026-11-27, PM 결정: 이종헌) | ✅ 캠퍼스 스탬프 랠리 4곳(완주 경험치 50 · 포인트 10) + 일일 퀴즈(정답 5개 보너스 경험치 50, 11/27 저녁 10 → 5). 퀴즈 하루 상한 50 → 100. 완료 기록 id에 한국 날짜를 붙여 하루 한 번. 새 서버 함수 · 새 SQL 없음(4장 일일 퀘스트 규칙 표) |
+| 13 | 경험치 개편 (2026-12-02, PM 결정: 이종헌) | ✅ 레벨 50 + 20 × (레벨 − 1), 일일 퀴즈 연속 보너스(10 · 20 · 30, 하루 5개 · 120) · 보너스 50 삭제, 출석 경험치 10 + 연속 보너스(7일 주기), 포인트 전부 삭제, 스탬프 경험치 10 · 오답 시 반납 + 잠금 + 보기 섞기. 새 SQL `supabase/013_exp_rework.sql`(새 이름 함수, 기존 함수 그대로). 4장 「경험치 개편 규칙」 |
+| 14 | 검색 경험치 · 다트 돌림판 (2026-12-02, PM 결정: 이종헌) | ✅ 검색 경험치는 **서명 영수증** 방식(4장 ⑤). ❌ 다트 · 돌림판은 이번 대회에서 뺌 |
 | 10 | 로그인 입력 방식 (2026-11-18, 아이디 규칙 수정) | ✅ 이메일 직접 입력 대신 **학교 메일 아이디 + 도메인 목록**. 아이디는 학번 9자리만이 아니라 **영문 대 · 소문자와 숫자, 최대 64자**(구글 상한, 학교 공식 상한은 확인 못 함), **보낼 때 소문자로 변환**. 코드 만료 10분, 재발송 60초, 로그인 · 진행 저장 모드 분리 |
 
 ### 남은 질문
 
 | # | 질문 | 제안 |
 | --- | --- | --- |
-| 8 | 포인트는 어디에 쓰나 | 이번 본선에서는 **모으기만** 하고 사용처(교환 등)는 범위 밖. 발표에서는 "향후 제휴 쿠폰 교환" 계획으로 소개 |
+| 8 | ~~포인트는 어디에 쓰나~~ | 12/2 결정으로 포인트를 없앰(결정 13). DB 칸만 남김 |
 | 9 | 퀘스트 완료를 어떻게 확인하나 | 지금은 화면이 "완료했다"고 보내면 인정(퀘스트마다 한 번뿐이라 악용 여지가 작음). 행사 참여는 반드시 서버에서 확인 가능한 방법으로 |
 
 ## 계정 분리 점검 (11/21)

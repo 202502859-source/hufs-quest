@@ -5,7 +5,7 @@
  * - 개인정보: 이메일·토큰·user_id를 로그나 오류 메시지에 남기지 않습니다.
  */
 import { createClient } from "@supabase/supabase-js";
-import { DAILY_QUIZ_GOAL, QUIZ_DAILY_CAP, dailyQuestKey, isDailyQuestRecord, kstToday, levelFromTotalExp } from "../../shared/progressRules.js";
+import { DAILY_QUIZ_GOAL, QUIZ_DAILY_CAP, SEARCH_DAILY_COUNT, checkInStatus, dailyQuestKey, kstDateMinus, isDailyQuestRecord, kstToday, levelFromTotalExp } from "../../shared/progressRules.js";
 import { STAMP_RALLY_IDS } from "../../shared/stampRally.js";
 
 const ALLOWED_DOMAIN = "@hufs.ac.kr";
@@ -155,6 +155,15 @@ export async function getCurrentTotalExp(supabase, userId) {
   return Number(data?.total_exp ?? 0);
 }
 
+// 12/2 새 표(daily_state · rally_booth_state)가 아직 없을 때(supabase/013_exp_rework.sql 실행 전)의 오류인지.
+// 그때는 진행 불러오기가 깨지지 않게 "기록 없음"으로 보고 옛 방식(reward_log의 스탬프)으로만 답합니다.
+const MISSING_TABLE_CODES = new Set(["42P01", "PGRST205"]);
+function rowsOrEmptyIfMissing(res) {
+  if (!res.error) return res.data ?? null;
+  if (MISSING_TABLE_CODES.has(res.error.code)) return null;
+  throw res.error;
+}
+
 export async function buildProgress(supabase, userId, email, now = new Date()) {
   await ensureProfile(supabase, userId, email);
 
@@ -162,7 +171,11 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
   const kstStart = `${today}T00:00:00+09:00`;
   const kstEnd = `${today}T23:59:59.999+09:00`;
 
-  const [profileRes, quizRes, questRes, rewardRes] = await Promise.all([
+  // 출석 연속 일수용: 출석 줄(12/2 출석 창). DB 함수 daily_check_in_v2가 세는 범위(400일)와 같게 읽어 같은 답이 나오게 합니다.
+  // (하루 한 줄이라 많아야 400줄. 범위를 더 좁히면 긴 연속에서 7일 주기가 어긋납니다.)
+  const checkInSince = `${kstDateMinus(today, 400)}T00:00:00+09:00`;
+
+  const [profileRes, quizRes, questRes, rewardRes, streakRes, boothRes, checkInRes] = await Promise.all([
     supabase.from("profiles").select("total_exp, points").eq("user_id", userId).single(),
     supabase
       .from("quiz_log")
@@ -178,15 +191,19 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
       .from("reward_log")
       .select("source, ref_id, exp")
       .eq("user_id", userId)
-      .in("source", ["quiz", "stamp"])
+      .in("source", ["quiz", "stamp", "search"])
       .gte("created_at", kstStart)
       .lte("created_at", kstEnd),
+    supabase.from("daily_state").select("quiz_streak").eq("user_id", userId).eq("kst_date", today).maybeSingle(),
+    supabase.from("rally_booth_state").select("building_id, held, locked, wrong_count").eq("user_id", userId).eq("kst_date", today),
+    supabase.from("reward_log").select("ref_id, exp").eq("user_id", userId).eq("source", "check-in").gte("created_at", checkInSince),
   ]);
 
   if (profileRes.error) throw profileRes.error;
   if (quizRes.error) throw quizRes.error;
   if (questRes.error) throw questRes.error;
   if (rewardRes.error) throw rewardRes.error;
+  if (checkInRes.error) throw checkInRes.error;
 
   const totalExp = Number(profileRes.data?.total_exp ?? 0);
   const points = Number(profileRes.data?.points ?? 0);
@@ -198,16 +215,29 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
   const todayRows = rewardRes.data ?? [];
   const todayQuizRows = todayRows.filter((row) => row.source === "quiz");
   const todayExp = todayQuizRows.reduce((sum, row) => sum + Number(row.exp ?? 0), 0);
-  // 일일 퀴즈 "맞춘 정답 n/DAILY_QUIZ_GOAL"(11/27부터 5)의 n = 오늘(한국 날짜) 퀴즈로 경험치를 받은 개수
+  // 일일 퀴즈 "맞춘 정답 n/DAILY_QUIZ_GOAL"(5)의 n = 오늘(한국 날짜) 퀴즈로 경험치를 받은 개수
   const quizCorrect = todayQuizRows.filter((row) => Number(row.exp ?? 0) > 0).length;
-  // 오늘 받은 스탬프(ref_id "YYYY-MM-DD:<buildingId>"), 표시 순서대로
-  const stamped = new Set(
+  // 오늘 검색 경험치를 받은 횟수(12/2 2/3, 화면 "+20 경험치 (오늘 2/3)")
+  const searchCount = todayRows.filter((row) => row.source === "search" && Number(row.exp ?? 0) > 0).length;
+  // 오늘 출석 여부 · 연속 며칠째 · 오늘 받은 경험치. daily_check_in_v2와 같은 규칙(shared/progressRules.js checkInStatus), 새 SQL 없음.
+  const checkIn = checkInStatus((checkInRes.data ?? []).map((row) => ({ date: String(row.ref_id), exp: row.exp })), today);
+  const quizStreak = Number(rowsOrEmptyIfMissing(streakRes)?.quiz_streak ?? 0);
+  // 스탬프(12/2): 들고 있는지 · 잠금 · 틀린 횟수는 rally_booth_state가 정합니다(반납된 스탬프는 held = false).
+  // 그 표에 줄이 없는 부스는 옛 방식대로 reward_log의 오늘 스탬프 줄(ref_id "YYYY-MM-DD:<buildingId>")이 있으면 받은 것으로 봅니다
+  // (새 SQL 실행 전이거나, 배포한 날 옛 코드로 받은 스탬프).
+  const boothRows = rowsOrEmptyIfMissing(boothRes) ?? [];
+  const boothById = new Map(boothRows.map((row) => [row.building_id, row]));
+  const legacyStamped = new Set(
     todayRows
       .filter((row) => row.source === "stamp" && String(row.ref_id).startsWith(`${today}:`))
       .map((row) => String(row.ref_id).slice(today.length + 1)),
   );
-  const stamps = STAMP_RALLY_IDS.filter((id) => stamped.has(id));
-  // 일일 퀘스트 완료 기록("stampRally:날짜" · "dailyQuiz:날짜", 11/24 이전의 날짜 없는 "stampRally" 포함)은
+  const stamps = STAMP_RALLY_IDS.filter((id) => (boothById.has(id) ? boothById.get(id).held : legacyStamped.has(id)));
+  const locked = STAMP_RALLY_IDS.filter((id) => boothById.get(id)?.locked);
+  const boothTries = Object.fromEntries(
+    STAMP_RALLY_IDS.filter((id) => Number(boothById.get(id)?.wrong_count ?? 0) > 0).map((id) => [id, Number(boothById.get(id).wrong_count)]),
+  );
+  // 일일 퀘스트 완료 기록("stampRally:날짜" · 12/2 이전의 "dailyQuiz:날짜", 11/24 이전의 날짜 없는 "stampRally" 포함)은
   // completedQuests에 싣지 않고 daily로만 알립니다(옛 영구 기록이 새 일일 퀘스트를 "완료"로 보이게 하지 않도록).
   const questIds = (questRes.data ?? []).map((row) => row.quest_id);
   const completedQuests = questIds.filter((id) => !isDailyQuestRecord(id));
@@ -228,8 +258,13 @@ export async function buildProgress(supabase, userId, email, now = new Date()) {
       date: today,
       quizCorrect,
       quizGoal: DAILY_QUIZ_GOAL,
-      quizBonusDone: questIds.includes(dailyQuestKey("dailyQuiz", today)),
+      quizStreak,
+      searchCount,
+      searchGoal: SEARCH_DAILY_COUNT,
+      checkIn,
       stamps,
+      locked,
+      boothTries,
       rallyDone: questIds.includes(dailyQuestKey("stampRally", today)),
     },
   };
