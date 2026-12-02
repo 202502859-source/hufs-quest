@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { QUIZ } from "../src/data/quiz.js";
-import { CHECKIN_POINTS, QUEST_REWARD, QUIZ_DAILY_CAP, QUIZ_REWARD_EXP, kstToday } from "../shared/progressRules.js";
+import { CHECKIN_EXP, QUEST_REWARD, QUIZ_DAILY_CAP, QUIZ_DAILY_REWARD_COUNT, QUIZ_REWARD_EXP, kstToday } from "../shared/progressRules.js";
 import { resetProgressRateLimit } from "../api/_lib/progressServer.js";
 import { createProgressHandler } from "../api/progress.js";
 import { createQuizAnswerHandler } from "../api/quiz-answer.js";
@@ -47,26 +47,27 @@ test("재학생 진행 조회 · 출석 · 퀴즈 · 퀘스트 전체 흐름 및
   assert.deepEqual(r1.body.progress, {
     level: 1,
     exp: 0,
-    expMax: 10, // 레벨 n → n+1에 10·n
+    expMax: 50, // 레벨 n → n+1에 50 + 20(n − 1)
     points: 0,
     completedQuests: [],
     quiz: { rewarded: [], answered: [], todayExp: 0, dailyCap: QUIZ_DAILY_CAP },
-    daily: { date: kstToday(), quizCorrect: 0, quizGoal: 5, quizBonusDone: false, stamps: [], rallyDone: false },
+    daily: { date: kstToday(), quizCorrect: 0, quizGoal: 5, quizStreak: 0, searchCount: 0, searchGoal: 3, checkIn: { done: false, day: 1, exp: 0 }, stamps: [], locked: [], boothTries: {}, rallyDone: false },
   });
 
   // 2. 출석 보상 (1회 ok -> 2회 already)
   const rCheck1 = createMockRes();
   await postCheckIn({ method: "POST", headers: authHeader }, rCheck1);
   assert.equal(rCheck1.body.result, "ok");
-  assert.equal(rCheck1.body.gained.points, CHECKIN_POINTS);
-  assert.equal(rCheck1.body.progress.points, CHECKIN_POINTS);
+  assert.deepEqual(rCheck1.body.gained, { exp: CHECKIN_EXP, points: 0 });
+  assert.deepEqual(rCheck1.body.streak, { day: 1, base: CHECKIN_EXP, bonus: 0 });
+  assert.deepEqual([rCheck1.body.progress.points, rCheck1.body.progress.exp], [0, CHECKIN_EXP]);
 
   const rCheck2 = createMockRes();
   await postCheckIn({ method: "POST", headers: authHeader }, rCheck2);
   assert.equal(rCheck2.body.result, "already");
-  assert.equal(rCheck2.body.gained.points, 0);
+  assert.deepEqual(rCheck2.body.gained, { exp: 0, points: 0 });
 
-  // 3. 퀴즈 오답 → 정답 → 중복 → 일일 상한(100) 도달
+  // 3. 퀴즈 오답 → 정답 → 중복 → 일일 상한(정답 5개 · 120) 도달
   const q0 = QUIZ[0];
   const rWrong = createMockRes();
   await postQuiz({ method: "POST", headers: authHeader, body: { questionId: q0.id, choice: !q0.answer } }, rWrong);
@@ -82,13 +83,13 @@ test("재학생 진행 조회 · 출석 · 퀴즈 · 퀘스트 전체 흐름 및
   await postQuiz({ method: "POST", headers: authHeader, body: { questionId: q0.id, choice: q0.answer } }, rAlready);
   assert.equal(rAlready.body.result, "already");
 
-  for (let i = 1; i < QUIZ_DAILY_CAP / QUIZ_REWARD_EXP; i++) {
+  for (let i = 1; i < QUIZ_DAILY_REWARD_COUNT; i++) {
     const q = QUIZ[i];
     const r = createMockRes();
     await postQuiz({ method: "POST", headers: authHeader, body: { questionId: q.id, choice: q.answer } }, r);
     assert.equal(r.body.result, "ok");
   }
-  const qCap = QUIZ[QUIZ_DAILY_CAP / QUIZ_REWARD_EXP];
+  const qCap = QUIZ[QUIZ_DAILY_REWARD_COUNT];
   const rCap = createMockRes();
   await postQuiz({ method: "POST", headers: authHeader, body: { questionId: qCap.id, choice: qCap.answer } }, rCap);
   assert.equal(rCap.body.result, "cap");

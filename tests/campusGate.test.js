@@ -37,6 +37,7 @@ import { MARGIN, STATUS_PANEL, hudButtonRowRect, langButtonsRect, statusCenterX,
 import { CAMERA_OFFSET_MAX, PAD_LIFT, cameraOffsetX, firstCamera, gateThings, padLayout, signThings, rectGap, sideHudRects, toScreen } from "../src/ui/firstScreen.js";
 
 import { CAMERA_ZOOM } from "../src/ui/firstScreen.js"; // src/scenes/CampusScene.js와 같은 값
+import { walkGridOf } from "../src/data/campusV2.js";
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const inside = (r, v) => r.x >= v.x && r.y >= v.y && r.x + r.w <= v.x + v.w && r.y + r.h <= v.y + v.h;
 const gap = (a, b) => Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h));
@@ -53,7 +54,8 @@ test("정문 받침: 기둥마다 1m 칸 6×2개, 판정 격자에서 받침 칸
   }
   // 판정 격자 = 재질로 정한 판정 + 받침 칸. 다른 칸은 하나도 바뀌지 않음
   const gateCells = new Set(GATE.pillars.flatMap((p) => p.cells.map(([i, j]) => j * GRID_W + i)));
-  const walk = walkGrid();
+  // 12/2 기본 전환: 기본 화면의 판정은 새 그림체 지형(데크 계단 · 미네르바 입구)까지 더한 것이라, "재질 + 받침" 규칙은 그 바탕이 되는 예전 판정 격자로 봅니다(새 그림체에서 더 바뀌는 칸은 tests/terrainB.test.js)
+  const walk = walkGridOf("default");
   for (let j = 0; j < GRID_H; j++) {
     for (let i = 0; i < GRID_W; i++) {
       const byMat = !isBlockedMat(matAt(i * CELL_PX + 2, j * CELL_PX + 2));

@@ -18,6 +18,14 @@
 // 1~2자리 번호 + 뒤에 공백일 때만 번호로 봅니다. 줄 맨 앞의 "2026.03.02"나 "2025. " 같은 날짜 · 연도는 남깁니다.
 const LIST_NUMBER = /^[ \t]*(?:\d{1,2}[.)]|[①-⑳])[ \t]+/gm;
 
+// URL만 들어 있는 괄호는 괄호까지 제거합니다.
+// 나머지 URL은 기존 제거 방식을 유지합니다.
+export function stripAnswerUrls(text) {
+  return String(text ?? "")
+    .replace(/\([ \t]*https?:\/\/[^\s()]+[ \t]*\)/g, "")
+    .replace(/https?:\/\/\S+/g, "");
+}
+
 export function stripListNumbers(text) {
   return String(text ?? "").replace(LIST_NUMBER, "");
 }

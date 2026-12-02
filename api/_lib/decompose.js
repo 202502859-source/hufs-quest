@@ -162,6 +162,45 @@ export function fallbackQuery(text) {
   return query;
 }
 
+// 졸업학점 · 수료학점 검색어 좁히기(#161 야간 평가 12/1 · 종헌 대리 수정).
+// "2025학번 졸업하려면 몇 학점 필요해?"의 검색어가 졸업요건 · 수료학점 쪽으로 옮겨 가 졸업학점 페이지(11373) 대신
+// 졸업요건(11390) · 수료(11391)가 상위로 올라오고, 숫자 검사에 막혀 원문 대체로 끝났습니다.
+// - 질문에 "수료"가 없으면 검색어에서 수료 · 수료학점 · 학년별 수료학점을 뺍니다.
+// - 질문이 "졸업 + 몇 학점 / 학점 필요"이고 "수료" · "요건"이 없으면 졸업학점 검색어를 유지합니다:
+//   졸업요건 → 졸업학점으로 바꾸고, 그래도 졸업학점 말이 없으면 첫 검색어 끝에 붙입니다.
+// 그 밖의 질문은 검색어를 그대로 둡니다. 빼고 나서 검색어가 비면 원래 검색어를 씁니다.
+const COMPLETION_TERMS = /(학년별\s*)?수료\s*(학점|기준)?/g;
+const GRADUATION_CREDIT_TERM = /졸업\s*(이수)?\s*학점/;
+const ASKS_CREDIT_AMOUNT = /몇\s*학점|학점\s*(이|을)?\s*(몇|필요|들어야|채워야|이수해야)/;
+
+export function isGraduationCreditQuestion(question) {
+  const q = typeof question === "string" ? question : "";
+  return /졸업/.test(q) && !/수료/.test(q) && ASKS_CREDIT_AMOUNT.test(q);
+}
+
+export function narrowCreditQueries(question, queries) {
+  if (!Array.isArray(queries) || !queries.length) return queries;
+  const q = typeof question === "string" ? question : "";
+  if (/수료/.test(q)) return queries;
+  const tidy = (text) => text.replace(/\s+/g, " ").trim();
+  let narrowed = queries.map((text) => tidy(String(text).replace(COMPLETION_TERMS, " ")));
+  if (isGraduationCreditQuestion(q) && !/요건/.test(q)) {
+    narrowed = narrowed.map((text) => text.replace(/졸업\s*요건/g, "졸업학점").replace(/졸업학점(\s+졸업학점)+/g, "졸업학점"));
+    if (!narrowed.some((text) => GRADUATION_CREDIT_TERM.test(text))) {
+      narrowed[0] = tidy(`${narrowed[0]} 졸업학점`);
+    }
+  }
+  const seen = new Set();
+  const result = [];
+  for (const text of narrowed) {
+    const query = text.slice(0, MAX_SUB_QUERY_LENGTH).trim();
+    if (!query || seen.has(query)) continue;
+    seen.add(query);
+    result.push(query);
+  }
+  return result.length ? result : queries;
+}
+
 // AI 호출이 실패했을 때 보여 줄 근거 원문을 고릅니다(최대 n개).
 // 하위 질문이 둘 이상이면 각 하위 질문의 1등 근거를 하나씩, 모자라면 합친 근거(merged) 앞쪽으로 채웁니다.
 // 하위 질문이 하나면 합친 근거의 앞 n개입니다.

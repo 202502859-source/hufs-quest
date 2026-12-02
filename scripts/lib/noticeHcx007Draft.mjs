@@ -16,7 +16,8 @@ import {
   extractStandaloneDeadline,
   extractReviewableDeadline,
   validPublishedAt,
-  hasInvalidExplicitWeekday
+  hasInvalidExplicitWeekday,
+  hasUnresolvedNoticePeriod
 } from "./noticeHcx007Date.mjs";
 
 import {
@@ -105,11 +106,54 @@ function findVerifiedPeriod(raw) {
   return first;
 }
 
+// 이미지(OCR) 입력 전용(12/1): 포스터 제목은 여러 줄로 나뉘어 있어
+// AI 제목이 OCR 줄 결과의 연속된 1~3줄을 순서대로 공백 하나로 이어 붙인 것과
+// 정확히 같으면 그 줄들을 원문 그대로 근거로 쓴다.
+// 공백 정규화(연속 공백 → 한 칸, 앞뒤 공백 제거) 말고는 한 글자도 달라선 안 된다.
+// 줄 순서를 바꾸거나 사이 줄을 건너뛴 조합, 빈 줄을 사이에 둔 조합, 4줄 이상은 인정하지 않는다.
+// 텍스트 입력(본문 복사) 경로는 이 함수를 쓰지 않는다(validateHcx007Draft의 ocrTitle 기본값 false).
+export const OCR_TITLE_MAX_LINES = 3;
+
+export function findOcrTitleEvidence(raw, title) {
+  const normalize = text => text.replace(/\s+/g, " ").trim();
+
+  if (typeof raw !== "string" || typeof title !== "string") return null;
+
+  const target = normalize(title);
+
+  if (!target) return null;
+
+  const lines = raw.split("\n");
+
+  for (let start = 0; start < lines.length; start++) {
+    for (
+      let count = 1;
+      count <= OCR_TITLE_MAX_LINES && start + count <= lines.length;
+      count++
+    ) {
+      const window = lines.slice(start, start + count);
+
+      if (window.some(line => !line.trim())) break;
+
+      if (normalize(window.join(" ")) === target) {
+        return { value: target, evidence: window.join("\n") };
+      }
+    }
+  }
+
+  return null;
+}
+
 export function validateHcx007Draft(
   raw,
   extracted,
   sourceUrl,
-  { publishedAt = null, knownDepts = checkedDeptNames() } = {}
+  {
+    publishedAt = null,
+    knownDepts = checkedDeptNames(),
+    // 이미지(OCR) 입력일 때만 true(notice-draft --image → 추출 도우미 --ocr)
+    ocrTitle = false,
+  } = {}
 ) {
   if (typeof raw !== "string" || !raw.trim()) {
     return reject("공지 원문이 비어 있음");
@@ -141,6 +185,10 @@ export function validateHcx007Draft(
   // 명시된 연도와 요일의 일치 여부를 확인한다.
   if (hasInvalidExplicitWeekday(raw)) {
     return reject("명시 날짜와 요일 불일치");
+  }
+
+  if (hasUnresolvedNoticePeriod(raw)) {
+    return reject("신청 기간 미확정: 원문 확인 필요");
   }
 
   const reviewable = extractReviewableDeadline(
@@ -184,7 +232,7 @@ export function validateHcx007Draft(
   // 신규 날짜 함수가 해석할 수 없는 별도 마감이
   // 존재하면 기존 단독 마감 파서로 우회하지 않는다.
   const explicitDeadlineLines = raw.split(/\r?\n/).filter(line =>
-    /^(?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료)\s*[:：]/.test(line.trim())
+    /^(?:[•*-]\s*)?(?:(?:\d+|[가-하])\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료|기간)\s*[:：]/.test(line.trim())
   );
 
   if (explicitDeadlineLines.length > 1 && !reviewable) {
@@ -279,14 +327,36 @@ export function validateHcx007Draft(
     return reject("dept: 원문 근거 확인 실패");
   }
 
+  // 이미지(OCR) 입력일 때만: 연속된 1~3줄을 이어 붙인 제목이면 그 줄들을 근거로 쓴다.
+  // 개인정보 · 원문 포함 검사는 아래 validateNotice가 그대로 한다.
+  const ocrTitleMatch = ocrTitle
+    ? findOcrTitleEvidence(raw, extracted?.title?.value)
+    : null;
+
+  if (ocrTitleMatch) {
+    attached.title = {
+      value: ocrTitleMatch.value,
+      evidence: ocrTitleMatch.evidence,
+    };
+  }
+
   const result = validateNotice(raw, attached);
 
   // 제목은 값 자체도 원문 근거에 포함되어 있어야 한다.
+  // (OCR 여러 줄 제목은 근거 줄들을 공백 하나로 이은 것이 값과 같으면 된다.)
   for (const field of ["title"]) {
+    const ocrTitleSupported =
+      ocrTitleMatch !== null &&
+      result[field] === ocrTitleMatch.value &&
+      result.evidence[field] === ocrTitleMatch.evidence;
+
     if (
       typeof result[field] !== "string" ||
       result[field] === "확인 필요" ||
-      !result.evidence[field]?.includes(result[field])
+      (
+        !ocrTitleSupported &&
+        !result.evidence[field]?.includes(result[field])
+      )
     ) {
       return reject(`${field}: 원문 근거 확인 실패`);
     }
@@ -446,6 +516,8 @@ export async function extractHcx007Draft(
       ...(options.knownDepts
         ? { knownDepts: options.knownDepts }
         : {}),
+      // 이미지(OCR) 입력일 때만 여러 줄 제목 규칙을 켠다.
+      ...(options.ocr === true ? { ocrTitle: true } : {}),
     }
   );
 

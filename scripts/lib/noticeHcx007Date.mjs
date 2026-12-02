@@ -339,7 +339,7 @@ function reviewableLine(
 
   // 줄 앞 번호("2. 신청기간:", "3) 접수 기간 :")가 있어도 읽는다.
   const label = text.match(
-    /^(?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?(?:(\d+)\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료|기간)\s*[:：]\s*/
+    /^(?:[•*-]\s*)?(?:(?:\d+|[가-하])\s*[.)]\s*)?(?:(\d+)\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료|기간)\s*[:：]\s*/
   );
 
   const round = label?.[1]
@@ -452,6 +452,13 @@ function reviewableLine(
   };
 }
 
+// 명시된 일정이 아직 미정이면 다른 날짜로 대신 확정하지 않는다.
+export function hasUnresolvedNoticePeriod(raw) {
+  return raw.split(/\r?\n/).some(line =>
+    /^(?:[•*-]\s*)?(?:(?:\d+|[가-하])\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:신청|접수|제출|서류\s*제출)\s*(?:기간|마감(?:일시|일)?|기한|종료)(?:\s*[:：]\s*|\s+)(?:추후\s*공지|미정|별도\s*공지|추후\s*안내)(?=\s|$|[.!])/u.test(line.trim())
+  );
+}
+
 // PM이 허용한 날짜 보완 규칙을 적용한다.
 // 모든 추정 및 복수 마감은 검수 메모에 기록한다.
 export function extractReviewableDeadline(
@@ -477,6 +484,8 @@ export function extractReviewableDeadline(
     .map(line => line.trim())
     .filter(Boolean);
 
+  if (hasUnresolvedNoticePeriod(raw)) return null;
+
   const candidates = [];
 
   for (const line of lines) {
@@ -492,14 +501,14 @@ export function extractReviewableDeadline(
     // 명시적인 마감 문장이 해석되지 않으면
     // 다른 마감만 선택하지 않고 검수를 요청한다.
     if (
-      /^(?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료)\s*[:：]/.test(line)
+      /^(?:[•*-]\s*)?(?:(?:\d+|[가-하])\s*[.)]\s*)?(?:\d+\s*차\s*)?(?:(?:신청|접수|제출|서류\s*제출)\s*)?(?:마감(?:일시|일)?|기한|종료|기간)\s*[:：]/.test(line)
     ) {
       return null;
     }
   }
 
   const roundLines = lines.filter(line =>
-    /^\s*(?:[•*-]\s*)?(?:\d+\s*[.)]\s*)?\d+\s*차\s*(?:신청\s*|접수\s*)?(?:마감|종료|기한|기간)/.test(line)
+    /^\s*(?:[•*-]\s*)?(?:(?:\d+|[가-하])\s*[.)]\s*)?\d+\s*차\s*(?:신청\s*|접수\s*)?(?:마감|종료|기한|기간)/.test(line)
   );
 
   // 일부 차수만 해석된 상태로 마지막 마감을
