@@ -10,9 +10,9 @@ import { addCampusV2Ground, addCampusV2Overlays, stats as campusStats } from "..
 import { MAP_VARIANT, breadSitePt, groundDropB } from "../data/campusV2.js";
 import { LIB_BACK_PX } from "../data/campusV2Data.js";
 import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps, labelAvoidRectsB } from "../gfx/mapPropsB.js";
-import { liftClear, placeBuildingLabel, splitTwoLines } from "../data/buildingLabels.js";
+import { liftClear, placeBuildingLabel, placeOpenLabel, splitTwoLines } from "../data/buildingLabels.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
-import { CAMERA_ZOOM, campusView, cameraOffsetX, scaleRectAt, signArtRectAt, viewOptions } from "../ui/firstScreen.js";
+import { CAMERA_ZOOM, TAG_GAP_PX, campusView, cameraOffsetX, rallyArtRectsOf, underPad, viewOptions } from "../ui/firstScreen.js";
 import { QuizBoxes } from "../quizBoxes.js";
 import { nextQuestion } from "../quizProgress.js";
 import { signOut } from "../data/auth.js";
@@ -20,7 +20,7 @@ import { resetProgressCache } from "../data/progressApi.js";
 import { getLang, onLangChange, resetSession, session, t } from "../state.js";
 import { BOOTH_SIZE, BOOTH_TEXTURE, registerRallyTextures, signTexture } from "../gfx/rallyTextures.js";
 import { boothPlaceName } from "../../shared/stampRally.js";
-import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothArtRect, boothTalkPoint, feetHitBooth, feetHitSign } from "../data/stampRallySpots.js";
+import { BOOTH_SCALE, BOOTH_TALK, SIGN_FOOT, SIGN_SCALE, boothTalkPoint, feetHitBooth, feetHitSign } from "../data/stampRallySpots.js";
 import { noteSignViewed } from "../dailyQuests.js";
 import { shouldShowTutorial } from "../tutorial.js";
 
@@ -81,10 +81,11 @@ export class CampusScene extends Phaser.Scene {
       const [bx, by] = breadSitePt(LIB_BACK_PX.bread.site.label.s, LIB_BACK_PX.bread.site.label.d);
       this.nameTags.push(this.addNameTag({ id: "bread", kind: "spot", name: "빵명장", tag: { x: Math.round(bx), y: Math.round(by) } }));
     }
+    this.layoutNameTags();
     // 로그아웃으로 이 장면이 멈추면 언어 변경 알림도 해제합니다(지워진 글자를 고치려다 오류가 나지 않게).
     // 언어를 바꾸면 이름 길이가 달라지므로 자리도 다시 계산합니다.
     const offLang = onLangChange(() => {
-      this.nameTags.forEach(({ place, tag }) => this.layoutNameTag(place, tag));
+      this.layoutNameTags();
       this.rally.forEach((stop) => this.drawRallyTexts(stop));
     });
     this.events.once("shutdown", offLang);
@@ -222,7 +223,7 @@ export class CampusScene extends Phaser.Scene {
   applyWorldScale() {
     if (!this.player) return;
     const { k } = this.view;
-    this.nameTags.forEach(({ place, tag }) => this.layoutNameTag(place, tag));
+    this.layoutNameTags();
     this.rally.forEach((stop) => this.drawRallyTexts(stop));
     this.quizBoxes.setScale(k);
     this.quizPrompt.setScale(k);
@@ -684,17 +685,51 @@ export class CampusScene extends Phaser.Scene {
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.NAME_TAG);
-    this.layoutNameTag(place, tag); // 글자 배율(k)도 여기서
-    return { place, tag };
+    return { place, tag }; // 자리 · 글자 배율은 layoutNameTags에서
   }
 
-  // 이름표가 피할 팻말 · 부스 그림 칸(월드 px). 넓게 보는 화면에서 키운 크기 그대로(팻말 k배, 부스 그림 · 이름표는 큰 쪽).
+  // 이름표 자리를 모두 다시 정합니다. 건물 이름표를 먼저 놓고(목록 앞쪽), 열린 공간 이름표는 그 이름표들을 피합니다(12/3).
+  // 각 이름표의 월드 칸(box)은 열린 공간 이름표 피하기와 방향키 자리 숨기기(hideTagsUnderPad)에 씁니다.
+  layoutNameTags() {
+    for (const entry of this.nameTags) entry.box = null;
+    for (const entry of this.nameTags) {
+      this.layoutNameTag(entry.place, entry.tag);
+      const b = entry.tag.getBounds();
+      entry.box = { x0: b.x, y0: b.y, x1: b.right, y1: b.bottom };
+    }
+  }
+
+  // 이름표가 피할 팻말 · 부스 그림 칸(월드 px). 넓게 보는 화면에서 키운 크기 그대로(팻말 k배, 부스 그림 · 이름표는 큰 쪽 — src/ui/firstScreen.js).
   rallyArtRects() {
-    const { k, sprite } = this.view;
+    return rallyArtRectsOf(this.view);
+  }
+
+  // 열린 공간 이름표가 피할 칸(월드 px): 정문 그림 · 탑 그림 · 글자 띠 · 이미 놓은 건물 이름표는 화면에서 TAG_GAP_PX 이상,
+  // 팻말 · 부스 그림 칸(넉넉한 어림)은 겹치지 않게(gap 0). src/ui/firstScreen.js nameTagRects가 같은 규칙으로 어림합니다(테스트).
+  openTagAvoid() {
+    const placed = this.nameTags.filter((e) => e.box && e.place.kind === "building").map((e) => e.box);
     return [
-      ...WORLD.buildings.filter((b) => b.sign).map((b) => signArtRectAt(b.sign, k)),
-      ...WORLD.buildings.filter((b) => b.booth).map((b) => scaleRectAt(boothArtRect(b.booth), b.booth.x, b.booth.y, Math.max(k, sprite))),
+      ...gateRects().map((r) => ({ x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h })),
+      ...this.rallyArtRects().map((r) => ({ ...r, gap: 0 })),
+      ...(this.overlayRects ?? []),
+      ...labelAvoidRectsB(),
+      ...placed,
     ];
+  }
+
+  // 휴대폰: 왼쪽 아래 방향키(HUD, 반투명) 자리에 걸치는 건물 · 광장 이름표는 숨깁니다(12/3 — 넓게 보는 화면에서
+  // '교수연구동' 같은 이름표가 방향키 밑에 비쳐 보이던 것). 걸치는지는 src/ui/firstScreen.js underPad(화면 px, TAG_GAP_PX 여유).
+  hideTagsUnderPad() {
+    const hud = this.scene.get("Hud");
+    const pad = hud?.pad ? hud.padRect : null;
+    const camera = this.cameras.main;
+    const { x, y } = camera.worldView;
+    const z = camera.zoom;
+    for (const { tag, box } of this.nameTags) {
+      if (!box) continue;
+      const hidden = underPad({ x: (box.x0 - x) * z, y: (box.y0 - y) * z, w: (box.x1 - box.x0) * z, h: (box.y1 - box.y0) * z }, pad);
+      if (tag.visible === hidden) tag.setVisible(!hidden);
+    }
   }
 
   // 맵 v2의 건물: 입구에 가까운 지붕 위, 이름표가 통째로 지붕 안에 들어가는 자리(src/data/buildingLabels.js). 안내원 글자 칸은 피함.
@@ -706,7 +741,15 @@ export class CampusScene extends Phaser.Scene {
     if (WORLD.version !== "v2" || place.kind !== "building") {
       // 새 그림체에서만: 잔디광장 이름표는 "HUFS♥" 조형물(스탠드 모서리 가운데)의 왼쪽 옆으로
       const shift = MAP_PROPS_ON && WORLD.version === "v2" && place.id === "lawn" ? LAWN_TAG_SHIFT : { x: 0, y: 0 };
-      tag.setText(name).setFontSize(NAME_TAG_FONT).setPosition(place.tag.x + shift.x, place.tag.y + shift.y);
+      tag.setText(name).setFontSize(NAME_TAG_FONT);
+      const base = { x: place.tag.x + shift.x, y: place.tag.y + shift.y };
+      // 열린 공간(12/3): 넓게 보는 화면에서 '정문 & 진입광장'이 사이버관 팻말에 가리고 건물 이름표와 붙어서, 피할 칸에서 떨어진
+      // 가장 가까운 자리(그 공간 안)로 옮깁니다. PC 전체 화면은 기본 자리 그대로입니다(tests/cameraView.test.js).
+      const spot =
+        WORLD.version === "v2" && place.kind === "open"
+          ? placeOpenLabel(base, { w: tag.width * k, h: tag.height * k }, this.openTagAvoid(), { gap: TAG_GAP_PX / this.view.zoom, inside: place.areaPolys })
+          : base;
+      tag.setPosition(spot.x, spot.y);
       return;
     }
     const measure = (scale, lines) => {
@@ -748,6 +791,7 @@ export class CampusScene extends Phaser.Scene {
 
   update(time, delta) {
     this.updateDestinationArrow(time);
+    this.hideTagsUnderPad();
     // 성능 확인용: 휴대폰 원격 디버깅 콘솔에서 __campusStats.fps로 봅니다(docs/GRAPHICS.md 2장).
     campusStats.fps = Math.round(this.game.loop.actualFps);
 

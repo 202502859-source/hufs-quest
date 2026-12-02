@@ -253,7 +253,7 @@ gantt
 - [x] 정문 기둥 한 쌍 · 현수막(코드 그림) (11/27, #114)
 - [x] 일일 퀘스트: 캠퍼스 스탬프 랠리 4곳 · 일일 퀴즈 하루 5개 (11/27, #113)
 - [x] HUD 오른쪽 위 배치(미니맵 · 일일 퀘스트) · 휴대폰 방향키 자리 (11/27, #113 · #121)
-- [ ] 캠퍼스 시야 맞추기(12/3 PM 결정, `feat/camera-view-1203` Draft): 어느 화면에서든 지도가 PC 전체 화면만큼(640×342) 보이게 카메라 배율 1.5~3, 글자 · 그림 보정. **남은 것: 종헌이 아이폰에서 캐릭터 그림 배율(`SPRITE_GROW`) · 건물 이름표 배율(`NAME_TAG_GROW`) 고르기 → Merge**
+- [ ] 캠퍼스 시야 맞추기(12/3 PM 결정, `feat/camera-view-1203` Draft): 어느 화면에서든 지도가 PC 전체 화면만큼(640×342) 보이게 카메라 배율 1.5~3, 글자 · 그림 보정. 값 확정(`SPRITE_GROW` 0.5 · `NAME_TAG_GROW` 0.5 · 반올림 없음), 첫 화면 이름표 겹침 · 방향키 밑 이름표 고침(12/3). **남은 것: #193 · #194가 main에 들어가면 최신 main merge(CampusScene 부스 이름표 줄 충돌 풀기) → 아이폰 확인 → Merge**
 - [ ] 부스 하루 2문제 · 오답 반납 취소(12/2 개발팀 · PM 결정, `feat/booth-two-questions` #191): **`supabase/015_booth_no_return.sql` 실행(이종헌) → Preview 확인 → Merge.** 015는 `answer_rally_booth`만 같은 모양으로 다시 정의해 먼저 실행해도 실서비스가 그대로 동작
 - [ ] 경험치 개편(12/2 PM 결정) — 1/3 규칙 · 서버: PR 올림(`feat/exp-rework-1202`). **Merge 전에 `supabase/013_exp_rework.sql` 실행(이종헌)** → Preview 확인 → Merge. 2/3 검색창 키우기 · 검색 경험치: PR 올림(`feat/exp-search-roulette-1202`, **`api/ask.js` 변경 있음** — 영수증 한 칸, eval이 도는 동안 Merge하지 않음. Merge 전 `supabase/014_search_reward.sql` 실행). **다트 · 돌림판은 12/2 PM 결정으로 이번 대회에서 뺌.** 3/3 첫 접속 튜토리얼: PR 올림(`feat/exp-tutorial-1202`, 서버 변경 없음 · 9단계 · 돌림판 설명 없음). **Merge 순서: 1/3 → 2/3 → 3/3**
 - [x] 건물 소개 안내원 NPC → "시설 안내문" 팻말 (11/27, #113)
