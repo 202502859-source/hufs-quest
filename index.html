@@ -23,6 +23,18 @@
       .search-bar input { padding-left: 2.6em; background: #0e1626 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cg fill='%23f2c94c'%3E%3Crect x='3' y='1' width='4' height='1'/%3E%3Crect x='2' y='2' width='1' height='1'/%3E%3Crect x='7' y='2' width='1' height='1'/%3E%3Crect x='1' y='3' width='1' height='4'/%3E%3Crect x='8' y='3' width='1' height='4'/%3E%3Crect x='2' y='7' width='1' height='1'/%3E%3Crect x='7' y='7' width='1' height='1'/%3E%3Crect x='3' y='8' width='4' height='1'/%3E%3Crect x='8' y='8' width='1' height='1'/%3E%3Crect x='9' y='9' width='2' height='2'/%3E%3C/g%3E%3Crect x='3' y='3' width='1' height='2' fill='%23ffffff'/%3E%3C/svg%3E") no-repeat 0.7em center / 1.35em 1.35em; border-color: #9fd0ff; box-shadow: 0 0 0 1px #0a1020, 0 0 10px rgba(159, 208, 255, 0.5); image-rendering: pixelated; }
       .search-bar input::placeholder { color: #c9d4e8; }
       .search-bar input:focus { border-color: #f2c94c; box-shadow: 0 0 0 1px #0a1020, 0 0 10px rgba(242, 201, 76, 0.55); }
+      /* 휴대폰 검색 화면(12/2, src/ui/mobileSearch.js): 보이는 영역(키보드를 뺀 영역) 맨 위에 붙는 큰 입력칸 · [질문] · [닫기]. 자리 · 크기는 코드가 visualViewport에 맞춤 */
+      .msearch { position: fixed; z-index: 18; box-sizing: border-box; padding: 8px max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px)); background: rgba(6, 10, 20, 0.94); font-family: Galmuri11, sans-serif; }
+      .msearch[hidden] { display: none; }
+      .msearch-form { display: flex; gap: 8px; align-items: stretch; }
+      .msearch-input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 0 12px; font: inherit; font-size: 18px; color: #ffffff; background: #0e1626; border: 3px solid #f2c94c; border-radius: 0; -webkit-appearance: none; appearance: none; }
+      .msearch-input::placeholder { color: #c9d4e8; }
+      .msearch-input::-webkit-search-cancel-button { filter: invert(1); }
+      .msearch-ask, .msearch-close { flex: none; box-sizing: border-box; min-width: 64px; min-height: 48px; padding: 0 14px; font: inherit; font-size: 17px; border-radius: 0; cursor: pointer; }
+      .msearch-ask { color: #231a00; background: #f2c94c; border: 3px solid #fff0b8; }
+      .msearch-close { color: #ffffff; background: #18233a; border: 3px solid #4a5f88; }
+      .msearch button:disabled { opacity: 0.5; }
+      .msearch :focus-visible { outline: 2px solid #9fd0ff; outline-offset: 1px; }
       .ask-form[hidden] { display: none; }
       .ask-form input::-webkit-search-cancel-button { filter: invert(1); }
       .ask-form :focus-visible { outline: 2px solid #f2c94c; outline-offset: 1px; }

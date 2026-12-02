@@ -195,6 +195,7 @@ const STRINGS = {
   searchRewardAlready: { ko: "오늘 이미 물어본 질문이에요 (오늘 검색 {n}/{goal}번)", en: "Already asked today (search today {n}/{goal})" },
   searchRewardCap: { ko: "오늘 검색 경험치는 다 받았어요 ({n}/{goal}번)", en: "Today's search EXP is used up ({n}/{goal})" },
   searchButton: { ko: "질문", en: "Ask" },
+  mobileSearchClose: { ko: "닫기", en: "Close" },
   aiName: { ko: "AI 학사 안내원", en: "AI Academic Guide" },
   aiThinking: { ko: "학교 공개 학사 안내를 찾아보는 중", en: "Searching the university's public academic guides" },
   aiNotFound: {
