@@ -22,9 +22,7 @@ test("근거: 학교 공식 사이트(*.hufs.ac.kr), 현장 · 팀 확인(url nu
       continue;
     }
     assert.equal(source.kind, undefined, `${key}: kind는 external만`);
-    // 12/2 예외(종헌 지시): 사이버관의 사이버한국외국어대학교 소속 근거만 *.cufs.ac.kr(키 이름 cufs로 시작, 아래 사이버관 테스트에서 사이버관 줄에만 쓰는지 확인)
-    const host = /^cufs/.test(key) ? /(^|\.)cufs\.ac\.kr$/ : /(^|\.)hufs\.ac\.kr$/;
-    assert.match(new URL(source.url).hostname, host, `${key}: ${source.url}`);
+    assert.match(new URL(source.url).hostname, /(^|\.)hufs\.ac\.kr$/, `${key}: ${source.url}`);
   }
   // 외부 참고는 종헌이 준 주소 5개뿐(올리브영 · 네이버 지도 4곳), 추적 값 없음. 나무위키는 11/30에 공식 페이지(access)로 바꿔 지웠습니다.
   const external = Object.values(SOURCES).filter((source) => source.kind === "external");
@@ -231,7 +229,7 @@ test("학과(부) 사무실(80p): 42줄, 층 → 단과대학 → 학과, 같은
   assert.deepEqual(at("main", "중국학대학", "4F"), ["중국외교통상학부"]);
   assert.deepEqual(at("main", "서양어대학", "3F"), ["네덜란드어과", "노어과", "독일어과", "프랑스어학부", "스칸디나비아어과", "스페인어과", "포르투갈어과", "이탈리아어과"]);
   assert.deepEqual(at("main", "KFL학부", "9F"), ["외국어로서의한국어교육전공", "외국어로서의한국어통번역전공"]);
-  assert.deepEqual(at("cyber", "경영대학", "5F"), ["경영학부"]);
+  assert.deepEqual(at("cyber", "경영대학", "5F"), ["경영대학 사무실"]);
   assert.deepEqual(at("social", "사회과학대학", "1F"), ["정치외교학과", "행정학과", "미디어커뮤니케이션학부"]);
 });
 
@@ -348,7 +346,7 @@ test("12/2 자치공간 도면: 단순 시설(계단 · 화장실 · 창고 · �
 });
 
 // 12/2 사이버관 종합안내도(종헌 촬영) · 종헌 현장 정정(team1202cyber). 대조표 docs/facility-sign-1202-check.md 7장
-test("12/2 사이버관: [정정] 반영(102-2 · 203 · 613 · 615-1, 202 없음), 경영학부 513호, 강의실은 층마다 한 줄, 넣지 않을 공간 없음", () => {
+test("12/2 사이버관: [정정] 반영(102-2 · 디지털도서관, 202 없음), 경영대학 사무실 513호 · 경영대학원 512호, 강의실은 층마다 한 줄, 넣지 않을 공간 없음", () => {
   const cyber = allOffices(BUILDING_INFO.cyber.offices);
   const named = (name) => cyber.filter((x) => x.name.ko === name);
   // 기존 줄은 그대로
@@ -357,37 +355,36 @@ test("12/2 사이버관: [정정] 반영(102-2 · 203 · 613 · 615-1, 202 없�
   // [정정 · 추가]
   assert.equal(named("대학일자리플러스본부")[0].room, "102-2호");
   assert.equal(named("창업멘토링실")[0].floor, "1F");
-  assert.equal(named("입학팀 · 대학원 · 글로벌협력팀")[0].room, "203호");
+  const library = named("HUFS 경영대학 디지털도서관")[0];
+  assert.deepEqual([library.floor, library.room, library.name.en], ["2F", null, "HUFS Business School Digital Library"]);
+  assert.equal(cyber.some((x) => x.name.ko === "전자도서관"), false, "전자도서관 → HUFS 경영대학 디지털도서관");
   assert.equal(cyber.some((x) => x.room === "202호" || x.name.ko.includes("Peer Learning")), false, "202 Peer Learning Room은 실제로 없음");
-  assert.deepEqual(cyber.filter((x) => x.room === "613호").map((x) => x.name.ko), ["K뷰티학부", "산업안전·주택관리학부"]);
-  assert.equal(named("한국어학부")[0].room, "615-1호");
-  // 안내도 513호 경영대학 사무실(503호는 외국인교수실) → 경영학부 사무실 513호
-  const biz = cyber.filter((x) => x.name.ko === "경영학부" && x.does.ko === "학과(부) 사무실");
-  assert.equal(biz.length, 1);
-  assert.equal(biz[0].room, "513호");
-  assert.equal(biz[0].extraSrc.room, "team1202cyber");
+  // 안내도 513호 경영대학 사무실(503호는 외국인교수실, 종헌 확인) · 512호 경영대학원 사무실
+  const office = named("경영대학 사무실");
+  assert.equal(office.length, 1);
+  assert.equal(office[0].room, "513호");
+  assert.deepEqual(office[0].phone, ["02-2173-2334"]);
+  assert.deepEqual(office[0].extraSrc, { room: "team1202cyber", name: "team1202cyber" });
+  assert.equal(named("경영학부").length, 0, "513호 줄 이름은 경영대학 사무실");
+  assert.equal(named("경영대학원 사무실")[0].room, "512호");
   // 강의실은 층마다 한 줄(소강당 · 세르반테스 교실 · MBA라운지는 따로 줄 없음)
   assert.deepEqual(cyber.filter((x) => x.name.ko.startsWith("강의실")).map((x) => `${x.floor} ${x.name.ko}`), ["3F 강의실(301~311호)", "4F 강의실(401~413호)", "5F 강의실(514~515호)"]);
   for (const word of ["소강당", "세르반테스", "MBA라운지"]) assert.deepEqual(cyber.filter((x) => x.name.ko.includes(word)).map((x) => x.name.ko), [], word);
-  // 넣지 않는 공간: 회의실 · 원장 · 학장 · 처장 · 총장실 · 비서실 · 서버실 · 통제실 · 교수연구실 · 스튜디오 · 휴게실 · 7~8층 · 지하층
+  // 넣지 않는 공간: 회의실 · 원장 · 학장 · 처장 · 총장실 · 비서실 · 서버실 · 통제실 · 교수연구실 · 스튜디오 · 휴게실 · 6~8층 · 지하층
   for (const word of ["회의실", "원장실", "학장실", "처장실", "총장실", "비서실", "서버실", "통제실", "MDF", "교수연구실", "교수실", "STUDIO", "휴게실", "창고", "주차장", "전기실", "기계실", "서고"]) {
     assert.deepEqual(cyber.filter((x) => x.name.ko.includes(word)).map((x) => x.name.ko), [], word);
   }
-  assert.deepEqual(cyber.filter((x) => /^(7F|8F|B\d)/.test(x.floor ?? "")).map((x) => x.name.ko), []);
+  assert.deepEqual(cyber.filter((x) => /^(6F|7F|8F|B\d)/.test(x.floor ?? "")).map((x) => x.name.ko), []);
   // 새 줄은 확인일 2026-12-02
-  for (const x of cyber.filter((office) => officeSourceKeys(office).includes("team1202cyber"))) assert.equal(x.checkedAt, "2026-12-02", x.name.ko);
+  for (const x of cyber.filter((row) => officeSourceKeys(row).includes("team1202cyber"))) assert.equal(x.checkedAt, "2026-12-02", x.name.ko);
 });
 
-test("12/2 사이버관: 사이버한국외국어대학교 줄은 소속을 밝히고, cufs 출처는 사이버관에만", () => {
+test("12/2 사이버관(종헌 결정): 사이버한국외국어대학교 시설은 넣지 않음(203호 · 6층 학부 · 부서 · 617호), cufs 출처 없음", () => {
   const cyber = allOffices(BUILDING_INFO.cyber.offices);
-  const cufsRows = cyber.filter((x) => officeSourceKeys(x).some((key) => key.startsWith("cufs")));
-  assert.ok(cufsRows.length >= 17, `cufs 근거 줄 ${cufsRows.length}`);
-  for (const x of cufsRows) assert.ok(x.name.ko.includes("사이버한국외국어대학교") || x.does.ko.includes("사이버한국외국어대학교"), `${x.name.ko}: 소속 표기`);
-  const depts = cyber.find((x) => x.name.ko === "사이버한국외국어대학교 학부 사무실");
-  assert.equal(depts.floor, "6F");
-  assert.equal(depts.children.length, 10);
-  for (const [id, info] of Object.entries(BUILDING_INFO)) {
-    if (id === "cyber") continue;
-    for (const x of allOffices(info.offices)) assert.ok(!officeSourceKeys(x).some((key) => key.startsWith("cufs")), `${id}/${x.name.ko}: cufs 출처`);
+  assert.ok(!JSON.stringify(BUILDING_INFO).includes("사이버한국외국어대학교"));
+  for (const room of ["203호", "604-1호", "604-2호", "604-4호", "605-1호", "605-2호", "610호", "613호", "615호", "615-1호", "617호"]) {
+    assert.deepEqual(cyber.filter((x) => x.room === room).map((x) => x.name.ko), [], room);
   }
+  for (const name of ["입학팀 · 대학원 · 글로벌협력팀", "글로벌교육원", "산학협력단", "종합안내센터", "평생교육원"]) assert.equal(cyber.some((x) => x.name.ko.includes(name)), false, name);
+  for (const source of Object.values(SOURCES)) if (source.url) assert.doesNotMatch(source.url, /cufs\.ac\.kr/);
 });
