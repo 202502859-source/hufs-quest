@@ -41,6 +41,11 @@ export function setupViewport(game) {
     // 휴대폰 키보드가 올라와 화면이 줄어든 경우에는 게임 크기를 바꾸지 않습니다.
     if (portrait || document.activeElement?.tagName === "INPUT") return;
     const { width, height } = viewportSize();
+    // 창 크기가 바뀐 직후에는 Phaser가 기억하는 부모 크기(parentSize)가 아직 "바로 전 창 크기"입니다.
+    // 그대로 refresh()를 부르면 옛 크기에 맞춰 놓고 끝에서 parentSize만 새 값으로 바꿔서, Phaser 자체 확인(step)이
+    // "바뀐 것 없음"으로 보고 다시 맞추지 않습니다 → 화면이 작게 남거나 창보다 커져 잘림(12/2 버그).
+    // 그래서 크기를 정하기 전에 부모 크기를 먼저 다시 읽습니다. setGameSize()도 안에서 refresh()를 부르므로 그 앞에 둡니다.
+    game.scale.getParentBounds();
     if (width !== game.scale.width || height !== game.scale.height) game.scale.setGameSize(width, height);
     game.scale.refresh();
   };

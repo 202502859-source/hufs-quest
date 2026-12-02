@@ -1,9 +1,12 @@
 import Phaser from "phaser";
 import { registerTextures } from "../gfx/textures.js";
 import { PLAYER_ATLAS, playerOptions, scenePlayerLayout } from "../gfx/playerSprite.js";
+import { bakedProps, preloadMapPropsB } from "../gfx/mapPropsB.js";
+import { preloadCampusBake, prepaintCampusV2 } from "../gfx/campusV2Texture.js";
+import { WORLD } from "../data/world.js";
 import { AUTH_MODE, restoreSession, signOut } from "../data/auth.js";
 import { checkIn, getProgress } from "../data/progressApi.js";
-import { applyProgress, notifyReward, onLangChange, session, t } from "../state.js";
+import { applyProgress, onLangChange, session, t } from "../state.js";
 import { createLoginOverlay } from "../ui/loginOverlay.js";
 import { COLOR, addButton, addLabel, addLangButtons, centerLayout } from "../ui/widgets.js";
 
@@ -21,12 +24,16 @@ export class TitleScene extends Phaser.Scene {
     if (playerOptions.version === "v2" && !this.textures.exists(PLAYER_ATLAS.key)) {
       this.load.atlas(PLAYER_ATLAS.key, PLAYER_ATLAS.png, PLAYER_ATLAS.json);
     }
+    preloadMapPropsB(this); // 새 그림체(?mapStyle=b)의 맵 물체 PNG — 그때만 불러옴
+    if (WORLD.version === "v2") preloadCampusBake(this); // 새 그림체의 미리 구운 맵 그림(없으면 브라우저에서 그림)
   }
 
   // data.openLogin: 캠퍼스 지도 신고 창의 "로그인하고 제보하기"에서 왔으면 true → 로그인 창을 바로 엽니다.
   create(data = {}) {
     // 로그아웃하고 타이틀로 돌아오면 이미 만든 그림을 다시 만들지 않습니다.
     if (!this.textures.exists("tiles")) registerTextures(this);
+    // 새 그림체(?mapStyle=b)의 맵: 미리 구운 그림을 못 불러왔을 때만, 타이틀 화면이 떠 있는 동안 조금씩 미리 그려 둡니다(기본 그림은 해당 없음)
+    if (WORLD.version === "v2") prepaintCampusV2(this, () => bakedProps(this));
     centerLayout(this);
     this.starting = false;
     this.statusKey = null; // 진행 기록을 불러오는 중이거나 실패했을 때 보여 줄 문구
@@ -135,8 +142,9 @@ export class TitleScene extends Phaser.Scene {
     try {
       const response = await checkIn();
       applyProgress(response.progress);
-      // 출석 보상은 "ok"일 때만 알립니다. 캠퍼스에 들어가면 HUD가 띄웁니다.
-      if (response.result === "ok") notifyReward(response.gained, "checkInReward");
+      // 그날 첫 로그인(출석 결과 "ok")이면 캠퍼스에 들어가자마자 출석 창을 한 번 띄웁니다(CampusScene.showPendingCheckIn).
+      // 12/2: 예전의 위쪽 알림("출석 n일째 +10")은 출석 창과 겹쳐 띄우지 않습니다.
+      session.pendingCheckIn = response.result === "ok";
     } catch (error) {
       // 출석 저장에 실패해도 게임은 시작합니다. 다음 접속 때 다시 받습니다.
       console.warn("[progress] 출석 보상을 저장하지 못했습니다", { status: error?.status ?? null });

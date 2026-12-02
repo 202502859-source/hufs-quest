@@ -1,0 +1,136 @@
+// 12/2 경험치 개편의 스탬프 랠리 규칙(shared/stampRally.js 보기 id · 섞기 · 반납 · 잠금)과 화면 연결 확인. 실행: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  STAMP_RALLY_IDS,
+  STAMP_RALLY_QUESTIONS,
+  boothOptionId,
+  boothOptionOrder,
+  boothOptions,
+  boothQuestionFor,
+  emptyRallyState,
+  gradeBooth,
+  gradeBoothChoice,
+  rallyBoothAnswer,
+  rallyHeld,
+  rallyLocked,
+  rallySignView,
+  rallyTries,
+} from "../shared/stampRally.js";
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("보기 id: 문제 은행 순서의 번호(o0 · o1 · o2), 틀리기 전에는 은행 순서 그대로", () => {
+  for (const id of STAMP_RALLY_IDS) {
+    for (const question of STAMP_RALLY_QUESTIONS[id]) {
+      const options = boothOptions(question, 0);
+      assert.deepEqual(options.map((o) => o.id), ["o0", "o1", "o2"]);
+      assert.deepEqual(options.map((o) => o.text), question.options.map((o) => o.text));
+    }
+  }
+});
+
+test("보기 섞기: 틀릴 때마다 앞과 다른 순서, 은행 순서와도 다르고, 보기는 늘 같은 3개(같은 횟수면 같은 순서)", () => {
+  let previous = boothOptionOrder(3, 0);
+  assert.deepEqual(previous, [0, 1, 2]);
+  for (let tries = 1; tries <= 30; tries++) {
+    const order = boothOptionOrder(3, tries);
+    assert.deepEqual([...order].sort(), [0, 1, 2], `${tries}번: 보기 3개가 모두 있음`);
+    assert.notDeepEqual(order, [0, 1, 2], `${tries}번: 은행 순서와 다름`);
+    assert.notDeepEqual(order, previous, `${tries}번: 바로 앞 순서와 다름`);
+    assert.deepEqual(boothOptionOrder(3, tries), order, "같은 횟수면 같은 순서(화면을 다시 그려도 그대로)");
+    previous = order;
+  }
+  for (const count of [2, 4, 5]) {
+    for (let tries = 1; tries <= 8; tries++) {
+      const order = boothOptionOrder(count, tries);
+      assert.deepEqual([...order].sort(), Array.from({ length: count }, (_, i) => i));
+      assert.notDeepEqual(order, Array.from({ length: count }, (_, i) => i));
+    }
+  }
+  assert.deepEqual(boothOptionOrder(3, -2), [0, 1, 2]);
+  assert.deepEqual(boothOptions(null, 1), []);
+});
+
+test("채점은 번호가 아니라 보기 id: 순서를 섞어도 같은 id가 정답, 날짜별 문제는 그대로", () => {
+  const day = "2026-12-02";
+  for (const id of STAMP_RALLY_IDS) {
+    const question = boothQuestionFor(id, day);
+    const rightId = boothOptionId(question.answer);
+    for (let tries = 0; tries <= 6; tries++) {
+      const options = boothOptions(question, tries);
+      const picked = options.filter((o) => gradeBoothChoice(id, day, o.id));
+      assert.deepEqual(picked.map((o) => o.id), [rightId], `${id} ${tries}번`);
+      assert.deepEqual(picked[0].text, question.options[question.answer].text);
+    }
+    assert.equal(gradeBooth(id, day, question.answer), true, "옛 번호 채점도 그대로");
+    for (const bad of ["o3", "", "0", 0, null, undefined]) assert.equal(gradeBoothChoice(id, day, bad), null, String(bad));
+  }
+  assert.equal(gradeBoothChoice("cyber", day, "o0"), null);
+});
+
+test("오답 규칙: 가장 최근 스탬프 1개 반납(없으면 없음) + 그 부스 잠금, 잠긴 부스 · 들고 있는 부스는 반납 없음", () => {
+  const s = emptyRallyState();
+  assert.deepEqual(rallyBoothAnswer(s, "library", false), { result: "wrong", pay: false, returned: null }, "스탬프가 없으면 반납 없음");
+  assert.deepEqual([rallyLocked(s), rallyTries(s)], [["library"], { library: 1 }]);
+  assert.deepEqual(rallyBoothAnswer(s, "library", true), { result: "locked", pay: false, returned: null });
+  assert.equal(rallySignView(s, "library"), "unlocked");
+  assert.equal(rallySignView(s, "library"), "ok");
+
+  for (const id of ["library", "main", "union"]) assert.deepEqual(rallyBoothAnswer(s, id, true), { result: "ok", pay: true, returned: null });
+  assert.deepEqual(rallyHeld(s), ["library", "union", "main"], "표시 순서");
+  assert.deepEqual(rallyBoothAnswer(s, "main", false), { result: "already", pay: false, returned: null }, "들고 있는 부스는 채점하지 않음");
+
+  // 받은 순서: 도서관 → 본관 → 학생회관. 틀릴 때마다 가장 최근 것부터 반납
+  assert.equal(rallyBoothAnswer(s, "humanities", false).returned, "union");
+  assert.deepEqual(rallyBoothAnswer(s, "humanities", false), { result: "locked", pay: false, returned: null }, "잠긴 부스에서는 더 반납하지 않음");
+  rallySignView(s, "humanities");
+  assert.equal(rallyBoothAnswer(s, "humanities", false).returned, "main");
+  assert.deepEqual([rallyHeld(s), rallyTries(s)], [["library"], { library: 1, humanities: 2 }]);
+});
+
+test("반납된 스탬프: 다시 맞히면 도장은 돌려받지만 경험치는 없음(pay: false), 그 부스는 다시 '가장 최근'이 됨", () => {
+  const s = emptyRallyState();
+  rallyBoothAnswer(s, "library", true);
+  rallyBoothAnswer(s, "union", true);
+  assert.equal(rallyBoothAnswer(s, "main", false).returned, "union");
+  rallySignView(s, "main");
+  assert.deepEqual(rallyBoothAnswer(s, "main", true), { result: "ok", pay: true, returned: null }, "처음 받는 부스는 경험치 있음");
+  assert.deepEqual(rallyBoothAnswer(s, "union", true), { result: "ok", pay: false, returned: null }, "되찾은 부스는 경험치 없음");
+  assert.equal(rallyBoothAnswer(s, "humanities", false).returned, "union", "되찾은 학생회관이 가장 최근");
+});
+
+test("화면 연결: 포인트 줄 삭제, 부스 경고 한 줄 · 도장 떨어짐, 연속 정답 연출, 팻말 열어 봄 기록", () => {
+  const hud = read("../src/scenes/HudScene.js");
+  assert.ok(!hud.includes("points } = session") && !hud.includes("★ ${points}"), "상태창에 포인트 줄이 없음");
+  assert.ok(!hud.includes("DAILY_QUIZ_BONUS_EXP") && !hud.includes("quizBonusDone"));
+  const booth = read("../src/scenes/BoothScene.js");
+  assert.ok(booth.includes('t("boothWarn")'), "부스 창에 미리 경고 한 줄");
+  assert.ok(booth.includes("addStampDrop("), "반납될 때 도장이 떨어지는 연출");
+  assert.ok(booth.includes("todayBoothOptions(") && booth.includes("this.choose(option.id)"), "보기 id로 답을 보냄");
+  const quiz = read("../src/scenes/QuizScene.js");
+  assert.ok(quiz.includes("addStreakBurst("), "연속 보너스를 받으면 가운데 연출");
+  const burst = read("../src/ui/streakBurst.js");
+  assert.ok(!burst.includes("setInteractive"), "연출은 누를 수 있는 것이 없어 조작을 막지 않음");
+  assert.match(burst, /STREAK_BURST_MS = 2000/, "2초 뒤 사라짐");
+  assert.ok(read("../src/scenes/CampusScene.js").includes("noteSignViewed(placeId)"), "팻말을 열면 기록");
+});
+
+test("숫자는 shared/progressRules.js 상수로만: 서버 함수 · SQL에 보상 숫자를 직접 적지 않음", () => {
+  const sql = read("../supabase/013_exp_rework.sql")
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("--"))
+    .join("\n");
+  for (const name of ["record_quiz_answer_v2", "daily_check_in_v2", "answer_rally_booth", "record_sign_view"]) {
+    assert.ok(sql.includes(`CREATE OR REPLACE FUNCTION public.${name}(`), name);
+    assert.match(sql, new RegExp(`REVOKE ALL ON FUNCTION public\\.${name}\\([^)]*\\) FROM PUBLIC, anon, authenticated;`), `${name}: 브라우저 권한 회수`);
+  }
+  for (const table of ["daily_state", "rally_booth_state"]) assert.ok(sql.includes(`ALTER TABLE public.${table} ENABLE ROW LEVEL SECURITY;`), `${table}: RLS`);
+  assert.ok(!/DROP (TABLE|FUNCTION)|ALTER TABLE public\.(profiles|reward_log|quiz_log|quest_log)/.test(sql), "기존 표 · 함수를 지우거나 바꾸지 않음");
+  assert.ok(!/CREATE OR REPLACE FUNCTION public\.(record_quiz_answer|daily_check_in|complete_quest)\(/.test(sql), "기존 함수는 그대로");
+  for (const file of ["../api/quiz-answer.js", "../api/check-in.js", "../api/quest-complete.js"]) {
+    const code = read(file).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    assert.ok(!/p_\w+:\s*\d/.test(code), `${file}: DB 함수 인자에 숫자를 직접 넣지 않음`);
+  }
+});

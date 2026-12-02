@@ -9,7 +9,7 @@
 import { BUILDINGS, OPEN_SPACES, SPAWN, WORLD_H, WORLD_W, gateRects } from "../data/campusV2.js";
 import { signArtRect, signSpotOf } from "../data/stampRallySpots.js";
 import { estimateLabelSize, liftClear, placeBuildingLabel } from "../data/buildingLabels.js";
-import { MARGIN, MIN_TOUCH_PX, PANEL_SHADOW, hudButtonRowRect, hudSideLayout, statusCenterX, statusRect } from "./hudLayout.js";
+import { MARGIN, MIN_TOUCH_PX, PANEL_SHADOW, hudButtonRowRect, hudSideLayout, sideButtonsRect, statusCenterX, statusRect } from "./hudLayout.js";
 
 export const CAMERA_ZOOM = 3; // 캠퍼스 카메라 배율(CampusScene)
 export const CLEAR_GAP = 8; // 첫 화면에서 HUD와 지켜야 할 여유(px)
@@ -117,6 +117,7 @@ export function padLayout({ W, H, touch, displayScale = 1, offset = cameraOffset
     hudButtonRowRect({ W, H, touch }),
     ...sideHudRects({ W, H, touch, displayScale }),
     statusRect(false),
+    sideButtonsRect({ touch, displayScale }), // 상태창 아래 [도움말] · [출석](12/2)
   ];
   for (const o of obstacles) {
     // 지금 누르는 범위와 8px 안으로 붙는 것만 피합니다(멀리 있는 HUD는 상관없음).

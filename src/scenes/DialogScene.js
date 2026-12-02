@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { askQuestion } from "../data/askApi.js";
+import { claimSearchRewardFor, searchRewardText } from "../searchReward.js";
 import { getLang, onLangChange, setLang, t } from "../state.js";
 import { COLOR, FONT, addButton, centerLayout, drawPanel } from "../ui/widgets.js";
 
@@ -151,6 +152,26 @@ export class DialogScene extends Phaser.Scene {
     const result = await askQuestion(question, lang);
     if (id !== this.requestId || !this.isOpen || this.mode !== "answer") return;
     this.showResult(question, result, lang);
+    // 검색 경험치(12/2): 답을 먼저 보여 준 뒤 요청합니다. 실패해도 답변 표시는 그대로이고, 창을 닫은 뒤에 응답이 와도 경험치는 반영됩니다.
+    const reward = await claimSearchRewardFor(result);
+    if (!reward) return;
+    this.scene.get("Hud").dirty = true;
+    if (id !== this.requestId || !this.isOpen || this.mode !== "answer") return;
+    this.showSearchReward(reward);
+  }
+
+  // 이름표("AI 학사 안내원") 오른쪽에 "+20 경험치 (오늘 2/3)"를 띄웁니다. 받았으면 연두색으로 톡 튀어나오고, 못 받았으면(같은 질문 · 상한) 회색 한 줄.
+  showSearchReward(reward) {
+    const text = searchRewardText(reward);
+    if (!text) return;
+    const label = this.add
+      .text(this.answerTabRight + 14, ANSWER_TAB.y + ANSWER_TAB.h / 2, t(text.key, text.vars), { fontFamily: FONT, fontSize: text.earned ? "16px" : "13px", color: text.earned ? "#9df0ae" : "#a9b6cf", stroke: "#0a1020", strokeThickness: 4 })
+      .setOrigin(0, 0.5);
+    this.answerObjects.push(label);
+    if (text.earned) {
+      label.setScale(0.6).setAlpha(0);
+      this.tweens.add({ targets: label, scale: 1, alpha: 1, duration: 260, ease: "Back.easeOut" });
+    }
   }
 
   drawAnswerPanel(question) {
@@ -164,6 +185,7 @@ export class DialogScene extends Phaser.Scene {
     const tabText = add(this.add.text(ANSWER_TAB.x + 16, ANSWER_TAB.y + 8, t("aiName"), { fontFamily: FONT, fontSize: "20px", color: "#f2c94c" }));
     const tab = add(this.add.graphics());
     drawPanel(tab, ANSWER_TAB.x, ANSWER_TAB.y, tabText.width + 32, ANSWER_TAB.h);
+    this.answerTabRight = ANSWER_TAB.x + tabText.width + 32; // 검색 경험치 표시 자리(이름표 오른쪽)
     this.children.bringToTop(tabText);
 
     add(this.add.image(PORTRAIT.x, PORTRAIT.y, AI_LOOK, 0).setScale(PORTRAIT.scale));

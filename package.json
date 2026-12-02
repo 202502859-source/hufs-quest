@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node -e \"import('./scripts/map/bake-campus-b.mjs').then((m) => m.writeBake()).catch((e) => console.warn('[bake] skipped, the map will be painted in the browser instead:', e.message))\"",
     "build": "vite build",
+    "bake:map": "node scripts/map/bake-campus-b.mjs",
     "preview": "vite preview",
     "collect": "node scripts/collect.mjs",
     "calendar": "node scripts/generate-calendar.mjs",
@@ -15,6 +17,7 @@
     "extract-notice": "node --env-file=.env scripts/extract-notice.mjs",
     "notice:watch": "node scripts/notice-watch.mjs --dry-run",
     "notice:draft": "node scripts/notice-draft.mjs",
+    "notice:ocr": "node --env-file=.env scripts/notice-ocr.mjs",
     "notice:calendar": "node scripts/calendar-deadlines.mjs",
     "notice:next": "node scripts/notice-next.mjs"
   },
