@@ -43,5 +43,8 @@ const game = new Phaser.Game({
 
 game.events.once(Phaser.Core.Events.READY, () => setupViewport(game));
 
+// 주소에 ?vp=1이 있을 때만: 화면 크기 · 안전 영역 숫자를 화면에 띄웁니다(카카오톡 인앱 브라우저 확인용, src/ui/vpDebug.js).
+if (new URLSearchParams(window.location.search).get("vp") === "1") import("./ui/vpDebug.js").then((m) => m.showViewportDebug(game));
+
 // 개발 서버에서만 콘솔로 게임 상태를 볼 수 있게 합니다.
 if (import.meta.env.DEV) window.__game = game;
