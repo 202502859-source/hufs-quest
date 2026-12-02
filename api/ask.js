@@ -42,11 +42,11 @@ import { fetchCollectedDates } from "./_lib/sourceDates.js";
 import { checkAskLimit, checkMemoryAskLimit, isEvalRequest } from "./_lib/usageLimit.js";
 import { issueSearchReceipt } from "./_lib/searchReceipt.js";
 import { buildCacheKey, canUseAnswerCache, shouldCacheAnswer, getAnswerCache, setAnswerCache } from "./_lib/answerCache.js";
-import { todayContext, ungroundedDates } from "../shared/academicDate.js";
+import { todayContext, ungroundedDates, stripGroundedEnglishDates } from "../shared/academicDate.js";
 import { unsupportedContacts } from "./_lib/contactGuard.js";
 import { parseQueries, fallbackQuery, mergeDocs, evidenceDocs, narrowCreditQueries } from "./_lib/decompose.js";
 import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated, isRefusalAnswer } from "./_lib/answerFormat.js";
-import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm } from "../shared/calendarRoute.js";
+import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm, semesterLabel } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
 import { globalOnlyNotice, applyCampusNotice } from "./_lib/campusNotice.js";
 
@@ -324,6 +324,8 @@ export function unsupportedNumbers(answer, docs, question = "") {
   const evidence = docs.map((d) => `${d.title} ${d.text}`).join(" ");
   // 줄 맨 앞의 목록 번호("1. ", "2) ", "① ")는 내용이 아니므로 빼고, 문장 안의 숫자는 모두 검사합니다.
   // 번호는 1~2자리 + 뒤에 공백이 있을 때만 빼서 "2026.03.02"나 "2025. " 같은 날짜 · 연도는 그대로 검사합니다.
+  const checkedAnswer = stripGroundedEnglishDates(answer, docs);
+
   const numbers = answer
     .replace(/\[\d+\]/g, " ")
     .replace(/^[ \t]*(?:\d{1,2}[.)]|[①-⑳])[ \t]+/gm, "")
@@ -340,7 +342,7 @@ export function unsupportedNumbers(answer, docs, question = "") {
   // 숫자 없이 쓴 시기 표현(영어 월 이름, 상순·중순·하순)도 근거에 없으면 지어낸 것으로 봅니다.
   // 근거는 한국어라서 영어 월 이름은 "4월"처럼 바꿔서 찾습니다.
   const lowerEvidence = evidence.toLowerCase();
-  const timeWords = answer.toLowerCase().match(/\b(january|february|march|april|june|july|august|september|october|november|december)\b|초순|상순|중순|하순/g) || [];
+  const timeWords = checkedAnswer.toLowerCase().match(/\b(january|february|march|april|june|july|august|september|october|november|december)\b|초순|상순|중순|하순/g) || [];
   const missingTimeWords = [...new Set(timeWords.filter((w) => {
     const month = MONTHS.indexOf(w) + 1;
     if (month > 0) return !lowerEvidence.includes(w) && !new RegExp(`(^|[^0-9])${month}월`).test(evidence);
@@ -644,6 +646,17 @@ export default async function handler(req, res) {
       answer: top.map((d) => d.text).join("\n"),
       sources: citedSources("", top, collectedDates),
       ...calendarExtra,
+      ...(lang === "en" &&
+          calendarRoute &&
+          !calendarRoute.termBasis
+        ? {
+            termBasis: {
+              semester: calendarRoute.semester,
+              label: semesterLabel(calendarRoute.semester),
+              labelEn: semesterLabel(calendarRoute.semester, "en"),
+            },
+          }
+        : {}),
       ...evalDebug,
       ...rewardReceipt("evidence"),
     });

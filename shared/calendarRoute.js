@@ -12,6 +12,7 @@
 //     학기가 분명하면(연도+학기, 이번 · 다음 · 지난 학기) termBasis · alternatives 없음. clarify는 기본 답을 못 고를 때만.
 // 순수 함수: 오늘 날짜(YYYY-MM-DD, 한국 날짜)를 받아 판단하고, 네트워크 · 로그가 없습니다.
 import { ACADEMIC_CALENDAR } from "./academicCalendar.js";
+import { normalizeEnglishDates } from "./academicDate.js";
 import { CALENDAR_TOPICS, DATE_QUESTION, OTHER_INTENT, SEASONAL_WORD } from "./calendarTerms.js";
 
 const CALENDAR_PAGE = "https://www.hufs.ac.kr/hufs/11360/subview.do";
@@ -249,7 +250,7 @@ export function calendarNote(route, lang = "ko") {
 export function answerHasRouteDate(answer, route) {
   if (!route?.dates?.length) return true;
 
-  const text = String(answer ?? "")
+  const text = normalizeEnglishDates(answer)
     // 한국어 축약 기간을 시작일과 종료일로 펼칩니다.
     .replace(
       /(?:(\d{4})\s*년\s*)?(\d{1,2})\s*월\s*(\d{1,2})\s*(?:일)?\s*(?:[~∼～–—-]|부터)\s*(\d{1,2})\s*일/g,
