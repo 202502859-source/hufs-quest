@@ -2,17 +2,19 @@
  * 첫 화면(시작 위치 SPAWN, 카메라 시작 상태) 기준 계산입니다. 브라우저 코드 없이 숫자만 다뤄 테스트할 수 있습니다
  * (tests/campusGate.test.js · tests/hudLayout.test.js).
  * - 카메라 가로 오프셋: 오른쪽 위 HUD(미니맵 + 펼친 일일 퀘스트 창)가 정문 기둥 · 현수막 · "정문 안내실" 이름표 ·
- *   "정문 & 진입광장" 이름표를 가리면, 가리는 만큼 + 8px만큼 화면을 옮깁니다(안 가리면 0). 11/27 PM 결정: 이종헌.
+ *   "정문" 이름표(12/3까지 "정문 & 진입광장")를 가리면, 가리는 만큼 + 8px만큼 화면을 옮깁니다(안 가리면 0). 11/27 PM 결정: 이종헌.
  * - 방향키(휴대폰 · 터치만): 정중앙 x = 왼쪽 위 상태창의 가로 정중앙 x(hudLayout.js statusCenterX, 11/28 PM 결정: 이종헌).
  * - 카메라 배율(12/3): 화면 크기마다 campusZoom(지도 640 × 342가 보이게, 1.5~3), 지도 위 글자는 k = 3 ÷ 배율만큼 키움(campusView).
  * - 이름표 겹침(12/3): 열린 공간 이름표는 팻말 · 부스 · 건물 이름표 · 정문 그림과 화면에서 TAG_GAP_PX 이상 떨어진 자리로(nameTagRects),
  *   휴대폰 방향키 자리에 걸치는 이름표는 숨김(underPad — CampusScene.hideTagsUnderPad).
  * 맵 v2 기준입니다(옛 맵 ?map=v1에는 정문이 없어 오프셋 0).
  */
-import { BUILDINGS, SPAWN, WORLD_H, WORLD_W, gateRects } from "../data/campusV2.js";
+import { BUILDINGS, FEET, SPAWN, WORLD_H, WORLD_W, gateRects } from "../data/campusV2.js";
 import { SIGN_FOOT, boothArtRect, signArtRect, signSpotOf } from "../data/stampRallySpots.js";
 import { buildingTagRect, estimateLabelSize, placeOpenLabel } from "../data/buildingLabels.js";
 import { WORLD } from "../data/world.js";
+import { benchSetRects } from "../gfx/mapPropsB.js";
+import { V2_DEFAULT_SCALE } from "../gfx/playerSprite.js";
 import { MARGIN, MIN_TOUCH_PX, PANEL_SHADOW, hudButtonRowRect, hudSideLayout, sideButtonsRect, statusCenterX, statusRect } from "./hudLayout.js";
 
 export const CAMERA_ZOOM = 3; // 기준 배율: PC 전체 화면(게임 약 1920×1027)의 캠퍼스 카메라 배율. 지도 위 글자의 resolution도 이 값(선명하게)
@@ -82,8 +84,9 @@ export function rallyArtRectsOf(view) {
 /*
  * 건물 · 열린 공간 이름표 칸(월드 px, 글자 크기는 어림 estimateLabelSize). CampusScene.layoutNameTags와 같은 순서입니다.
  * 1) 건물: 지붕 안 자리(정문 그림 · 팻말 · 부스 칸 피함) → 정문 그림에 가리면 위로(buildingTagRect)
- * 2) 열린 공간: 정문 그림 · 1)의 건물 이름표와 화면에서 TAG_GAP_PX 이상, 팻말 · 부스 그림 칸(넉넉한 어림)과는 겹치지 않는
- *    가장 가까운 자리(그 공간 안, placeOpenLabel). PC 전체 화면(배율 3)은 기본 자리 그대로입니다(테스트가 확인).
+ * 2) 열린 공간: 정문 그림 · 긴 의자 그림 · 시작 캐릭터(12/3) · 1)의 건물 이름표와 화면에서 TAG_GAP_PX 이상, 팻말 · 부스 그림 칸(넉넉한 어림)과는
+ *    겹치지 않는 가장 가까운 자리(그 공간 안, placeOpenLabel). PC 전체 화면(배율 3)은 기본 자리 그대로입니다(테스트가 확인).
+ *    긴 의자는 새 그림체 기본 화면(의자 그림을 켬) 기준입니다.
  * 새 그림체의 탑 그림 · MINERVA 글자 띠 · 잔디광장 조형물 옆 이동은 첫 화면 밖이라 넣지 않았습니다(CampusScene에는 있음).
  * 반환 [{ id, kind, name, x, y, w, h }] (lang: "ko" | "en")
  */
@@ -96,7 +99,13 @@ export function nameTagRects(view = 1, lang = "ko") {
   const avoid = [...gate, ...rallyArtRectsOf(v)];
   const toRect = (id, kind, name, r) => ({ id, kind, name, x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 });
   const tags = WORLD.buildings.map((b) => toRect(b.id, "building", (lang === "en" ? b.nameEn : null) ?? b.name, buildingTagRect(b, lang, avoid, gate, v.tag)));
-  const blocks = [...gate, ...rallyArtRectsOf(v).map((r) => ({ ...r, gap: 0 })), ...tags.map((t) => ({ x0: t.x, y0: t.y, x1: t.x + t.w, y1: t.y + t.h }))];
+  const blocks = [
+    ...gate,
+    ...rallyArtRectsOf(v).map((r) => ({ ...r, gap: 0 })),
+    ...benchSetRects(),
+    spawnCharacterRect(v.sprite),
+    ...tags.map((t) => ({ x0: t.x, y0: t.y, x1: t.x + t.w, y1: t.y + t.h })),
+  ];
   for (const s of WORLD.openSpaces) {
     const name = (lang === "en" ? s.nameEn : null) ?? s.name;
     const e = estimateLabelSize(name, 1, 1);
@@ -121,9 +130,19 @@ export function gateThings(view = 1) {
   }
   for (const lang of ["ko", "en"]) {
     const { x, y, w, h } = nameTagRects(v, lang).find((t) => t.id === "gate");
-    things.push({ name: `정문 & 진입광장 이름표(${lang})`, x, y, w, h });
+    things.push({ name: `정문 이름표(${lang})`, x, y, w, h });
   }
   return things;
+}
+
+// 시작 캐릭터 그림 칸(월드 px { x0, y0, x1, y1 }). 그림 32px(배율 V2_DEFAULT_SCALE × sprite) 중 보이는 가로 7~23px,
+// 발바닥(SPAWN.y + FEET.bottom) 위 30px · 아래 2px(public/sprites/player/player.png 첫 장에서 잼). sprite: 그림 배율(campusView().sprite)
+// 열린 공간 이름표(정문)가 첫 화면의 캐릭터를 덮지 않게 피합니다(12/3).
+export const SPAWN_ART = { x0: 7, x1: 23, center: 16, above: 30, below: 2 };
+export function spawnCharacterRect(sprite = 1) {
+  const s = V2_DEFAULT_SCALE * sprite;
+  const footY = SPAWN.y + FEET.bottom;
+  return { x0: SPAWN.x + (SPAWN_ART.x0 - SPAWN_ART.center) * s, x1: SPAWN.x + (SPAWN_ART.x1 - SPAWN_ART.center) * s, y0: footY - SPAWN_ART.above * s, y1: footY + SPAWN_ART.below * s };
 }
 
 // 사이버관 "시설 안내문" 팻말 자리와 그림 칸(월드 px). 첫 화면에서 HUD에 가리지 않는지 확인하는 데 씁니다.

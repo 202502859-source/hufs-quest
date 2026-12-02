@@ -115,7 +115,9 @@ export function buildingTagRect(b, lang, avoid = [], liftRects = [], k = 1) {
  * 칸마다 r.gap이 있으면 그 칸은 그 거리로(팻말 · 부스 그림 칸은 이미 넉넉한 어림이라 0).
  * inside(다각형 목록)가 있으면 이름표 가운데가 그 공간 안인 자리만 씁니다. 빈자리가 없으면 기본 자리. 반환 { x, y }(가운데)
  */
-export const OPEN_LABEL_REACH = 48;
+// 12/3: 48 → 104. 넓게 보는 화면의 영어 'Main Gate'는 광장 위쪽(사이버관 팻말 · 긴 의자 · 시작 캐릭터 사이)에 들어갈 자리가 없어
+// 광장 안 가장 가까운 빈자리(현수막 아래, 약 97px)까지 찾습니다. 다른 열린 공간 이름표는 48 안에서 찾던 자리 그대로(12/3 화면 8가지 한/영 비교).
+export const OPEN_LABEL_REACH = 104;
 const offsetCache = new Map();
 function offsetsWithin(reach) {
   if (offsetCache.has(reach)) return offsetCache.get(reach);

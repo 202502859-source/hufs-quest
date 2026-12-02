@@ -813,7 +813,7 @@ export class HudScene extends Phaser.Scene {
       return;
     }
     const { level, exp, expMax } = session;
-    // 12/2: 포인트 줄을 빼고 창을 줄였습니다(208×58). 윗줄 Lv · 로그아웃, 아랫줄 경험치 막대(숫자는 막대 안). 자리는 src/ui/hudLayout.js STATUS_STUDENT.
+    // 12/2: 포인트 줄을 빼고 창을 줄였습니다(208×58, 12/3부터 178×58). 윗줄 Lv · 로그아웃, 아랫줄 경험치 막대(숫자는 막대 안). 자리는 src/ui/hudLayout.js STATUS_STUDENT.
     const { level: lv, logout, bar } = STATUS_STUDENT;
     drawPanel(g, MARGIN, MARGIN, STATUS_PANEL.w, STATUS_PANEL.student);
     addLabel(this, lv.x, lv.y, `Lv.${level}`, { size: lv.size, color: "#f2c94c" });

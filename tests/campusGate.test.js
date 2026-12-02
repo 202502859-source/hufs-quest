@@ -125,7 +125,7 @@ const gateScreenThings = (sc) => {
   return [...gateThings(campusView(sc.W, sc.H)), gh]; // 이름표는 그 화면의 이름표 배율(12/3)로 키운 크기 · 옮긴 자리(한/영)
 };
 
-test("첫 화면(SPAWN, 카메라 3배 + 가로 오프셋): 두 기둥 · 현수막 · 정문안내실 · '정문 안내실' · '정문 & 진입광장' 이름표가 화면 안이고 어떤 HUD(상태창 · 오른쪽 위 미니맵 · 일일 퀘스트 창 · 버튼 · 방향키)에도 안 가림(8px 여유)", () => {
+test("첫 화면(SPAWN, 카메라 3배 + 가로 오프셋): 두 기둥 · 현수막 · 정문안내실 · '정문 안내실' · '정문' 이름표가 화면 안이고 어떤 HUD(상태창 · 오른쪽 위 미니맵 · 일일 퀘스트 창 · 버튼 · 방향키)에도 안 가림(8px 여유)", () => {
   for (const sc of SCREENS) {
     const cam = firstCam(sc);
     for (const t of gateScreenThings(sc)) {
@@ -348,7 +348,7 @@ test("정문안내실 이름표: 지붕 가운데 대안 자리가 정문 그림
   }
 });
 
-test("'정문 & 진입광장' 이름표: 광장 안, 현수막에서 16px 넘게 · 기둥과 안 겹침, 시작 캐릭터 · 정문안내실 이름표와 안 겹침", () => {
+test("'정문' 이름표: 광장 안, 현수막에서 16px 넘게 · 기둥과 안 겹침, 시작 캐릭터 · 정문안내실 이름표와 안 겹침", () => {
   const { w, h } = estimateLabelSize(plaza.name, 1, 1);
   const tag = { x: plaza.tag.x - w / 2, y: plaza.tag.y - h / 2, w, h };
   const [westR, eastR, banner] = gateRects();

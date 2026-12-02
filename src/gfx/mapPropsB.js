@@ -34,6 +34,15 @@ export function fountainCenter() {
 // 긴 의자 묶음(의자 2 + 화분 1): 정문 광장 위쪽 1곳. 정문 광장의 작은 코드 의자는 새 그림체에서 그리지 않습니다(campusV2PaintB.js BENCHES).
 // 시작 위치(998, 1378) 바로 옆에는 두지 않습니다(캐릭터가 의자 위에 서 보임).
 export const BENCH_SETS_PX = [[1059, 1352]];
+// 긴 의자 묶음 그림(60×30)에서 실제로 보이는 칸(불투명 화소 가로 4~57 · 세로 6~22, 12/3 bench-set.png에서 잼).
+// 정문 이름표가 이 칸을 피합니다(12/3 — 예전 '정문 & 진입광장' 이름표가 의자 그림을 가렸음).
+export const BENCH_SET_OPAQUE = { x0: 4, y0: 6, x1: 57, y1: 22 };
+// 긴 의자 묶음이 보이는 칸(월드 px { x0, y0, x1, y1 }). 그림을 켰는지(MAP_PROPS_ON)는 부르는 쪽이 봅니다.
+export function benchSetRects() {
+  const { foot } = STATIC.benchSet;
+  const o = BENCH_SET_OPAQUE;
+  return BENCH_SETS_PX.map(([x, y]) => ({ x0: x - foot[0] + o.x0, y0: y - foot[1] + o.y0, x1: x - foot[0] + o.x1, y1: y - foot[1] + o.y1 }));
+}
 // 잔디광장 이름표(새 그림체에서만): "HUFS♥" 조형물이 스탠드 모서리 가운데에 서므로 이름표는 그 왼쪽 옆으로(월드 px 기준 이동량)
 export const LAWN_TAG_SHIFT = { x: -46, y: 14 };
 

@@ -21,8 +21,11 @@ export const HUD_BUTTON = { size: 64, inset: 16, insetWithKey: 30, gap: 12, keys
 // 상태창(그림자 4px 별도). 12/2 검색창 키우기(PM 결정: 이종헌): 재학생 248×84 · 게스트 248×58 → 둘 다 208×58.
 // 포인트 줄이 빠진 재학생 창은 [Lv · 로그아웃] 한 줄 + 경험치 막대(숫자는 막대 안) 두 줄로 줄였습니다(STATUS_STUDENT).
 // 폭을 줄인 40px만큼 검색창이 왼쪽으로 길어집니다(src/ui/searchBarLayout.js). 휴대폰 방향키 기준선(statusCenterX)도 같이 20px 왼쪽으로.
+// 12/3 검색창 안내 문구 잘림(PM 결정): 208 → 178로 30px 더 줄이고 검색창을 그만큼 왼쪽으로 늘림(방향키 기준선은 15px 더 왼쪽).
+// 줄인 창 안의 글자 폭(Pretendard 실측, 게임 px): "게스트 모드" 65 · "Guest Mode" 77(14px), 안내 문구 134 · 98(12px), "Lv.99" 44(18px).
+// STATUS_PANEL_BEFORE는 11/27 처음 값(검색창 SEARCH_BAR_BEFORE와 짝) — 줄인 폭 합계(248 → 178 = 70)를 테스트가 검색창과 맞춰 봅니다.
 export const STATUS_PANEL_BEFORE = { w: 248, student: 84, guest: 58 };
-export const STATUS_PANEL = { w: 208, student: 58, guest: 58, shadow: 4 };
+export const STATUS_PANEL = { w: 178, student: 58, guest: 58, shadow: 4 };
 // 재학생 상태창 안쪽 자리(HudScene.renderStatus와 같은 값): 윗줄 Lv 글자 · 오른쪽 로그아웃 버튼, 아랫줄 경험치 막대(안에 "EXP 40/50")
 export const STATUS_STUDENT = {
   level: { x: MARGIN + 14, y: MARGIN + 8, size: 18 },
@@ -84,7 +87,7 @@ export const statusCenterX = () => MARGIN + STATUS_PANEL.w / 2;
 export const statusRect = (guest) => ({ x: 0, y: 0, w: MARGIN + STATUS_PANEL.w + STATUS_PANEL.shadow, h: MARGIN + (guest ? STATUS_PANEL.guest : STATUS_PANEL.student) + STATUS_PANEL.shadow });
 
 // 상태창 바로 아래 왼쪽에 세로로 붙는 작은 버튼 둘: [도움말](튜토리얼 다시 보기) · 그 아래 [출석](출석 창). 게스트 · 재학생 같은 자리.
-// 상태창 안은 208×58로 줄여 자리가 없어(게스트 창은 [로그인하기] 누르는 칸이 창 높이 전체) 창 아래에 붙였습니다.
+// 상태창 안은 208×58(12/3부터 178×58)로 줄여 자리가 없어(게스트 창은 [로그인하기] 누르는 칸이 창 높이 전체) 창 아래에 붙였습니다.
 // 12/2: [?] 28×24 · 글자 14 → [도움말] 66×28 · 글자 15(글자 +1px · 높이 +4px, 폭은 "도움말" 글자에 맞춤), 같은 크기의 [출석] 추가.
 // 휴대폰: 실제 화면에서 가로 · 세로 모두 44px(css) 이상이 되도록 버튼 자체를 키웁니다(누르는 칸 = 보이는 버튼).
 export const SIDE_BUTTON = { w: 66, h: 28, gap: 6, font: 15, minTouchPx: 44 };
@@ -106,12 +109,14 @@ export const sideButtonsRect = (screen) => {
 
 /*
  * 게스트 상태창 안 오른쪽의 [로그인하기] 버튼(12/1 종헌 요청). 12/2: 창 폭이 248 → 208로 줄어 버튼 폭 84 → 76 · 오른쪽 여백 16 → 12, 배지 글자 16 → 14로 맞췄습니다.
+ * 12/3: 창 폭 208 → 178이라 버튼 폭 76 → 64(재학생 [로그아웃]과 같은 폭, "로그인하기" 글자 52px + 양쪽 6px).
+ *   버튼 x = 12 + 178 − 12 − 64 = 114 → "Guest Mode"(26~103)와 11px, "게스트 모드"(26~91)와 23px 떨어짐(8px 이상, tests/hudLayout.test.js).
  * - 자리: 윗줄("게스트 모드") 오른쪽. 버튼 몸통 17~39, 그림자 4px까지 43 → 아랫줄 안내 문구(44~)와 겹치지 않음. 그래서 안내 문구는 줄이거나 나누지 않음.
- * - 크기: 76×22(윗줄에 들어가게). 글자 12px.
+ * - 크기: 64×22(윗줄에 들어가게). 글자 12px.
  * - 휴대폰: 보이는 버튼은 그대로 두고 누르는 칸만 창 높이 전체(58) × 버튼 왼쪽 6px ~ 창 오른쪽 끝으로 넓힘(guestLoginTouchRect).
  *   창 높이가 58이라 휴대폰 가로 844×390(배율 0.72)에서 세로 약 42px(css)로, 최소 터치 크기 44px에 2px 모자람 — 창 크기를 못 바꿔 가능한 최대.
  */
-export const GUEST_LOGIN = { w: 76, h: 22, padRight: 12, top: 5, font: 12, touchPadLeft: 6 };
+export const GUEST_LOGIN = { w: 64, h: 22, padRight: 12, top: 5, font: 12, touchPadLeft: 6 };
 // 게스트 상태창의 글자 자리(HudScene.renderStatus와 같은 값)
 export const GUEST_TEXT = { x: MARGIN + 14, badgeY: MARGIN + 11, badgeSize: 14, noteY: MARGIN + 32, noteSize: 12 };
 export const guestLoginRect = () => ({ x: MARGIN + STATUS_PANEL.w - GUEST_LOGIN.padRight - GUEST_LOGIN.w, y: MARGIN + GUEST_LOGIN.top, w: GUEST_LOGIN.w, h: GUEST_LOGIN.h });

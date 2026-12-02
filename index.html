@@ -32,7 +32,8 @@
       .ask-form button[type="button"] { color: #ffffff; background: var(--ui-panel); border-color: var(--ui-line); font-weight: 600; }
       /* 맨 위 빠른 검색창(12/2 키움): 밝은 하늘색 테두리 + 옅은 빛, 왼쪽에 도트 돋보기(금색), 안내 글귀는 밝게. 누르면 테두리가 금색 */
       .search-bar input { padding-left: 2.6em; background: #0e1626 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Cg fill='%23f2c94c'%3E%3Crect x='3' y='1' width='4' height='1'/%3E%3Crect x='2' y='2' width='1' height='1'/%3E%3Crect x='7' y='2' width='1' height='1'/%3E%3Crect x='1' y='3' width='1' height='4'/%3E%3Crect x='8' y='3' width='1' height='4'/%3E%3Crect x='2' y='7' width='1' height='1'/%3E%3Crect x='7' y='7' width='1' height='1'/%3E%3Crect x='3' y='8' width='4' height='1'/%3E%3Crect x='8' y='8' width='1' height='1'/%3E%3Crect x='9' y='9' width='2' height='2'/%3E%3C/g%3E%3Crect x='3' y='3' width='1' height='2' fill='%23ffffff'/%3E%3C/svg%3E") no-repeat 0.7em center / 1.35em 1.35em; border-color: #9fd0ff; background-color: rgba(14, 22, 38, 0.92); box-shadow: 0 4px 14px rgba(4, 8, 18, 0.4); }
-      .search-bar input::placeholder { color: #d6deeb; }
+      /* 12/3: 안내 문구가 칸보다 길면 안내 문구 글자만 줄임(--search-ph는 src/ui/searchBar.js가 계산, 최소 12px). 입력 글자 크기는 그대로 */
+      .search-bar input::placeholder { color: #d6deeb; font-size: var(--search-ph, 1em); }
       .search-bar input:focus { border-color: #f2c94c; box-shadow: 0 0 0 3px rgba(242, 201, 76, 0.25), 0 4px 14px rgba(4, 8, 18, 0.4); }
       /* 휴대폰 검색 화면(12/2, src/ui/mobileSearch.js): 보이는 영역(키보드를 뺀 영역) 맨 위에 붙는 큰 입력칸 · [질문] · [닫기]. 자리 · 크기는 코드가 visualViewport에 맞춤 */
       .msearch { position: fixed; z-index: 18; box-sizing: border-box; padding: 8px max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px)); background: rgba(6, 10, 20, 0.94); font-family: var(--ui-font); }
