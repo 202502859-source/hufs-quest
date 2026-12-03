@@ -390,4 +390,16 @@ export const DEADLINES = [
     url: "https://www.hufs.ac.kr/bbs/hufs/2181/274978/artclView.do",
     checked: { on: "2026-12-01", by: "임현규" },
   },
+  {
+    id: "notice-275398",
+    title: {
+      ko: "[공통][교외]2027년 협성문화재단 장학생 선발 공고",
+      en: "",
+    },
+    dept: { ko: "장학팀", en: "" },
+    category: "scholarship",
+    deadline: "2027-01-04T23:59:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2182/275398/artclView.do",
+    // AI 초안(notice:draft). 원문 대조 뒤 아래 줄을 채우세요: checked: { on: "YYYY-MM-DD", by: "임현규" },
+  },
 ];
