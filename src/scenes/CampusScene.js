@@ -10,7 +10,8 @@ import { addCampusV2Ground, addCampusV2Overlays, stats as campusStats } from "..
 import { MAP_VARIANT, breadSitePt, groundDropB } from "../data/campusV2.js";
 import { LIB_BACK_PX } from "../data/campusV2Data.js";
 import { LAWN_TAG_SHIFT, MAP_PROPS_ON, MAP_STYLE_B, addMapPropsB, bakedProps, benchSetRects, gateLampRects, labelAvoidRectsB } from "../gfx/mapPropsB.js";
-import { liftClear, placeBuildingLabel, placeOpenLabel, splitTwoLines } from "../data/buildingLabels.js";
+import { ROOF_EDGE_TAGS, liftClear, placeBuildingLabel, placeOpenLabel, sitOnWallTop, splitTwoLines } from "../data/buildingLabels.js";
+import { wallTopAt } from "../gfx/campusV2PaintB.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
 import { CAMERA_ZOOM, TAG_GAP_PX, campusView, cameraOffsetX, rallyArtRectsOf, spawnCharacterRect, underPad, viewOptions } from "../ui/firstScreen.js";
 import { QuizBoxes } from "../quizBoxes.js";
@@ -758,7 +759,7 @@ export class CampusScene extends Phaser.Scene {
       // 가장 가까운 자리(그 공간 안)로 옮깁니다. PC 전체 화면은 기본 자리 그대로입니다(tests/cameraView.test.js).
       const spot =
         WORLD.version === "v2" && place.kind === "open"
-          ? placeOpenLabel(base, { w: tag.width * k, h: tag.height * k }, this.openTagAvoid(), { gap: TAG_GAP_PX / this.view.zoom, inside: place.areaPolys })
+          ? placeOpenLabel(base, { w: tag.width * k, h: tag.height * k }, this.openTagAvoid(), { gap: TAG_GAP_PX / this.view.zoom, inside: place.areaPolys, fallback: place.tagFallback })
           : base;
       tag.setPosition(spot.x, spot.y);
       return;
@@ -781,7 +782,10 @@ export class CampusScene extends Phaser.Scene {
     const spot = placeBuildingLabel(place, measure, avoid);
     const { w, h } = measure(spot.scale, spot.lines);
     // 지붕 가운데 대안 자리가 정문 그림에 가리면(정문안내실) 이름표만 위로 올립니다.
-    tag.setPosition(spot.x, liftClear(spot.x, spot.y, w, h, gate));
+    let y = liftClear(spot.x, spot.y, w, h, gate);
+    // 새 그림체의 사이버관(12/3 PM): 이름표 바닥을 벽(창문 줄) 위 끝 = 지붕 앞 끝에 딱 붙임(src/data/buildingLabels.js ROOF_EDGE_TAGS)
+    if (MAP_STYLE_B && ROOF_EDGE_TAGS.has(place.id)) y = sitOnWallTop(spot.x, w, h, (x) => wallTopAt(place, x, spot.y)) ?? y;
+    tag.setPosition(spot.x, y);
     tag.setDepth(place.labelAt?.depth ?? DEPTH.NAME_TAG); // 신관: 이름표를 벽 그림 위에(campusV2.js)
   }
 

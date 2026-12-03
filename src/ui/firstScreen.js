@@ -11,7 +11,8 @@
  */
 import { BUILDINGS, FEET, SPAWN, WORLD_H, WORLD_W, gateRects } from "../data/campusV2.js";
 import { SIGN_FOOT, boothArtRect, signArtRect, signSpotOf } from "../data/stampRallySpots.js";
-import { buildingTagRect, estimateLabelSize, placeOpenLabel } from "../data/buildingLabels.js";
+import { ROOF_EDGE_TAGS, buildingTagRect, estimateLabelSize, placeOpenLabel, sitOnWallTop } from "../data/buildingLabels.js";
+import { wallTopAt } from "../gfx/campusV2PaintB.js";
 import { WORLD } from "../data/world.js";
 import { benchSetRects, gateLampRects } from "../gfx/mapPropsB.js";
 import { V2_DEFAULT_SCALE } from "../gfx/playerSprite.js";
@@ -98,7 +99,16 @@ export function nameTagRects(view = 1, lang = "ko") {
   const gate = gateBoxesOf();
   const avoid = [...gate, ...rallyArtRectsOf(v)];
   const toRect = (id, kind, name, r) => ({ id, kind, name, x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 });
-  const tags = WORLD.buildings.map((b) => toRect(b.id, "building", (lang === "en" ? b.nameEn : null) ?? b.name, buildingTagRect(b, lang, avoid, gate, v.tag)));
+  const tags = WORLD.buildings.map((b) => {
+    const r = buildingTagRect(b, lang, avoid, gate, v.tag);
+    // 사이버관(12/3 PM): 이름표 바닥을 벽 위 끝 = 지붕 앞 끝에 붙임(CampusScene.layoutNameTag와 같은 계산, 새 그림체 기준)
+    if (ROOF_EDGE_TAGS.has(b.id)) {
+      const x = (r.x0 + r.x1) / 2, w = r.x1 - r.x0, h = r.y1 - r.y0;
+      const y = sitOnWallTop(x, w, h, (px) => wallTopAt(b, px, (r.y0 + r.y1) / 2));
+      if (y !== null) Object.assign(r, { y0: y - h / 2, y1: y + h / 2 });
+    }
+    return toRect(b.id, "building", (lang === "en" ? b.nameEn : null) ?? b.name, r);
+  });
   const blocks = [
     ...gate,
     ...rallyArtRectsOf(v).map((r) => ({ ...r, gap: 0 })),
@@ -111,7 +121,7 @@ export function nameTagRects(view = 1, lang = "ko") {
     const name = (lang === "en" ? s.nameEn : null) ?? s.name;
     const e = estimateLabelSize(name, 1, 1);
     const size = { w: e.w * v.tag, h: e.h * v.tag };
-    const at = placeOpenLabel(s.tag, size, blocks, { gap: TAG_GAP_PX / v.zoom, inside: s.areaPolys });
+    const at = placeOpenLabel(s.tag, size, blocks, { gap: TAG_GAP_PX / v.zoom, inside: s.areaPolys, fallback: s.tagFallback });
     tags.push({ id: s.id, kind: "open", name, x: at.x - size.w / 2, y: at.y - size.h / 2, w: size.w, h: size.h });
   }
   tagCache.set(key, tags);
