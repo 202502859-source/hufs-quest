@@ -759,7 +759,7 @@ export class CampusScene extends Phaser.Scene {
       // 가장 가까운 자리(그 공간 안)로 옮깁니다. PC 전체 화면은 기본 자리 그대로입니다(tests/cameraView.test.js).
       const spot =
         WORLD.version === "v2" && place.kind === "open"
-          ? placeOpenLabel(base, { w: tag.width * k, h: tag.height * k }, this.openTagAvoid(), { gap: TAG_GAP_PX / this.view.zoom, inside: place.areaPolys, fallback: place.tagFallback })
+          ? placeOpenLabel(base, { w: tag.width * k, h: tag.height * k }, this.openTagAvoid(), { gap: TAG_GAP_PX / this.view.zoom, inside: place.areaPolys })
           : base;
       tag.setPosition(spot.x, spot.y);
       return;

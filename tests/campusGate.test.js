@@ -348,18 +348,24 @@ test("정문안내실 이름표: 지붕 가운데 대안 자리가 정문 그림
   }
 });
 
-test("'정문' 이름표: 광장 안, 현수막에서 16px 넘게 · 기둥과 안 겹침, 시작 캐릭터 · 정문안내실 이름표와 안 겹침", () => {
-  const { w, h } = estimateLabelSize(plaza.name, 1, 1);
-  const tag = { x: plaza.tag.x - w / 2, y: plaza.tag.y - h / 2, w, h };
+// 12/3 PM 결정(이종헌): '정문' · 'Main Gate' 이름표는 한/영 모두 정문 아래 진입로 가운데(광장 아래 끝 바로 밑).
+// (11/27의 '광장 안 · 현수막에서 16px 넘게' 기준을 대신함)
+test("'정문' 이름표(한/영): 정문 아래 진입로 가운데, 기둥 · 현수막에서 4px 넘게, 시작 캐릭터 · 정문안내실 이름표와 안 겹침", () => {
   const [westR, eastR, banner] = gateRects();
-  assert.ok(gap(tag, banner) >= 16, `현수막과 ${gap(tag, banner)}px`);
-  assert.ok(gap(tag, westR) >= 8 && gap(tag, eastR) >= 8, "기둥에 붙음");
-  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-    assert.ok(pointInPolygon([tag.x + dx * tag.w, tag.y + dy * tag.h], plaza.areaPolys[0]), "이름표가 광장 밖으로 나감");
+  const plazaBottom = Math.max(...plaza.areaPolys[0].map(([, y]) => y));
+  const roadX = (westR.x + eastR.x + eastR.w) / 2;
+  assert.ok(Math.abs(plaza.tag.x - roadX) <= 1, `진입로 가운데가 아님 x ${plaza.tag.x} (가운데 ${roadX})`);
+  assert.ok(plaza.tag.y > plazaBottom && plaza.tag.y < plazaBottom + 12, `광장 아래 끝 바로 밑이 아님 y ${plaza.tag.y} (광장 끝 ${plazaBottom})`);
+  for (const [lang, name] of [["ko", plaza.name], ["en", plaza.nameEn]]) {
+    assert.ok(name, `${lang}: 이름 없음`);
+    const { w, h } = estimateLabelSize(name, 1, 1);
+    const tag = { x: plaza.tag.x - w / 2, y: plaza.tag.y - h / 2, w, h };
+    assert.ok(gap(tag, banner) >= 4, `${lang}: 현수막과 ${gap(tag, banner)}px`);
+    assert.ok(gap(tag, westR) >= 4 && gap(tag, eastR) >= 4, `${lang}: 기둥에 붙음`);
+    assert.ok(!overlap(tag, { x: SPAWN.x - 8, y: SPAWN.y - 8, w: 16, h: 16 }), `${lang}: 시작 캐릭터를 가림`);
+    for (const l of ["ko", "en"]) assert.ok(!overlap(tag, gatehouseTag(l)), `${lang}: 정문안내실(${l}) 이름표와 겹침`);
+    assert.ok(inside(tag, firstCam()), `${lang}: 첫 화면 밖`);
   }
-  assert.ok(!overlap(tag, { x: SPAWN.x - 8, y: SPAWN.y - 8, w: 16, h: 16 }), "시작 캐릭터를 가림");
-  for (const lang of ["ko", "en"]) assert.ok(!overlap(tag, gatehouseTag(lang)), `${lang}: 정문안내실 이름표와 겹침`);
-  assert.ok(inside(tag, firstCam()), "첫 화면 밖");
 });
 
 test("퀴즈 상자 후보: 정문 그림과 겹치는 자리는 빠지고(개수 확인), 나머지는 그대로", () => {

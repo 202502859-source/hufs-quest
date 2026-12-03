@@ -156,11 +156,9 @@ export const BUILDINGS = BUILDINGS_M.map((raw, index) => {
 export const OPEN_SPACES = OPEN_SPACES_M.map((s) => {
   const poly = s.poly.map(toWorld);
   const c = centroid(poly);
-  // tagM(미터)이 있으면 맵 위 이름표를 그 자리에, 없으면 공간 가운데(정문 광장: 현수막 · 시작 캐릭터 · 정문안내실 간판을 피한 자리)
+  // tagM(미터)이 있으면 맵 위 이름표를 그 자리에, 없으면 공간 가운데(정문: 12/3부터 정문 아래 진입로 가운데 — campusV2Data.js)
   const tag = s.tagM ? toWorld(s.tagM) : c;
-  // tagFallbackM: 기본 자리 근처에 빈자리가 없을 때 쓰는 두 번째 자리(정문: 정문 아래 진입로, 12/3 — buildingLabels.js placeOpenLabel fallback)
-  const fallback = s.tagFallbackM ? toWorld(s.tagFallbackM) : null;
-  return { ...s, ...named(s.id), kind: "open", areaPolys: [poly], tag: { x: tag[0], y: tag[1] }, tagFallback: fallback && { x: fallback[0], y: fallback[1] }, mapLabel: offset(c, s.mapLabelOffset) };
+  return { ...s, ...named(s.id), kind: "open", areaPolys: [poly], tag: { x: tag[0], y: tag[1] }, mapLabel: offset(c, s.mapLabelOffset) };
 });
 
 // ── 재질 격자(텍스처 해상도) ──────────────────────────────

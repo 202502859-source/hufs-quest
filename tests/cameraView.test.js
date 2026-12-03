@@ -161,23 +161,21 @@ test("첫 화면 겹침: '정문' 이름표가 사이버관 팻말에 안 가리
       for (const t of tags.filter((x) => x.id !== "gate").map(S).filter((r) => onScreen(r, sc))) {
         assert.ok(rectGap(plaza, t) >= 4, `${who}: '정문'과 '${t.name}' 이름표가 붙음(${rectGap(plaza, t).toFixed(1)}px)`);
       }
-      // 옮겨도 광장 안(또는 12/3 PM: 광장 위쪽에 자리가 없으면 정문 아래 진입로 — tagFallback 근처) · 첫 화면 안
+      // 12/3 PM: 기본 자리(정문 아래 진입로) 그대로 · 첫 화면 안
       const c = tags.find((t) => t.id === "gate");
-      const center = [c.x + c.w / 2, c.y + c.h / 2];
-      const fb = plazaSpace.tagFallback;
-      const ok = plazaSpace.areaPolys.some((p) => pointInPolygon(center, p)) || Math.hypot(center[0] - fb.x, center[1] - fb.y) <= FALLBACK_REACH * Math.SQRT2;
-      assert.ok(ok, `${who}: 이름표 가운데가 광장 밖이고 정문 아래 진입로도 아님`);
+      assert.ok(near(c.x + c.w / 2, plazaSpace.tag.x) && near(c.y + c.h / 2, plazaSpace.tag.y), `${who}: 정문 이름표가 기본 자리(정문 아래 진입로)에서 옮겨짐`);
       assert.ok(plaza.x >= 0 && plaza.y >= 0 && plaza.x + plaza.w <= sc.W && plaza.y + plaza.h <= sc.H, `${who}: 이름표가 첫 화면 밖`);
     }
   }
 });
 
-// 12/3 PM: 영어 'Main Gate'는 정문 광장 가로등을 피해 옮겨질 수 있어 한국어만 봅니다(영어는 아래 '정문 이름표 겹침' 테스트).
-test("PC 전체 화면(배율 3)은 한국어 '정문' 이름표가 기본 자리 그대로(지금 모습 유지)", () => {
+test("PC 전체 화면(배율 3)은 '정문' 이름표가 기본 자리 그대로(한/영)", () => {
   const base = OPEN_SPACES.find((s) => s.id === "gate").tag;
   for (const [W, H] of [[1920, 1027], [1920, 1080]]) {
-    const t = nameTagRects(campusView(W, H), "ko").find((x) => x.id === "gate");
-    assert.ok(near(t.x + t.w / 2, base.x) && near(t.y + t.h / 2, base.y), `${W}×${H} ko: 기본 자리에서 옮겨짐`);
+    for (const lang of LANGS) {
+      const t = nameTagRects(campusView(W, H), lang).find((x) => x.id === "gate");
+      assert.ok(near(t.x + t.w / 2, base.x) && near(t.y + t.h / 2, base.y), `${W}×${H} ${lang}: 기본 자리에서 옮겨짐`);
+    }
   }
 });
 
@@ -230,11 +228,11 @@ test("열린 공간 이름표 자리(placeOpenLabel): 비어 있으면 그대로
   assert.equal(gateThings(1).length, gateThings(campusView(1920, 1027)).length);
 });
 
-test("CampusScene: 열린 공간 이름표는 placeOpenLabel(화면 TAG_GAP_PX 여유, 그 공간 안, 없으면 두 번째 자리), 팻말 · 부스 그림 칸은 gap 0, 건물 이름표를 먼저 놓음", () => {
+test("CampusScene: 열린 공간 이름표는 placeOpenLabel(화면 TAG_GAP_PX 여유, 그 공간 안), 팻말 · 부스 그림 칸은 gap 0, 건물 이름표를 먼저 놓음", () => {
   const scene = readFileSync(new URL("../src/scenes/CampusScene.js", import.meta.url), "utf8");
-  assert.match(scene, /placeOpenLabel\(base, \{ w: tag\.width \* k, h: tag\.height \* k \}, this\.openTagAvoid\(\), \{ gap: TAG_GAP_PX \/ this\.view\.zoom, inside: place\.areaPolys, fallback: place\.tagFallback \}\)/);
+  assert.match(scene, /placeOpenLabel\(base, \{ w: tag\.width \* k, h: tag\.height \* k \}, this\.openTagAvoid\(\), \{ gap: TAG_GAP_PX \/ this\.view\.zoom, inside: place\.areaPolys \}\)/);
   const first = readFileSync(new URL("../src/ui/firstScreen.js", import.meta.url), "utf8");
-  assert.match(first, /placeOpenLabel\(s\.tag, size, blocks, \{ gap: TAG_GAP_PX \/ v\.zoom, inside: s\.areaPolys, fallback: s\.tagFallback \}\)/);
+  assert.match(first, /placeOpenLabel\(s\.tag, size, blocks, \{ gap: TAG_GAP_PX \/ v\.zoom, inside: s\.areaPolys \}\)/);
   assert.match(scene, /\.\.\.this\.rallyArtRects\(\)\.map\(\(r\) => \(\{ \.\.\.r, gap: 0 \}\)\)/);
   assert.match(scene, /this\.nameTags = \[\.\.\.WORLD\.buildings, \.\.\.WORLD\.openSpaces\]/, "건물 이름표가 목록 앞(먼저 놓임)");
   assert.match(scene, /rallyArtRectsOf\(this\.view\)/, "피할 팻말 · 부스 칸은 테스트와 같은 계산(firstScreen.js)");
@@ -242,7 +240,7 @@ test("CampusScene: 열린 공간 이름표는 placeOpenLabel(화면 TAG_GAP_PX �
 
 // ── 12/3 정문 이름표(PM 결정: 이종헌): "정문 & 진입광장" → "정문" · "Main Gate", 광장 위쪽 긴 의자 그림을 가리지 않는 자리 ──
 import { BENCH_SETS_PX, BENCH_SET_OPAQUE, GATE_LAMPS_PX, STATIC, benchSetRects, gateLampRects } from "../src/gfx/mapPropsB.js";
-import { FALLBACK_REACH, OPEN_LABEL_REACH, ROOF_EDGE_TAGS, sitOnWallTop } from "../src/data/buildingLabels.js";
+import { OPEN_LABEL_REACH, ROOF_EDGE_TAGS, sitOnWallTop } from "../src/data/buildingLabels.js";
 import { SPAWN_ART, spawnCharacterRect } from "../src/ui/firstScreen.js";
 const box = (r) => ({ x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 });
 const PC_FULL = [
@@ -298,28 +296,21 @@ test("정문 광장 가로등 칸(GATE_LAMPS_PX): 새 그림체 바닥 그림의
   }
 });
 
-test("정문 이름표 기본 자리(PC 전체 화면): 광장 안 왼쪽 위, 한국어는 자리 계산 없이 기본 자리 그대로", () => {
-  const space = OPEN_SPACES.find((s) => s.id === "gate");
-  const poly = space.areaPolys[0];
-  const xs = poly.map((p) => p[0]);
-  const ys = poly.map((p) => p[1]);
-  const mid = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
-  assert.ok(space.tag.x < mid.x && space.tag.y < mid.y, `기본 자리 (${space.tag.x.toFixed(1)}, ${space.tag.y.toFixed(1)})가 광장 왼쪽 위가 아님(가운데 ${mid.x.toFixed(1)}, ${mid.y.toFixed(1)})`);
-  assert.ok(near(space.tag.x, 1000, 0.5) && near(space.tag.y, 1341, 0.5), "12/3 기본 자리 = 월드 (1000, 1341) — campusV2Data.js gate tagM [136.7, -103.2]");
-  for (const sc of PC_FULL) {
-    const view = campusView(sc.W, sc.H);
-    assert.equal(view.zoom, 3);
-    const t = nameTagRects(view, "ko").find((x) => x.id === "gate");
-    assert.ok(near(t.x + t.w / 2, space.tag.x) && near(t.y + t.h / 2, space.tag.y), `${sc.name} ko: 기본 자리에서 옮겨짐`);
-  }
-  // 영어 'Main Gate'는 기본 자리가 왼쪽 가로등 머리에 붙어(12/3 측정 1.4px) 가로등을 피해 옮겨집니다 — 아래 '겹침' 테스트가 확인.
-});
-
-test("정문 이름표 겹침(모든 화면 · 한/영): 긴 의자 그림 · 가로등 · 시작 캐릭터와 화면에서 4px 이상 — 한국어는 광장 위쪽 절반, 영어는 광장 위쪽 절반 아니면 정문 아래 진입로", () => {
+// 12/3 PM 결정(이종헌, 화면 캡처에 표시한 자리): 정문 이름표 기본 자리 = 정문 아래 진입로 가운데(한/영 · 모든 화면)
+test("정문 이름표 기본 자리: 정문 아래 진입로 가운데(정문 기둥 사이 가운데 x, 광장 아래 끝 바로 밑) — campusV2Data.js gate tagM [166.4, -112.3]", () => {
   const space = OPEN_SPACES.find((s) => s.id === "gate");
   const ys = space.areaPolys[0].map((p) => p[1]);
-  const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
   const plazaBottom = Math.max(...ys);
+  const [west, east] = gateRects();
+  assert.ok(near(space.tag.x, (west.x + east.x + east.w) / 2, 1), `기본 자리 x ${space.tag.x.toFixed(1)}가 정문 기둥 사이 가운데가 아님`);
+  assert.ok(space.tag.y > plazaBottom && space.tag.y < plazaBottom + 12, `기본 자리 y ${space.tag.y.toFixed(1)}가 광장 아래 끝(${plazaBottom.toFixed(1)}) 바로 밑이 아님`);
+  assert.ok(near(space.tag.x, 1016, 0.5) && near(space.tag.y, 1464, 0.5), `월드 약 (1016, 1464)이 아님: (${space.tag.x.toFixed(1)}, ${space.tag.y.toFixed(1)})`);
+  // 한때 영어를 광장 안 현수막 아래까지 찾느라 넓혔던 범위(104)는 처음 값 48로 되돌림(다른 열린 공간 이름표 자리 그대로)
+  assert.equal(OPEN_LABEL_REACH, 48);
+});
+
+test("정문 이름표 겹침(모든 화면 · 한/영): 기본 자리(정문 아래 진입로) 그대로, 정문 기둥 · 현수막 · 긴 의자 그림 · 가로등 · 시작 캐릭터와 화면에서 4px 이상", () => {
+  const space = OPEN_SPACES.find((s) => s.id === "gate");
   for (const sc of [...PC_FULL.map((s) => ({ ...s, touch: false, displayScale: 1 })), ...OVERLAP_SCREENS]) {
     const view = campusView(sc.W, sc.H);
     const cam = firstCamera({ W: sc.W, H: sc.H, offset: sc.touch === undefined ? 0 : cameraOffsetX(sc) });
@@ -332,30 +323,10 @@ test("정문 이름표 겹침(모든 화면 · 한/영): 긴 의자 그림 · �
       for (const l of gateLampRects()) assert.ok(rectGap(label, S(box(l))) >= 4, `${who}: 가로등과 ${rectGap(label, S(box(l))).toFixed(1)}px`);
       const char = S(box(spawnCharacterRect(view.sprite)));
       assert.ok(rectGap(label, char) >= 4, `${who}: 시작 캐릭터와 ${rectGap(label, char).toFixed(1)}px`);
-      const c = [t.x + t.w / 2, t.y + t.h / 2];
-      const inPlaza = space.areaPolys.some((p) => pointInPolygon(c, p));
-      const atFallback = Math.hypot(c[0] - space.tagFallback.x, c[1] - space.tagFallback.y) <= FALLBACK_REACH * Math.SQRT2;
-      if (lang === "ko") assert.ok(inPlaza && c[1] < midY, `${who}: 한국어 이름표가 광장 위쪽이 아님(${c.map((v) => v.toFixed(1))})`);
-      else assert.ok((inPlaza && c[1] < midY) || atFallback, `${who}: 영어 이름표가 광장 위쪽도 정문 아래 진입로도 아님(${c.map((v) => v.toFixed(1))})`);
+      for (const g of gateRects()) assert.ok(rectGap(label, S(g)) >= 4, `${who}: 정문 기둥 · 현수막과 ${rectGap(label, S(g)).toFixed(1)}px`);
+      assert.ok(near(t.x + t.w / 2, space.tag.x) && near(t.y + t.h / 2, space.tag.y), `${who}: 기본 자리(정문 아래 진입로)에서 옮겨짐`);
     }
   }
-  // 12/3 PM(이종헌): 영어 'Main Gate'는 넓게 보는 화면에서 광장 위쪽(팻말 · 의자 · 가로등 · 캐릭터 사이)에 안 들어가 정문 아래 진입로(tagFallbackM)로.
-  // 진입로 자리는 광장 아래 끝 바로 밑, 진입로 가운데 선(정문 기둥 사이 가운데). 광장 안을 넓게 찾던 범위(104)는 처음 값 48로 되돌림.
-  assert.equal(OPEN_LABEL_REACH, 48);
-  const fb = space.tagFallback;
-  const [west, east] = gateRects();
-  assert.ok(near(fb.x, (west.x + east.x + east.w) / 2, 1), `진입로 자리 x ${fb.x.toFixed(1)}가 정문 기둥 사이 가운데가 아님`);
-  assert.ok(fb.y > plazaBottom && fb.y < plazaBottom + 12, `진입로 자리 y ${fb.y.toFixed(1)}가 광장 아래 끝(${plazaBottom.toFixed(1)}) 바로 밑이 아님`);
-});
-
-test("placeOpenLabel 두 번째 자리(fallback): 기본 자리 근처(reach)에 빈자리가 없을 때만 그 근처(FALLBACK_REACH)의 빈자리, 없으면 기본 자리", () => {
-  const size = { w: 20, h: 10 };
-  const wall = [{ x0: -100, y0: -100, x1: 100, y1: 100 }]; // 기본 자리 둘레를 다 막음
-  assert.deepEqual(placeOpenLabel({ x: 0, y: 0 }, size, wall, { reach: 20 }), { x: 0, y: 0 }, "두 번째 자리가 없으면 기본 자리");
-  assert.deepEqual(placeOpenLabel({ x: 0, y: 0 }, size, wall, { reach: 20, fallback: { x: 0, y: 200 } }), { x: 0, y: 200 }, "비어 있으면 두 번째 자리 그대로");
-  const near200 = placeOpenLabel({ x: 0, y: 0 }, size, [...wall, { x0: -5, y0: 190, x1: 5, y1: 196 }], { reach: 20, fallback: { x: 0, y: 200 } });
-  assert.ok(near200.y >= 201 && Math.abs(near200.y - 200) <= FALLBACK_REACH, "두 번째 자리도 막히면 그 근처로: " + JSON.stringify(near200));
-  assert.deepEqual(placeOpenLabel({ x: 0, y: 0 }, size, [{ x0: 8, y0: -50, x1: 50, y1: 50 }], { reach: 20, fallback: { x: 0, y: 200 } }), { x: -2, y: 0 }, "기본 자리 근처에 빈자리가 있으면 두 번째 자리는 안 씀");
 });
 
 // ── 12/3 PM(이종헌): '사이버관' 이름표 바닥을 벽(창문 줄) 위 끝 = 지붕 앞 끝에 딱 붙임(벽을 가리지 않게) ──

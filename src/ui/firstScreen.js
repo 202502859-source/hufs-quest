@@ -121,7 +121,7 @@ export function nameTagRects(view = 1, lang = "ko") {
     const name = (lang === "en" ? s.nameEn : null) ?? s.name;
     const e = estimateLabelSize(name, 1, 1);
     const size = { w: e.w * v.tag, h: e.h * v.tag };
-    const at = placeOpenLabel(s.tag, size, blocks, { gap: TAG_GAP_PX / v.zoom, inside: s.areaPolys, fallback: s.tagFallback });
+    const at = placeOpenLabel(s.tag, size, blocks, { gap: TAG_GAP_PX / v.zoom, inside: s.areaPolys });
     tags.push({ id: s.id, kind: "open", name, x: at.x - size.w / 2, y: at.y - size.h / 2, w: size.w, h: size.h });
   }
   tagCache.set(key, tags);

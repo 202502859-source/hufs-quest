@@ -127,14 +127,11 @@ export function buildingTagRect(b, lang, avoid = [], liftRects = [], k = 1) {
  * '정문 & 진입광장'이 사이버관 팻말에 가리고 건물 이름표와 붙었습니다. 기본 자리(base, 가운데)가 피할 칸(avoid, { x0, y0, x1, y1 })과
  * gap 이상 떨어져 있으면 그대로, 아니면 1px 단위로 가장 가까운 빈자리(위아래 · 좌우 reach까지)로 옮깁니다.
  * 칸마다 r.gap이 있으면 그 칸은 그 거리로(팻말 · 부스 그림 칸은 이미 넉넉한 어림이라 0).
- * inside(다각형 목록)가 있으면 이름표 가운데가 그 공간 안인 자리만 씁니다.
- * 빈자리가 없으면 fallback(따로 정해 둔 두 번째 자리, 예: 정문 아래 진입로)이 있으면 그 근처(FALLBACK_REACH, 공간 안이 아니어도 됨)의 빈자리, 없으면 기본 자리.
- * 반환 { x, y }(가운데)
+ * inside(다각형 목록)가 있으면 이름표 가운데가 그 공간 안인 자리만 씁니다. 빈자리가 없으면 기본 자리. 반환 { x, y }(가운데)
+ * 12/3 PM 결정(이종헌): 정문 이름표는 기본 자리를 정문 아래 진입로로 옮겨(campusV2Data.js gate tagM) 모든 화면에서 기본 자리 그대로입니다.
+ * 한때 영어 'Main Gate'를 광장 안 현수막 아래까지 찾느라 넓혔던 범위(104)는 처음 값 48로 되돌렸습니다(다른 열린 공간 이름표 자리 그대로).
  */
-// 12/3 PM 결정(이종헌): 넓게 보는 화면의 영어 'Main Gate'는 광장 위쪽에 자리가 없어 광장 안을 넓게(104px) 찾아 현수막 아래에 놓던 것을,
-// 정문 아래 진입로(campusV2Data.js gate tagFallbackM)로 옮깁니다. 그래서 찾는 범위는 처음 값 48로 되돌립니다(다른 열린 공간 이름표 자리 그대로).
 export const OPEN_LABEL_REACH = 48;
-export const FALLBACK_REACH = 16;
 const offsetCache = new Map();
 function offsetsWithin(reach) {
   if (offsetCache.has(reach)) return offsetCache.get(reach);
@@ -145,7 +142,7 @@ function offsetsWithin(reach) {
   offsetCache.set(reach, list);
   return list;
 }
-export function placeOpenLabel(base, size, avoid, { gap = 0, reach = OPEN_LABEL_REACH, inside = null, fallback = null } = {}) {
+export function placeOpenLabel(base, size, avoid, { gap = 0, reach = OPEN_LABEL_REACH, inside = null } = {}) {
   const hw = size.w / 2;
   const hh = size.h / 2;
   const g = (r) => r.gap ?? gap;
@@ -158,7 +155,6 @@ export function placeOpenLabel(base, size, avoid, { gap = 0, reach = OPEN_LABEL_
     const y = base.y + dy;
     if (free(x, y) && within(x, y)) return { x, y };
   }
-  if (fallback) return placeOpenLabel(fallback, size, avoid, { gap, reach: FALLBACK_REACH });
   return { x: base.x, y: base.y };
 }
 
