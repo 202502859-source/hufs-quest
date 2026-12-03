@@ -374,8 +374,8 @@ export const DEADLINES = [
     dept: { ko: "학생지원팀", en: "Student Support Team" },
     category: "campus",
     deadline: "2026-12-17T13:00:00+09:00",
-    url: "https://www.hufs.ac.kr/bbs/hufs/2180/275153/artclView.do",
-        checked: { on: "2026-12-01", by: "임현규" },
+    url: "https://www.hufs.ac.kr/bbs/hufs/2180/275224/artclView.do",
+        checked: { on: "2026-12-03", by: "이종헌" },
   },
   {
     id: "notice-274978",
