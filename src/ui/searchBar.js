@@ -1,6 +1,6 @@
 import { isTouchDevice, onTouchDetected } from "../device.js";
 import { getLang, onLangChange, t } from "../state.js";
-import { SEARCH_BAR } from "./searchBarLayout.js";
+import { SEARCH_BAR, fitPlaceholderPx } from "./searchBarLayout.js";
 import { escapeLeaves, releaseAfterEmptySubmit, releaseFocus } from "./searchBarFocus.js";
 
 // HUD 기준(게임 좌표) 검색창 위치입니다. 숫자는 src/ui/searchBarLayout.js(HUD 배치 계산과 같이 씀)
@@ -25,11 +25,28 @@ export function createSearchBar(game, onSubmit, { onMobileOpen = null } = {}) {
   button.type = "submit";
   form.append(input, button);
 
+  // 안내 문구가 칸보다 길면 안내 문구 글자만 줄입니다(12/3, 최소 12px). 입력 글자 크기는 그대로(index.html --search-ph).
+  // 입력칸 폭 · 글자 크기가 바뀌는 place(), 언어 바꿈(applyText), 글꼴 로드 뒤에 다시 잽니다.
+  let measure = null;
+  const fitPlaceholder = () => {
+    if (form.hidden || !input.clientWidth) return;
+    const style = getComputedStyle(input);
+    const basePx = parseFloat(style.fontSize);
+    const room = input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    measure ??= document.createElement("canvas").getContext("2d");
+    if (!measure || !basePx) return;
+    measure.font = `${style.fontStyle} ${style.fontWeight} ${basePx}px ${style.fontFamily}`;
+    const px = fitPlaceholderPx({ textWidth: measure.measureText(input.placeholder).width, room, basePx });
+    if (px < basePx) input.style.setProperty("--search-ph", `${px}px`);
+    else input.style.removeProperty("--search-ph");
+  };
+
   const applyText = () => {
     input.placeholder = t("searchPlaceholder");
     input.setAttribute("aria-label", t("searchPlaceholder"));
     button.textContent = t("searchButton");
     form.lang = getLang();
+    fitPlaceholder();
   };
   applyText();
   onLangChange(applyText);
@@ -95,10 +112,14 @@ export function createSearchBar(game, onSubmit, { onMobileOpen = null } = {}) {
       // 16px보다 작으면 일부 휴대폰이 입력할 때 화면을 확대합니다.
       fontSize: `${Math.max(isTouchDevice() ? 16 : 14, 17 * scale)}px`,
     });
+    fitPlaceholder();
   };
   place();
   game.scale.on("resize", place);
   window.addEventListener("resize", place);
+  // 웹 글꼴(Pretendard)이 늦게 오면 글자 폭이 달라지므로 다시 잽니다.
+  document.fonts?.ready?.then(fitPlaceholder);
+  document.fonts?.addEventListener?.("loadingdone", fitPlaceholder);
 
   return {
     setVisible(visible) {

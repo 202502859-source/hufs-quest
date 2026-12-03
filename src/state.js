@@ -195,7 +195,8 @@ const STRINGS = {
   quests: { ko: "퀘스트", en: "Quests" },
   studentOnly: { ko: "재학생 전용", en: "Students only" },
   // 12/2: 검색창을 키우면서 안내 글귀에 검색 경험치를 넣었습니다(숫자는 shared/progressRules.js SEARCH_REWARD_EXP).
-  searchPlaceholder: { ko: `학사 정보를 물어보세요 (예: 졸업이수학점 알려줘) (+${SEARCH_REWARD_EXP} 경험치)`, en: `Ask about academics (e.g. graduation credits) (+${SEARCH_REWARD_EXP} EXP)` },
+  // 12/3: 휴대폰 가로 화면에서 끝이 잘려 한국어 "(+20 경험치)" → "(+20exp)"로 줄였습니다(영어는 그대로).
+  searchPlaceholder: { ko: `학사 정보를 물어보세요 (예: 졸업이수학점 알려줘) (+${SEARCH_REWARD_EXP}exp)`, en: `Ask about academics (e.g. graduation credits) (+${SEARCH_REWARD_EXP} EXP)` },
   // 답변 창의 검색 경험치 표시(재학생이 근거 있는 답을 받았을 때)
   // 12/2: 받을 때마다 "오늘 얼마나 더 받을 수 있는지"를 같이 보여 줍니다(src/rewardText.js). n/goal = 오늘 검색 경험치를 받은 횟수 / 하루 한도(서버 응답).
   searchReward: { ko: "+{exp} EXP · 오늘 검색 {n}/{goal}번", en: "+{exp} EXP · search today {n}/{goal}" },
@@ -285,8 +286,10 @@ const STRINGS = {
   catScholarship: { ko: "장학", en: "Scholarship" },
   catCampus: { ko: "학교생활", en: "Campus Life" },
   catExternal: { ko: "대외활동", en: "External" },
-  quizOpenKey: { ko: "Space로 열기", en: "Press Space to open" },
-  quizOpenTouch: { ko: "상자를 터치해 열기", en: "Tap the box to open" },
+  // 퀴즈 상자 위 말풍선(12/3, 안내원 말풍선과 같은 모양): 키 모양 안 글자 + 옆 글자 → "[Space] 퀴즈 열기" · "[터치] 퀴즈 열기"
+  quizOpenKey: { ko: "Space", en: "Space" },
+  quizOpenTouch: { ko: "터치", en: "Tap" },
+  quizOpenText: { ko: "퀴즈 열기", en: "Open quiz" },
   quizTitle: { ko: "O/X 퀴즈", en: "O/X Quiz" },
   quizKeys: { ko: "키보드 O / X 키로도 고를 수 있어요", en: "You can also press the O or X key" },
   quizCorrect: { ko: "정답이에요!", en: "Correct!" },

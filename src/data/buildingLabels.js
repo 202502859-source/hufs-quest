@@ -85,6 +85,20 @@ export function placeBuildingLabel(b, measure, avoid = []) {
   return { x: c.x, y: c.y, scale: 0.8, lines: 2, fit: "center" };
 }
 
+// 12/3 PM 결정(이종헌): 이 건물들은 새 그림체에서 이름표 바닥을 벽(창문 줄) 위 끝 = 지붕 앞 끝에 딱 붙입니다(벽을 가리지 않게).
+// 가로 자리는 placeBuildingLabel 그대로, 세로만 옮깁니다. 사이버관: 넓게 보는 화면에서 "사이버관" 이름표가 정문 쪽 벽을 가렸음.
+export const ROOF_EDGE_TAGS = new Set(["cyber"]);
+// 이름표(가운데 x · 크기 w, h)의 바닥을 덮는 세로줄들의 벽 위 끝(wallTop(x) → y, 건물 밖이면 null) 가운데 가장 위에 맞춘 가운데 y.
+// 덮는 줄에 벽이 하나도 없으면 null(그대로 둠).
+export function sitOnWallTop(x, w, h, wallTop) {
+  let top = Infinity;
+  for (let px = Math.ceil(x - w / 2); px < x + w / 2; px++) {
+    const t = wallTop(px);
+    if (t !== null && t !== undefined) top = Math.min(top, t);
+  }
+  return Number.isFinite(top) ? top - h / 2 : null;
+}
+
 // 이름표(가운데 x, y · 크기 w, h)가 rects(땅보다 위에 서 있는 그림, 예: 정문 기둥 · 현수막)와 겹치면
 // 겹치지 않을 때까지 위로만 올린 y를 돌려줍니다. 이름표는 땅 높이라 그런 그림에 가려지기 때문입니다(정문안내실, 11/27).
 export function liftClear(x, y, w, h, rects, maxLift = 64) {
@@ -114,6 +128,8 @@ export function buildingTagRect(b, lang, avoid = [], liftRects = [], k = 1) {
  * gap 이상 떨어져 있으면 그대로, 아니면 1px 단위로 가장 가까운 빈자리(위아래 · 좌우 reach까지)로 옮깁니다.
  * 칸마다 r.gap이 있으면 그 칸은 그 거리로(팻말 · 부스 그림 칸은 이미 넉넉한 어림이라 0).
  * inside(다각형 목록)가 있으면 이름표 가운데가 그 공간 안인 자리만 씁니다. 빈자리가 없으면 기본 자리. 반환 { x, y }(가운데)
+ * 12/3 PM 결정(이종헌): 정문 이름표는 기본 자리를 정문 아래 진입로로 옮겨(campusV2Data.js gate tagM) 모든 화면에서 기본 자리 그대로입니다.
+ * 한때 영어 'Main Gate'를 광장 안 현수막 아래까지 찾느라 넓혔던 범위(104)는 처음 값 48로 되돌렸습니다(다른 열린 공간 이름표 자리 그대로).
  */
 export const OPEN_LABEL_REACH = 48;
 const offsetCache = new Map();

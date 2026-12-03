@@ -9,10 +9,11 @@ import { GuidePrompt } from "../ui/guidePrompt.js";
 import { addCampusV2Ground, addCampusV2Overlays, stats as campusStats } from "../gfx/campusV2Texture.js";
 import { MAP_VARIANT, breadSitePt, groundDropB } from "../data/campusV2.js";
 import { LIB_BACK_PX } from "../data/campusV2Data.js";
-import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps, labelAvoidRectsB } from "../gfx/mapPropsB.js";
-import { liftClear, placeBuildingLabel, placeOpenLabel, splitTwoLines } from "../data/buildingLabels.js";
+import { LAWN_TAG_SHIFT, MAP_PROPS_ON, MAP_STYLE_B, addMapPropsB, bakedProps, benchSetRects, gateLampRects, labelAvoidRectsB } from "../gfx/mapPropsB.js";
+import { ROOF_EDGE_TAGS, liftClear, placeBuildingLabel, placeOpenLabel, sitOnWallTop, splitTwoLines } from "../data/buildingLabels.js";
+import { wallTopAt } from "../gfx/campusV2PaintB.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
-import { CAMERA_ZOOM, TAG_GAP_PX, campusView, cameraOffsetX, rallyArtRectsOf, underPad, viewOptions } from "../ui/firstScreen.js";
+import { CAMERA_ZOOM, TAG_GAP_PX, campusView, cameraOffsetX, rallyArtRectsOf, spawnCharacterRect, underPad, viewOptions } from "../ui/firstScreen.js";
 import { QuizBoxes } from "../quizBoxes.js";
 import { nextQuestion } from "../quizProgress.js";
 import { signOut } from "../data/auth.js";
@@ -111,22 +112,15 @@ export class CampusScene extends Phaser.Scene {
 
     this.destArrow = this.add.image(0, 0, "dest-arrow").setDepth(DEPTH.DEST_ARROW).setScale(this.view.k).setVisible(false);
 
-    // O/X 퀴즈 상자 15개와, 가까이 갔을 때 상자 위에 뜨는 안내 문구입니다.
+    // O/X 퀴즈 상자 15개와, 가까이 갔을 때 상자 위에 뜨는 "[Space] 퀴즈 열기" 말풍선입니다.
+    // 12/3: 노란 띠 글자("Space로 열기")를 안내원 · 부스 말풍선과 같은 모양(남색 반투명 + 키 모양, src/ui/guidePrompt.js)으로 바꿈.
+    // 터치 화면은 "[터치] 퀴즈 열기" — 상자나 말풍선을 누르면 열립니다.
     this.quizBoxes = new QuizBoxes(this, (box) => this.openQuiz(box));
-    this.quizPrompt = this.add
-      .text(0, 0, "", {
-        fontFamily: UI_FONT,
-        fontStyle: "600",
-        fontSize: "10px",
-        color: "#231a00",
-        backgroundColor: "#f2c94c",
-        padding: { x: 4, y: 2 },
-        resolution: CAMERA_ZOOM,
-      })
-      .setOrigin(0.5, 1)
-      .setScale(this.view.k)
-      .setDepth(DEPTH.QUIZ_PROMPT)
-      .setVisible(false);
+    this.quizPrompt = new GuidePrompt(this, CAMERA_ZOOM).setScale(this.view.k).setDepth(DEPTH.QUIZ_PROMPT).setVisible(false);
+    this.quizPrompt.on("tap", () => {
+      const box = this.quizBoxes.nearest();
+      if (box) this.openQuiz(box);
+    });
 
     // 건물 소개 안내원에게 가까이 가면 머리 위에 뜨는 "[Enter] 시설 소개" 말풍선(src/ui/guidePrompt.js)입니다. 터치 화면은 말풍선을 누르면 열립니다.
     this.officePlace = null;
@@ -317,12 +311,12 @@ export class CampusScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  // 가까운 상자 위에 "Space로 열기"(터치 화면은 "상자를 터치해 열기")를 띄웁니다.
+  // 가까운 상자 위에 "[Space] 퀴즈 열기"(터치 화면은 "[터치] 퀴즈 열기") 말풍선을 띄웁니다. 자리는 말풍선 꼬리 끝(예전 글자 아래 가운데와 같은 점).
   updateQuizPrompt() {
     const box = this.quizBoxes.nearest();
     this.quizPrompt.setVisible(Boolean(box));
     if (box) {
-      this.quizPrompt.setText(t(isTouchDevice() ? "quizOpenTouch" : "quizOpenKey")).setPosition(box.x, box.y - 12 * this.view.k);
+      this.quizPrompt.setContent(t(isTouchDevice() ? "quizOpenTouch" : "quizOpenKey"), t("quizOpenText")).setPosition(box.x, box.y - 12 * this.view.k);
     }
     return box;
   }
@@ -719,8 +713,8 @@ export class CampusScene extends Phaser.Scene {
     return rallyArtRectsOf(this.view);
   }
 
-  // 열린 공간 이름표가 피할 칸(월드 px): 정문 그림 · 탑 그림 · 글자 띠 · 이미 놓은 건물 이름표는 화면에서 TAG_GAP_PX 이상,
-  // 팻말 · 부스 그림 칸(넉넉한 어림)은 겹치지 않게(gap 0). src/ui/firstScreen.js nameTagRects가 같은 규칙으로 어림합니다(테스트).
+  // 열린 공간 이름표가 피할 칸(월드 px): 정문 그림 · 탑 그림 · 글자 띠 · 긴 의자 그림 · 정문 광장 가로등 · 시작 캐릭터(12/3) · 이미 놓은 건물 이름표는
+  // 화면에서 TAG_GAP_PX 이상, 팻말 · 부스 그림 칸(넉넉한 어림)은 겹치지 않게(gap 0). src/ui/firstScreen.js nameTagRects가 같은 규칙으로 어림합니다(테스트).
   openTagAvoid() {
     const placed = this.nameTags.filter((e) => e.box && e.place.kind === "building").map((e) => e.box);
     return [
@@ -728,6 +722,9 @@ export class CampusScene extends Phaser.Scene {
       ...this.rallyArtRects().map((r) => ({ ...r, gap: 0 })),
       ...(this.overlayRects ?? []),
       ...labelAvoidRectsB(),
+      ...(MAP_PROPS_ON ? benchSetRects() : []),
+      ...(MAP_STYLE_B ? gateLampRects() : []),
+      spawnCharacterRect(this.view.sprite),
       ...placed,
     ];
   }
@@ -758,7 +755,7 @@ export class CampusScene extends Phaser.Scene {
       const shift = MAP_PROPS_ON && WORLD.version === "v2" && place.id === "lawn" ? LAWN_TAG_SHIFT : { x: 0, y: 0 };
       tag.setText(name).setFontSize(NAME_TAG_FONT);
       const base = { x: place.tag.x + shift.x, y: place.tag.y + shift.y };
-      // 열린 공간(12/3): 넓게 보는 화면에서 '정문 & 진입광장'이 사이버관 팻말에 가리고 건물 이름표와 붙어서, 피할 칸에서 떨어진
+      // 열린 공간(12/3): 넓게 보는 화면에서 '정문 & 진입광장'(지금 '정문')이 사이버관 팻말에 가리고 건물 이름표와 붙어서, 피할 칸에서 떨어진
       // 가장 가까운 자리(그 공간 안)로 옮깁니다. PC 전체 화면은 기본 자리 그대로입니다(tests/cameraView.test.js).
       const spot =
         WORLD.version === "v2" && place.kind === "open"
@@ -785,7 +782,10 @@ export class CampusScene extends Phaser.Scene {
     const spot = placeBuildingLabel(place, measure, avoid);
     const { w, h } = measure(spot.scale, spot.lines);
     // 지붕 가운데 대안 자리가 정문 그림에 가리면(정문안내실) 이름표만 위로 올립니다.
-    tag.setPosition(spot.x, liftClear(spot.x, spot.y, w, h, gate));
+    let y = liftClear(spot.x, spot.y, w, h, gate);
+    // 새 그림체의 사이버관(12/3 PM): 이름표 바닥을 벽(창문 줄) 위 끝 = 지붕 앞 끝에 딱 붙임(src/data/buildingLabels.js ROOF_EDGE_TAGS)
+    if (MAP_STYLE_B && ROOF_EDGE_TAGS.has(place.id)) y = sitOnWallTop(spot.x, w, h, (x) => wallTopAt(place, x, spot.y)) ?? y;
+    tag.setPosition(spot.x, y);
     tag.setDepth(place.labelAt?.depth ?? DEPTH.NAME_TAG); // 신관: 이름표를 벽 그림 위에(campusV2.js)
   }
 

@@ -13,6 +13,8 @@ import { readMapStyle } from "./campusV2PaintB.js";
 // ?mapProps=0 을 붙이면 PNG 물체 없이 코드 그림만(비교 · 문제 생겼을 때 끄기용)
 export const mapPropsOn = (search = "") => readMapStyle(search) === "b" && new URLSearchParams(search).get("mapProps") !== "0";
 export const MAP_PROPS_ON = typeof location !== "undefined" && mapPropsOn(location.search);
+// 새 그림체 바닥인지(?mapStyle=classic 이 아니면 새 그림체). 바닥에 구운 소품(가로등 등)을 피할 때 봅니다.
+export const MAP_STYLE_B = typeof location !== "undefined" && readMapStyle(location.search) === "b";
 
 const DIR = "sprites/map/";
 // 움직이는 물체: 시트(가로로 프레임이 나란히) + 기준점(그림 안 px, 물체가 땅에 닿는 자리)
@@ -34,6 +36,24 @@ export function fountainCenter() {
 // 긴 의자 묶음(의자 2 + 화분 1): 정문 광장 위쪽 1곳. 정문 광장의 작은 코드 의자는 새 그림체에서 그리지 않습니다(campusV2PaintB.js BENCHES).
 // 시작 위치(998, 1378) 바로 옆에는 두지 않습니다(캐릭터가 의자 위에 서 보임).
 export const BENCH_SETS_PX = [[1059, 1352]];
+// 긴 의자 묶음 그림(60×30)에서 실제로 보이는 칸(불투명 화소 가로 4~57 · 세로 6~22, 12/3 bench-set.png에서 잼).
+// 정문 이름표가 이 칸을 피합니다(12/3 — 예전 '정문 & 진입광장' 이름표가 의자 그림을 가렸음).
+export const BENCH_SET_OPAQUE = { x0: 4, y0: 6, x1: 57, y1: 22 };
+// 긴 의자 묶음이 보이는 칸(월드 px { x0, y0, x1, y1 }). 그림을 켰는지(MAP_PROPS_ON)는 부르는 쪽이 봅니다.
+export function benchSetRects() {
+  const { foot } = STATIC.benchSet;
+  const o = BENCH_SET_OPAQUE;
+  return BENCH_SETS_PX.map(([x, y]) => ({ x0: x - foot[0] + o.x0, y0: y - foot[1] + o.y0, x1: x - foot[0] + o.x1, y1: y - foot[1] + o.y1 }));
+}
+// 정문 광장 가로등 2개(서쪽 · 동쪽)가 보이는 칸(월드 px { x0, y0, x1, y1 }: 머리 · 기둥 + 발밑 그림자 2px).
+// 가로등은 새 그림체 바닥 그림(campusV2PaintB.js LAMPS)에 구워져 있고 자리는 그릴 때 땅을 찾아(settle) 정해지므로, 그린 화소에서 잰 값입니다
+// (12/3, tests/cameraView.test.js가 그림과 대조). 정문 이름표가 가로등 머리를 덮지 않게 피합니다(12/3 PM 결정: 이종헌).
+// 새 그림체인지(MAP_STYLE_B)는 부르는 쪽이 봅니다.
+export const GATE_LAMPS_PX = [
+  { x0: 966, y0: 1335, x1: 972, y1: 1349 },
+  { x0: 1041, y0: 1325, x1: 1047, y1: 1339 },
+];
+export const gateLampRects = () => GATE_LAMPS_PX.map((r) => ({ ...r }));
 // 잔디광장 이름표(새 그림체에서만): "HUFS♥" 조형물이 스탠드 모서리 가운데에 서므로 이름표는 그 왼쪽 옆으로(월드 px 기준 이동량)
 export const LAWN_TAG_SHIFT = { x: -46, y: 14 };
 

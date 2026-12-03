@@ -1,5 +1,5 @@
 import { NEWHALL_FRONT_PX } from "../data/campusV2Data.js";
-import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, breadSitePt, cleanedTrees, libBackFinalPx, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
+import { BUILDINGS, BUILDING_BASE, MAT, PX_PER_M, matAt, breadSitePt, cleanedTrees, libBackFinalPx, doorArtOffsets, doorOfB as doorOf, fillPolygon, mapVariantOf, minervaPitM, minervaSideWallM, pointInPolygon, rasterize, toWorld } from "../data/campusV2.js";
 import { AREAS, CYBER_BACK_PX, DECK_STEPS_M, ELEVATION_LINE_M, FACULTY_WALK_PX, LIB_BACK_PX, MAIN_FRONT_M, MINERVA_EXTRAS_M, HISTORY_FOUNTAIN_M, MAP_B_ZONES_M, MINERVA_ENTRANCE_M, PARKING_RAMP_M, STAIR_ZONES_M } from "../data/campusV2Data.js";
 import { PALETTE, paintRegion } from "./campusV2Paint.js";
 import { B_BUILDINGS, minervaGlass, wallColor } from "./campusV2BuildingsB.js";
@@ -176,6 +176,21 @@ export function wallHeightOf(b, part) {
   const p = spec.parts?.[part] ?? spec.parts?.[0] ?? spec;
   const ys = b.polysPx[part].map((q) => q[1]);
   return Math.max(4, Math.min(p.h, Math.floor((Math.max(...ys) - Math.min(...ys)) * WALL_MAX_RATIO)));
+}
+
+// 새 그림체 건물 b의 세로줄 x에서 벽(창문 줄) 위 끝 y(월드 px) = 그 줄의 건물 아래 끝 − 벽 높이 + 1, 곧 지붕 앞 끝(처마) 바로 아래.
+// y: 그 줄에서 건물 안인 아무 자리(여기서 아래로 내려가며 아래 끝을 찾음). 건물 밖이거나 솟은 덩어리(탑)면 null.
+// 아래 8) 건물 그리기의 roofAt(지붕 = 벽 높이만큼 아래도 같은 건물)과 같은 경계입니다(12/3 사이버관 이름표 — tests/cameraView.test.js가 그림과 대조).
+export function wallTopAt(b, x, y) {
+  const spec = B_BUILDINGS[b.id];
+  const own = (yy) => matAt(x, yy) === BUILDING_BASE + b.index;
+  if (!spec || !own(y)) return null;
+  let yb = Math.floor(y);
+  while (own(yb + 1)) yb++;
+  const found = b.polysPx.findIndex((poly) => pointInPolygon([x + 0.5, yb + 0.5], poly));
+  const p = found < 0 ? 0 : found;
+  if ((spec.parts?.[p] ?? spec).tower) return null;
+  return yb - wallHeightOf(b, p) + 1;
 }
 
 // 별도 이미지로 올리는 솟은 덩어리(본관 탑)의 자리: 그림을 그리지 않고 바닥 모양만으로 계산합니다.
