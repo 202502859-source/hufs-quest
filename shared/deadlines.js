@@ -223,8 +223,8 @@ export const DEADLINES = [
     category: "campus",
     startsAt: "2026-11-24T00:00:00+09:00",
     deadline: "2026-12-16T23:59:00+09:00",
-    url: "https://www.hufs.ac.kr/bbs/hufs/2180/272496/artclView.do",
-    checked: { on: "2026-11-25", by: "임현규" },
+    url: "https://www.hufs.ac.kr/bbs/hufs/2180/275283/artclView.do",
+    checked: { on: "2026-12-03", by: "임현규" },
   },
   {
     id: "2026-12-hufs-pre-law-school",
