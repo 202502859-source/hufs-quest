@@ -136,6 +136,7 @@ async function call({
 
   try {
     const headers = {
+      "content-type": "application/json",
       "x-forwarded-for": "203.0.113.99"
     };
 

@@ -275,7 +275,7 @@ test("ask.js: 201자 질문은 자르지 않고 400, 한도에 걸리면 429 { e
     const { default: handler } = await import("../api/ask.js");
     const call = async (question) => {
       const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-      await handler({ method: "POST", headers: { "x-forwarded-for": "203.0.113.50" }, body: { question, lang: "ko" } }, res);
+      await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.50" }, body: { question, lang: "ko" } }, res);
       return res;
     };
 
@@ -317,7 +317,7 @@ test("ask.js: eval 토큰 요청이 1분 120회를 넘으면 429 { reason: minut
   try {
     const { default: handler } = await import("../api/ask.js");
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-    await handler({ method: "POST", headers: { "x-forwarded-for": "203.0.113.61", ...headers }, body: { question: "졸업학점 몇 학점이야?", lang: "ko" } }, res);
+    await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.61", ...headers }, body: { question: "졸업학점 몇 학점이야?", lang: "ko" } }, res);
     assert.equal(res.code, 429);
     assert.equal(res.body.reason, "minute");
     assert.ok(res.body.retryAfter >= 1 && res.body.retryAfter <= 60);

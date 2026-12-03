@@ -281,7 +281,7 @@ test("ask.js: 하위 질문별 동시 벡터 검색, 한쪽만 실패하면 그�
     const { default: handler } = await import("../api/ask.js");
     const call = async (question, ip, evalMode = false) => {
       const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-      const headers = { "x-forwarded-for": ip };
+      const headers = { "content-type": "application/json", "x-forwarded-for": ip };
 
       if (evalMode) {
         headers["x-ask-eval-token"] = ENV.ASK_EVAL_TOKEN;
@@ -539,7 +539,7 @@ test("ask.js: 숫자 근거 검사에 걸리면 evidence 로그에 근거에 없
     const { default: handler } = await import("../api/ask.js");
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
     reply = "2025학번 이후 학생은 32학점 이상이고, 2019학번은 42학점, 2020 2021 2022 2023학번은 따로 정합니다. [1]";
-    await handler({ method: "POST", headers: { "x-forwarded-for": "203.0.113.90" }, body: { question: "이중전공 신청 조건이 뭐야?", lang: "ko" } }, res);
+    await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.90" }, body: { question: "이중전공 신청 조건이 뭐야?", lang: "ko" } }, res);
     assert.equal(res.body.mode, "evidence");
     const log = JSON.parse(logs.at(-1));
     assert.equal(log.mode, "evidence");
@@ -554,7 +554,7 @@ test("ask.js: 숫자 근거 검사에 걸리면 evidence 로그에 근거에 없
     reply = "24학번은 32학점 이상입니다. [1]";
     await handler({
       method: "POST",
-      headers: { "x-forwarded-for": "203.0.113.91" },
+      headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.91" },
       body: { question: "24학번의 기준은 뭐야?", lang: "ko" }
     }, res);
     assert.equal(res.body.mode, "ai");
@@ -564,7 +564,7 @@ test("ask.js: 숫자 근거 검사에 걸리면 evidence 로그에 근거에 없
     reply = "24학번은 99학점 이상입니다. [1]";
     await handler({
       method: "POST",
-      headers: { "x-forwarded-for": "203.0.113.92" },
+      headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.92" },
       body: { question: "24학번의 기준은 무엇인가요?", lang: "ko" }
     }, res);
     assert.equal(res.body.mode, "evidence");

@@ -124,6 +124,19 @@
       .login-agree { display: flex; align-items: center; gap: 0.5em; cursor: pointer; word-break: keep-all; }
       .login-agree input { flex: none; width: 1.3em; height: 1.3em; min-height: 0; margin: 0; padding: 0; accent-color: #f2c94c; cursor: pointer; }
       .login-box.compact .login-privacy { padding: 0.3em 0.6em 0.4em; font-size: 0.8em; line-height: 1.35; }
+      /* 12/3 화면 높이 450px 이하(휴대폰 가로 · 카카오톡 안 브라우저): 여백 · 줄 간격 · 개인정보 글자를 한 번 더 줄임(loginOverlay.js TIGHT_HEIGHT) */
+      .login-box.tight { padding: 0.35em 0.9em 0.45em; }
+      .login-box.tight .login-header h2 { font-size: 1.25em; }
+      .login-box.tight .login-close { min-height: 2.2em; }
+      .login-box.tight .login-step { margin-top: 0.25em; gap: 0.28em; }
+      .login-box.tight .login-label { margin: 0 0 -0.1em; font-size: 0.86em; }
+      .login-box.tight .login-row input, .login-box.tight .login-row select, .login-box.tight .login-actions button { min-height: 2.35em; }
+      .login-box.tight .login-error { min-height: 0; }
+      .login-box.tight .login-privacy { padding: 0.2em 0.55em 0.3em; font-size: 0.75em; line-height: 1.25; }
+      .login-box.tight .login-privacy h3 { margin-bottom: 0.1em; }
+      /* 창 아래에 내용이 더 있다는 표시(창 아래 끝 안쪽에 겹침, 누를 수 없음) */
+      .login-more { position: fixed; z-index: 17; box-sizing: border-box; height: 2.2em; transform: translateY(-100%); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.15em; color: #f2c94c; font-size: 1em; line-height: 1; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), var(--ui-panel) 70%); border-radius: 0 0 var(--ui-radius-lg) var(--ui-radius-lg); pointer-events: none; }
+      .login-more[hidden] { display: none; }
       .login-devcode { position: fixed; z-index: 17; transform: translateY(-100%); padding: 0.3em 0.6em; color: #231a00; background: #9df0ae; border: 2px solid #10182a; font-family: var(--ui-font); font-weight: 600; border-radius: 6px; pointer-events: none; }
       .planner-overlay { position: fixed; inset: 0; z-index: 15; background: rgba(6, 10, 20, 0.7); }
       .planner-overlay[hidden] { display: none; }
