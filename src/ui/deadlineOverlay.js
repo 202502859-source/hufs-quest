@@ -2,6 +2,7 @@ import { filterDeadlinesByCategory, kstParts, splitDeadlineGroups } from "../../
 import { deadlineState, refreshDeadlines } from "../data/deadlinesApi.js";
 import { getLang, onLangChange, t } from "../state.js";
 import { fromTypingField, isLetterKey, isPlainPress } from "./hotkeys.js";
+import { routeAnchor } from "./openLink.js";
 
 const BASE = { width: 960, height: 540 };
 const MARGIN = 24; // 960x540 화면 가장자리와 창 사이 여백(게임 좌표)
@@ -137,6 +138,7 @@ export function createDeadlineOverlay(game, onClose) {
     link.href = item.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
+    routeAnchor(link); // 카카오톡 안에서는 기본 브라우저로(src/ui/openLink.js)
     linkCell.append(link);
     const checked = checkedLabel(item.checkedOn, lang);
     if (checked) {
@@ -177,6 +179,7 @@ export function createDeadlineOverlay(game, onClose) {
       boardLink.href = HUFS_NOTICE_BOARD_URL;
       boardLink.target = "_blank";
       boardLink.rel = "noopener noreferrer";
+      routeAnchor(boardLink);
       emptyBox.append(boardLink);
       body.append(emptyBox);
       return;

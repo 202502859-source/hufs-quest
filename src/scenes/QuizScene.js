@@ -5,6 +5,7 @@ import { getLang, isGuest, session, t } from "../state.js";
 import { COLOR, FONT, addButton, addLabel, addShade, centerLayout, drawPanel } from "../ui/widgets.js";
 import { addStreakBurst } from "../ui/streakBurst.js";
 import { quizRewardText } from "../rewardText.js";
+import { bindLink } from "../ui/openLink.js";
 
 // 960x540 기준 배치입니다. AI 답변 패널과 같은 이름표+패널 모양을 씁니다.
 const PANEL = { x: 150, y: 92, w: 660, h: 404 };
@@ -104,7 +105,8 @@ export class QuizScene extends Phaser.Scene {
     }).setInteractive({ useHandCursor: true });
     link.on("pointerover", () => link.setColor("#ffffff"));
     link.on("pointerout", () => link.setColor("#9fd0ff"));
-    link.on("pointerup", () => window.open(question.source.url, "_blank", "noopener,noreferrer"));
+    // O/X 버튼을 누른 자리에 이 링크가 생기므로, 링크 위에서 새로 누르고 뗐을 때만 엽니다(12/3, src/ui/openLink.js).
+    bindLink(link, question.source.url);
     y += link.height + 12;
 
     const rewardLabel = addLabel(this, LEFT, y, isGuest() ? "" : t("quizSaving"), { size: 14, color: "#a9b6cf" });

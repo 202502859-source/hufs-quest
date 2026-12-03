@@ -3,13 +3,14 @@ import { isTouchDevice } from "../device.js";
 import { getLang, t } from "../state.js";
 import { createHudOverlay, el } from "./hudOverlay.js";
 import { ROOT_VIEW, backView, childLabel, crumbs, displayName, firstTel, floorLabel, groupByFloor, locationText, openChild, openItem, resolveView } from "./officeView.js";
+import { routeAnchor } from "./openLink.js";
 
 const newTabLink = (href, text, className = "ho-link") => {
   const a = el("a", className, text);
   a.href = href;
   a.target = "_blank";
   a.rel = "noopener noreferrer";
-  return a;
+  return routeAnchor(a); // 카카오톡 안에서는 기본 브라우저로(src/ui/openLink.js)
 };
 
 const buildingTitle = (info, lang) => (lang === "en" && info.nameEn ? info.nameEn : info.name);

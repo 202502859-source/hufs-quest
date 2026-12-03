@@ -9,6 +9,7 @@ import { nearestPlace, overviewInfo, overviewTexture, placeName, trackedDestinat
 import { addButton, addLabel, addShade, centerLayout, drawPanel } from "../ui/widgets.js";
 import { HERE_COLOR, QUIZ_DOT, drawQuizDot } from "../ui/quizDot.js";
 import { isLetterKey, isPlainPress } from "../ui/hotkeys.js";
+import { openLink } from "../ui/openLink.js";
 
 const MAP = { x: 92, y: 60 };
 const MAP_BOX = { width: 440, height: 450 }; // 지도 그림이 들어갈 칸. 지도 그림 1px을 정수배로 키워 넣습니다(v1 88×90 → 5배, v2 410×383 → 1배)
@@ -177,7 +178,6 @@ export class MapScene extends Phaser.Scene {
   drawMapBasis() {
     const [year, month] = MAP_BASE_DATE.split("-");
     addLabel(this, INFO.x, 272, t("mapBaseDate", { year, month: Number(month) }), { size: 14, color: "#a9b6cf" });
-    const openLink = (url) => window.open(url, "_blank", "noopener,noreferrer");
     addButton(this, INFO.x, 298, INFO.width, 34, t("mapOfficial"), () => openLink(OFFICIAL_MAP_URL), { size: 14 });
     // 지금 플레이어 근처 장소(drawPlayerMarker에서 정함)를 신고 창의 건물 칸에 미리 고릅니다.
     addButton(this, INFO.x, 342, INFO.width, 34, t("mapReport"), () => this.openMapReport(), { size: 14, color: "#ff8f92" });
