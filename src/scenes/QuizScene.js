@@ -28,7 +28,7 @@ export class QuizScene extends Phaser.Scene {
     // 같은 Quiz 장면이 다른 상자로 다시 열려도, 앞 창의 늦은 저장 응답이 새 창에 그려지지 않게 창마다 번호를 붙입니다.
     this.openId = (this.openId ?? 0) + 1;
     const lang = getLang();
-    centerLayout(this);
+    centerLayout(this, { x0: PANEL.x, y0: TAB.y, x1: PANEL.x + PANEL.w + 4, y1: PANEL.y + PANEL.h + 4 });
     addShade(this, 0.6);
 
     const panel = this.add.graphics();

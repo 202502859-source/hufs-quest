@@ -60,7 +60,7 @@ export class CampusScene extends Phaser.Scene {
 
   create() {
     // 카메라 배율과 지도 위 글자 · 그림 배율(12/3 캠퍼스 시야): 게임 크기마다 지도 640×342가 보이게, 글자는 k배(src/ui/firstScreen.js campusView)
-    this.view = campusView(this.scale.width, this.scale.height, viewOptions);
+    this.view = campusView(this.scale.width, this.scale.height, { ...viewOptions, touch: isTouchDevice() });
     // 맵: 기본은 v2(미터 다각형 → 텍스처 + 1m 판정 격자), 주소에 ?map=v1이면 옛 타일맵(src/data/world.js)
     let solidLayer = null;
     if (WORLD.version === "v1") {
@@ -211,7 +211,7 @@ export class CampusScene extends Phaser.Scene {
   // 카메라 배율 · 가로 오프셋을 지금 게임 크기에 맞춥니다. 배율이 바뀌어 글자 · 그림 배율(k · sprite)이 달라지면 지도 위 것들을 다시 맞춥니다.
   applyView() {
     if (!this.cameras?.main) return;
-    const next = campusView(this.scale.width, this.scale.height, viewOptions);
+    const next = campusView(this.scale.width, this.scale.height, { ...viewOptions, touch: isTouchDevice() });
     const changed = next.k !== this.view?.k || next.sprite !== this.view?.sprite || next.tag !== this.view?.tag;
     this.view = next;
     if (changed) this.applyWorldScale();

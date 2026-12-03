@@ -102,13 +102,14 @@ const HUD_CASES = [
 const SCREENS = [
   { name: "PC 960×540", W: 960, H: 540, touch: false, displayScale: 1 },
   { name: "미리보기 700×657(PC, 게임 960×540을 줄여 보임)", W: 960, H: 540, touch: false, displayScale: 700 / 960 },
-  { name: "휴대폰 가로 844×390(게임 1169×540)", W: Math.round(540 * (844 / 390)), H: 540, touch: true, displayScale: 844 / 1169 },
-  { name: "휴대폰 16:9", W: 960, H: 540, touch: true, displayScale: 0.75 },
-  { name: "미리보기 700×657(터치)", W: 960, H: 540, touch: true, displayScale: 700 / 960 },
-  { name: "휴대폰 21:9", W: Math.round(540 * (21 / 9)), H: 540, touch: true, displayScale: 0.65 },
+  // 12/3 베타 피드백: 터치 기기 게임 크기 = 화면 비율 맞춤 × 0.9(viewport.js touchViewportSize)
+  { name: "휴대폰 가로 844×390(게임 1052×486)", W: Math.round(540 * (844 / 390) * 0.9), H: 486, touch: true, displayScale: 844 / 1052 },
+  { name: "휴대폰 16:9", W: 864, H: 486, touch: true, displayScale: 0.75 / 0.9 },
+  { name: "미리보기 700×657(터치)", W: 864, H: 486, touch: true, displayScale: 700 / 864 },
+  { name: "휴대폰 21:9", W: Math.round(540 * (21 / 9) * 0.9), H: 486, touch: true, displayScale: 0.65 / 0.9 },
 ];
 const offsetOf = (sc) => cameraOffsetX(sc);
-const firstCam = (sc = SCREENS[0]) => firstCamera({ W: sc.W, H: sc.H, offset: offsetOf(sc) });
+const firstCam = (sc = SCREENS[0]) => firstCamera({ W: sc.W, H: sc.H, touch: sc.touch, offset: offsetOf(sc) });
 function hudRects(sc, { guest, collapsed }) {
   const rects = [
     { name: "상태창", ...statusRect(guest) },
@@ -122,7 +123,7 @@ function hudRects(sc, { guest, collapsed }) {
 }
 const gateScreenThings = (sc) => {
   const gh = { x: gatehouse.box.x0, y: gatehouse.box.y0, w: gatehouse.box.x1 - gatehouse.box.x0, h: gatehouse.box.y1 - gatehouse.box.y0, name: "정문안내실" };
-  return [...gateThings(campusView(sc.W, sc.H)), gh]; // 이름표는 그 화면의 이름표 배율(12/3)로 키운 크기 · 옮긴 자리(한/영)
+  return [...gateThings(campusView(sc.W, sc.H, { touch: sc.touch })), gh]; // 이름표는 그 화면의 이름표 배율(12/3)로 키운 크기 · 옮긴 자리(한/영)
 };
 
 test("첫 화면(SPAWN, 카메라 3배 + 가로 오프셋): 두 기둥 · 현수막 · 정문안내실 · '정문 안내실' · '정문' 이름표가 화면 안이고 어떤 HUD(상태창 · 오른쪽 위 미니맵 · 일일 퀘스트 창 · 버튼 · 방향키)에도 안 가림(8px 여유)", () => {
@@ -143,7 +144,7 @@ test("첫 화면(SPAWN, 카메라 3배 + 가로 오프셋): 두 기둥 · 현수
 
 test("첫 화면: 사이버관 '시설 안내문' 팻말(11/27 오후: 안내원 NPC 대신)이 화면 안이고 어떤 HUD(상태창 · 오른쪽 위 HUD · 방향키)에도 안 가림(8px 여유)", () => {
   for (const sc of SCREENS) {
-    const { art } = signThings(campusView(sc.W, sc.H).k); // 팻말은 그 화면의 글자 보정 비율로 키운 크기(12/3)
+    const { art } = signThings(campusView(sc.W, sc.H, { touch: sc.touch }).k); // 팻말은 그 화면의 글자 보정 비율로 키운 크기(12/3)
     const cam = firstCam(sc);
     assert.ok(inside(art, cam), `${sc.name}: ${art.name}이(가) 첫 화면 밖`);
     const s = toScreen(art, cam);
@@ -161,14 +162,14 @@ test("카메라 가로 오프셋: '가리는 만큼 + 8px'(1px 덜 옮기면 가
     assert.ok(Number.isInteger(off) && off >= 0 && off <= CAMERA_OFFSET_MAX, `${sc.name}: 오프셋 ${off}px`);
     if (off === 0) continue;
     // 한 칸(1px) 덜 옮기면 정문 쪽 무엇인가가 펼친 일일 퀘스트 창 · 미니맵과 8px 안으로 붙어야 함(필요한 만큼만 옮김)
-    const less = firstCamera({ W: sc.W, H: sc.H, offset: off - 1 });
+    const less = firstCamera({ W: sc.W, H: sc.H, touch: sc.touch, offset: off - 1 });
     const huds = sideHudRects({ ...sc, guest: true, collapsed: false });
-    const tight = gateThings(campusView(sc.W, sc.H)).some((t) => huds.some((h) => rectGap(toScreen(t, less), h) < 8));
+    const tight = gateThings(campusView(sc.W, sc.H, { touch: sc.touch })).some((t) => huds.some((h) => rectGap(toScreen(t, less), h) < 8));
     assert.ok(tight, `${sc.name}: 오프셋 ${off}px가 필요보다 큼`);
   }
   // 12/3 전(배율 3 고정)에는 PC 960×540에서 오른쪽 위 HUD가 정문 동쪽을 가려 오프셋이 필요했음. 지금은 배율 1.5로 지도가 넓게 보여 0
   assert.equal(byName["PC 960×540"], 0);
-  assert.equal(byName["휴대폰 가로 844×390(게임 1169×540)"], 0);
+  assert.equal(byName["휴대폰 가로 844×390(게임 1052×486)"], 0);
   assert.equal(byName["휴대폰 21:9"], 0);
 });
 
@@ -179,7 +180,7 @@ test("방향키: 휴대폰(터치)만 있고 PC에는 없음, 정중앙 x = 왼�
   assert.equal(statusCenterX(), statusX);
   for (const guest of [true, false]) assert.equal(statusRect(guest).w - STATUS_PANEL.shadow, MARGIN + STATUS_PANEL.w, "상태창 폭이 게스트 · 재학생 같음");
   const touchScreens = SCREENS.filter((sc) => sc.touch).map((sc) => sc.name);
-  for (const name of ["휴대폰 가로 844×390(게임 1169×540)", "휴대폰 16:9", "미리보기 700×657(터치)"]) assert.ok(touchScreens.includes(name), `${name} 화면이 빠짐`);
+  for (const name of ["휴대폰 가로 844×390(게임 1052×486)", "휴대폰 16:9", "미리보기 700×657(터치)"]) assert.ok(touchScreens.includes(name), `${name} 화면이 빠짐`);
   for (const sc of SCREENS) {
     const pad = padLayout(sc);
     if (!sc.touch) {

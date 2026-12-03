@@ -36,6 +36,22 @@ export const STATUS_STUDENT = {
 export const LANG_BUTTONS = { w: 44, h: 32, gap: 4 };
 // 터치 버튼이 실제 화면에서 최소 이 크기(css px)가 되도록 게임 안 크기를 키웁니다(48px + 여유).
 export const MIN_TOUCH_PX = 52;
+// 12/3 베타 피드백("모바일에서 버튼이 너무 작다"): 터치 기기 가로 화면은 게임 크기를 이 배율로 줄여(1169×540 → 1052×486)
+// 화면에 1 ÷ 0.9 ≈ 1.11배로 그립니다 → 지도 · 캐릭터 · HUD · 버튼 · DOM 창이 같은 비율로 커짐. 카메라 배율은 줄이기 전 크기 기준
+// (firstScreen.js campusZoom touch)이라 월드 좌표 · 그림 배율 · 충돌 · 상호작용 범위는 그대로이고, 보이는 지도만 가로 · 세로 10% 줄어듭니다. PC는 그대로.
+export const TOUCH_GAME_SCALE = 0.9;
+// 터치 기기에서 버튼의 누르는 칸(보이는 버튼은 그대로)이 실제 화면에서 최소 이 크기(css px)가 되게 넓힙니다(12/3 베타 피드백, widgets.js addButton).
+export const MIN_HIT_CSS = 44;
+// 누르는 칸 r({ x, y, w, h }, 게임 좌표)을 가운데 기준으로 min(게임 px)까지 넓힘. clip { x0, x1 }: 옆 버튼과 나누는 가로 경계
+// (한쪽이 막히면 반대쪽으로 넓힘 — KO/EN처럼 붙은 버튼이 서로의 칸을 덮지 않게).
+export function touchHitRect(r, min, { x0 = -Infinity, x1 = Infinity } = {}) {
+  const w = Math.max(r.w, min);
+  const h = Math.max(r.h, min);
+  let x = r.x + r.w / 2 - w / 2;
+  if (x + w > x1) x = x1 - w;
+  if (x < x0) x = x0;
+  return { x, y: r.y + r.h / 2 - h / 2, w: Math.min(w, x1 - x), h };
+}
 
 // 미니맵 가로(px, 세로는 맵 비율대로). 11/27: 20% 축소(PC 264 → 211, 휴대폰 220 → 176) → 10% 키움(232 · 194)
 // → 오후 Preview를 보고 7% 줄임(232 → 216, 194 → 180). dot: 점 · 위치 표시 배율, label: 건물 이름표 글자(8px, 읽히는 최소 크기).

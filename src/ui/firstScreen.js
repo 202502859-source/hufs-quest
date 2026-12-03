@@ -16,7 +16,7 @@ import { wallTopAt } from "../gfx/campusV2PaintB.js";
 import { WORLD } from "../data/world.js";
 import { benchSetRects, gateLampRects } from "../gfx/mapPropsB.js";
 import { V2_DEFAULT_SCALE } from "../gfx/playerSprite.js";
-import { MARGIN, MIN_TOUCH_PX, PANEL_SHADOW, hudButtonRowRect, hudSideLayout, sideButtonsRect, statusCenterX, statusRect } from "./hudLayout.js";
+import { MARGIN, MIN_TOUCH_PX, PANEL_SHADOW, TOUCH_GAME_SCALE, hudButtonRowRect, hudSideLayout, sideButtonsRect, statusCenterX, statusRect } from "./hudLayout.js";
 
 export const CAMERA_ZOOM = 3; // 기준 배율: PC 전체 화면(게임 약 1920×1027)의 캠퍼스 카메라 배율. 지도 위 글자의 resolution도 이 값(선명하게)
 // 12/3 캠퍼스 시야 맞추기(PM 결정: 이종헌): 어느 화면에서든 지도가 PC 전체 화면만큼(가로 640 · 세로 342 월드 px) 보이게
@@ -42,8 +42,11 @@ const mapAspect = WORLD_H / WORLD_W;
 const box = (r) => ({ x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 });
 
 // 게임 크기(W × H)일 때 캠퍼스 카메라 배율. step: 내림 단위(0이면 그대로)
-export function campusZoom(W, H, step = CAMERA_ZOOM_STEP) {
-  let zoom = Math.min(H / CAMERA_VIEW.h, W / CAMERA_VIEW.w);
+// touch(12/3 베타 피드백): 터치 기기는 게임 크기를 TOUCH_GAME_SCALE(0.9)배로 줄여 화면에 크게 그리므로, 배율은 줄이기 전 크기로 계산합니다
+// → 배율 · 글자 보정 k · 그림 배율은 예전과 같고, 보이는 지도만 가로 · 세로 10% 줄어듦(= 지도가 화면에서 1.11배).
+export function campusZoom(W, H, step = CAMERA_ZOOM_STEP, touch = false) {
+  const s = touch ? TOUCH_GAME_SCALE : 1;
+  let zoom = Math.min(H / (CAMERA_VIEW.h * s), W / (CAMERA_VIEW.w * s));
   if (step > 0) zoom = Math.floor(zoom / step + 1e-9) * step;
   return Math.min(CAMERA_ZOOM, Math.max(CAMERA_ZOOM_MIN, zoom));
 }
@@ -52,8 +55,8 @@ export const textScaleOf = (zoom) => CAMERA_ZOOM / zoom;
 // 캐릭터 · 부스 그림 배율(1 ~ k)
 export const spriteScaleOf = (zoom, grow = SPRITE_GROW) => 1 + (textScaleOf(zoom) - 1) * grow;
 // 지도 위 글자 · 표식 · 그림의 배율 묶음
-export function campusView(W, H, { step = CAMERA_ZOOM_STEP, grow = SPRITE_GROW, tagGrow = NAME_TAG_GROW } = {}) {
-  const zoom = campusZoom(W, H, step);
+export function campusView(W, H, { step = CAMERA_ZOOM_STEP, grow = SPRITE_GROW, tagGrow = NAME_TAG_GROW, touch = false } = {}) {
+  const zoom = campusZoom(W, H, step, touch);
   return { zoom, k: textScaleOf(zoom), sprite: spriteScaleOf(zoom, grow), tag: spriteScaleOf(zoom, tagGrow) };
 }
 // 주소로 비교하는 값(?spriteGrow=0 · 0.5 · 1, ?zoomStep=0.25). 없거나 잘못된 값이면 위 상수.
@@ -167,7 +170,7 @@ export const signArtRectAt = (s, k = 1) => scaleRectAt(signArtRect(s), s.x, s.y 
 
 // 첫 화면 카메라가 보는 월드 범위. offset: 화면 px(+면 화면 속 물체가 왼쪽으로 옮겨짐). zoom: 카메라 배율(기본 = 이 화면 크기의 배율)
 // at: 카메라가 따라가는 캐릭터 자리(기본 = 시작 위치 SPAWN, 테스트에서 다른 자리도 확인)
-export function firstCamera({ W, H, offset = 0, zoom = campusView(W, H, viewOptions).zoom, at = SPAWN }) {
+export function firstCamera({ W, H, touch = false, offset = 0, zoom = campusView(W, H, { ...viewOptions, touch }).zoom, at = SPAWN }) {
   const w = W / zoom;
   const h = H / zoom;
   return {
@@ -202,10 +205,10 @@ export function sideHudRects({ W, H, touch, displayScale, collapsed = false, gue
  * 정문 쪽 물체의 오른쪽 끝 + 8px이 HUD 왼쪽 끝 안에 들어오도록 필요한 만큼만 옮깁니다. 안 가리면 0. 정수로 올림.
  */
 export function cameraOffsetX({ W, H, touch, displayScale = 1 }) {
-  const cam = firstCamera({ W, H });
+  const cam = firstCamera({ W, H, touch });
   const huds = sideHudRects({ W, H, touch, displayScale });
   let need = 0;
-  for (const t of gateThings(campusView(W, H, viewOptions)).map((r) => toScreen(r, cam))) {
+  for (const t of gateThings(campusView(W, H, { ...viewOptions, touch })).map((r) => toScreen(r, cam))) {
     for (const h of huds) {
       const verticalGap = Math.max(h.y - (t.y + t.h), t.y - (h.y + h.h));
       if (verticalGap >= CLEAR_GAP || t.x >= h.x + h.w + CLEAR_GAP) continue; // 세로로 떨어져 있거나 HUD 오른쪽(없음)
@@ -228,7 +231,7 @@ export function padLayout({ W, H, touch, displayScale = 1, offset = cameraOffset
   const fullCell = touchSize(56, displayScale);
   const cell = Math.ceil(fullCell / 2);
   const size = cell * 3;
-  const cam = firstCamera({ W, H, offset });
+  const cam = firstCamera({ W, H, touch, offset });
   const sign = signThings(textScaleOf(cam.zoom));
   const top = H - MARGIN - size - PAD_LIFT;
   const left = Math.min(Math.max(statusCenterX() - size / 2, MARGIN), W - MARGIN - size);

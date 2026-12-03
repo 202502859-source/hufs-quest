@@ -47,16 +47,18 @@ export function createHudOverlay(game, { closeKey, render, onShow, closeLetter =
   };
 
   // 게임 화면이 960x540보다 넓으면 가운데 960x540 영역에 맞춥니다.
+  // 12/3 모바일 확대: 휴대폰 게임 크기가 960x540보다 작을 수 있어(예: 1052×486) 그때는 게임 화면 안으로 줄여 맞춥니다(PC는 그대로).
   const place = () => {
     const rect = game.canvas.getBoundingClientRect();
     const scale = rect.width / game.scale.width;
-    const offsetX = (game.scale.width - BASE.width) / 2;
-    const offsetY = (game.scale.height - BASE.height) / 2;
+    const area = { width: Math.min(BASE.width, game.scale.width), height: Math.min(BASE.height, game.scale.height) };
+    const offsetX = (game.scale.width - area.width) / 2;
+    const offsetY = (game.scale.height - area.height) / 2;
     Object.assign(box.style, {
       left: `${rect.left + (offsetX + MARGIN) * scale}px`,
       top: `${rect.top + (offsetY + MARGIN) * scale}px`,
-      width: `${(BASE.width - MARGIN * 2) * scale}px`,
-      height: `${(BASE.height - MARGIN * 2) * scale}px`,
+      width: `${(area.width - MARGIN * 2) * scale}px`,
+      height: `${(area.height - MARGIN * 2) * scale}px`,
       fontSize: `${BASE_FONT * scale}px`,
     });
   };

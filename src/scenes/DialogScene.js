@@ -4,6 +4,8 @@ import { claimSearchRewardFor, searchRewardText } from "../searchReward.js";
 import { getLang, onLangChange, setLang, t } from "../state.js";
 import { COLOR, FONT, addButton, centerLayout, drawPanel } from "../ui/widgets.js";
 import { bindLink } from "../ui/openLink.js";
+import { searchBarBottom } from "../ui/searchBarLayout.js";
+import { isTouchDevice } from "../device.js";
 
 const BOX = { x: 24, y: 392, w: 912, h: 124 };
 const NAME_TAB = { x: 48, y: 348, h: 40 };
@@ -34,7 +36,12 @@ export class DialogScene extends Phaser.Scene {
   }
 
   create() {
-    centerLayout(this);
+    // 휴대폰(게임이 960x540보다 작을 때): 답변 창 제목 탭이 위쪽 검색창에 깔리지 않게 검색창 아래 8px부터(12/3 모바일 확대)
+    centerLayout(
+      this,
+      { x0: ANSWER_BOX.x, y0: ANSWER_TAB.y, x1: ANSWER_BOX.x + ANSWER_BOX.w + 4, y1: ANSWER_BOX.y + ANSWER_BOX.h + 4 },
+      { top: () => searchBarBottom({ touch: isTouchDevice(), displayScale: this.game.canvas.getBoundingClientRect().width / this.scale.width || 1 }) + 8 },
+    );
     this.isOpen = false;
     this.requestId = 0;
 

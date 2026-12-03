@@ -15,7 +15,7 @@ import { MAP_REPORT_REWARD_EXP, STAMP_RALLY_REWARD } from "../../shared/progress
 import { STAMP_RALLY_STOPS } from "../../shared/stampRally.js";
 import { STAMP_TOTAL, dailyState, nextStop, refreshDailyIfNewDay, retryRallyComplete } from "../dailyQuests.js";
 import { buildingInfo } from "../data/buildingInfo.js";
-import { DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, STATUS_PANEL, STATUS_STUDENT, canGoToLogin, SIDE_BUTTON, attendButtonRect, helpButtonRect, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
+import { MIN_HIT_CSS, DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, STATUS_PANEL, STATUS_STUDENT, canGoToLogin, SIDE_BUTTON, attendButtonRect, helpButtonRect, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
 import { PANEL, PIXEL_FONT, PIXEL_FONT_SMALL, TEXT } from "../ui/theme.js";
 import { padLayout, touchSize } from "../ui/firstScreen.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
@@ -366,7 +366,9 @@ export class HudScene extends Phaser.Scene {
       const tabW = Math.ceil(title.width) + 20;
       drawPanel(tab, right - tabW, y, tabW, tabH, { border: COLOR.line });
       this.children.bringToTop(title);
-      const tabZone = this.add.zone(right - tabW, y, tabW, tabH).setOrigin(0).setInteractive({ useHandCursor: true });
+      // 12/3 베타 피드백: 터치 기기는 누르는 칸을 아래로 넓혀 실제 화면 44px 이상(아래쪽엔 누르는 것이 없음, 보이는 탭은 그대로)
+      const tabHit = isTouchDevice() ? Math.max(tabH, Math.ceil(MIN_HIT_CSS / this.displayScale())) : tabH;
+      const tabZone = this.add.zone(right - tabW, y, tabW, tabHit).setOrigin(0).setInteractive({ useHandCursor: true });
       tabZone.on("pointerdown", () => this.toggleDailyPanel());
       this.dailyBody = null;
       return;
@@ -440,7 +442,9 @@ export class HudScene extends Phaser.Scene {
     if (rows.note) put(rows.note.x, rows.note.y, t("dailyGuestNote"), { size: DAILY_FONT.note, color: "#7f8ca6" });
 
     // 줄을 누르면 상세 창(스탬프 랠리 4곳 체크 목록 · 일일 퀴즈)
-    [rows.rallyZone, rows.quizZone].forEach((zoneRow) => {
+    // 12/3 베타 피드백: 두 줄은 같은 상세 창을 열므로, 터치 기기에서는 탭 아래 본문 전체를 한 칸으로(실제 화면 44px 이상)
+    const bodyZone = { y: tabH, h: h - tabH };
+    (isTouchDevice() ? [bodyZone] : [rows.rallyZone, rows.quizZone]).forEach((zoneRow) => {
       const zone = this.add.zone(x, y + zoneRow.y, w, zoneRow.h).setOrigin(0).setInteractive({ useHandCursor: true });
       zone.on("pointerdown", () => {
         this.blinkNextBooth();

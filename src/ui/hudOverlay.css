@@ -61,3 +61,8 @@ textarea.ho-input { resize: vertical; line-height: 1.4; }
 .ho-submit:focus-visible, .ho-report-open:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 .ho-form-msg { flex: 1 1 12em; margin: 0; font-size: 0.9em; line-height: 1.4; color: #ffb3b5; word-break: keep-all; }
 .ho-form-msg.ok { color: #8fe3a0; }
+/* 12/3 베타 피드백("모바일에서 버튼이 너무 작다"): 손가락이 주 입력인 기기는 창 안 버튼을 실제 화면 44px 이상으로(PC는 그대로) */
+@media (pointer: coarse) {
+  .ho-close, .ho-mapbtn, .ho-quest, .ho-office, .ho-submit, .ho-report-open { min-height: 44px; min-width: 44px; }
+  .ho-mapbtn { display: inline-flex; align-items: center; }
+}

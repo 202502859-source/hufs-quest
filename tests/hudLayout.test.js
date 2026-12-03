@@ -36,7 +36,8 @@ const mapAspect = WORLD_H / WORLD_W;
 const SCREENS = [
   { name: "PC 960×540", W: 960, H: 540, touch: false, displayScale: 1 },
   { name: "미리보기 700×657", W: 960, H: 540, touch: false, displayScale: 700 / 960 },
-  { name: "휴대폰 가로 844×390", W: 1169, H: 540, touch: true, displayScale: 844 / 1169 },
+  { name: "휴대폰 가로 844×390(12/3 게임 ×0.9)", W: 1052, H: 486, touch: true, displayScale: 844 / 1052 },
+  { name: "휴대폰 16:9 667×375(12/3 게임 ×0.9)", W: 864, H: 486, touch: true, displayScale: 667 / 864 },
 ];
 const CASES = [
   { guest: false, collapsed: false },
@@ -113,7 +114,7 @@ test("오른쪽 위: 미니맵 오른쪽 선 = 화면 폭 − MARGIN, 위쪽 = �
   }
   // 휴대폰은 검색창이 실제 화면 44px 이상이라 게임 좌표로 더 높음 → 미니맵도 그만큼 아래
   assert.ok(searchBarBottom(SCREENS[2]) > searchBarBottom(SCREENS[0]));
-  assert.equal(searchBarBottom(SCREENS[2]), SEARCH_BAR.top + SEARCH_BAR.minTouchPx / (844 / 1169));
+  assert.equal(searchBarBottom(SCREENS[2]), SEARCH_BAR.top + SEARCH_BAR.minTouchPx / (844 / 1052));
 });
 
 test("오른쪽 HUD가 질문창 · KO/EN 버튼 · 상태창과 안 겹침", () => {

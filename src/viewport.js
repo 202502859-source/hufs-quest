@@ -1,5 +1,6 @@
 import { isTouchDevice, onTouchDetected } from "./device.js";
 import { onLangChange, t } from "./state.js";
+import { TOUCH_GAME_SCALE } from "./ui/hudLayout.js";
 
 const BASE_WIDTH = 960;
 const BASE_HEIGHT = 540;
@@ -52,8 +53,13 @@ export function pcViewportSize(size, dpr = 1) {
 export function viewportSize(size = visibleSize()) {
   if (!isTouchDevice()) return pcViewportSize(size, window.devicePixelRatio);
   if (isPortrait()) return { width: BASE_WIDTH, height: BASE_HEIGHT };
+  return touchViewportSize(size);
+}
+
+// 터치 기기 가로(12/3 베타 피드백): 화면 비율에 맞춘 크기 × TOUCH_GAME_SCALE(0.9) → 화면에 약 1.11배로 그려짐(hudLayout.js).
+export function touchViewportSize(size) {
   const fit = fitAspect(Math.min(size.width / size.height, MAX_ASPECT));
-  return { width: Math.round(fit.width), height: Math.round(fit.height) };
+  return { width: Math.round(fit.width * TOUCH_GAME_SCALE), height: Math.round(fit.height * TOUCH_GAME_SCALE) };
 }
 
 // 안전 영역 네 값(css px). 아이폰 가로의 노치(왼쪽 · 오른쪽) · 홈 막대(아래), 인앱 브라우저가 웹 화면 위에 겹쳐 그리는 막대(위 · 아래).
