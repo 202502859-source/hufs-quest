@@ -2,7 +2,8 @@
  * Vercel 서버 함수: 상단 검색창의 AI 학사 안내원 (RAG + HyperCLOVA X)
  *
  * 흐름
- * 0. 질문 길이(200자)를 검사하고, 첫 AI 호출 전에 사용량 한도를 확인합니다(api/_lib/usageLimit.js).
+ * 0. 요청 형식(Content-Type: application/json, 아니면 415)과 질문 길이(200자)를 검사하고, 첫 AI 호출 전에 사용량 한도를 확인합니다(api/_lib/usageLimit.js).
+ *    화면(src/data/askApi.js)과 eval 스크립트(scripts/eval.mjs · eval-variants.mjs · eval-repeat.mjs)는 모두 application/json으로 보냅니다.
  * 1. 가벼운 모델(HCX-DASH-002)이 구어체 질문을 학사 용어 검색어로 정리하고, 필요하면 하위 질문으로 쪼갭니다.
  *    출력은 {"queries": [...]} JSON이고 api/_lib/decompose.js의 parseQueries로 읽습니다(최대 2개, 각 80자).
  *    주제가 하나면 1개("휴학은 최대 몇 년이야?" → ["휴학 최대 기간"]), 서로 다른 제도 · 일정을 함께 물을 때만 2개
@@ -360,8 +361,17 @@ function answerLanguage(question, uiLang) {
   return uiLang;
 }
 
+// 요청 본문이 JSON이라고 밝힌 요청인지(Content-Type의 ; 앞부분, 대소문자 무시). 예: "application/json; charset=utf-8"도 통과.
+export function isJsonRequest(req) {
+  const header = req?.headers?.["content-type"];
+  const value = Array.isArray(header) ? header[0] : header;
+  return typeof value === "string" && value.split(";")[0].trim().toLowerCase() === "application/json";
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
+  // 사용량 한도 · AI 호출 전에 거절합니다(한도를 세지 않음).
+  if (!isJsonRequest(req)) return res.status(415).json({ error: "content-type must be application/json" });
 
   let body;
   try {

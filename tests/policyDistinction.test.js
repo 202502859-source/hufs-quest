@@ -271,6 +271,7 @@ async function call(c) {
     await handler({
       method: "POST",
       headers: {
+        "content-type": "application/json",
         "x-forwarded-for": "203.0.113.98",
         "x-ask-eval-token": ENV.ASK_EVAL_TOKEN
       },

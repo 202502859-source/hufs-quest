@@ -52,7 +52,7 @@ test("ask.js: 번호 목록을 지우고, 자료 수를 넘는 인용은 지운 
   try {
     const { default: handler } = await import("../api/ask.js");
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-    await handler({ method: "POST", headers: { "x-forwarded-for": "203.0.113.95" }, body: { question: "조기졸업 조건 평점과 졸업에 필요한 평점은 각각 몇 이상이야?", lang: "ko" } }, res);
+    await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.95" }, body: { question: "조기졸업 조건 평점과 졸업에 필요한 평점은 각각 몇 이상이야?", lang: "ko" } }, res);
     assert.equal(res.body.mode, "ai");
     assert.equal(res.body.answer, "조기졸업은 평점 4.0 이상입니다. [1]\n졸업에는 평점 2.0 이상이 필요합니다. [2]");
     assert.deepEqual(res.body.sources.map((s) => s.refs), [[1], [2]]);
@@ -126,7 +126,7 @@ async function askWith(reply, finishReason, ip, lang = "ko") {
   try {
     const { default: handler } = await import("../api/ask.js");
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-    await handler({ method: "POST", headers: { "x-forwarded-for": ip }, body: {
+    await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip }, body: {
       question: lang === "en"
         ? "How do I apply for a leave of absence?"
         : "휴학 신청 방법 알려줘",
@@ -238,7 +238,7 @@ test("ask.js: AI가 근거 번호 없이 거절만 하면 mode none으로 바꾸
   try {
     const { default: handler } = await import("../api/ask.js");
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-    await handler({ method: "POST", headers: { "x-forwarded-for": "203.0.113.96" }, body: { question: "서울캠퍼스 셔틀버스 시간표 알려줘", lang: "ko" } }, res);
+    await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.96" }, body: { question: "서울캠퍼스 셔틀버스 시간표 알려줘", lang: "ko" } }, res);
     assert.equal(res.code, 200);
     assert.deepEqual(res.body, { mode: "none", answer: null, sources: [] });
     const log = JSON.parse(logs.at(-1));

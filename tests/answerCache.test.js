@@ -76,7 +76,7 @@ test("ask.js 캐시 적중/미적중/eval 통합", async () => {
   const logs = []; const origLog = console.log; console.log = (...a) => logs.push(a.join(" "));
   try {
     const { default: handler } = await import("../api/ask.js");
-    const call = async (question, headers = {}) => { const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } }; await handler({ method: "POST", headers: { "x-forwarded-for": "203.0.113.99", ...headers }, body: { question, lang: "ko" } }, res); return res; };
+    const call = async (question, headers = {}) => { const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } }; await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.99", ...headers }, body: { question, lang: "ko" } }, res); return res; };
     const r1 = await call("휴학은 최대 몇 년이야?"); assert.equal(r1.code, 200);
     assert.equal(r1.body.sources[0].collectedAt, "2026-11-25");
     assert.equal(calls.filter((c) => new URL(c.url).pathname === "/rest/v1/chunks").length, 1);

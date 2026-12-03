@@ -286,7 +286,7 @@ async function ask(question, { docs, answer, lang = "ko" }) {
       status(code) { this.code = code; return this; },
       json(body) { this.body = body; return this; },
     };
-    await handler({ method: "POST", headers: { "x-forwarded-for": "203.0.113.77" }, body: { question, lang } }, res);
+    await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.77" }, body: { question, lang } }, res);
     assert.equal(res.code, 200);
     return { body: res.body, calls };
   } finally {

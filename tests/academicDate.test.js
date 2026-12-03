@@ -132,7 +132,7 @@ test("ask.js: 근거에 없는 날짜 답변은 mode none, 로그 mode guard · 
     const { default: handler } = await import("../api/ask.js");
     const call = async (question, ip) => {
       const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-      await handler({ method: "POST", headers: { "x-forwarded-for": ip }, body: { question, lang: "ko" } }, res);
+      await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip }, body: { question, lang: "ko" } }, res);
       return res;
     };
 
