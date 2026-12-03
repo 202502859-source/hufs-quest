@@ -1,7 +1,7 @@
 # 🛠 HUFS Quest 운영 · 보안 · 이관 노트
 
 > 서비스를 **누가, 언제, 어떻게** 돌보는지 적는 문서입니다. 대회가 끝난 뒤 이어받을 사람도 이 문서만 보고 움직일 수 있게 씁니다.
-> 마지막 수정: 2026-12-03(8장: 지도 신고 · 답변 캐시 저장 방식, 12/31 삭제 순서) · 그 전: 2026-11-27(NCP · CLOVA 비용 운영: 키 · 월 예산 알림 · 크레딧 잔액 감시 · 검색창 하루 상한) · 근거: 11/18 사전교육 「배포 전 5분 점검」「크레딧 지키기」「이어받을 사람을 위해 남길 세 가지」, 네이버클라우드 팀 피드백
+> 마지막 수정: 2026-12-03(8장: 지도 신고 · 답변 캐시 저장 방식, 12/31 삭제 순서 · 3장: 테스트 질문 직접 호출에 Content-Type 필수) · 그 전: 2026-11-27(NCP · CLOVA 비용 운영: 키 · 월 예산 알림 · 크레딧 잔액 감시 · 검색창 하루 상한) · 근거: 11/18 사전교육 「배포 전 5분 점검」「크레딧 지키기」「이어받을 사람을 위해 남길 세 가지」, 네이버클라우드 팀 피드백
 > **키 값, 비밀번호, 개인 연락처, 학번은 이 문서에 적지 않습니다.** (저장소가 공개 상태)
 
 ---
@@ -80,6 +80,15 @@
 
 **Vercel 로그 보관 한도 및 캐시 수동 비우기 (11/23 추가):**
 - **Vercel Hobby 로그 1시간 보관:** 무료(Hobby) 플랜은 Runtime Logs가 최근 1시간까지만 조회되므로, 밤 5분 점검 시 최근 1시간 내 `/api/ask` 호출이 없으면 실서비스(`/api/ask`)에 테스트 질문 2건을 직접 호출해 실시간 로그(`rpc`, `mode`, `truncated`)를 확인합니다.
+  - **12/3부터 `Content-Type: application/json` 헤더가 꼭 필요합니다. 빠지면 `415`가 오고 로그에 검색 흐름이 남지 않습니다.** PowerShell은 `Invoke-RestMethod`에 `-ContentType "application/json"`(한글이 깨지지 않게 `; charset=utf-8`과 UTF-8 바이트 본문), curl은 `-H "Content-Type: application/json"`을 붙입니다.
+    ```powershell
+    $body = @{ question = "휴학은 최대 몇 년이야?"; lang = "ko" } | ConvertTo-Json
+    Invoke-RestMethod -Method Post -Uri "https://hufs-quest.vercel.app/api/ask" -ContentType "application/json; charset=utf-8" -Body ([Text.Encoding]::UTF8.GetBytes($body))
+    ```
+    ```bash
+    # Git Bash 등
+    curl -X POST "https://hufs-quest.vercel.app/api/ask" -H "Content-Type: application/json" -d '{"question":"휴학은 최대 몇 년이야?","lang":"ko"}'
+    ```
 - **답변 캐시 전체 비우기 (`006_answer_cache.sql` 적용 후):** Supabase SQL Editor에서 아래 한 줄을 실행하면 데이터 버전이 갱신되며 기존 캐시가 즉시 비워집니다.
   ```sql
   SELECT public.bump_answer_cache_version(to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
@@ -206,7 +215,7 @@
 
 | 날짜 | 변경 내용 | 작성 |
 | --- | --- | --- |
-| 2026-12-03 | 8장을 실제 저장 방식으로: 지도 신고(게임 안 창, 계정과 함께 `map_reports`), 옛 행사 제보 표, 답변 캐시(24시간), 로그인 안내 5줄. 「12/31 삭제 순서」(Auth 사용자 삭제 → 따로 비울 표 → 확인 → Vercel 로그 보존 기간) 추가 | 이종헌(Claude 작성) |
+| 2026-12-03 | 8장을 실제 저장 방식으로: 지도 신고(게임 안 창, 계정과 함께 `map_reports`), 옛 행사 제보 표, 답변 캐시(24시간), 로그인 안내 5줄. 「12/31 삭제 순서」(Auth 사용자 삭제 → 따로 비울 표 → 확인 → Vercel 로그 보존 기간) 추가. 3장 밤 점검 테스트 질문 직접 호출에 `Content-Type: application/json` 필수(빠지면 415)와 PowerShell · curl 예시 | 이종헌(Claude 작성) |
 | 2026-11-20 | 3장 점검표에 검색 흐름 로그(`rpc` · `subQueries` · `rewriteFormat` · `unsupportedNumbers`) 추가 | 이종헌 |
 | 2026-11-20 | 7장 학교 협의 기록: 11/19 진로취업지원센터 답신(공개 정보 활용 가능, 개인정보 제외·시스템 부담 유의)과 그에 따른 운영 규칙 | 이종헌 |
 | 2026-11-25 | 실제 발송 메일 기준으로 11/19 학교 협의 기록 정정. Open API 신규 문의 발송 및 회신 대기 기록 추가 | 신중혁 |
