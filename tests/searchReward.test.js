@@ -117,7 +117,7 @@ test("서버: 근거 있는 답 영수증이면 +20, 하루 3번 · 60까지, 4�
   assert.deepEqual(results.map((r) => r.progress.daily.searchCount), [1, 2, 3, 3]);
   assert.equal(results[3].progress.daily.searchGoal, 3);
   assert.deepEqual([s.supabase.profiles.get(USER).total_exp, s.supabase.profiles.get(USER).points], [60, 0]);
-  assert.equal(results[2].leveledUp, true, "누적 60 → Lv.2");
+  assert.deepEqual(results.map((r) => r.leveledUp), [false, true, false, false], "누적 40에서 Lv.2(12/3: 40 + 20(n − 1))");
   const rows = s.supabase.rewardLog.filter((r) => r.source === "search");
   assert.equal(rows.length, 3);
   assert.ok(rows.every((r) => /^2026-12-02:[0-9a-f]{64}$/.test(r.ref_id) && r.exp === 20), "ref_id는 날짜:질문 해시(질문 내용 없음)");
@@ -242,7 +242,7 @@ test("화면: 같은 질문 0 · 4번째 0, 표시 문구 '+20 EXP · 오늘 검
   const fourth = await ask("넷");
   assert.deepEqual([fourth.result, fourth.exp, fourth.count], ["cap", 0, 3]);
   assert.equal(t(searchRewardText(fourth).key, searchRewardText(fourth).vars), "오늘 검색 경험치는 다 받았어요 (3/3번)");
-  assert.equal(session.exp, 10, "누적 60 → Lv.2 10/70");
+  assert.equal(session.exp, 20, "누적 60 → Lv.2 20/60");
   assert.equal(searchRewardText(null), null);
 
   const before = { exp: session.exp, count: session.daily.searchCount };

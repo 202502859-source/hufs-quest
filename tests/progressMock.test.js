@@ -24,7 +24,7 @@ test("새 계정은 Lv.1 · 경험치 0, 응답 모양이 문서와 같다", () 
   assert.deepEqual(progress, {
     level: 1,
     exp: 0,
-    expMax: 50, // 레벨 n → n+1에 50 + 20(n − 1)
+    expMax: 40, // 레벨 n → n+1에 40 + 20(n − 1)
     points: 0,
     completedQuests: [],
     quiz: { rewarded: [], answered: [], todayExp: 0, dailyCap: 120 },
@@ -109,7 +109,7 @@ test("하루 정답 5개(120)를 넘기면 cap, 한국 시간 날짜가 바뀌�
   assert.deepEqual(capped.gained, { exp: 0, points: 0 });
   assert.equal(capped.progress.quiz.todayExp, 120);
   assert.equal(capped.progress.daily.quizCorrect, 5);
-  assert.deepEqual([capped.progress.level, capped.progress.exp], [3, 0]); // 누적 120 = Lv.3 0/90
+  assert.deepEqual([capped.progress.level, capped.progress.exp], [3, 20]); // 누적 120 = Lv.3 20/80
 
   setTime("2026-11-19T14:59:59Z"); // 한국 시간 23:59:59 — 아직 같은 날
   assert.equal(server.answerQuiz({ questionId: sixth.id, choice: right(sixth) }).result, "cap");
@@ -120,7 +120,7 @@ test("하루 정답 5개(120)를 넘기면 cap, 한국 시간 날짜가 바뀌�
   assert.deepEqual([nextDay.gained.exp, nextDay.streak.count], [10, 1], "날짜가 바뀌면 연속 정답도 1부터");
   assert.equal(nextDay.progress.quiz.todayExp, 10);
   assert.equal(nextDay.progress.daily.quizCorrect, 1, "날짜가 바뀌면 일일 퀴즈 정답 수도 새로 셈");
-  assert.deepEqual([nextDay.progress.level, nextDay.progress.exp], [3, 10]); // 누적 130
+  assert.deepEqual([nextDay.progress.level, nextDay.progress.exp], [3, 30]); // 누적 130 → Lv.3 30/80
 });
 
 test("출석은 하루 한 번 ok(경험치 10 + 연속 보너스), 두 번째는 already, 다음 날 2일째 +5", () => {
@@ -177,13 +177,13 @@ test("부스(하루 2문제): 둘 다 정답이면 스탬프 +20, 하나라도 �
   const wrong = server.answerBooth({ buildingId: "main", choiceIds: boothWrong("main", day) });
   assert.deepEqual([wrong.result, wrong.returned, wrong.gained.exp, wrong.results], ["wrong", null, 0, [true, false]]);
   assert.deepEqual([wrong.progress.daily.stamps, wrong.progress.daily.locked, wrong.progress.daily.boothTries], [["library", "union"], ["main"], { main: 1 }]);
-  assert.equal(wrong.progress.exp, 40, "받은 경험치는 깎지 않음");
+  assert.deepEqual([wrong.progress.level, wrong.progress.exp], [2, 0], "받은 경험치는 깎지 않음(누적 40 → Lv.2 0/60)");
 
   assert.equal(ok("main").result, "locked");
   assert.deepEqual(server.viewSign({ buildingId: "main" }).result, "unlocked");
   assert.equal(server.viewSign({ buildingId: "main" }).result, "ok");
   assert.deepEqual([ok("main").gained.exp, ok("union").result], [20, "already"], "본관은 처음이라 20, 학생회관은 계속 들고 있어 already");
-  assert.equal(server.getProgress().progress.exp, 10, "누적 60 → Lv.2 10/70");
+  assert.equal(server.getProgress().progress.exp, 20, "누적 60 → Lv.2 20/60");
   assert.throws(() => server.answerBooth({ buildingId: "library", choiceIds: ["o0", "o9"] }), (e) => e.status === 400);
   assert.throws(() => server.viewSign({ buildingId: "cyber" }), (e) => e.status === 400);
   // 옛 화면의 보기 1개짜리 요청(choiceId · choiceIndex)은 스탬프를 건드리지 않고 409
@@ -196,28 +196,28 @@ test("부스(하루 2문제): 둘 다 정답이면 스탬프 +20, 하나라도 �
   assert.equal(server.answerBooth({ buildingId: "humanities", choiceIds: boothRight("humanities", day) }).result, "ok");
 });
 
-test("레벨 계산: 레벨 n → n+1에 50 + 20(n − 1), 도달하면 레벨업 · 이월", () => {
-  assert.deepEqual(levelFromTotalExp(0), { level: 1, exp: 0, expMax: 50 });
-  assert.deepEqual(levelFromTotalExp(49), { level: 1, exp: 49, expMax: 50 });
-  assert.deepEqual(levelFromTotalExp(50), { level: 2, exp: 0, expMax: 70 });
-  assert.deepEqual(levelFromTotalExp(250), { level: 4, exp: 40, expMax: 110 }); // Lv.4 시작 누적 210
+test("레벨 계산: 레벨 n → n+1에 40 + 20(n − 1), 도달하면 레벨업 · 이월", () => {
+  assert.deepEqual(levelFromTotalExp(0), { level: 1, exp: 0, expMax: 40 });
+  assert.deepEqual(levelFromTotalExp(39), { level: 1, exp: 39, expMax: 40 });
+  assert.deepEqual(levelFromTotalExp(40), { level: 2, exp: 0, expMax: 60 });
+  assert.deepEqual(levelFromTotalExp(250), { level: 4, exp: 70, expMax: 100 }); // Lv.4 시작 누적 180
 
-  // 이틀에 걸쳐 연속 정답 10문제(하루 120씩, 누적 240): 누적 60에서 Lv.2, 120에서 Lv.3, 210에서 Lv.4
+  // 이틀에 걸쳐 연속 정답 10문제(하루 120씩, 누적 240): 누적 60에서 Lv.2, 120에서 Lv.3, 180에서 Lv.4
   const { server, setTime } = setup();
   const results = QUIZ.slice(0, 10).map((q, i) => {
     if (i === 5) setTime("2026-11-20T01:00:00Z");
     return server.answerQuiz({ questionId: q.id, choice: right(q) });
   });
   assert.deepEqual(results.map((r) => r.gained.exp), [10, 20, 30, 30, 30, 10, 20, 30, 30, 30]);
-  assert.deepEqual(results.map((r) => r.leveledUp), [false, false, true, false, true, false, false, false, true, false]);
-  assert.deepEqual([results[9].progress.level, results[9].progress.exp], [4, 30]);
+  assert.deepEqual(results.map((r) => r.leveledUp), [false, false, true, false, true, false, false, true, false, false]);
+  assert.deepEqual([results[9].progress.level, results[9].progress.exp], [4, 60]);
 });
 
 test("?mock=cap 계정: 오늘 이미 정답 5개(120)를 받아 새 문제를 맞혀도 cap", () => {
   const { server } = setup("cap");
   const { progress } = server.getProgress();
   assert.deepEqual([progress.quiz.todayExp, progress.daily.quizCorrect, progress.daily.quizStreak], [120, 5, 5]);
-  assert.deepEqual([progress.level, progress.exp], [3, 0]); // 누적 120
+  assert.deepEqual([progress.level, progress.exp], [3, 20]); // 누적 120 → Lv.3 20/80
   const fresh = QUIZ[12];
   assert.equal(server.answerQuiz({ questionId: fresh.id, choice: right(fresh) }).result, "cap");
 });
@@ -225,7 +225,7 @@ test("?mock=cap 계정: 오늘 이미 정답 5개(120)를 받아 새 문제를 �
 test("?mock=daily · rally3 · quiz9 · streak 계정: 숫자가 서로 맞음", () => {
   const daily = setup("daily").server.getProgress().progress;
   assert.deepEqual([daily.daily.stamps, daily.daily.quizCorrect, daily.daily.quizStreak, daily.quiz.todayExp], [["library", "union"], 3, 3, 60]);
-  assert.deepEqual([daily.level, daily.exp], [2, 50], "스탬프 40 + 퀴즈 60 = 누적 100");
+  assert.deepEqual([daily.level, daily.exp], [3, 0], "스탬프 40 + 퀴즈 60 = 누적 100 → Lv.3 0/80");
   assert.deepEqual(setup("rally3").server.getProgress().progress.daily.stamps, STAMP_RALLY_IDS.slice(0, 3));
   const quiz9 = setup("quiz9").server.getProgress().progress;
   assert.deepEqual([quiz9.daily.quizCorrect, quiz9.quiz.todayExp], [4, 90]);
@@ -240,8 +240,8 @@ test("?mock=already 계정: 퀴즈·퀘스트·출석 모두 already, 숫자가 
   const { progress } = server.getProgress();
   assert.equal(progress.quiz.rewarded.length, QUIZ.length);
   assert.equal(progress.quiz.todayExp, 0);
-  // 100문제 1000 + 퀘스트 2개 20 + 출석 10 = 1030 → Lv.9(시작 누적 960) 70/210
-  assert.deepEqual([progress.level, progress.exp, progress.expMax], [9, 70, 210]);
+  // 100문제 1000 + 퀘스트 2개 20 + 출석 10 = 1030 → Lv.9(시작 누적 880) 150/200
+  assert.deepEqual([progress.level, progress.exp, progress.expMax], [9, 150, 200]);
   assert.equal(progress.points, 0);
   const q = QUIZ[0];
   assert.equal(server.answerQuiz({ questionId: q.id, choice: right(q) }).result, "already");
