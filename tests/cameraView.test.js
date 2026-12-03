@@ -131,20 +131,21 @@ test("CampusScene: 배율 3 고정 대신 지금 배율(applyView), 창 크기�
 // 이름표 크기는 글자 수 어림(estimateLabelSize, 실제보다 조금 큼), 팻말 칸은 넉넉한 어림(signArtRect, 실제 그림보다 큼)입니다.
 // 실제 화면(헤드리스 Edge)에서 잰 사각형도 같은 결과였습니다(PR 본문).
 const OVERLAP_SCREENS = [
-  { name: "휴대폰 가로 844×390", W: Math.round(540 * (844 / 390)), H: 540, touch: true, displayScale: 844 / Math.round(540 * (844 / 390)) },
-  { name: "휴대폰 가로 748×300(21:9로 잘림)", W: Math.round(540 * (21 / 9)), H: 540, touch: true, displayScale: 300 / 540 },
+  // 12/3 베타 피드백: 터치 기기 게임 크기 = 화면 비율 맞춤 × 0.9(viewport.js touchViewportSize)
+  { name: "휴대폰 가로 844×390", W: 1052, H: 486, touch: true, displayScale: 844 / 1052 },
+  { name: "휴대폰 가로 748×300(21:9로 잘림)", W: 1134, H: 486, touch: true, displayScale: 300 / 486 },
   { name: "PC 반쪽 창 720×770(200%)", W: 960, H: 720, touch: false, displayScale: 0.75 },
   { name: "PC 1366×768(100%)", W: 1366, H: 768, touch: false, displayScale: 1 },
 ];
 const LANGS = ["ko", "en"];
 const onScreen = (r, sc) => r.x + r.w > 0 && r.y + r.h > 0 && r.x < sc.W && r.y < sc.H;
-const camOf = (sc, at = SPAWN) => firstCamera({ W: sc.W, H: sc.H, offset: cameraOffsetX(sc), at });
+const camOf = (sc, at = SPAWN) => firstCamera({ W: sc.W, H: sc.H, touch: sc.touch, offset: cameraOffsetX(sc), at });
 
 test("첫 화면 겹침: '정문' 이름표가 사이버관 팻말에 안 가리고, '사이버관' · '정문 안내실' 이름표 · 정문 그림과 화면에서 4px 이상 떨어짐(한/영)", () => {
   assert.ok(TAG_GAP_PX >= 4, "이름표 여유는 4px 이상");
   const plazaSpace = OPEN_SPACES.find((s) => s.id === "gate");
   for (const sc of OVERLAP_SCREENS) {
-    const view = campusView(sc.W, sc.H);
+    const view = campusView(sc.W, sc.H, { touch: sc.touch });
     const cam = camOf(sc);
     const S = (r) => toScreen(r, cam);
     for (const lang of LANGS) {
@@ -186,7 +187,7 @@ test("휴대폰 방향키: 방향키 자리에 걸치는 이름표는 숨겨, �
     { name: "도서관 부스 앞", at: { x: library.x, y: library.y + 24 } },
   ];
   for (const sc of OVERLAP_SCREENS) {
-    const view = campusView(sc.W, sc.H);
+    const view = campusView(sc.W, sc.H, { touch: sc.touch });
     const pad = padLayout(sc)?.pad ?? null;
     assert.equal(Boolean(pad), sc.touch, `${sc.name}: 방향키는 터치 화면에만`);
     for (const lang of LANGS) {
@@ -312,8 +313,8 @@ test("정문 이름표 기본 자리: 정문 아래 진입로 가운데(정문 �
 test("정문 이름표 겹침(모든 화면 · 한/영): 기본 자리(정문 아래 진입로) 그대로, 정문 기둥 · 현수막 · 긴 의자 그림 · 가로등 · 시작 캐릭터와 화면에서 4px 이상", () => {
   const space = OPEN_SPACES.find((s) => s.id === "gate");
   for (const sc of [...PC_FULL.map((s) => ({ ...s, touch: false, displayScale: 1 })), ...OVERLAP_SCREENS]) {
-    const view = campusView(sc.W, sc.H);
-    const cam = firstCamera({ W: sc.W, H: sc.H, offset: sc.touch === undefined ? 0 : cameraOffsetX(sc) });
+    const view = campusView(sc.W, sc.H, { touch: sc.touch });
+    const cam = firstCamera({ W: sc.W, H: sc.H, touch: sc.touch, offset: sc.touch === undefined ? 0 : cameraOffsetX(sc) });
     const S = (r) => toScreen(r, cam);
     for (const lang of LANGS) {
       const who = `${sc.name} ${lang}`;
@@ -359,7 +360,7 @@ test("사이버관 이름표(모든 화면 · 한/영): 바닥이 벽 위 끝에
   assert.deepEqual([...ROOF_EDGE_TAGS], ["cyber"]);
   const b = WORLD.buildings.find((q) => q.id === "cyber");
   for (const sc of [...PC_FULL, ...OVERLAP_SCREENS]) {
-    const view = campusView(sc.W, sc.H);
+    const view = campusView(sc.W, sc.H, { touch: sc.touch });
     for (const lang of LANGS) {
       const who = `${sc.name} ${lang}`;
       const t = nameTagRects(view, lang).find((q) => q.id === "cyber");

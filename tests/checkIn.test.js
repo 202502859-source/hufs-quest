@@ -160,9 +160,9 @@ test("문구(한/영)와 숫자: 칸 글자는 상수 값을 넣어 만듦(문�
 // ── 버튼 자리 ──
 const SCREENS = [
   { name: "PC 960×540", W: 960, H: 540, touch: false, displayScale: 1 },
-  { name: "휴대폰 가로 844×390", W: 1169, H: 540, touch: true, displayScale: 844 / 1169 },
-  { name: "휴대폰 가로 740×342", W: 1168, H: 540, touch: true, displayScale: 740 / 1168 },
-  { name: "휴대폰 가로 667×375", W: 960, H: 540, touch: true, displayScale: 667 / 960 },
+  { name: "휴대폰 가로 844×390(12/3 게임 ×0.9)", W: 1052, H: 486, touch: true, displayScale: 844 / 1052 },
+  { name: "휴대폰 가로 740×342(12/3 게임 ×0.9)", W: 1051, H: 486, touch: true, displayScale: 740 / 1051 },
+  { name: "휴대폰 가로 667×375(12/3 게임 ×0.9)", W: 864, H: 486, touch: true, displayScale: 667 / 864 },
 ];
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const textWidth = (text, size) => [...text].reduce((sum, ch) => sum + (/[가-힣]/.test(ch) ? size : size * 0.65), 0);
@@ -192,8 +192,8 @@ test("버튼이 상태창 · 검색창 · 방향키 · 첫 화면 팻말과 겹�
     assert.ok(both.x + both.w < SEARCH_BAR.left, `${sc.name}: 검색창 왼쪽`);
     assert.ok(both.y + both.h < sc.H / 2, `${sc.name}: 화면 위쪽 절반 안(아래 끝 ${both.y + both.h})`);
     // 첫 화면의 사이버관 "시설 안내문" 팻말(그림)을 가리지 않음
-    const cam = firstCamera({ W: sc.W, H: sc.H, offset: cameraOffsetX(sc) });
-    const sign = toScreen(signThings(campusView(sc.W, sc.H).k).art, cam); // 팻말은 그 화면의 글자 보정 비율로 키운 크기(12/3)
+    const cam = firstCamera({ W: sc.W, H: sc.H, touch: sc.touch, offset: cameraOffsetX(sc) });
+    const sign = toScreen(signThings(campusView(sc.W, sc.H, { touch: sc.touch }).k).art, cam); // 팻말은 그 화면의 글자 보정 비율로 키운 크기(12/3)
     assert.ok(!overlap(both, sign), `${sc.name}: 첫 화면 팻말 (${Math.round(sign.x)},${Math.round(sign.y)} ${Math.round(sign.w)}×${Math.round(sign.h)})과 안 겹침`);
     if (!sc.touch) continue;
     // 휴대폰: 실제 화면(css px)에서 가로 · 세로 44px 이상, 방향키(그림 · 누르는 범위)와 안 겹침

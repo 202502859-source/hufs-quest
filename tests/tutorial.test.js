@@ -162,8 +162,8 @@ test("본 기록(localStorage): 처음 한 번만. 게스트로 본 사람은 �
 // ── 밝게 하는 자리 ──
 const SCREENS = [
   { name: "PC 960×540", W: 960, H: 540, touch: false, displayScale: 1 },
-  { name: "휴대폰 가로 844×390", W: 1169, H: 540, touch: true, displayScale: 844 / 1169 },
-  { name: "휴대폰 가로 740×342", W: 1168, H: 540, touch: true, displayScale: 740 / 1168 },
+  { name: "휴대폰 가로 844×390(12/3 게임 ×0.9)", W: 1052, H: 486, touch: true, displayScale: 844 / 1052 },
+  { name: "휴대폰 가로 740×342(12/3 게임 ×0.9)", W: 1051, H: 486, touch: true, displayScale: 740 / 1051 },
 ];
 const contexts = () =>
   SCREENS.flatMap((sc) =>

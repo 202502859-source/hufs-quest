@@ -131,6 +131,11 @@
       .login-box.tight .login-step { margin-top: 0.25em; gap: 0.28em; }
       .login-box.tight .login-label { margin: 0 0 -0.1em; font-size: 0.86em; }
       .login-box.tight .login-row input, .login-box.tight .login-row select, .login-box.tight .login-actions button { min-height: 2.35em; }
+      /* 12/3 베타 피드백: 손가락이 주 입력인 기기는 로그인 · 마감 공지 창의 입력칸 · 버튼을 실제 화면 44px 이상으로(PC는 그대로) */
+      @media (pointer: coarse) {
+        .login-box input:not([type="checkbox"]), .login-box select, .login-box button, .login-box.tight .login-close, .login-box.tight .login-row input, .login-box.tight .login-row select, .login-box.tight .login-actions button { min-height: 44px; }
+        .dl-close, .dl-filter-btn { min-height: 44px; }
+      }
       .login-box.tight .login-error { min-height: 0; }
       .login-box.tight .login-privacy { padding: 0.2em 0.55em 0.3em; font-size: 0.75em; line-height: 1.25; }
       .login-box.tight .login-privacy h3 { margin-bottom: 0.1em; }

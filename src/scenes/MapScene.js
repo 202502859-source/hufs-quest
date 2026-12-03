@@ -23,7 +23,7 @@ export class MapScene extends Phaser.Scene {
   }
 
   create() {
-    centerLayout(this);
+    centerLayout(this, { x0: 24, y0: 16, x1: 24 + 912 + 4, y1: 16 + 508 + 4 });
     // 뒤쪽 버튼이 눌리지 않게 화면 전체를 막습니다.
     addShade(this, 0.7);
     const panel = this.add.graphics();

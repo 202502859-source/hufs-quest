@@ -73,7 +73,12 @@ export function tutorialDialogRect({ W, H }, target = null) {
   const bottom = { x: margin, y: H - margin - h, w: W - margin * 2, h };
   const withTab = (r) => ({ x: r.x, y: r.y - tabH, w: r.w, h: r.h + tabH });
   if (!target || !overlaps(withTab(bottom), target, gap)) return { ...bottom, top: false };
-  return { x: margin, y: topY, w: W - margin * 2, h, top: true };
+  const top = { x: margin, y: topY, w: W - margin * 2, h };
+  if (!overlaps(withTab(top), target, gap)) return { ...top, top: true };
+  // 12/3 모바일 확대(게임 높이 486): 위 · 아래 자리 모두 가리면(오른쪽 위 미니맵처럼 세로로 긴 자리) 아래 자리에서 폭만 줄여 옆으로 비킵니다.
+  if (target.x + target.w / 2 >= W / 2) return { ...bottom, w: Math.max(0, target.x - gap - margin), top: false };
+  const x = target.x + target.w + gap;
+  return { ...bottom, x, w: Math.max(0, W - margin - x), top: false };
 }
 
 // 어둡게 덮는 네 조각(밝게 하는 자리만 비움). hole이 없으면 화면 전체 한 조각.

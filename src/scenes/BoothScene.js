@@ -44,7 +44,7 @@ export class BoothScene extends Phaser.Scene {
     this.openId = (this.openId ?? 0) + 1;
     const lang = getLang();
     this.stop = STAMP_RALLY_STOPS.find((s) => s.buildingId === buildingId);
-    centerLayout(this);
+    centerLayout(this, { x0: PANEL.x, y0: TAB.y, x1: PANEL.x + PANEL.w + 4, y1: PANEL.y + PANEL.h + 4 });
     addShade(this, 0.55);
 
     const panel = this.add.graphics();

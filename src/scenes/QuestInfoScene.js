@@ -20,7 +20,7 @@ export class QuestInfoScene extends Phaser.Scene {
     // 잠긴 퀘스트와 끝낸 퀘스트는 길 안내를 켜지 않습니다.
     if (!locked && !done && quest.destination) trackQuest(id);
 
-    centerLayout(this);
+    centerLayout(this, { x0: BOX.x, y0: BOX.y, x1: BOX.x + BOX.w + 4, y1: BOX.y + BOX.h + 4 });
     addShade(this, 0.6);
     const g = this.add.graphics();
     drawPanel(g, BOX.x, BOX.y, BOX.w, BOX.h);

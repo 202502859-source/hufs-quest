@@ -33,3 +33,8 @@
 .title-screen :focus-visible { outline: 2px solid #9fd0ff; outline-offset: 2px; }
 /* 배경 사진 출처: 오른쪽 아래 구석, 화면에서 가장 작은 글씨 */
 .title-credit { position: absolute; right: calc(var(--u) * 22); bottom: calc(var(--u) * 14); margin: 0; font-size: max(10px, calc(var(--u) * 11)); line-height: 1; color: rgba(169, 182, 207, 0.8); white-space: nowrap; }
+/* 12/3 베타 피드백("모바일에서 버튼이 너무 작다"): 손가락이 주 입력인 기기는 타이틀 버튼을 실제 화면 44px 이상으로(PC는 그대로) */
+@media (pointer: coarse) {
+  .title-btn { height: max(44px, calc(var(--u) * 52)); }
+  .title-lang button { height: max(44px, calc(var(--u) * 26.5)); }
+}
