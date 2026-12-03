@@ -3,6 +3,7 @@ import { askQuestion } from "../data/askApi.js";
 import { claimSearchRewardFor, searchRewardText } from "../searchReward.js";
 import { getLang, onLangChange, setLang, t } from "../state.js";
 import { COLOR, FONT, addButton, centerLayout, drawPanel } from "../ui/widgets.js";
+import { bindLink } from "../ui/openLink.js";
 
 const BOX = { x: 24, y: 392, w: 912, h: 124 };
 const NAME_TAB = { x: 48, y: 348, h: 40 };
@@ -337,6 +338,8 @@ export class DialogScene extends Phaser.Scene {
     if (this.sourceObjects) {
       this.sourceObjects.forEach((object) => {
         object.setVisible(isLastPage);
+        // 출처 쪽이 새로 보인 직후(300ms)에는 링크 누름을 받지 않습니다.
+        if (isLastPage) object.linkPress?.arm();
       });
     }
   }
@@ -440,7 +443,7 @@ export class DialogScene extends Phaser.Scene {
     // 11/24: 이중전공 질문으로 이중전공 퀘스트를 완료하던 기능은 퀘스트 삭제와 함께 뺐습니다.
   }
 
-  // 출처를 누르면 학교 홈페이지 원문을 새 탭으로 엽니다.
+  // 출처를 누르면 학교 홈페이지 원문을 엽니다(여는 방법은 src/ui/openLink.js).
   addSourceLink(source, index, y) {
     const title = source.title.length > MAX_TITLE ? `${source.title.slice(0, MAX_TITLE)}…` : source.title;
     const collected = formatCollectedAt(source.collectedAt, getLang());
@@ -454,7 +457,8 @@ export class DialogScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     link.on("pointerover", () => link.setColor("#ffffff"));
     link.on("pointerout", () => link.setColor("#9fd0ff"));
-        link.on("pointerup", () => window.open(source.url, "_blank", "noopener,noreferrer"));
+    // 링크 위에서 누르고 같은 링크 위에서 떼야 열립니다(뗌만으로 열리던 문제, 12/3). 쪽을 넘겨 다시 보일 때는 showAnswerPage가 arm을 부릅니다.
+    link.linkPress = bindLink(link, source.url);
     this.answerObjects.push(link);
     return link;
   }
