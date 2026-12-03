@@ -390,4 +390,16 @@ export const DEADLINES = [
     url: "https://www.hufs.ac.kr/bbs/hufs/2181/274978/artclView.do",
     checked: { on: "2026-12-01", by: "임현규" },
   },
+  {
+    id: "notice-275398",
+    title: {
+      ko: "[공통][교외]2027년 협성문화재단 장학생 선발 공고(~1/4)",
+      en: "[Common][Off-Campus] 2027 Hyupsung Cultural Foundation Scholarship Selection (~1/4)",
+    },
+    dept: { ko: "장학팀", en: "Scholarship Team" },
+    category: "scholarship",
+    deadline: "2027-01-04T23:59:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2182/275398/artclView.do",
+    checked: { on: "2026-12-03", by: "임현규" },
+  },
 ];
