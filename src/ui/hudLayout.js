@@ -26,7 +26,7 @@ export const HUD_BUTTON = { size: 64, inset: 16, insetWithKey: 30, gap: 12, keys
 // STATUS_PANEL_BEFORE는 11/27 처음 값(검색창 SEARCH_BAR_BEFORE와 짝) — 줄인 폭 합계(248 → 178 = 70)를 테스트가 검색창과 맞춰 봅니다.
 export const STATUS_PANEL_BEFORE = { w: 248, student: 84, guest: 58 };
 export const STATUS_PANEL = { w: 178, student: 58, guest: 58, shadow: 4 };
-// 재학생 상태창 안쪽 자리(HudScene.renderStatus와 같은 값): 윗줄 Lv 글자 · 오른쪽 로그아웃 버튼, 아랫줄 경험치 막대(안에 "EXP 40/50")
+// 재학생 상태창 안쪽 자리(HudScene.renderStatus와 같은 값): 윗줄 Lv 글자 · 오른쪽 로그아웃 버튼, 아랫줄 경험치 막대(안에 "EXP 10/40")
 export const STATUS_STUDENT = {
   level: { x: MARGIN + 14, y: MARGIN + 8, size: 18 },
   logout: { w: 64, h: 22, x: MARGIN + STATUS_PANEL.w - 12 - 64, y: MARGIN + 7, font: 11 },
