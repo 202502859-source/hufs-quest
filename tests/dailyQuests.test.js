@@ -166,7 +166,7 @@ test("재학생: 부스 답(보기 id)은 서버로, 스탬프마다 +20, 4번�
   assert.deepEqual([last.result, last.count, last.completedNow, last.gained, last.stampExp], ["ok", 4, true, { exp: 80, points: 0 }, 20]);
   assert.equal(env.calls.filter((c) => c === "completeQuest").length, 1);
   assert.deepEqual([session.daily.rallyDone, session.points], [true, 0]);
-  assert.deepEqual([session.level, session.exp], [3, 40], "스탬프 80 + 완주 80 = 누적 160 → Lv.3 40/90");
+  assert.deepEqual([session.level, session.exp], [3, 60], "스탬프 80 + 완주 80 = 누적 160 → Lv.3 60/80");
   const again = await submitBoothAnswer("humanities", right("humanities"), opts);
   assert.deepEqual([again.result, again.completedNow], ["already", false]);
   assert.equal(env.calls.filter((c) => c === "completeQuest").length, 1, "이미 완주했으면 다시 요청하지 않음");
@@ -194,7 +194,7 @@ test("재학생 오답(12/2 23시: 반납 없음): 받은 스탬프는 그대로
   assert.deepEqual([main.result, main.stampExp], ["ok", 20]);
   const again = await submitBoothAnswer("library", right("library"), opts);
   assert.deepEqual([again.result, again.stampExp, session.daily.stamps], ["already", 0, ["library", "main"]], "도서관 스탬프는 계속 들고 있음");
-  assert.equal(session.exp, 40);
+  assert.deepEqual([session.level, session.exp], [2, 0], "누적 40 → Lv.2 0/60");
 });
 
 test("재학생 퀴즈: 연속 정답 결과(exp · streak · bonus)는 서버 응답 그대로, 보너스 요청(dailyQuiz)은 보내지 않음", async () => {

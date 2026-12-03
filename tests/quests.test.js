@@ -7,7 +7,7 @@ import { DAILY_QUESTS, DAILY_QUIZ_GOAL, REWARD_QUESTS, isDailyQuestRecord } from
 const progress = (completedQuests, daily) => ({
   level: 1,
   exp: 0,
-  expMax: 50,
+  expMax: 40,
   points: 0,
   completedQuests,
   quiz: { rewarded: [], answered: [], todayExp: 0, dailyCap: 120 },

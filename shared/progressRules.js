@@ -4,12 +4,12 @@
 // 2026-12-02 경험치 개편(PM 결정: 이종헌): 숫자는 전부 이 파일의 상수로 두고 화면 · 서버 · 가짜 진행 저장 · 안내 문구가 같이 씁니다.
 //   DB 함수(supabase/013_exp_rework.sql)는 숫자를 갖고 있지 않고, 서버가 이 상수를 인자로 넘깁니다.
 
-// 레벨 n에서 다음 레벨까지 필요한 경험치 = 50 + 20 × (n − 1) (Lv.1 50, Lv.2 70, Lv.3 90, Lv.4 110 …).
-// 12/2 변경(이전: 10 × n, 그 전: 레벨마다 100).
-export const EXP_BASE = 50;
+// 레벨 n에서 다음 레벨까지 필요한 경험치 = 40 + 20 × (n − 1) (Lv.1 40, Lv.2 60, Lv.3 80, Lv.4 100 …).
+// 12/3 PM 결정: 시작 값 50 → 40(첫날에 레벨 5가 되도록). 12/2 변경(이전: 10 × n, 그 전: 레벨마다 100).
+export const EXP_BASE = 40;
 export const EXP_STEP = 20;
 export const expToNextLevel = (level) => EXP_BASE + EXP_STEP * (level - 1);
-// Lv.L에 처음 닿는 누적 경험치 = 50(L − 1) + 20 × (0 + 1 + … + (L − 2)) = (L − 1)(10L + 30)
+// Lv.L에 처음 닿는 누적 경험치 = 40(L − 1) + 20 × (0 + 1 + … + (L − 2)) = (L − 1)(10L + 20) (Lv.2 40, Lv.3 100, Lv.4 180, Lv.5 280)
 export const totalExpForLevel = (level) => (level - 1) * ((EXP_STEP / 2) * level + (EXP_BASE - EXP_STEP));
 
 // 퀴즈: 처음 맞힌 문제마다 경험치 10. 같은 날 연속 정답이면 2번째 +10(합 20), 3번째부터 +20(합 30, 상한). 틀리면 연속 0.
@@ -45,7 +45,7 @@ export function quizAnswerOutcome({ correct, alreadyRewarded = false, streak = 0
 // 캠퍼스 스탬프 랠리(일일 퀘스트): 스탬프 1개마다 경험치 20(같은 날 같은 부스는 1회, 반납됐다가 다시 받으면 0).
 // 오늘 부스 4곳(shared/stampRally.js) 스탬프를 다 모으면 하루 한 번 완주 보상 80. 포인트는 12/2부터 없습니다.
 // 12/2 개발팀 결정(부스 하루 2문제): 스탬프 10 → 20, 완주 50 → 80. 부스마다 두 문제를 다 맞아야 스탬프를 받습니다.
-//   처음 하는 날 최대: 출석 10 + 퀴즈 120 + 검색 60 + 스탬프 80 + 완주 80 = 350(Lv.5 시작 누적 320을 넘음)
+//   처음 하는 날 최대: 출석 10 + 퀴즈 120 + 검색 60 + 스탬프 80 + 완주 80 = 350(Lv.5 시작 누적 280을 넘음 — 12/3: 320 → 280)
 export const STAMP_EXP = 20;
 export const STAMP_RALLY_REWARD = { exp: 80, points: 0 };
 
@@ -120,7 +120,7 @@ export const isDailyQuestRecord = (recordId) => DAILY_RECORD_IDS.includes(String
 export const dailyQuestReward = (questId) => (questId === "stampRally" ? { ...STAMP_RALLY_REWARD } : null);
 
 // 누적 경험치(total_exp)로 레벨을 계산합니다. 필요량에 "도달하면" 레벨업하고 남은 경험치는 이월합니다.
-// level = (L − 1)(10L + 30) ≤ total인 가장 큰 L, exp = total − 그 값, expMax = 50 + 20(L − 1)
+// level = (L − 1)(10L + 20) ≤ total인 가장 큰 L, exp = total − 그 값, expMax = 40 + 20(L − 1)
 // 서버(api/*) · 가짜 진행 저장 · 게스트 모두 이 함수를 씁니다. DB에는 total_exp만 있어 규칙을 바꿔도 저장 데이터는 그대로입니다.
 export function levelFromTotalExp(totalExp) {
   const total = Math.max(0, Math.floor(Number(totalExp) || 0));

@@ -30,7 +30,7 @@ export const session = {
   mode: "guest", // "student" 또는 "guest"
   level: 1,
   exp: 0,
-  expMax: expToNextLevel(1), // 레벨 n → n+1에 50 + 20(n − 1) (shared/progressRules.js)
+  expMax: expToNextLevel(1), // 레벨 n → n+1에 40 + 20(n − 1) (shared/progressRules.js)
   points: 0,
   completed: new Set(),
   quiz: null, // 서버의 퀴즈 기록(progress.quiz) 복사본. 다음 문제를 고를 때만 읽습니다.
@@ -117,7 +117,7 @@ export function completeQuest(id) {
   if (session.trackedQuest === id) session.trackedQuest = null;
 }
 
-// 경험치를 더하고(게스트 · 메모리), 레벨이 올랐으면 true를 돌려줍니다. 서버와 같은 규칙(레벨 n → n+1에 50 + 20(n − 1)),
+// 경험치를 더하고(게스트 · 메모리), 레벨이 올랐으면 true를 돌려줍니다. 서버와 같은 규칙(레벨 n → n+1에 40 + 20(n − 1)),
 // 필요량에 닿으면 레벨업하고 남은 경험치는 이월, 한 번에 여러 레벨도 오릅니다.
 export function gainExp(amount) {
   session.exp += amount;
