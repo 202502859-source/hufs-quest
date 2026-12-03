@@ -91,7 +91,7 @@ test("ask.js: 근거에 없는 연락처가 있으면 근거 원문 보여 주�
     const { default: handler } = await import("../api/ask.js");
     const call = async (question, ip) => {
       const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-      await handler({ method: "POST", headers: { "x-forwarded-for": ip }, body: { question, lang: "ko" } }, res);
+      await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip }, body: { question, lang: "ko" } }, res);
       return res;
     };
 

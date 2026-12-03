@@ -157,6 +157,11 @@ const STRINGS = {
     ko: "모으는 것: 학교 이메일 주소, 게임 진행 기록(경험치·포인트·퀴즈·퀘스트)",
     en: "What we collect: your school email and game progress (EXP, points, quizzes, quests)",
   },
+  // 12/3 추가(PM 승인): 게임 안 지도 신고는 계정과 함께 저장됩니다(OPERATIONS 8장 "실제와 달라요" 줄).
+  loginPrivacyReport: {
+    ko: "지도 신고를 보내면 그 내용(설명 · 근거 주소)도 모아요",
+    en: "If you send a map report, we also keep what you wrote (description, source link)",
+  },
   loginPrivacyPurpose: { ko: "목적: 로그인과 진행 저장", en: "Why: to log you in and save your progress" },
   loginPrivacyRetention: { ko: "보관 기간: 대회가 끝난 뒤 2026-12-31까지 모두 삭제", en: "How long: all deleted by Dec 31, 2026, after the contest" },
   loginPrivacyNoQuestions: { ko: "검색창에 입력한 질문 내용은 저장하지 않아요.", en: "Questions you type in the search bar are not stored." },

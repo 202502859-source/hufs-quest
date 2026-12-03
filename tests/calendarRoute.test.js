@@ -155,7 +155,7 @@ test("ask.js: 날짜 질문은 학사일정 바로 찾기 줄을 근거 1순위�
     const { default: handler } = await import("../api/ask.js");
     const call = async (question, ip) => {
       const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-      await handler({ method: "POST", headers: { "x-forwarded-for": ip }, body: { question, lang: "ko" } }, res);
+      await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip }, body: { question, lang: "ko" } }, res);
       return res;
     };
     // 오늘 날짜에 따라 기본 학기가 달라지므로, 이 테스트는 "날짜 질문이면 바로 찾기 근거가 들어간다"만 확인합니다.
@@ -237,7 +237,7 @@ test("ask.js: 바로 찾기 날짜와 다르게 답하면 원문 보여 주기(�
   try {
     const { default: handler } = await import("../api/ask.js");
     const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-    await handler({ method: "POST", headers: { "x-forwarded-for": "203.0.113.82" }, body: { question: "2027년 1학기 수강신청 언제야?", lang: "ko" } }, res);
+    await handler({ method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.82" }, body: { question: "2027년 1학기 수강신청 언제야?", lang: "ko" } }, res);
     assert.equal(res.body.mode, "evidence");
     assert.equal(res.body.answer, [
       "[학사일정 바로 찾기] 2027학년도 제1학기 > 2027.02.10 ~ 2027.02.12: 수강신청(2~4학년)",
@@ -320,7 +320,7 @@ test("ask.js: calendar_unavailable regression", async () => {
 
       await handler({
         method: "POST",
-        headers: { "x-forwarded-for": ip },
+        headers: { "content-type": "application/json", "x-forwarded-for": ip },
         body: { question, lang: "ko" },
       }, res);
 
@@ -558,6 +558,7 @@ test("ask.js: 영어 날짜 정상 답변과 원문 대체 학기 표시", async
       await handler({
         method: "POST",
         headers: {
+          "content-type": "application/json",
           "x-forwarded-for": ip,
           "x-ask-eval-token": ENV.ASK_EVAL_TOKEN
         },

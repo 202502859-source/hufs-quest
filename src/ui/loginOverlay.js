@@ -18,6 +18,8 @@ const BOX = { width: 600, top: 28 }; // 게임 좌표. 휴대폰 키보드가 �
 const BASE_FONT = 15;
 const MIN_TOUCH_FONT = 16; // 16px보다 작으면 일부 휴대폰이 입력할 때 화면을 확대합니다.
 const COMPACT_HEIGHT = 480; // 화면 높이가 이보다 낮으면(휴대폰 가로) 창을 촘촘하게 보여 줍니다.
+// 12/3: 이 높이 이하(휴대폰 가로 · 카카오톡 안 브라우저)에서는 여백 · 줄 간격 · 개인정보 글자를 한 번 더 줄입니다(index.html .tight).
+const TIGHT_HEIGHT = 450;
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -89,11 +91,11 @@ export function createLoginOverlay(game, { onSuccess, onClose }) {
   });
   idRow.append(idInput, domainSelect);
   const idHint = el("p", "login-hint");
-  // 개인정보 안내 4줄(OPERATIONS 8장)과 동의 체크박스. 체크해야 "인증 코드 받기"를 누를 수 있습니다.
+  // 개인정보 안내 5줄(OPERATIONS 8장, 12/3 지도 신고 줄 추가)과 동의 체크박스. 체크해야 "인증 코드 받기"를 누를 수 있습니다.
   const privacy = el("section", "login-privacy");
   const privacyTitle = el("h3");
   const privacyList = el("ul");
-  const privacyKeys = ["loginPrivacyCollect", "loginPrivacyPurpose", "loginPrivacyRetention", "loginPrivacyNoQuestions"];
+  const privacyKeys = ["loginPrivacyCollect", "loginPrivacyReport", "loginPrivacyPurpose", "loginPrivacyRetention", "loginPrivacyNoQuestions"];
   const privacyItems = privacyKeys.map(() => el("li"));
   privacyList.append(...privacyItems);
   privacy.append(privacyTitle, privacyList);
@@ -129,7 +131,11 @@ export function createLoginOverlay(game, { onSuccess, onClose }) {
   codeForm.append(codeIntro, codeNote, codeInput, codeStatus, codeActions);
 
   box.append(header, idForm, codeForm);
-  backdrop.append(box);
+  // 창 아래에 내용이 더 있을 때 창 아래 끝에 겹쳐 보이는 흐린 그라데이션 + ▼ 표시(12/3, 짧은 화면용). 누를 수 없고 화면 읽기에서도 뺍니다.
+  const more = el("div", "login-more", "▼");
+  more.setAttribute("aria-hidden", "true");
+  more.hidden = true;
+  backdrop.append(box, more);
 
   // 가짜 로그인일 때만 화면 왼쪽 아래에 개발용 코드를 보여 줍니다.
   const devTag = el("div", "login-devcode");
@@ -170,6 +176,31 @@ export function createLoginOverlay(game, { onSuccess, onClose }) {
     updateId();
     updateResend();
     updateMessage();
+    updateMore();
+  };
+
+  // 창 안에서 아래로 더 내릴 내용이 있으면 아래 끝에 흐린 표시를 보여 줍니다.
+  function updateMore() {
+    const hasMore = open && box.scrollTop + box.clientHeight < box.scrollHeight - 2;
+    more.hidden = !hasMore;
+    if (!hasMore) return;
+    const rect = box.getBoundingClientRect();
+    Object.assign(more.style, {
+      left: `${rect.left + 2}px`,
+      width: `${rect.width - 4}px`,
+      top: `${rect.bottom - 2}px`,
+      fontSize: box.style.fontSize,
+    });
+  }
+
+  // 동의 체크를 누르면, 창 아래로 숨어 있던 "인증 코드 받기"가 보이도록 창 안에서만 내립니다.
+  const revealSend = () => {
+    const style = getComputedStyle(box);
+    const visibleBottom = box.getBoundingClientRect().top + parseFloat(style.borderTopWidth) + box.clientHeight;
+    const overflow = idActions.getBoundingClientRect().bottom + parseFloat(style.paddingBottom) - visibleBottom;
+    if (overflow <= 1) return;
+    const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    box.scrollBy({ top: Math.ceil(overflow), behavior: smooth ? "smooth" : "auto" });
   };
 
   // 아이디가 규칙에 맞고 학교 도메인일 때만 "인증 코드 받기"를 누를 수 있고, 아니면 이유를 안내합니다.
@@ -279,7 +310,11 @@ export function createLoginOverlay(game, { onSuccess, onClose }) {
     applyIdInput(idInput.value);
   });
   idInput.addEventListener("compositionend", () => applyIdInput(idInput.value));
-  agreeBox.addEventListener("change", updateId);
+  agreeBox.addEventListener("change", () => {
+    updateId();
+    if (agreeBox.checked) revealSend();
+  });
+  box.addEventListener("scroll", updateMore, { passive: true });
 
   idForm.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -412,6 +447,7 @@ export function createLoginOverlay(game, { onSuccess, onClose }) {
     // 휴대폰 가로 화면처럼 낮은 화면에서는 창을 맨 위에 붙이고(설명 줄은 CSS에서 숨김) 키보드가 입력칸을 가리지 않게 합니다.
     const compact = window.innerHeight < COMPACT_HEIGHT;
     box.classList.toggle("compact", compact);
+    box.classList.toggle("tight", window.innerHeight <= TIGHT_HEIGHT);
     const top = compact ? 8 : Math.max(8, rect.top + (offsetY + BOX.top) * scale);
     Object.assign(box.style, {
       left: `${Math.max(8, left)}px`,
@@ -420,6 +456,7 @@ export function createLoginOverlay(game, { onSuccess, onClose }) {
       maxHeight: `${Math.max(160, viewportHeight - top - 8)}px`,
       fontSize: `${Math.max(isTouchDevice() ? MIN_TOUCH_FONT : 12, BASE_FONT * scale)}px`,
     });
+    updateMore();
     Object.assign(devTag.style, {
       left: `${rect.left + 8}px`,
       top: `${rect.bottom - 8}px`,
@@ -454,6 +491,7 @@ export function createLoginOverlay(game, { onSuccess, onClose }) {
       open = true;
       reset();
       backdrop.hidden = false;
+      box.scrollTop = 0;
       showStep("id");
     },
     hide,
