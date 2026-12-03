@@ -13,7 +13,7 @@ import { BUILDINGS, FEET, SPAWN, WORLD_H, WORLD_W, gateRects } from "../data/cam
 import { SIGN_FOOT, boothArtRect, signArtRect, signSpotOf } from "../data/stampRallySpots.js";
 import { buildingTagRect, estimateLabelSize, placeOpenLabel } from "../data/buildingLabels.js";
 import { WORLD } from "../data/world.js";
-import { benchSetRects } from "../gfx/mapPropsB.js";
+import { benchSetRects, gateLampRects } from "../gfx/mapPropsB.js";
 import { V2_DEFAULT_SCALE } from "../gfx/playerSprite.js";
 import { MARGIN, MIN_TOUCH_PX, PANEL_SHADOW, hudButtonRowRect, hudSideLayout, sideButtonsRect, statusCenterX, statusRect } from "./hudLayout.js";
 
@@ -84,9 +84,9 @@ export function rallyArtRectsOf(view) {
 /*
  * 건물 · 열린 공간 이름표 칸(월드 px, 글자 크기는 어림 estimateLabelSize). CampusScene.layoutNameTags와 같은 순서입니다.
  * 1) 건물: 지붕 안 자리(정문 그림 · 팻말 · 부스 칸 피함) → 정문 그림에 가리면 위로(buildingTagRect)
- * 2) 열린 공간: 정문 그림 · 긴 의자 그림 · 시작 캐릭터(12/3) · 1)의 건물 이름표와 화면에서 TAG_GAP_PX 이상, 팻말 · 부스 그림 칸(넉넉한 어림)과는
- *    겹치지 않는 가장 가까운 자리(그 공간 안, placeOpenLabel). PC 전체 화면(배율 3)은 기본 자리 그대로입니다(테스트가 확인).
- *    긴 의자는 새 그림체 기본 화면(의자 그림을 켬) 기준입니다.
+ * 2) 열린 공간: 정문 그림 · 긴 의자 그림 · 정문 광장 가로등 · 시작 캐릭터(12/3) · 1)의 건물 이름표와 화면에서 TAG_GAP_PX 이상, 팻말 · 부스 그림 칸(넉넉한 어림)과는
+ *    겹치지 않는 가장 가까운 자리(그 공간 안, placeOpenLabel). PC 전체 화면(배율 3)의 한국어는 기본 자리 그대로입니다(테스트가 확인).
+ *    긴 의자 · 가로등은 새 그림체 기본 화면(의자 그림을 켬) 기준입니다.
  * 새 그림체의 탑 그림 · MINERVA 글자 띠 · 잔디광장 조형물 옆 이동은 첫 화면 밖이라 넣지 않았습니다(CampusScene에는 있음).
  * 반환 [{ id, kind, name, x, y, w, h }] (lang: "ko" | "en")
  */
@@ -103,6 +103,7 @@ export function nameTagRects(view = 1, lang = "ko") {
     ...gate,
     ...rallyArtRectsOf(v).map((r) => ({ ...r, gap: 0 })),
     ...benchSetRects(),
+    ...gateLampRects(),
     spawnCharacterRect(v.sprite),
     ...tags.map((t) => ({ x0: t.x, y0: t.y, x1: t.x + t.w, y1: t.y + t.h })),
   ];

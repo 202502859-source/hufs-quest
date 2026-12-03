@@ -169,13 +169,12 @@ test("첫 화면 겹침: '정문' 이름표가 사이버관 팻말에 안 가리
   }
 });
 
-test("PC 전체 화면(배율 3)은 '정문' 이름표가 기본 자리 그대로(지금 모습 유지)", () => {
+// 12/3 PM: 영어 'Main Gate'는 정문 광장 가로등을 피해 옮겨질 수 있어 한국어만 봅니다(영어는 아래 '정문 이름표 겹침' 테스트).
+test("PC 전체 화면(배율 3)은 한국어 '정문' 이름표가 기본 자리 그대로(지금 모습 유지)", () => {
   const base = OPEN_SPACES.find((s) => s.id === "gate").tag;
   for (const [W, H] of [[1920, 1027], [1920, 1080]]) {
-    for (const lang of LANGS) {
-      const t = nameTagRects(campusView(W, H), lang).find((x) => x.id === "gate");
-      assert.ok(near(t.x + t.w / 2, base.x) && near(t.y + t.h / 2, base.y), `${W}×${H} ${lang}: 기본 자리에서 옮겨짐`);
-    }
+    const t = nameTagRects(campusView(W, H), "ko").find((x) => x.id === "gate");
+    assert.ok(near(t.x + t.w / 2, base.x) && near(t.y + t.h / 2, base.y), `${W}×${H} ko: 기본 자리에서 옮겨짐`);
   }
 });
 
@@ -237,7 +236,7 @@ test("CampusScene: 열린 공간 이름표는 placeOpenLabel(화면 TAG_GAP_PX �
 });
 
 // ── 12/3 정문 이름표(PM 결정: 이종헌): "정문 & 진입광장" → "정문" · "Main Gate", 광장 위쪽 긴 의자 그림을 가리지 않는 자리 ──
-import { BENCH_SETS_PX, BENCH_SET_OPAQUE, STATIC, benchSetRects } from "../src/gfx/mapPropsB.js";
+import { BENCH_SETS_PX, BENCH_SET_OPAQUE, GATE_LAMPS_PX, STATIC, benchSetRects, gateLampRects } from "../src/gfx/mapPropsB.js";
 import { OPEN_LABEL_REACH } from "../src/data/buildingLabels.js";
 import { SPAWN_ART, spawnCharacterRect } from "../src/ui/firstScreen.js";
 const box = (r) => ({ x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 });
@@ -268,7 +267,33 @@ test("긴 의자 · 시작 캐릭터 칸: 의자는 그림(60×30)의 보이는 
   assert.ok(near(big.y1 - big.y0, (one.y1 - one.y0) * 1.5) && near(big.x1 - big.x0, (one.x1 - one.x0) * 1.5), "그림 배율만큼 커짐");
 });
 
-test("정문 이름표 기본 자리(PC 전체 화면): 광장 안 왼쪽 위, 긴 의자 · 시작 캐릭터와 화면에서 4px 이상(한/영), 자리 계산 없이 기본 자리 그대로", () => {
+// 12/3 PM 결정(이종헌): 정문 광장 가로등 2개도 피할 칸. 가로등은 바닥 그림에 구워져 있어 칸(GATE_LAMPS_PX)을 그림 화소와 대조합니다.
+test("정문 광장 가로등 칸(GATE_LAMPS_PX): 새 그림체 바닥 그림의 가로등 화소(머리 · 기둥)와 같은 가로 · 위 끝, 아래는 그림자 2px까지", async () => {
+  const { paintRegionB, releaseLayer, B_PALETTE } = await import("../src/gfx/campusV2PaintB.js");
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const colors = [hex(B_PALETTE.lampPole), hex(B_PALETTE.lampDark)];
+  const x0 = 930, y0 = 1310, w = 170, h = 60; // 정문 광장 위쪽(광장 x 942~1090 · 위 끝 y 1332)
+  try {
+    const rgba = paintRegionB(x0, y0, w, h);
+    const groups = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const o = (y * w + x) * 4;
+      if (!colors.some((c) => c.every((v, i) => rgba[o + i] === v))) continue;
+      const [X, Y] = [x0 + x, y0 + y];
+      let g = groups.find((g) => X >= g.x0 - 4 && X <= g.x1 + 4 && Y >= g.y0 - 4 && Y <= g.y1 + 4);
+      if (!g) groups.push((g = { x0: X, x1: X, y0: Y, y1: Y }));
+      Object.assign(g, { x0: Math.min(g.x0, X), x1: Math.max(g.x1, X), y0: Math.min(g.y0, Y), y1: Math.max(g.y1, Y) });
+    }
+    groups.sort((a, b) => a.x0 - b.x0);
+    assert.equal(groups.length, 2, "정문 광장 위쪽 가로등은 서쪽 · 동쪽 2개: " + JSON.stringify(groups));
+    assert.deepEqual(GATE_LAMPS_PX, groups.map((g) => ({ x0: g.x0, y0: g.y0, x1: g.x1 + 1, y1: g.y1 + 3 })));
+    assert.deepEqual(gateLampRects(), GATE_LAMPS_PX);
+  } finally {
+    releaseLayer();
+  }
+});
+
+test("정문 이름표 기본 자리(PC 전체 화면): 광장 안 왼쪽 위, 한국어는 자리 계산 없이 기본 자리 그대로", () => {
   const space = OPEN_SPACES.find((s) => s.id === "gate");
   const poly = space.areaPolys[0];
   const xs = poly.map((p) => p[0]);
@@ -279,17 +304,17 @@ test("정문 이름표 기본 자리(PC 전체 화면): 광장 안 왼쪽 위, �
   for (const sc of PC_FULL) {
     const view = campusView(sc.W, sc.H);
     assert.equal(view.zoom, 3);
-    for (const lang of LANGS) {
-      const t = nameTagRects(view, lang).find((x) => x.id === "gate");
-      assert.ok(near(t.x + t.w / 2, space.tag.x) && near(t.y + t.h / 2, space.tag.y), `${sc.name} ${lang}: 기본 자리에서 옮겨짐`);
-    }
+    const t = nameTagRects(view, "ko").find((x) => x.id === "gate");
+    assert.ok(near(t.x + t.w / 2, space.tag.x) && near(t.y + t.h / 2, space.tag.y), `${sc.name} ko: 기본 자리에서 옮겨짐`);
   }
+  // 영어 'Main Gate'는 기본 자리가 왼쪽 가로등 머리에 붙어(12/3 측정 1.4px) 가로등을 피해 옮겨집니다 — 아래 '겹침' 테스트가 확인.
 });
 
-test("정문 이름표 겹침(모든 화면 · 한/영): 긴 의자 그림 · 시작 캐릭터와 화면에서 4px 이상, 이름표 가운데는 광장 안 — 한국어는 넓게 보는 화면에서도 광장 위쪽 절반", () => {
+test("정문 이름표 겹침(모든 화면 · 한/영): 긴 의자 그림 · 가로등 · 시작 캐릭터와 화면에서 4px 이상, 이름표 가운데는 광장 안 — 한국어는 광장 위쪽 절반, 영어는 위쪽 절반 아니면 현수막 아래", () => {
   const space = OPEN_SPACES.find((s) => s.id === "gate");
   const ys = space.areaPolys[0].map((p) => p[1]);
   const midY = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const banner = gateRects()[2];
   for (const sc of [...PC_FULL.map((s) => ({ ...s, touch: false, displayScale: 1 })), ...OVERLAP_SCREENS]) {
     const view = campusView(sc.W, sc.H);
     const cam = firstCamera({ W: sc.W, H: sc.H, offset: sc.touch === undefined ? 0 : cameraOffsetX(sc) });
@@ -299,11 +324,13 @@ test("정문 이름표 겹침(모든 화면 · 한/영): 긴 의자 그림 · �
       const t = nameTagRects(view, lang).find((x) => x.id === "gate");
       const label = S(t);
       for (const b of benchSetRects()) assert.ok(rectGap(label, S(box(b))) >= 4, `${who}: 긴 의자 그림과 ${rectGap(label, S(box(b))).toFixed(1)}px`);
+      for (const l of gateLampRects()) assert.ok(rectGap(label, S(box(l))) >= 4, `${who}: 가로등과 ${rectGap(label, S(box(l))).toFixed(1)}px`);
       const char = S(box(spawnCharacterRect(view.sprite)));
       assert.ok(rectGap(label, char) >= 4, `${who}: 시작 캐릭터와 ${rectGap(label, char).toFixed(1)}px`);
       const c = [t.x + t.w / 2, t.y + t.h / 2];
       assert.ok(space.areaPolys.some((p) => pointInPolygon(c, p)), `${who}: 이름표 가운데가 광장 밖`);
       if (lang === "ko") assert.ok(c[1] < midY, `${who}: 한국어 이름표가 광장 위쪽이 아님(y ${c[1].toFixed(1)})`);
+      else assert.ok(c[1] < midY || t.y >= banner.y + banner.h, `${who}: 영어 이름표가 광장 위쪽도 현수막 아래도 아님(y ${c[1].toFixed(1)})`);
     }
   }
   // 영어 'Main Gate'는 넓게 보는 화면에서 광장 위쪽(팻말 · 의자 · 캐릭터 사이 약 60px)에 안 들어가 광장 안 가장 가까운 빈자리(현수막 아래)로.
@@ -311,11 +338,13 @@ test("정문 이름표 겹침(모든 화면 · 한/영): 긴 의자 그림 · �
   assert.equal(OPEN_LABEL_REACH, 104);
 });
 
-test("CampusScene: 열린 공간 이름표가 긴 의자 그림(켰을 때) · 시작 캐릭터도 피함(firstScreen.js nameTagRects와 같은 칸)", () => {
+test("CampusScene: 열린 공간 이름표가 긴 의자 그림(켰을 때) · 정문 광장 가로등(새 그림체) · 시작 캐릭터도 피함(firstScreen.js nameTagRects와 같은 칸)", () => {
   const scene = readFileSync(new URL("../src/scenes/CampusScene.js", import.meta.url), "utf8");
-  assert.match(scene, /\.\.\.\(MAP_PROPS_ON \? benchSetRects\(\) : \[\]\),\s*spawnCharacterRect\(this\.view\.sprite\),/);
+  assert.match(scene, /\.\.\.\(MAP_PROPS_ON \? benchSetRects\(\) : \[\]\),\s*\.\.\.\(MAP_STYLE_B \? gateLampRects\(\) : \[\]\),\s*spawnCharacterRect\(this\.view\.sprite\),/);
   const first = readFileSync(new URL("../src/ui/firstScreen.js", import.meta.url), "utf8");
-  assert.match(first, /\.\.\.benchSetRects\(\),\s*spawnCharacterRect\(v\.sprite\),/);
+  assert.match(first, /\.\.\.benchSetRects\(\),\s*\.\.\.gateLampRects\(\),\s*spawnCharacterRect\(v\.sprite\),/);
+  const props = readFileSync(new URL("../src/gfx/mapPropsB.js", import.meta.url), "utf8");
+  assert.match(props, /export const MAP_STYLE_B = typeof location !== "undefined" && readMapStyle\(location\.search\) === "b";/);
 });
 
 // ── 12/3 퀴즈 상자 말풍선: 노란 띠 "Space로 열기" → 안내원 · 부스와 같은 말풍선 "[Space] 퀴즈 열기" ──

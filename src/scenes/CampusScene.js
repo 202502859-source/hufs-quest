@@ -9,7 +9,7 @@ import { GuidePrompt } from "../ui/guidePrompt.js";
 import { addCampusV2Ground, addCampusV2Overlays, stats as campusStats } from "../gfx/campusV2Texture.js";
 import { MAP_VARIANT, breadSitePt, groundDropB } from "../data/campusV2.js";
 import { LIB_BACK_PX } from "../data/campusV2Data.js";
-import { LAWN_TAG_SHIFT, MAP_PROPS_ON, addMapPropsB, bakedProps, benchSetRects, labelAvoidRectsB } from "../gfx/mapPropsB.js";
+import { LAWN_TAG_SHIFT, MAP_PROPS_ON, MAP_STYLE_B, addMapPropsB, bakedProps, benchSetRects, gateLampRects, labelAvoidRectsB } from "../gfx/mapPropsB.js";
 import { liftClear, placeBuildingLabel, placeOpenLabel, splitTwoLines } from "../data/buildingLabels.js";
 import { isTouchDevice, onTouchDetected } from "../device.js";
 import { CAMERA_ZOOM, TAG_GAP_PX, campusView, cameraOffsetX, rallyArtRectsOf, spawnCharacterRect, underPad, viewOptions } from "../ui/firstScreen.js";
@@ -712,7 +712,7 @@ export class CampusScene extends Phaser.Scene {
     return rallyArtRectsOf(this.view);
   }
 
-  // 열린 공간 이름표가 피할 칸(월드 px): 정문 그림 · 탑 그림 · 글자 띠 · 긴 의자 그림 · 시작 캐릭터(12/3) · 이미 놓은 건물 이름표는
+  // 열린 공간 이름표가 피할 칸(월드 px): 정문 그림 · 탑 그림 · 글자 띠 · 긴 의자 그림 · 정문 광장 가로등 · 시작 캐릭터(12/3) · 이미 놓은 건물 이름표는
   // 화면에서 TAG_GAP_PX 이상, 팻말 · 부스 그림 칸(넉넉한 어림)은 겹치지 않게(gap 0). src/ui/firstScreen.js nameTagRects가 같은 규칙으로 어림합니다(테스트).
   openTagAvoid() {
     const placed = this.nameTags.filter((e) => e.box && e.place.kind === "building").map((e) => e.box);
@@ -722,6 +722,7 @@ export class CampusScene extends Phaser.Scene {
       ...(this.overlayRects ?? []),
       ...labelAvoidRectsB(),
       ...(MAP_PROPS_ON ? benchSetRects() : []),
+      ...(MAP_STYLE_B ? gateLampRects() : []),
       spawnCharacterRect(this.view.sprite),
       ...placed,
     ];
