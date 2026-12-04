@@ -162,6 +162,11 @@ const STRINGS = {
     ko: "지도 신고를 보내면 그 내용(설명 · 근거 주소)도 모아요",
     en: "If you send a map report, we also keep what you wrote (description, source link)",
   },
+  // 12/4 추가(PM 결정): 검색 답변 "틀린 내용 제보하기"를 보내면 그 질문 · 답변이 계정과 함께 저장됩니다(OPERATIONS 8장 "답변 제보" 줄).
+  loginPrivacyAnswerReport: {
+    ko: "답변 제보를 보내면 그 질문 · 답변도 저장해요",
+    en: "If you report an answer, we keep that question and answer",
+  },
   loginPrivacyPurpose: { ko: "목적: 로그인과 진행 저장", en: "Why: to log you in and save your progress" },
   loginPrivacyRetention: { ko: "보관 기간: 대회가 끝난 뒤 2026-12-31까지 모두 삭제", en: "How long: all deleted by Dec 31, 2026, after the contest" },
   loginPrivacyNoQuestions: { ko: "검색창에 입력한 질문 내용은 저장하지 않아요.", en: "Questions you type in the search bar are not stored." },
@@ -219,6 +224,16 @@ const STRINGS = {
   aiCampusLink: { ko: "글로벌캠퍼스 기준: {title}", en: "For Global Campus: {title}" },
   aiNotice: { ko: "※ AI 답변은 참고용이며 최종 확인은 학교 공식 안내를 따르세요 · 학번·이름 등 개인정보는 입력하지 마세요", en: "※ AI answers are for reference only; confirm with official notices. · Do not enter personal info." },
   aiClose: { ko: "닫기 (Esc)", en: "Close (Esc)" },
+  // 검색 답변 "틀린 내용 제보하기"(12/4, src/scenes/DialogScene.js · src/data/answerReportApi.js)
+  answerReport: { ko: "틀린 내용 제보하기", en: "Report wrong answer" },
+  answerReportConfirm: { ko: "이 질문과 답변을 개발팀에 제보할까요?", en: "Send this question and answer to the dev team?" },
+  answerReportYes: { ko: "네", en: "Yes" },
+  answerReportNo: { ko: "아니요", en: "No" },
+  answerReportSending: { ko: "보내는 중…", en: "Sending…" },
+  answerReportDone: { ko: "제보했어요. 개발팀이 확인할게요.", en: "Thanks! The dev team will review it." },
+  answerReportGuest: { ko: "재학생 로그인 후 제보할 수 있어요", en: "Log in as a student to report" },
+  answerReportLimit: { ko: "제보는 하루 10건까지 할 수 있어요", en: "Up to 10 reports a day" },
+  answerReportFail: { ko: "제보를 보내지 못했어요. 잠시 후 다시 해 주세요", en: "Couldn't send. Please try again later" },
   aiPrevPage: { ko: "◀ 이전", en: "◀ Previous" },
   aiNextPage: { ko: "다음 ▶", en: "Next ▶" },
   // 학사일정 바로 찾기(C03): 기준 학기 안내 · 다른 학기 버튼 · 학기 되묻기

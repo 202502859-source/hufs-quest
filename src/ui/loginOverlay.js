@@ -91,11 +91,11 @@ export function createLoginOverlay(game, { onSuccess, onClose }) {
   });
   idRow.append(idInput, domainSelect);
   const idHint = el("p", "login-hint");
-  // 개인정보 안내 5줄(OPERATIONS 8장, 12/3 지도 신고 줄 추가)과 동의 체크박스. 체크해야 "인증 코드 받기"를 누를 수 있습니다.
+  // 개인정보 안내 6줄(OPERATIONS 8장, 12/3 지도 신고 줄 · 12/4 답변 제보 줄 추가)과 동의 체크박스. 체크해야 "인증 코드 받기"를 누를 수 있습니다.
   const privacy = el("section", "login-privacy");
   const privacyTitle = el("h3");
   const privacyList = el("ul");
-  const privacyKeys = ["loginPrivacyCollect", "loginPrivacyReport", "loginPrivacyPurpose", "loginPrivacyRetention", "loginPrivacyNoQuestions"];
+  const privacyKeys = ["loginPrivacyCollect", "loginPrivacyReport", "loginPrivacyAnswerReport", "loginPrivacyPurpose", "loginPrivacyRetention", "loginPrivacyNoQuestions"];
   const privacyItems = privacyKeys.map(() => el("li"));
   privacyList.append(...privacyItems);
   privacy.append(privacyTitle, privacyList);

@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { askQuestion } from "../data/askApi.js";
 import { claimSearchRewardFor, searchRewardText } from "../searchReward.js";
-import { getLang, onLangChange, setLang, t } from "../state.js";
+import { getLang, isGuest, onLangChange, setLang, t } from "../state.js";
+import { answerReportEntry, answerReportResultMessage, buildAnswerReportPayload, isReportableAnswer, sendAnswerReport } from "../data/answerReportApi.js";
 import { COLOR, FONT, addButton, centerLayout, drawPanel } from "../ui/widgets.js";
 import { bindLink } from "../ui/openLink.js";
 import { searchBarBottom } from "../ui/searchBarLayout.js";
@@ -22,6 +23,9 @@ const CLOSE_BUTTON = { w: 110, h: 40 };
 // 학사일정 바로 찾기(C03): 다른 학기 버튼은 이전/다음 쪽 버튼 줄의 오른쪽(닫기 버튼 왼쪽까지), 기준 학기 안내는 그 아래 작은 글씨
 const ALT_BUTTON = { x: TEXT_LEFT + 312, y: ANSWER_BOX.y + ANSWER_BOX.h - 100, w: 178, h: 32, gap: 8 };
 const TERM_NOTE = { y: ANSWER_BOX.y + ANSWER_BOX.h - 60, w: ANSWER_BOX.w - 28 - CLOSE_BUTTON.w - 20 - TEXT_LEFT + ANSWER_BOX.x };
+// 틀린 내용 제보하기(12/4): 답변 창 오른쪽 위, 이름표("AI 학사 안내원")와 마주 보는 탭(창 바깥, 이름표와 같은 줄 · 같은 높이).
+// 답변 글 · 출처 · 쪽 넘김 · 학기 버튼 · 닫기 버튼은 모두 창 안이라 겹치지 않고, 기존 배치는 그대로입니다.
+const REPORT_TAB = { right: ANSWER_BOX.x + ANSWER_BOX.w - 24, y: ANSWER_TAB.y, h: ANSWER_TAB.h, pad: 6, gap: 6, buttonH: 28, yesW: 56, noW: 72 };
 const MAX_SOURCES = 3;
 const MAX_TITLE = 38;
 const AI_LOOK = "npc-4";
@@ -445,9 +449,84 @@ export class DialogScene extends Phaser.Scene {
     }
 
     this.addTermControls(result, lang);
+    if (isReportableAnswer(result)) {
+      this.reportTarget = { question, result, lang, requestId: this.requestId };
+      this.reportState = "idle";
+      this.drawReportControls();
+    }
 
     this.showAnswerPage();
     // 11/24: 이중전공 질문으로 이중전공 퀘스트를 완료하던 기능은 퀘스트 삭제와 함께 뺐습니다.
+  }
+
+  // ───── 틀린 내용 제보하기(12/4) ─────
+  // 상태: idle(버튼) → confirm(질문 + 네 · 아니요) → sending → done(문구만, 다시 못 누름) · error(문구 + 버튼) · limit(문구만) / 게스트는 guest(문구만)
+  // 글자는 Phaser 텍스트로만 넣습니다. 오른쪽 끝을 REPORT_ROW.right에 맞춰 오른쪽부터 채웁니다.
+  drawReportControls() {
+    const old = this.reportObjects || [];
+    old.forEach((o) => o.destroy());
+    this.answerObjects = this.answerObjects.filter((o) => !old.includes(o));
+    this.reportObjects = [];
+    const state = this.reportState;
+    if (!state || !this.isOpen || this.mode !== "answer") return;
+    const keep = (o) => {
+      this.reportObjects.push(o);
+      this.answerObjects.push(o);
+      return o;
+    };
+    // 탭 배경을 먼저 만들어 버튼 · 글자 뒤에 깔고, 내용을 오른쪽부터 채운 뒤 그 폭만큼 칠합니다(맵 · 미니맵 위에서도 읽히게).
+    const tab = keep(this.add.graphics());
+    const buttonY = REPORT_TAB.y + (REPORT_TAB.h - REPORT_TAB.buttonH) / 2;
+    let right = REPORT_TAB.right - REPORT_TAB.pad;
+    const button = (label, onClick, { w, color } = {}) => {
+      const probe = this.add.text(0, 0, label, { fontFamily: FONT, fontSize: "13px" });
+      const width = w ?? Math.ceil(probe.width) + 24;
+      probe.destroy();
+      const b = addButton(this, right - width, buttonY, width, REPORT_TAB.buttonH, label, onClick, { size: 13, color: color ?? "#ffffff" });
+      [b.g, b.text, b.zone].forEach(keep);
+      right -= width + REPORT_TAB.gap;
+      return b;
+    };
+    const note = (key, color) => {
+      const text = keep(
+        this.add.text(right - 4, REPORT_TAB.y + REPORT_TAB.h / 2, t(key), { fontFamily: FONT, fontSize: "13px", color }).setOrigin(1, 0.5),
+      );
+      right -= text.width + 4 + REPORT_TAB.gap;
+    };
+    if (state === "idle" || state === "error") {
+      button(t("answerReport"), () => this.pressReport(), { color: "#ffb4b6" });
+      if (state === "error") note("answerReportFail", "#ff8f92");
+    } else if (state === "confirm") {
+      button(t("answerReportNo"), () => this.setReportState("idle"), { w: REPORT_TAB.noW });
+      button(t("answerReportYes"), () => this.submitReport(), { w: REPORT_TAB.yesW });
+      note("answerReportConfirm", "#ffffff");
+    } else if (state === "sending") note("answerReportSending", "#a9b6cf");
+    else if (state === "done") note("answerReportDone", "#9df0ae");
+    else if (state === "limit") note("answerReportLimit", "#ff8f92");
+    else if (state === "guest") note("answerReportGuest", "#f2c94c");
+    const left = right + REPORT_TAB.gap - REPORT_TAB.pad - 4;
+    drawPanel(tab, left, REPORT_TAB.y, REPORT_TAB.right - left, REPORT_TAB.h, { border: COLOR.line, fillAlpha: READ_ALPHA });
+  }
+
+  setReportState(state) {
+    this.reportState = state;
+    this.drawReportControls();
+  }
+
+  pressReport() {
+    this.setReportState(answerReportEntry({ guest: isGuest() }));
+  }
+
+  async submitReport() {
+    const target = this.reportTarget;
+    if (!target || this.reportState !== "confirm") return;
+    this.setReportState("sending");
+    const { status, body } = await sendAnswerReport(buildAnswerReportPayload(target.question, target.result, target.lang));
+    // 기다리는 동안 창을 닫았거나 다른 질문을 했으면 그 답의 제보 결과는 그리지 않습니다.
+    if (this.reportTarget !== target || target.requestId !== this.requestId || !this.isOpen) return;
+    const message = answerReportResultMessage(status, body);
+    const next = { answerReportDone: "done", answerReportLimit: "limit", answerReportGuest: "guest" }[message.key] ?? "error";
+    this.setReportState(next);
   }
 
   // 출처를 누르면 학교 홈페이지 원문을 엽니다(여는 방법은 src/ui/openLink.js).
@@ -475,6 +554,9 @@ export class DialogScene extends Phaser.Scene {
     this.answerObjects.forEach((o) => o.destroy());
     this.answerObjects = [];
     this.sourceObjects = [];
+    this.reportObjects = [];
+    this.reportTarget = null;
+    this.reportState = null;
     this.answerPages = [];
     this.currentAnswerPage = 0;
   }
