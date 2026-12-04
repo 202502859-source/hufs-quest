@@ -191,8 +191,8 @@ test("12/2 PM 결정으로 허용한 것이 실제로 쓰임: 층 문제, 하는
     assert.ok(allQuestions.some(({ q }) => q.basis.src.includes(key)), `${key}를 근거로 쓴 문제 없음`);
     assert.ok(allQuestions.some(({ q }) => q.basis.src.length === 1 && q.basis.src[0] === key), `${key}만 근거인 문제 없음`);
   }
-  // 층 보기를 3개 채울 수 없는 건물(인문과학관: 1 · 2층)에는 층 문제가 없음
-  assert.equal(floorTexts(officialOffices("humanities")).size, 2);
+  // 인문과학관은 층 보기를 3개 채울 수 없어(1 · 2층) 층 문제를 만들지 않았음. 12/4 전수조사로 강의실 2~5층이 생겨 층이 5개가 됐지만 문제는 그대로(층 문제 없음)
+  assert.equal(floorTexts(officialOffices("humanities")).size, 5);
   assert.ok(!STAMP_RALLY_QUESTIONS.humanities.some(isFloorQuestion));
 });
 

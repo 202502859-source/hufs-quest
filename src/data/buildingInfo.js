@@ -57,6 +57,8 @@
  *   회의실 · 비서실 · 서버실 · 교수연구실 · 7~8층 · 지하층은 넣지 않습니다(대조표 7장).
  * - team1202main: 본관 층별 안내판(12/2 종헌 촬영)과 종헌 현장 정정(정정이 안내판보다 우선). 학부생이 자주 찾을 곳으로 종헌이 고른 목록만 넣고(대조표 8장),
  *   안내판에 영어 표기가 없어 새 줄 영어 이름은 null(근거 페이지의 공식 영어 표기만 예외). 강의실은 층마다 한 줄로 묶습니다.
+ * - team1204: 대학원 · 교수회관 · 인문과학관 개발팀 현장 전수조사(12/4, 오타는 개발팀이 정리). 세 건물의 호실 · 이름은 이 자료가 기존 값보다 우선이고, 기존 줄은 지우지 않습니다.
+ *   하는 일은 이름으로 뻔한 곳은 공간 용도(KIND_1204), 그 밖은 공식 페이지에서 찾은 것만, 못 찾으면 "안내 없음"(대조표 11장).
  * - 위 규칙은 tests/buildingInfo.test.js가 확인합니다(npm test).
  */
 
@@ -158,6 +160,18 @@ export const SOURCES = {
   libLoan: { title: "서울도서관 홈페이지 첫 화면 > 대출도서 연체료 변경 안내(2026-12-02 확인)", url: "https://lib.hufs.ac.kr/library/bbs/notice/26074" },
   koreanFacilities: { title: "학교생활 > 학교시설 > 1. 교내 시설 안내(건물번호 표)", url: "https://dep.hufs.ac.kr/hufskorean/13706/subview.do" },
   hufsQna: { title: "대학 생활 > HUFS 문의 > 1:1 문의(문의 부서별 업무)", url: "https://www.hufs.ac.kr/hufs/11287/subview.do" },
+  // 12/4 추가: 대학원 · 교수회관 · 인문과학관 현장 전수조사(대조표 docs/facility-sign-1202-check.md 11장). 호실 · 이름은 이 자료가 기존 값보다 우선
+  team1204: { title: "개발팀 현장 전수조사(2026-12-04)", url: null },
+  // 12/4 추가: 하는 일 · 전화의 공식 근거(2026-12-04 확인)
+  gradWay: { title: "일반대학원 > 오시는 길(일반대학원 대학원 102호, 업무별 전화)", url: "https://gra.hufs.ac.kr/gra/6500/subview.do" },
+  gradDepts: { title: "일반대학원 > 학과 소개(학과별 위치 · 내선번호)", url: "https://gra.hufs.ac.kr/gra/6634/subview.do" },
+  gskflSite: { title: "KFL대학원 홈페이지 하단(대학원 1층 106-1호)", url: "https://gskfl.hufs.ac.kr/gskfl/7525/subview.do" },
+  gspsSite: { title: "글로벌공공리더십대학원 홈페이지 하단(대학원 1층 111호 대학원 사무2팀)", url: "https://gsps.hufs.ac.kr/gsps/7624/subview.do" },
+  oisRooms: { title: "정보처 > 강의실 현황(특수강의실 · 세미나실)", url: "https://ois.hufs.ac.kr/ois/12355/subview.do" },
+  yeeSite: {
+    title: "터키문화원(유누스엠레 인스티튜트) 홈페이지 > 원장 인사말(하단 주소: 교수회관 208호)",
+    url: "https://builder.hufs.ac.kr/user/indexSub.action?codyMenuSeq=121276649&siteId=yee&menuType=T&uId=1&sortChar=A&menuFrame=left&linkUrl=1_2.html&mainFrame=right",
+  },
   // 외부 참고: 종헌이 직접 준 주소만(학교 공식 사이트가 아님)
   oliveyoung: { title: "올리브영(외부 참고) > 매장 안내", url: "https://www.oliveyoung.co.kr/store/store/store-detail.do?strNo=B205", kind: "external" },
   naverArtisee: { title: "네이버 지도(외부 참고) > 아티제", url: "https://map.naver.com/p/entry/place/33860204", kind: "external" },
@@ -585,6 +599,141 @@ const MAIN_1202 = [
     extraSrc: { does: "counseling", phone: "phone" },
   }),
 ];
+// ── 12/4 대학원 · 교수회관 · 인문과학관 현장 전수조사(team1204)로 넣은 공간(대조표 docs/facility-sign-1202-check.md 11장) ──
+// 호실 · 이름은 전수조사(오타는 개발팀이 정리). 하는 일은 이름으로 뻔한 곳은 공간 용도(아래 KIND_1204), 그 밖은 공식 페이지(extraSrc.does)에서
+// 찾은 것만, 못 찾으면 "안내 없음". 영어 이름은 자료의 영어(BRICS Conference Hall)와 공식 페이지 영어 표기만, 없으면 null.
+// 강의실은 층마다 한 줄(호실은 하는 일에), 같은 층 세미나실 · 학생자치기구 · 연구실이 여럿이면 묶음 줄(children).
+const ADDED_1204 = "2026-12-04";
+const space1204 = (ko, room, doesKo, doesEn, extra = {}) =>
+  o(ko, extra.en ?? null, extra.floor ?? null, room ? `${room}호` : null, doesKo, doesEn, extra.src ?? "team1204", {
+    ...OFFICE,
+    ...extra,
+    checkedAt: ADDED_1204,
+  });
+const KIND_1204 = {
+  lecture: ["수업 진행", "Classes"],
+  seminar: ["학과 회의 · 세미나 · 학술 연구 모임", "Department meetings, seminars and academic study groups"],
+  research: ["대학원생 연구 공간", "Research space for graduate students"],
+  reading: ["대학원생 자습 공간", "Self-study space for graduate students"],
+  council: ["학생자치기구 사무실", "Student self-governance office"],
+  dean: ["대학원장 집무실", "Graduate school dean's office"],
+  deptOffice: ["학과 사무실", "Department office"],
+  none: ["안내 없음", "No details available"],
+};
+// 강의실 한 줄: rooms는 화면에 보여 줄 호실 글("301~309")
+const lectures1204 = (floor, rooms) => space1204("강의실", null, `${KIND_1204.lecture[0]}(${rooms}호)`, `${KIND_1204.lecture[1]} (Rooms ${rooms.replace(/~/g, "-").replace(/ · /g, ", ")})`, { floor });
+const seminar1204 = (ko, room) => space1204(ko, room, ...KIND_1204.seminar);
+// 묶음 줄: [이름, 영어 묶음 설명], 하위 목록은 호실 오름차순(호실 없는 줄은 맨 뒤)
+const group1204 = (ko, floor, [doesKo, doesEn], items) =>
+  space1204(ko, null, `${doesKo} ${items.length}곳`, `${items.length} ${doesEn}`, { floor, children: items.sort(byRoom) });
+const GRAD_1204 = [
+  // 1층
+  space1204("대학원교학처 사무1팀(일반대학원 · 국제지역대학원)", "102", "일반대학원 수업 · 학적 · 외국어시험 · 등록 · 장학 · 입시 · 논문 · 종합시험 업무", "General Graduate School classes, records, foreign language exams, registration, scholarships, admissions, theses and comprehensive exams", {
+    phone: ["02-2173-2384~7"],
+    extraSrc: { does: "gradWay", phone: "gradWay" },
+  }),
+  space1204("종합 · 외국어시험 채점실", "103", ...KIND_1204.none),
+  space1204("대학원 교강사실", "104", ...KIND_1204.none),
+  space1204("대학원교학처 사무2팀(KFL대학원)", "106-1", "KFL대학원 행정 사무실", "KFL Graduate School office", {
+    phone: ["02-2173-3982~3"],
+    extraSrc: { does: "gskflSite", phone: "gskflSite" },
+  }),
+  space1204("모의수업 촬영실 · 교직 상담실", "110", "모의수업 촬영 · 교직 상담 공간", "Mock-class recording and teaching-career counseling room"),
+  space1204(
+    "대학원교학처 사무2팀(글로벌공공리더십 · TESOL · 글로벌미디어커뮤니케이션 · 교육대학원)",
+    "111",
+    "글로벌공공리더십 · TESOL · 글로벌미디어커뮤니케이션 · 교육대학원 행정 사무실",
+    "Office for the Graduate Schools of Global Public Leadership, TESOL, Global Media Communication and Education",
+    { extraSrc: { does: "gspsSite" } }
+  ),
+  // 자료에 "1/2층"으로 적힘(호실 없음) → 1층 줄, 하는 일 끝에 (1 · 2층). 정보처 강의실 현황(oisRooms)은 "BRICs 화상강의실 대학원 226호" — 대조표 11장
+  space1204("BRICS · SW 화상강의실", null, "화상(원격) 강의(1 · 2층)", "Video (remote) lectures (1st and 2nd floors)", { floor: "1F" }),
+  // 2층
+  space1204("대학원장실", "201", ...KIND_1204.dean),
+  space1204("TESOL대학원장실", "202", ...KIND_1204.dean),
+  space1204("교육대학원장실", "203", ...KIND_1204.dean),
+  space1204("글로벌공공리더십대학원장실", "204", ...KIND_1204.dean),
+  space1204("KFL대학원장실", "205", ...KIND_1204.dean),
+  space1204("대학원 교학처장실", "206", "대학원교학처장 집무실", "Office of the Dean of Graduate Academic Affairs"),
+  lectures1204("2F", "207~209"),
+  group1204("2층 학생자치기구 사무실", "2F", ["학생자치기구 사무실", "student self-governance offices"], [
+    space1204("교육대학원 총학생회", null, ...KIND_1204.council, { floor: "2F" }),
+    space1204("경영대학원 총학생회", "221", ...KIND_1204.council),
+    space1204("정치언론대학원 총학생회", "222", ...KIND_1204.council),
+    space1204("KFL대학원 원우회실", "223", ...KIND_1204.council),
+  ]),
+  group1204("2층 세미나실", "2F", ["세미나실", "seminar rooms"], [
+    seminar1204("일반대학원 경영정보학과 세미나실", "224"),
+    seminar1204("특수대학원 세미나실(경영 주간)", "225"),
+    seminar1204("TESOL대학원 세미나실", "228"),
+    seminar1204("국제경영학과 세미나실", "229"),
+    seminar1204("특수대학원 세미나실(경영)", "231"),
+    seminar1204("글로벌미디어커뮤니케이션대학원 세미나실", "232"),
+    seminar1204("임용고사 세미나실", "233"),
+  ]),
+  // 일반대학원 학과 소개(gradDepts): "KFLT(외국어로서의한국어번역전공) 대학원 230호"
+  space1204("대학원 외국어로서의 한국어 번역전공 사무실", "230", ...KIND_1204.deptOffice, { phone: ["02-2173-3391"], extraSrc: { phone: "gradDepts" } }),
+  // 3층
+  lectures1204("3F", "301~309"),
+  group1204("3층 세미나실", "3F", ["세미나실", "seminar rooms"], [
+    seminar1204("일반대학원 공용 세미나실", "310"),
+    seminar1204("사학과 세미나실", "311"),
+    seminar1204("언어인지과학과 세미나실", "312"),
+    seminar1204("TESOL학과 세미나실", "321"),
+    seminar1204("행정학과 세미나실", "323"),
+  ]),
+  group1204("3층 연구실", "3F", ["연구실", "research rooms"], ["313", "314", "315", "322"].map((room) => space1204("연구실", room, ...KIND_1204.research))),
+  space1204("대학원 열람실", "316", ...KIND_1204.reading),
+  space1204("대학원 총학생회", "317", ...KIND_1204.council),
+  // 자료에 용도 표기 없음. 일반대학원 학과 소개(gradDepts)에 "글로벌문화콘텐츠학과 대학원 318호 02-2173-2936"(학과 위치)
+  space1204("글로벌문화콘텐츠학과", "318", ...KIND_1204.deptOffice, { phone: ["02-2173-2936"], extraSrc: { does: "gradDepts", phone: "gradDepts" } }),
+  space1204("철학과 사무실", "319", ...KIND_1204.deptOffice, { phone: ["02-2173-2935"], extraSrc: { phone: "gradDepts" } }),
+  space1204("정보기록학과 사무실", "320", ...KIND_1204.deptOffice),
+  // 4층
+  lectures1204("4F", "401~409"),
+  space1204("글로벌미디어커뮤니케이션대학원장실", "410", ...KIND_1204.dean),
+  // 정보처 강의실 현황(oisRooms): 특수강의실 "BRICs 국제포럼장 대학원 411호(행사시설 겸용)"
+  space1204("BRICS 국제포럼장", "411", "특수강의실(행사시설 겸용)", "Special lecture hall (also used for events)", { en: "BRICS Conference Hall", extraSrc: { does: "oisRooms" } }),
+  group1204("4층 학과 세미나실", "4F", ["학과 세미나실", "department seminar rooms"], [
+    ["경영학과", "420"], ["불어불문학과", "421"], ["국제관계학과", "422"], ["일어일문학과", "423"], ["국어국문학과", "424"], ["법학과", "425"], ["영어학과", "427"],
+    ["경제학과", "428"], ["정치외교학과", "429"], ["미디어커뮤니케이션학과", "430"], ["중어중문학과", "431"], ["국제통상학과", "432"], ["스페인어문학과", "433"],
+  ].map(([dept, room]) => seminar1204(`${dept} 세미나실`, room))),
+  // 5층. 520호 현장 메모 "이어이문학과"는 일반대학원 학과 소개(gradDepts)의 정식 학과명과 같아 그대로 씀(이름 근거 extraSrc.name)
+  lectures1204("5F", "501~508"),
+  group1204("5층 학과 세미나실", "5F", ["학과 세미나실", "department seminar rooms"], [
+    space1204("이어이문학과 세미나실", "520", ...KIND_1204.seminar, { extraSrc: { name: "gradDepts" } }),
+    ...[["독어독문학과", "521"], ["노어노문학과", "522"], ["철학과", "523"], ["인도-아세안언어번역학과", "524"], ["비교문학과", "525"], ["한중문화학과", "526"], ["KFLT", "529"]].map(([dept, room]) => seminar1204(`${dept} 세미나실`, room)),
+  ]),
+  space1204("일반대학원 경영정보학과 Lab실", "527", "실습 공간(LAB)", "Lab"),
+  // 6층
+  space1204("연구실", "601", ...KIND_1204.research),
+  group1204("6층 학과 세미나실", "6F", ["학과 세미나실", "department seminar rooms"], [
+    ["중동언어문화학과", "602-1"], ["글로벌스포츠학과", "602-2"], ["영문학과", "602-3"], ["영어번역학과", "602-4"], ["터키 · 중앙아시아 · 몽골학과", "603-1"], ["동유럽어문학과", "603-2"],
+  ].map(([dept, room]) => seminar1204(`${dept} 세미나실`, room))),
+  space1204("글로벌문화콘텐츠학과 실습실", "604-1", "학과 실습 공간", "Department practice room"),
+  lectures1204("6F", "605 · 606"),
+  space1204("교육대학원 열람실", "607", ...KIND_1204.reading),
+];
+const CLUB_1204 = [
+  // HUFS Life Academy: 학교 공식 페이지에서 소개를 찾지 못함(언론 기사만) → 안내 없음
+  space1204("강연실(HUFS Life Academy)", "203", ...KIND_1204.none),
+  // 정보처 강의실 현황(oisRooms): "세미나실(회의실) … 교수회관 2실"
+  space1204("세미나실", null, "세미나 · 회의 공간", "Seminar and meeting room", { floor: "2F", extraSrc: { does: "oisRooms" } }),
+  space1204("터키문화원(유누스엠레 인스티튜트)", "208", "터키어 강의 · 터키어 공인인증시험(TYS) · 문화행사 · 학술행사", "Turkish courses, Turkish proficiency test (TYS), cultural and academic events", {
+    en: "Yunus Emre Institute",
+    phone: ["02-2173-2648"],
+    extraSrc: { does: "yeeSite", phone: "yeeSite", name: "yeeSite" },
+  }),
+  space1204("교수연구실", null, "교수 연구실(3~6층)", "Faculty offices (3rd-6th floors)", { floor: "3F" }),
+];
+const HUMANITIES_1204 = [
+  lectures1204("2F", "202~208 · 210 · 211"),
+  space1204("교강사 휴게실", "209", "교강사 휴게 공간", "Instructors' lounge"),
+  // 309호는 없음(전수조사)
+  lectures1204("3F", "301~308 · 310"),
+  lectures1204("4F", "401~409"),
+  lectures1204("5F", "501~509"),
+];
 // 도서관 6층 공공인재개발원 연구실(고시반) 한 줄. 전화 · 운영시간은 넣지 않습니다(11/30 규칙).
 const lab = (ko, room, doesKo, doesEn, en = null) => o(ko, en, null, room, doesKo, doesEn, "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 });
 // 서울도서관 자료실(일반자료실 · 학술연구자료실 · 스마트플라자) 이용시간(lifeguide2026 26쪽)
@@ -715,8 +864,8 @@ export const BUILDING_INFO = {
     mapName: "인문\n과학관",
     nameEn: "Humanities Hall",
     use: {
-      ko: "건물번호 1. 1층에 학생 식당 · 우편취급국 · 문구점 · 복사실, 2층에 대강당이 있어요.",
-      en: "Building No. 1. The 1st floor has the student cafeteria, post office, stationery store and copy room; the main auditorium is on the 2nd floor.",
+      ko: "건물번호 1. 1층에 학생 식당 · 우편취급국 · 문구점 · 복사실, 2층에 대강당 · 복사실, 2~5층에 강의실이 있어요.",
+      en: "Building No. 1. The 1st floor has the student cafeteria, post office, stationery store and copy room; the main auditorium and another copy room are on the 2nd floor, and classrooms on the 2nd-5th floors.",
     },
     // 건물 소개 글(use)의 근거: 건물번호는 학교시설 페이지 표의 "1 인문과학관"
     useSrc: ["koreanFacilities"],
@@ -758,11 +907,12 @@ export const BUILDING_INFO = {
         checkedAt: ADDED,
       }),
       o("복사실", "Copy room", "1F", null, "인쇄 · 복사 · 제본", "Printing, copying and binding", "welfare", AMENITY),
-      o("복사실", "Copy room", "2F", null, "인쇄 · 복사 · 제본", "Printing, copying and binding", "welfare", {
+      // 12/4: 호실 201호는 현장 전수조사(team1204)
+      o("복사실", "Copy room", "2F", "201호", "인쇄 · 복사 · 제본", "Printing, copying and binding", "welfare", {
         ...AMENITY,
         details: L(["복사 · 제본(책 · 롤스프링) · 출력(인터넷 검색)"], ["Copying, binding (book, spiral) and printing (internet search)"]),
-        extraSrc: "lifeguide2026",
-        checkedAt: ADDED,
+        extraSrc: { details: "lifeguide2026", room: "team1204" },
+        checkedAt: ADDED_1204,
       }),
       o("주차권 발급(동원안전시스템)", "Parking passes (Dongwon Safety System)", null, "104호", "주차권 신규 발급", "New parking passes", "parking", OFFICE),
       // 12/2 추가(개발팀 현장 확인 team1202hum). 2.5층은 층 칸에 넣을 수 없는 값이라 하는 일에 적음
@@ -790,8 +940,9 @@ export const BUILDING_INFO = {
         extraSrc: { details: "oisVenues" },
         checkedAt: ADDED_1202,
       }),
+      ...HUMANITIES_1204,
     ],
-    checkedAt: ADDED_1130,
+    checkedAt: ADDED_1204,
   },
   tlc: {
     ...empty,
@@ -1252,7 +1403,11 @@ export const BUILDING_INFO = {
     ...empty,
     name: "대학원",
     nameEn: "Graduate School",
-    use: { ko: "1층에 카페가 있어요.", en: "The 1st floor has a café." },
+    // 12/4: 현장 전수조사(team1204)로 교학처 · 원장실 · 강의실 · 세미나실 등을 넣으며 용도 글도 새로 씀
+    use: {
+      ko: "1층에 카페 · 대학원교학처, 2층에 대학원장실, 2~6층에 강의실 · 세미나실, 3층과 6층에 열람실, 4층에 BRICS 국제포럼장이 있어요.",
+      en: "The 1st floor has a café and the Graduate Academic Affairs offices; deans' offices are on the 2nd floor, classrooms and seminar rooms on the 2nd-6th floors, reading rooms on the 3rd and 6th floors, and the BRICS Conference Hall on the 4th floor.",
+    },
     offices: [
       // 이름은 lifeguide2026 88p 표기(11/25 종헌 결정). 88p 번호는 010이라 넣지 않음
       // 운영시간 · 비고는 네이버 지도(외부 참고, 11/25 종헌 확인). 전화는 010이라 넣지 않음
@@ -1263,8 +1418,9 @@ export const BUILDING_INFO = {
         extraSrc: { hours: "naverHufsCoffee", details: "naverHufsCoffee" },
         checkedAt: ADDED_1125,
       }),
+      ...GRAD_1204,
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1204,
   },
   flc: {
     ...empty,
@@ -1615,7 +1771,10 @@ export const BUILDING_INFO = {
     ...empty,
     name: "교수회관",
     nameEn: "Faculty Club",
-    use: { ko: "1층에 우리은행(학생증 발급)이 있어요.", en: "Woori Bank (student ID cards) is on the 1st floor." },
+    use: {
+      ko: "1층에 우리은행(학생증 발급) · 무인 복사 · 문구점, 2층에 교직원 식당 · 강연실 · 세미나실 · 터키문화원, 3~6층에 교수연구실이 있어요.",
+      en: "The 1st floor has Woori Bank (student ID cards), self-service copying and a stationery store; the faculty cafeteria, a lecture room, a seminar room and the Yunus Emre Institute are on the 2nd floor, and faculty offices on the 3rd-6th floors.",
+    },
     offices: [
       o("우리은행", "Woori Bank", "1F", null, "은행 업무, 학생증 발급", "Banking and student ID cards", "welfare", {
         ...AMENITY,
@@ -1638,8 +1797,10 @@ export const BUILDING_INFO = {
         extraSrc: { phone: "welfare", details: "lifeguide2026" },
         checkedAt: ADDED,
       }),
+      // 12/4: 전수조사의 "2층 교수회관 식당"은 위 교직원 식당과 같은 곳(줄을 새로 만들지 않음)
+      ...CLUB_1204,
     ],
-    checkedAt: ADDED_1125,
+    checkedAt: ADDED_1204,
   },
   // 신관(12/2): 출판부 자리에 선 신축 건물. 시설 안내 없음. 영어 이름은 임시(공식 표기 미확인 — 종헌 확인 필요)
   newhall: { ...empty, name: "신관", nameEn: "New Building" },
