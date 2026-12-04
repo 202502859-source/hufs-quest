@@ -44,10 +44,10 @@ test("글: 한국어 · 영어 둘 다 있고, 2~3문장 + 끝의 괄호(경험�
       assert.notEqual(text.ko, text.en, step.id);
     }
   }
-  // 휴대폰용 문구: 방향 버튼, 단축키 없음
+  // 휴대폰용 문구: 조이스틱(12/4, 예전 방향 버튼), 단축키 없음
   setLang("ko");
   assert.match(tutorialText(TUTORIAL_STEPS[0], { touch: false }, t), /방향키/);
-  assert.match(tutorialText(TUTORIAL_STEPS[0], { touch: true }, t), /방향 버튼/);
+  assert.match(tutorialText(TUTORIAL_STEPS[0], { touch: true }, t), /조이스틱/);
   assert.doesNotMatch(tutorialText(TUTORIAL_STEPS[6], { touch: true }, t), /M 키/);
   assert.doesNotMatch(tutorialText(TUTORIAL_STEPS[7], { touch: true }, t), /N 키/);
 });
