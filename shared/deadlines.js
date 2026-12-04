@@ -414,4 +414,16 @@ export const DEADLINES = [
     url: "https://www.hufs.ac.kr/bbs/hufs/2182/275484/artclView.do",
     checked: { on: "2026-12-04", by: "임현규" },
   },
+  {
+    id: "notice-275479",
+    title: {
+      ko: "[서울] 2026학년도 2학기(동계방학) 국가근로 장학생 모집 안내(교내/교외)(기간연장)",
+      en: "[Seoul] 2026-2 (Winter Break) National Work-Study Scholarship Recruitment (On-/Off-Campus) (Extended)",
+    },
+    dept: { ko: "학생·인재개발처", en: "Office of Student Affairs and Career Development" },
+    category: "scholarship",
+    deadline: "2026-12-07T15:00:00+09:00",
+    url: "https://student.hufs.ac.kr/bbs/student/2431/275479/artclView.do",
+    checked: { on: "2026-12-04", by: "임현규" },
+  },
 ];
