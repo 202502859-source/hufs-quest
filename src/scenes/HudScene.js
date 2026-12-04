@@ -17,7 +17,8 @@ import { STAMP_TOTAL, dailyState, nextStop, refreshDailyIfNewDay, retryRallyComp
 import { buildingInfo } from "../data/buildingInfo.js";
 import { MIN_HIT_CSS, DAILY_BODY_ALPHA, DAILY_FONT, DAILY_TAB_ALPHA, DAILY_TEXT_ALPHA, DAILY_TEXT_STROKE, GUEST_LOGIN, GUEST_TEXT, HUD_BUTTON, MARGIN, STATUS_PANEL, STATUS_STUDENT, canGoToLogin, SIDE_BUTTON, attendButtonRect, helpButtonRect, guestLoginRect, guestLoginTouchRect, MINIMAP_BUTTON_FONT, MINIMAP_PAD, hudSideLayout, loadDailyCollapsed, saveDailyCollapsed } from "../ui/hudLayout.js";
 import { PANEL, PIXEL_FONT, PIXEL_FONT_SMALL, TEXT } from "../ui/theme.js";
-import { padLayout, touchSize } from "../ui/firstScreen.js";
+import { padLayout, touchSize, controlSwitchLayout } from "../ui/firstScreen.js";
+import { CONTROL_MODE, JOYSTICK_STYLE, loadControlMode, saveControlMode, nextControlMode, joystickInput } from "../ui/mobileControls.js";
 import { addConfetti, addStampMark, addStampSlot } from "../ui/stampMark.js";
 import { STREAK_BURST_MS, addStreakBurst } from "../ui/streakBurst.js";
 import { SMALL_TOAST_LABELS, stampRewardText } from "../rewardText.js";
@@ -44,6 +45,10 @@ export class HudScene extends Phaser.Scene {
 
   create() {
     this.dirty = true;
+    this.controlMode = loadControlMode();
+    this.padPointerId = null;
+    this.joystickKnob = null;
+    this.padCenter = null;
     // 로그아웃하면 이 장면이 멈추므로, 언어 변경 알림도 함께 해제합니다.
     const offLang = onLangChange(() => {
       this.dirty = true;
@@ -93,11 +98,36 @@ export class HudScene extends Phaser.Scene {
             if (changed) this.dirty = true;
           }),
     });
-    this.input.on("pointerup", (pointer) => {
-      if (pointer.id === this.padPointerId) this.setPadDirection(0, 0, null);
-    });
+    const releasePad = () => this.setPadDirection(0, 0, null);
+    const releasePointer = (pointer) => {
+      if (pointer.id === this.padPointerId) releasePad();
+    };
+    this.input.on("pointerup", releasePointer);
+    this.input.on("pointerupoutside", releasePointer);
     this.input.on("pointermove", (pointer) => {
-      if (pointer.id === this.padPointerId && this.padCenter) this.updatePadFromPointer(pointer);
+      if (pointer.id !== this.padPointerId || !this.padCenter) return;
+      if (!pointer.isDown || !this.canUseMovePad()) {
+        releasePad();
+        return;
+      }
+      this.updatePadFromPointer(pointer);
+    });
+    this.game.events.on("blur", releasePad);
+    this.game.canvas.addEventListener("touchcancel", releasePad);
+    this.game.canvas.addEventListener("pointercancel", releasePad);
+    this.events.on("sleep", releasePad);
+    this.events.on("pause", releasePad);
+    this.events.once("shutdown", () => {
+      releasePad();
+      this.game.events.off("blur", releasePad);
+      this.game.canvas.removeEventListener("touchcancel", releasePad);
+      this.game.canvas.removeEventListener("pointercancel", releasePad);
+      this.events.off("sleep", releasePad);
+      this.events.off("pause", releasePad);
+      this.input.off("pointerup", releasePointer);
+      this.input.off("pointerupoutside", releasePointer);
+      this.joystickKnob = null;
+      this.padCenter = null;
     });
   }
 
@@ -157,7 +187,124 @@ export class HudScene extends Phaser.Scene {
   // 터치 기기에서만 방향 패드를 보여 줍니다. (건물 NPC를 없애 대화하기 버튼과 안내 문구는 쓰지 않습니다.)
   renderTalkControls() {
     this.pad = null;
-    if (isTouchDevice()) this.renderPad();
+    this.padRect = null;
+    this.padCenter = null;
+    this.joystickKnob = null;
+    this.controlSwitch = null;
+    this.controlSwitchRect = null;
+    if (!isTouchDevice()) return;
+    if (this.controlMode === CONTROL_MODE.JOYSTICK) {
+      this.renderJoystick();
+    } else {
+      this.renderPad();
+    }
+    this.renderControlSwitch();
+  }
+
+  renderControlSwitch() {
+    const rect = controlSwitchLayout({
+      W: this.scale.width,
+      H: this.scale.height,
+      touch: isTouchDevice(),
+      displayScale: this.displayScale(),
+    });
+    if (!rect) return;
+
+    const next = nextControlMode(this.controlMode);
+    const label = t(
+      next === CONTROL_MODE.JOYSTICK
+        ? "switchToJoystick"
+        : "switchToDpad"
+    );
+
+    const button = addButton(
+      this,
+      rect.x,
+      rect.y,
+      rect.w,
+      rect.h,
+      label,
+      () => this.toggleControlMode(),
+      { size: 13 }
+    );
+
+    button.g.setAlpha(0.75);
+    this.controlSwitchRect = rect;
+    this.controlSwitch = [button.g, button.text, button.zone];
+  }
+
+  toggleControlMode() {
+    if (!this.canUseMovePad()) return;
+
+    this.setPadDirection(0, 0, null);
+
+    this.controlMode = nextControlMode(this.controlMode);
+    saveControlMode(this.controlMode);
+
+    this.dirty = true;
+  }
+
+  canUseMovePad() {
+    const campus = this.scene.get("Campus");
+    return Boolean(
+      campus?.player &&
+      campus?.dialog &&
+      !campus.loggingOut &&
+      !campus.scene.isPaused() &&
+      !campus.anyOverlayOpen() &&
+      this.input.enabled
+    );
+  }
+
+  bindMovePad(zone) {
+    zone.on("pointerdown", (pointer) => {
+      if (!this.canUseMovePad()) return;
+      if (this.padPointerId != null) return;
+      this.padPointerId = pointer.id;
+      this.updatePadFromPointer(pointer);
+    });
+  }
+
+  renderJoystick() {
+    const layout = padLayout({
+      W: this.scale.width,
+      H: this.scale.height,
+      touch: true,
+      displayScale: this.displayScale(),
+    });
+    const { x, y } = layout.center;
+    const radius = layout.pad.w / 2;
+    const style = JOYSTICK_STYLE;
+
+    this.padRect = layout.pad;
+    this.padCenter = { x, y, radius };
+
+    const base = this.add.graphics();
+    base.fillStyle(COLOR.fill, style.baseAlpha);
+    base.fillCircle(x, y, radius);
+    base.lineStyle(1.5, 0xffffff, style.borderAlpha);
+    base.strokeCircle(x, y, radius - 1);
+    base.lineStyle(1, 0xffffff, style.innerBorderAlpha);
+    base.strokeCircle(x, y, radius * 0.68);
+
+    const knob = this.add.circle(
+      x, y,
+      radius * style.knobRadiusRatio,
+      COLOR.fill,
+      style.knobAlpha
+    );
+    knob.setStrokeStyle(1.5, 0xffffff, 0.6);
+    this.joystickKnob = knob;
+
+    const zone = this.add.zone(
+      layout.zone.x,
+      layout.zone.y,
+      layout.zone.w,
+      layout.zone.h
+    ).setOrigin(0).setInteractive();
+
+    this.bindMovePad(zone);
+    this.pad = [base, knob, zone];
   }
 
   // 터치 기기에서 캐릭터를 움직이는 방향 패드입니다.
@@ -171,24 +318,36 @@ export class HudScene extends Phaser.Scene {
     const top = layout.pad.y;
     this.padRect = layout.pad;
     const graphics = this.add.graphics().setAlpha(PAD_ALPHA);
+    // 동일한 삼각형을 회전시켜 네 방향 아이콘의 크기와 모양을 통일합니다.
+    const arrowSize = cell * 0.4;
+    const half = arrowSize / 2;
+
     const labels = [
-      ["▲", 1, 0],
-      ["◀", 0, 1],
-      ["▶", 2, 1],
-      ["▼", 1, 2],
-    ].map(([label, col, row]) => {
+      [0, 1, 0],
+      [270, 0, 1],
+      [90, 2, 1],
+      [180, 1, 2],
+    ].map(([angle, col, row]) => {
       drawPanel(graphics, left + col * cell, top + row * cell, cell, cell, { border: COLOR.line });
-      return addLabel(this, left + (col + 0.5) * cell, top + (row + 0.5) * cell, label, { size: Math.round(cell * 0.4) })
+
+      const cx = left + (col + 0.5) * cell;
+      const cy = top + (row + 0.5) * cell;
+
+      return this.add.triangle(
+        cx, cy,
+        half, 0,
+        0, arrowSize,
+        arrowSize, arrowSize,
+        0xffffff
+      )
         .setOrigin(0.5)
+        .setAngle(angle)
         .setAlpha(PAD_ALPHA);
     });
 
     this.padCenter = { x: layout.center.x, y: layout.center.y, deadZone: cell * 0.3 };
     const zone = this.add.zone(layout.zone.x, layout.zone.y, layout.zone.w, layout.zone.h).setOrigin(0).setInteractive();
-    zone.on("pointerdown", (pointer) => {
-      this.padPointerId = pointer.id;
-      this.updatePadFromPointer(pointer);
-    });
+    this.bindMovePad(zone);
     this.pad = [graphics, ...labels, zone];
   }
 
@@ -196,6 +355,21 @@ export class HudScene extends Phaser.Scene {
   updatePadFromPointer(pointer) {
     const dx = pointer.x - this.padCenter.x;
     const dy = pointer.y - this.padCenter.y;
+    if (this.controlMode === CONTROL_MODE.JOYSTICK) {
+      const result = joystickInput(dx, dy, this.padCenter.radius);
+      this.joystickKnob?.setPosition(
+        this.padCenter.x + result.knobX,
+        this.padCenter.y + result.knobY
+      );
+      this.joystickKnob?.setFillStyle(
+        COLOR.fill,
+        result.active
+          ? JOYSTICK_STYLE.activeKnobAlpha
+          : JOYSTICK_STYLE.knobAlpha
+      );
+      this.setPadDirection(result.x, result.y, pointer.id);
+      return;
+    }
     if (Math.hypot(dx, dy) < this.padCenter.deadZone) {
       this.setPadDirection(0, 0, pointer.id);
     } else if (Math.abs(dx) > Math.abs(dy)) {
@@ -286,10 +460,17 @@ export class HudScene extends Phaser.Scene {
     const toast = addNoticeToast(this, this.scale.width / 2, this.scale.height - 16, chip, t(key, vars)).setDepth(50);
     // 왼쪽 아래 방향키(휴대폰) · 오른쪽 아래 버튼 줄과 겹치지 않게, 너무 길면 가운데 폭 안으로 줄입니다.
     const W = this.scale.width;
-    const leftLimit = this.pad && this.padRect ? this.padRect.x + this.padRect.w + MARGIN : MARGIN;
+    const leftLimit = Math.max(
+      this.pad && this.padRect ? this.padRect.x + this.padRect.w + MARGIN : MARGIN,
+      this.controlSwitchRect
+        ? this.controlSwitchRect.x + this.controlSwitchRect.w + MARGIN
+        : MARGIN
+    );
     const rightLimit = (this.hudButtonsLeft ?? W) - MARGIN;
     const maxWidth = 2 * Math.min(W / 2 - leftLimit, rightLimit - W / 2);
-    if (toast.width > maxWidth) toast.setScale(maxWidth / toast.width);
+    if (maxWidth > 0 && toast.width > maxWidth) {
+      toast.setScale(maxWidth / toast.width);
+    }
     this.noticeToast = toast;
     this.tweens.add({
       targets: toast,
@@ -311,7 +492,12 @@ export class HudScene extends Phaser.Scene {
 
   setPadDirection(dx, dy, pointerId) {
     this.padPointerId = pointerId;
-    this.scene.get("Campus").touchMove = { x: dx, y: dy };
+    const campus = this.scene.get("Campus");
+    if (campus) campus.touchMove = { x: dx, y: dy };
+    if (pointerId == null && this.joystickKnob?.scene && this.padCenter) {
+      this.joystickKnob.setPosition(this.padCenter.x, this.padCenter.y);
+      this.joystickKnob.setFillStyle(COLOR.fill, JOYSTICK_STYLE.knobAlpha);
+    }
   }
 
   updateTalkControls() {
@@ -319,8 +505,9 @@ export class HudScene extends Phaser.Scene {
     if (!campus.dialog || !campus.player) return;
     const dialogOpen = Boolean(campus.dialog.isOpen);
     this.pad?.forEach((o) => o.setVisible(!dialogOpen));
+    this.controlSwitch?.forEach((o) => o.setVisible(!dialogOpen));
     // 패드를 누른 채 답변 창이 열리면 창이 닫힌 뒤 저절로 걷지 않게 합니다.
-    if (dialogOpen && this.padPointerId !== null && this.padPointerId !== undefined) this.setPadDirection(0, 0, null);
+    if (this.padPointerId != null && !this.canUseMovePad()) this.setPadDirection(0, 0, null);
   }
 
   // 오른쪽 위(미니맵 + 일일 퀘스트 창) 자리 계산(src/ui/hudLayout.js hudSideLayout). 접힌 탭 너비는 제목 글자 너비로 정합니다.
@@ -670,8 +857,9 @@ export class HudScene extends Phaser.Scene {
     this.renderedQuest = session.trackedQuest;
     this.renderedDone = session.completed.size;
     this.tweens.killAll();
-    this.children.removeAll(true);
     this.setPadDirection(0, 0, null);
+    this.joystickKnob = null;
+    this.children.removeAll(true);
     this.renderStatus();
     this.renderHelpButton();
     const side = this.sideLayout();

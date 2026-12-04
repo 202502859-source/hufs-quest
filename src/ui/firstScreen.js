@@ -35,6 +35,7 @@ export const NAME_TAG_GROW = 0.5;
 export const TAG_GAP_PX = 6;
 export const CLEAR_GAP = 8; // 첫 화면에서 HUD와 지켜야 할 여유(px)
 export const CAMERA_OFFSET_MAX = 120; // 이보다 큰 오프셋이 필요하면 배치를 다시 정합니다(테스트가 확인)
+export const PAD_SCALE = 1.07; // 모바일 방향키 7% 확대
 export const PAD_LIFT = 16; // 방향키를 화면 아래 끝(MARGIN)보다 이만큼 위에
 export const FIRST_SIGN_ID = "cyber"; // 첫 화면에 보이는 팻말(사이버관 시설 안내문). 방향키 누르는 범위가 이 팻말을 덮지 않게 합니다.
 
@@ -228,8 +229,9 @@ export const touchSize = (minimum, displayScale = 1) => Math.ceil(Math.max(minim
  */
 export function padLayout({ W, H, touch, displayScale = 1, offset = cameraOffsetX({ W, H, touch, displayScale }) }) {
   if (!touch) return null;
-  const fullCell = touchSize(56, displayScale);
-  const cell = Math.ceil(fullCell / 2);
+  const baseCell = touchSize(56, displayScale);
+  const fullCell = baseCell * PAD_SCALE;
+  const cell = Math.ceil(baseCell / 2) * PAD_SCALE;
   const size = cell * 3;
   const cam = firstCamera({ W, H, touch, offset });
   const sign = signThings(textScaleOf(cam.zoom));
@@ -256,4 +258,54 @@ export function padLayout({ W, H, touch, displayScale = 1, offset = cameraOffset
     else if (o.y + o.h <= pad.y) zone.y0 = Math.max(zone.y0, o.y + o.h + CLEAR_GAP);
   }
   return { cell, fullCell, pad, center, zone: { x: zone.x0, y: zone.y0, w: zone.x1 - zone.x0, h: zone.y1 - zone.y0 } };
+}
+
+// 모바일 이동 방식 전환 버튼.
+// 방향키의 넓은 입력 영역과 기존 HUD를 피합니다.
+export function controlSwitchLayout(screen) {
+  const { W, H, touch, displayScale = 1 } = screen;
+  const layout = padLayout(screen);
+  if (!touch || !layout) return null;
+
+  const w = Math.max(96, touchSize(44, displayScale));
+  const h = touchSize(44, displayScale);
+  const offset = screen.offset ?? cameraOffsetX(screen);
+  const cam = firstCamera({ W, H, touch, offset });
+
+  const obstacles = [
+    layout.zone,
+    layout.pad,
+    statusRect(false),
+    statusRect(true),
+    sideButtonsRect({ touch, displayScale }),
+    hudButtonRowRect(screen),
+    ...sideHudRects(screen),
+    ...gateThings(campusView(W, H, { ...viewOptions, touch }))
+      .map((r) => toScreen(r, cam)),
+    toScreen(signThings(textScaleOf(cam.zoom)).art, cam),
+  ];
+
+  const x0 = Math.ceil(
+    layout.zone.x + layout.zone.w + CLEAR_GAP
+  );
+
+  const candidatesY = [
+    H - MARGIN - PAD_LIFT - h,
+    H - MARGIN - h,
+    layout.pad.y,
+  ];
+
+  for (const y of candidatesY) {
+    for (let x = x0; x + w <= W - MARGIN; x += 4) {
+      const r = { x, y, w, h };
+
+      if (y < MARGIN || y + h > H - MARGIN) continue;
+
+      if (obstacles.every((o) => rectGap(r, o) >= CLEAR_GAP)) {
+        return r;
+      }
+    }
+  }
+
+  return null;
 }

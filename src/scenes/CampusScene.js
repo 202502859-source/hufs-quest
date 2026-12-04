@@ -734,12 +734,22 @@ export class CampusScene extends Phaser.Scene {
   hideTagsUnderPad() {
     const hud = this.scene.get("Hud");
     const pad = hud?.pad ? hud.padRect : null;
+    const controlSwitch = hud?.controlSwitch
+      ? hud.controlSwitchRect
+      : null;
     const camera = this.cameras.main;
     const { x, y } = camera.worldView;
     const z = camera.zoom;
     for (const { tag, box } of this.nameTags) {
       if (!box) continue;
-      const hidden = underPad({ x: (box.x0 - x) * z, y: (box.y0 - y) * z, w: (box.x1 - box.x0) * z, h: (box.y1 - box.y0) * z }, pad);
+      const rect = {
+        x: (box.x0 - x) * z,
+        y: (box.y0 - y) * z,
+        w: (box.x1 - box.x0) * z,
+        h: (box.y1 - box.y0) * z,
+      };
+      const hidden = underPad({ x: (box.x0 - x) * z, y: (box.y0 - y) * z, w: (box.x1 - box.x0) * z, h: (box.y1 - box.y0) * z }, pad)
+        || underPad(rect, controlSwitch);
       if (tag.visible === hidden) tag.setVisible(!hidden);
     }
   }
