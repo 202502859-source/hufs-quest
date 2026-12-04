@@ -57,7 +57,7 @@
  *   회의실 · 비서실 · 서버실 · 교수연구실 · 7~8층 · 지하층은 넣지 않습니다(대조표 7장).
  * - team1202main: 본관 층별 안내판(12/2 종헌 촬영)과 종헌 현장 정정(정정이 안내판보다 우선). 학부생이 자주 찾을 곳으로 종헌이 고른 목록만 넣고(대조표 8장),
  *   안내판에 영어 표기가 없어 새 줄 영어 이름은 null(근거 페이지의 공식 영어 표기만 예외). 강의실은 층마다 한 줄로 묶습니다.
- * - team1204: 대학원 · 교수회관 · 인문과학관 개발팀 현장 전수조사(12/4, 오타는 개발팀이 정리). 세 건물의 호실 · 이름은 이 자료가 기존 값보다 우선이고, 기존 줄은 지우지 않습니다.
+ * - team1204: 대학원 · 교수회관 · 인문과학관 · 사회과학관(강의실) 개발팀 현장 전수조사(12/4, 오타는 개발팀이 정리). 세 건물의 호실 · 이름은 이 자료가 기존 값보다 우선이고, 기존 줄은 지우지 않습니다.
  *   하는 일은 이름으로 뻔한 곳은 공간 용도(KIND_1204), 그 밖은 공식 페이지에서 찾은 것만, 못 찾으면 "안내 없음"(대조표 11장).
  * - 위 규칙은 tests/buildingInfo.test.js가 확인합니다(npm test).
  */
@@ -734,6 +734,8 @@ const HUMANITIES_1204 = [
   lectures1204("4F", "401~409"),
   lectures1204("5F", "501~509"),
 ];
+// 사회과학관 강의실(12/4 추가 전수조사). 기존 줄(복사실 · 학과 사무실 · 동아리방)은 그대로
+const SOCIAL_1204 = [lectures1204("2F", "201~207"), lectures1204("3F", "301~308"), lectures1204("4F", "401~409"), lectures1204("5F", "501~509")];
 // 도서관 6층 공공인재개발원 연구실(고시반) 한 줄. 전화 · 운영시간은 넣지 않습니다(11/30 규칙).
 const lab = (ko, room, doesKo, doesEn, en = null) => o(ko, en, null, room, doesKo, doesEn, "lifeguide2026", { ...OFFICE, checkedAt: ADDED_1130 });
 // 서울도서관 자료실(일반자료실 · 학술연구자료실 · 스마트플라자) 이용시간(lifeguide2026 26쪽)
@@ -962,8 +964,8 @@ export const BUILDING_INFO = {
     name: "사회과학관",
     nameEn: "Social Sciences Hall",
     use: {
-      ko: "1층에 복사실과 학과(부) 사무실, 지하 1층에 동아리방이 있어요.",
-      en: "The 1st floor has a copy room and department offices; club rooms are on B1.",
+      ko: "1층에 복사실과 학과(부) 사무실, 2~5층에 강의실, 지하 1층에 동아리방이 있어요.",
+      en: "The 1st floor has a copy room and department offices; classrooms are on the 2nd-5th floors and club rooms on B1.",
     },
     offices: [
       o("복사실", "Copy room", "1F", null, "인쇄 · 복사 · 제본", "Printing, copying and binding", "welfare", {
@@ -975,8 +977,9 @@ export const BUILDING_INFO = {
       }),
       ...deptOffices("social"),
       ...clubRooms("social"),
+      ...SOCIAL_1204,
     ],
-    checkedAt: ADDED_1202,
+    checkedAt: ADDED_1204,
   },
   // 공식 페이지는 이 건물을 "국제학사(기숙사 및 학생회관)"로 부릅니다(장애학생지원 > 주요시설 및 설비). 이름은 11/19 이종헌 결정.
   // 이름을 바꾸면 "실제와 달라요" 구글 폼 1번 드롭다운 항목도 같은 이름으로 고쳐야 미리 채우기가 됩니다.

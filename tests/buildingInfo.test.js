@@ -511,6 +511,10 @@ test("12/4 전수조사: 세 건물 새 줄은 team1204 · 확인일 2026-12-04,
   const lectureFloors = (id) => BUILDING_INFO[id].offices.filter((x) => x.name.ko === "강의실").map((x) => x.floor);
   assert.deepEqual(lectureFloors("grad"), ["2F", "3F", "4F", "5F", "6F"]);
   assert.deepEqual(lectureFloors("humanities"), ["2F", "3F", "4F", "5F"]);
+  // 사회과학관(추가): 강의실 2~5층, 기존 복사실 · 학과 사무실 · 동아리방 그대로
+  assert.deepEqual(lectureFloors("social"), ["2F", "3F", "4F", "5F"]);
+  assert.deepEqual(BUILDING_INFO.social.offices.filter((x) => x.name.ko === "강의실").map((x) => x.does.ko), ["수업 진행(201~207호)", "수업 진행(301~308호)", "수업 진행(401~409호)", "수업 진행(501~509호)"]);
+  assert.equal(BUILDING_INFO.social.offices.filter((x) => x.name.ko !== "강의실").length, 7);
   assert.match(BUILDING_INFO.humanities.offices.find((x) => x.name.ko === "강의실" && x.floor === "3F").does.ko, /^수업 진행\(301~308 · 310호\)$/);
   // 묶음 줄 하위 개수
   const group = (name) => BUILDING_INFO.grad.offices.find((x) => x.name.ko === name).children.length;
