@@ -82,6 +82,18 @@ test("입력 검사: flags는 답변에 이미 있는 표시만(mode · evidence
   assert.deepEqual(codes([]), [{ field: "flags", code: "type" }]);
 });
 
+test("입력 검사: 질문에 학번 모양(20으로 시작하는 연속 9자리)이 있으면 student_id로 거절, 화면 문구는 실패 문구 그대로", () => {
+  const codes = (question) => validateAnswerReport(ok({ question })).problems ?? [];
+  for (const q of ["제 학번 202502859인데 휴학 돼?", "202312345", "학번:202100001로 조회", "２０２４１２３４５ 휴학"]) {
+    assert.deepEqual(codes(q), [{ field: "question", code: "student_id" }], q);
+  }
+  for (const q of ["2025학년도 휴학", "2026-1학기 등록금", "1202502859 번호", "20250285 여덟 자리", "302502859", "2025 02 859"]) {
+    assert.ok(!codes(q).some((p) => p.code === "student_id"), q);
+  }
+  assert.equal(validateAnswerReport(ok({ answer: "공지 번호 202512345" })).ok, true, "답변은 검사하지 않음");
+  assert.deepEqual(answerReportResultMessage(400, { error: "invalid_report", problems: [{ field: "question", code: "student_id" }] }), { key: "answerReportFail", ok: false });
+});
+
 // ───────── POST /api/answer-report ─────────
 
 function createMockRes() {
@@ -345,4 +357,8 @@ test("문구: 제보 키가 ko · en 모두 있고, 로그인 개인정보 안�
   assert.equal(t("answerReportGuest"), "Log in as a student to report");
   setLang("ko");
   assert.match(read("../src/ui/loginOverlay.js"), /"loginPrivacyReport", "loginPrivacyAnswerReport", "loginPrivacyPurpose"/);
+  assert.equal(t("loginPrivacyNoQuestions"), "검색창 질문은 저장하지 않아요(직접 제보한 질문은 예외).");
+  setLang("en");
+  assert.equal(t("loginPrivacyNoQuestions"), "Search questions are not stored (except ones you report).");
+  setLang("ko");
 });

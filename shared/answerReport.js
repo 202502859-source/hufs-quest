@@ -4,6 +4,7 @@
  * - 질문에 전화번호 · 이메일 · 카카오 링크가 있으면 거절합니다(contactProblem 재사용). 답변 · 출처는 학교 공개 문서에서 온 글이라
  *   부서 대표 전화가 들어 있을 수 있어 연락처 검사를 하지 않습니다.
  * - flags는 답변에 이미 있던 표시만 받습니다(아래 ANSWER_REPORT_FLAGS). 모르는 키는 버리지 않고 거절해 저장 내용이 예측 가능하게 합니다.
+ * - 질문에 학번처럼 보이는 숫자(20으로 시작하는 연속 9자리, 앞뒤에 다른 숫자 없음)가 있으면 "student_id"로 거절합니다(12/4 검토).
  * - 제보 내용은 로그에 남기지 않습니다.
  */
 import { contactProblem, urlProblem } from "./mapReport.js";
@@ -16,6 +17,9 @@ export const ANSWER_REPORT_MODES = ["ai", "evidence", "local", "campus"];
 export const ANSWER_REPORT_BOOL_FLAGS = ["evidence", "pinned", "cached", "campus", "term"];
 
 const length = (s) => [...s].length;
+// 학번 모양: 20으로 시작하는 연속 9자리(전각 숫자도 NFKC로 바꿔 봄). 10자리 이상 숫자 안의 9자리는 잡지 않습니다.
+const STUDENT_ID = /(?<!\d)20\d{7}(?!\d)/;
+export const studentIdProblem = (text) => (typeof text === "string" && STUDENT_ID.test(text.normalize("NFKC")) ? "student_id" : null);
 
 function checkText(input, field, max, add, value) {
   const raw = input[field];
@@ -29,7 +33,7 @@ function checkText(input, field, max, add, value) {
 /*
  * input: { question, answer, sources?, lang, flags? }
  * 통과: { ok: true, value: { question, answer, sources: [url…], lang, flags: { mode?, evidence?, … } } }
- * 거절: { ok: false, problems: [{ field, code }] } — code: required · type · too_long · too_many · phone · email · kakao · format · https_only · unknown
+ * 거절: { ok: false, problems: [{ field, code }] } — code: required · type · too_long · too_many · student_id · phone · email · kakao · format · https_only · unknown
  */
 export function validateAnswerReport(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) return { ok: false, problems: [{ field: "body", code: "type" }] };
@@ -41,7 +45,7 @@ export function validateAnswerReport(input) {
 
   checkText(input, "question", ANSWER_REPORT_LIMITS.question, add, value);
   if (value.question) {
-    const contact = contactProblem(value.question);
+    const contact = studentIdProblem(value.question) ?? contactProblem(value.question);
     if (contact) {
       add("question", contact);
       delete value.question;

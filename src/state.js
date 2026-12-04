@@ -169,7 +169,8 @@ const STRINGS = {
   },
   loginPrivacyPurpose: { ko: "목적: 로그인과 진행 저장", en: "Why: to log you in and save your progress" },
   loginPrivacyRetention: { ko: "보관 기간: 대회가 끝난 뒤 2026-12-31까지 모두 삭제", en: "How long: all deleted by Dec 31, 2026, after the contest" },
-  loginPrivacyNoQuestions: { ko: "검색창에 입력한 질문 내용은 저장하지 않아요.", en: "Questions you type in the search bar are not stored." },
+  // 12/4: 답변 제보 줄과 어긋나지 않게 예외를 붙임
+  loginPrivacyNoQuestions: { ko: "검색창 질문은 저장하지 않아요(직접 제보한 질문은 예외).", en: "Search questions are not stored (except ones you report)." },
   loginPrivacyAgree: { ko: "위 내용을 확인했고 동의해요", en: "I have read and agree to the above" },
   loginSending: { ko: "보내는 중…", en: "Sending…" },
   loginCodeTitle: { ko: "인증 코드 입력", en: "Enter Code" },
