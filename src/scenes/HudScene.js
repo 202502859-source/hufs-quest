@@ -24,14 +24,17 @@ import { SMALL_TOAST_LABELS, stampRewardText } from "../rewardText.js";
 import { BOOTH_DOT, DAILY_LEGEND, HERE_COLOR, QUIZ_DOT, QUIZ_DOT_RADIUS, boothLegendK, drawBoothDot, drawQuizDot } from "../ui/quizDot.js";
 
 // 미니맵 · 일일 퀘스트 창 자리는 src/ui/hudLayout.js hudSideLayout(11/27: 오른쪽 위, 미니맵 PC 232px · 휴대폰 194px).
-// 휴대폰 방향키 자리는 src/ui/firstScreen.js padLayout(왼쪽 위 상태창의 가로 정중앙 x에 맞춤).
+// 휴대폰 조이스틱(예전 방향키) 자리는 src/ui/firstScreen.js padLayout(왼쪽 위 상태창의 가로 정중앙 x에 맞춤).
 // 미니맵 건물명: 스탬프 랠리 4곳과 시연 동선 건물을 먼저 놓고, 나머지는 넓은 건물 순. 다른 이름표와 겹치면 숨깁니다.
 const MINIMAP_LABEL_FIRST = ["library", "union", "main", "humanities", "gatehouse", "cyber", "flc", "club"];
 const DAILY_ANIM_MS = 200; // 일일 퀘스트 창 접기 · 펴기
 const DAILY_CHECK_MS = 30_000; // 한국 시간 자정을 넘겼는지 확인하는 간격(1분 안에 도장 · 카운트가 0으로)
 const BOOTH_BLINK_MS = 2500; // 다음 부스 위치 깜빡임
 const DAILY_TOAST = { stamp: 14, complete: 16 }; // 스탬프 획득 · 완주 알림 글자(보상 알림 20px보다 작게)
-const PAD_ALPHA = 0.55;
+// 조이스틱(12/4): 큰 원 · 작은 원 모두 반투명. 예전 방향키(PAD_ALPHA 0.55)와 비슷한 진하기.
+const JOYSTICK_BASE_FILL = 0.35;
+const JOYSTICK_KNOB_FILL = 0.5;
+const JOYSTICK_LINE_ALPHA = 0.6;
 const REWARD_TOAST_MS = 2500;
 const PLANNER_LINE_GAP = 4;
 // 오른쪽 아래 아이콘 버튼 줄(마감 공지). PC는 아이콘 아래에 단축키를 쓰므로 바닥 여백이 더 큽니다.
@@ -160,42 +163,37 @@ export class HudScene extends Phaser.Scene {
     if (isTouchDevice()) this.renderPad();
   }
 
-  // 터치 기기에서 캐릭터를 움직이는 방향 패드입니다.
+  // 터치 기기에서 캐릭터를 움직이는 조이스틱입니다(12/4, 예전 십자 방향키를 그림만 바꿈).
   // 자리는 src/ui/firstScreen.js padLayout: 정중앙 x = 왼쪽 위 상태창의 가로 정중앙 x(고정, 플레이어를 따라가지 않음),
-  // 세로는 아래에서 MARGIN + PAD_LIFT 위. 누르는 범위도 패드 가운데 기준이고, 첫 화면의 안내원 · 정문 · HUD를 피해 잘라 냅니다.
+  // 세로는 아래에서 MARGIN + PAD_LIFT 위. 누르는 범위도 가운데 기준이고, 첫 화면의 안내원 · 정문 · HUD를 피해 잘라 냅니다.
+  // 움직임은 예전과 같습니다: 가운데에서 cell × 0.3 안이면 멈춤, 밖이면 가로 · 세로 중 더 많이 민 쪽 한 방향(4방향).
   renderPad() {
-    // 보이는 패드는 작고 반투명하게 그리되, 누르는 범위는 넓게 둡니다. 작아져도 손가락으로 조작하기 쉽게 하기 위해서입니다.
+    // 보이는 조이스틱은 반투명하게 그리되, 누르는 범위는 넓게 둡니다. 손가락으로 조작하기 쉽게 하기 위해서입니다.
     const layout = padLayout({ W: this.scale.width, H: this.scale.height, touch: true, displayScale: this.displayScale() });
-    const { cell } = layout;
-    const left = layout.pad.x;
-    const top = layout.pad.y;
+    const { cell, center } = layout;
     this.padRect = layout.pad;
-    const graphics = this.add.graphics().setAlpha(PAD_ALPHA);
-    const labels = [
-      ["▲", 1, 0],
-      ["◀", 0, 1],
-      ["▶", 2, 1],
-      ["▼", 1, 2],
-    ].map(([label, col, row]) => {
-      drawPanel(graphics, left + col * cell, top + row * cell, cell, cell, { border: COLOR.line });
-      return addLabel(this, left + (col + 0.5) * cell, top + (row + 0.5) * cell, label, { size: Math.round(cell * 0.4) })
-        .setOrigin(0.5)
-        .setAlpha(PAD_ALPHA);
-    });
-
-    this.padCenter = { x: layout.center.x, y: layout.center.y, deadZone: cell * 0.3 };
+    const baseR = layout.pad.w / 2;
+    const knobR = Math.round(baseR * 0.42);
+    // 큰 원(바닥)과 작은 원(손잡이), 둘 다 반투명
+    const base = this.add.circle(center.x, center.y, baseR, COLOR.fill, JOYSTICK_BASE_FILL).setStrokeStyle(2, COLOR.line, JOYSTICK_LINE_ALPHA);
+    const knob = this.add.circle(center.x, center.y, knobR, COLOR.line, JOYSTICK_KNOB_FILL).setStrokeStyle(2, COLOR.line, JOYSTICK_LINE_ALPHA);
+    this.padKnob = knob;
+    // 손잡이가 큰 원 밖으로 나가지 않는 거리(그림만, 방향 판단에는 쓰지 않음)
+    this.padCenter = { x: center.x, y: center.y, deadZone: cell * 0.3, knobTravel: Math.max(0, baseR - knobR) };
     const zone = this.add.zone(layout.zone.x, layout.zone.y, layout.zone.w, layout.zone.h).setOrigin(0).setInteractive();
     zone.on("pointerdown", (pointer) => {
       this.padPointerId = pointer.id;
       this.updatePadFromPointer(pointer);
     });
-    this.pad = [graphics, ...labels, zone];
+    this.pad = [base, knob, zone];
   }
 
-  // 패드 가운데를 기준으로 손가락이 있는 방향으로 움직입니다. 누른 채 밀어서 방향을 바꿀 수 있습니다.
+  // 가운데를 기준으로 손가락이 있는 방향으로 움직입니다. 누른 채 밀어서 방향을 바꿀 수 있습니다.
+  // 작은 원은 손가락 쪽으로 따라가되 큰 원 안에서만 움직입니다(그림만 바뀌고 이동 방향 계산은 예전 방향키와 같음).
   updatePadFromPointer(pointer) {
     const dx = pointer.x - this.padCenter.x;
     const dy = pointer.y - this.padCenter.y;
+    this.moveKnob(dx, dy);
     if (Math.hypot(dx, dy) < this.padCenter.deadZone) {
       this.setPadDirection(0, 0, pointer.id);
     } else if (Math.abs(dx) > Math.abs(dy)) {
@@ -203,6 +201,14 @@ export class HudScene extends Phaser.Scene {
     } else {
       this.setPadDirection(0, Math.sign(dy), pointer.id);
     }
+  }
+
+  // 작은 원을 가운데에서 (dx, dy)만큼, 큰 원 안쪽까지만 옮깁니다. (0, 0)이면 가운데로 돌아옵니다.
+  moveKnob(dx, dy) {
+    if (!this.padKnob || !this.padCenter) return;
+    const dist = Math.hypot(dx, dy);
+    const k = dist > this.padCenter.knobTravel && dist > 0 ? this.padCenter.knobTravel / dist : 1;
+    this.padKnob.setPosition(this.padCenter.x + dx * k, this.padCenter.y + dy * k);
   }
 
   // 받은 보상(퀴즈·퀘스트·출석·미니게임)을 캠퍼스 화면에서 잠깐 알립니다.
@@ -311,6 +317,7 @@ export class HudScene extends Phaser.Scene {
 
   setPadDirection(dx, dy, pointerId) {
     this.padPointerId = pointerId;
+    if (pointerId === null || pointerId === undefined) this.moveKnob(0, 0); // 손을 떼면 작은 원이 가운데로
     this.scene.get("Campus").touchMove = { x: dx, y: dy };
   }
 

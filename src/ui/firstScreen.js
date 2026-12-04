@@ -35,7 +35,8 @@ export const NAME_TAG_GROW = 0.5;
 export const TAG_GAP_PX = 6;
 export const CLEAR_GAP = 8; // 첫 화면에서 HUD와 지켜야 할 여유(px)
 export const CAMERA_OFFSET_MAX = 120; // 이보다 큰 오프셋이 필요하면 배치를 다시 정합니다(테스트가 확인)
-export const PAD_LIFT = 16; // 방향키를 화면 아래 끝(MARGIN)보다 이만큼 위에
+export const PAD_LIFT = 16; // 조이스틱(예전 방향키)을 화면 아래 끝(MARGIN)보다 이만큼 위에
+export const JOYSTICK_SCALE = 1.07; // 12/4 PM 결정: 방향키(큰 칸 3개 폭) → 조이스틱으로 바꾸며 지름을 7% 키움
 export const FIRST_SIGN_ID = "cyber"; // 첫 화면에 보이는 팻말(사이버관 시설 안내문). 방향키 누르는 범위가 이 팻말을 덮지 않게 합니다.
 
 const mapAspect = WORLD_H / WORLD_W;
@@ -230,7 +231,7 @@ export function padLayout({ W, H, touch, displayScale = 1, offset = cameraOffset
   if (!touch) return null;
   const fullCell = touchSize(56, displayScale);
   const cell = Math.ceil(fullCell / 2);
-  const size = cell * 3;
+  const size = Math.round(cell * 3 * JOYSTICK_SCALE); // 조이스틱 큰 원의 지름(12/4, 예전 방향키 폭 cell × 3의 1.07배)
   const cam = firstCamera({ W, H, touch, offset });
   const sign = signThings(textScaleOf(cam.zoom));
   const top = H - MARGIN - size - PAD_LIFT;
