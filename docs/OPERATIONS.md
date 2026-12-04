@@ -63,6 +63,9 @@
 | truncated 비율 (11/22~) | Vercel 로그 `/api/ask`에서 `"truncated":true`인 줄 수 ÷ `truncated` 값이 있는 줄 수(답변 출력 상한 `maxTokens` 400에 걸려 끝난 문장까지만 남긴 답, 끝난 문장이 없으면 `mode: "evidence"`) | 하루 5% 이상이거나 같은 질문 유형이 반복해서 잘림 → `api/ask.js` `ANSWER_MAX_TOKENS` 상향 검토(11/22 측정: 출력 토큰 최대 202) |
 | DB · 메일 | Supabase 대시보드 사용량, Auth 메일 발송 수 | 메일 한도 도달, 용량 급증 |
 | 검색 흐름 (#42 Merge 뒤) | Vercel 로그 `/api/ask`의 `rpc` · `subQueries` · `rewriteFormat` · `unsupportedNumbers`(근거에 없던 숫자만, 문장은 남기지 않음) · `reason: unsupported_contact`(11/27~, 근거에 없는 이메일 · 전화번호 · 주소. 개수 `unsupportedContacts`와 종류 `unsupportedContactKinds`만 남김) | 실서비스 로그의 `rpc`가 `match_chunks`가 아님(시험 DB를 보고 있음), `rewriteFormat`이 `none`인 줄이 잦음(질문 쪼개기 지시문이 안 먹힘), `mode: "evidence"`가 잦음(숫자 검사에 자주 걸림 → `unsupportedNumbers` 값 공유, 또는 `unsupported_contact`가 잦음 → 정상 연락처가 근거와 다른 형식으로 쓰였는지 확인) |
+| 답변 제보 (12/4~, 016 실행 뒤) | Supabase → Table Editor → `answer_reports`에서 `status = open`인 줄(필터 `status` is `open`, `env`로 실서비스 · Preview 구분). 질문 · 답변 · 출처(`sources`) · 답 표시(`flags`: `mode` · `evidence` 등)를 보고 원문과 대조 | open이 쌓임(하루 넘게 확인 안 함), 같은 질문 유형이 반복해서 제보됨 → 학사 페이지 추가 · 지시문 수정 검토(바꾸면 eval 전체 다시) |
+
+**답변 제보 처리 (12/4~, `supabase/016_answer_reports.sql` 실행 뒤):** Table Editor → `answer_reports` → 줄의 `status` 칸을 눌러 값을 바꾸고 저장합니다. `fixed` = 답이 실제로 틀려 고침(고치는 PR을 merge한 뒤), `rejected` = 답이 맞았거나 고칠 수 없음. `decided_at`은 트리거가 자동으로 적습니다. 경험치 보상은 없습니다. 이메일 · 이름은 저장되지 않고 `user_id`만 있으므로 제보한 사람에게 따로 연락하지 않습니다. 한도: 계정당 하루 10건, env 전체 하루 300건(`answer_report_usage`, 오늘 · 어제만 남김).
 
 **eval · 크레딧 규칙 (11/26):** 크레딧 등록 완료(11/26, 잔액 497,980원, 12/31 만료). CLOVA Studio 호출(리랭커·검증 호출·더 큰 모델 비교 포함)은 크레딧으로 쓰므로 비용 때문에 줄이지 않는다. 판단 기준은 정답률과 평균 응답 4초. eval 실행 횟수 제한 없음. 단 숨긴 문항(hidden)은 단계 PR의 최종 판단 때만 돌리고, 연속 실행으로 429가 나면 문항 사이에 간격을 둔다. 기준선 비교·실서비스 eval 결과는 PR이나 STATUS에 결과 파일·정답 수를 기록하고, 밤 점검 때 크레딧 잔액을 같이 적는다. 하루 크레딧이 1만 원 넘게 줄면 단톡에 한 줄 공유한다(허락 필요 없음). 사용자당 호출·입력 길이 제한은 남용 방어라 그대로 둔다.
 
@@ -178,13 +181,14 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 모으는 것 | 학교 이메일 주소(로그인용), 게임 진행 기록(경험치·포인트·퀴즈·퀘스트 — 12/2부터 포인트는 새로 쌓지 않고, 오늘의 연속 정답 수 · 스탬프 랠리 상태(부스별 보유 · 잠금 · 팻말 열어 본 시각)가 더해짐. 검색 경험치는 받은 날짜와 **질문 해시**만 남김 — 질문 내용은 저장하지 않고, 해시는 서버 소금 · 계정 · 날짜를 섞어 질문을 되찾거나 다른 사람 · 다른 날과 이어 볼 수 없음), **지도 신고를 보내면 그 내용**(아래 "실제와 달라요" 줄) |
-| 모으지 않는 것 | 이름, 학번, 전화번호, 성적, 검색창 질문 내용(로그에도 남기지 않음) |
+| 모으는 것 | 학교 이메일 주소(로그인용), 게임 진행 기록(경험치·포인트·퀴즈·퀘스트 — 12/2부터 포인트는 새로 쌓지 않고, 오늘의 연속 정답 수 · 스탬프 랠리 상태(부스별 보유 · 잠금 · 팻말 열어 본 시각)가 더해짐. 검색 경험치는 받은 날짜와 **질문 해시**만 남김 — 질문 내용은 저장하지 않고, 해시는 서버 소금 · 계정 · 날짜를 섞어 질문을 되찾거나 다른 사람 · 다른 날과 이어 볼 수 없음), **지도 신고를 보내면 그 내용**(아래 "실제와 달라요" 줄), **검색 답변을 제보하면 그 질문 · 답변**(아래 "답변 제보" 줄, 12/4~) |
+| 모으지 않는 것 | 이름, 학번, 전화번호, 성적, 검색창 질문 내용(로그에도 남기지 않음, 단 사용자가 [틀린 내용 제보하기]로 직접 보낸 질문은 예외) |
 | 목적 | 로그인과 진행 저장 |
 | 보관 기간 | 대회 종료 후 **2026-12-31까지 일괄 삭제** (베타테스트 통계는 이메일 없이 숫자만 남김). 삭제 순서는 아래 「12/31 삭제 순서」 |
-| 안내 | 로그인 화면에 아래 5줄을 보여 주고 동의를 받은 뒤 코드를 보냄: 모으는 것 · 지도 신고 내용 · 목적 · 보관 기간 · 질문 저장 안 함. 11/19 적용: 로그인 창 1단계에 4줄(한/영, 문구는 `src/state.js` `loginPrivacy*`) + "위 내용을 확인했고 동의해요" 체크박스, 체크해야 "인증 코드 받기"가 켜짐. 창을 닫으면 동의도 다시 받음. 12/3: "지도 신고를 보내면 그 내용(설명 · 근거 주소)" 줄 추가(`loginPrivacyReport`, 5줄). 이 표를 바꾸면 그 문구도 같이 고침 |
+| 안내 | 로그인 화면에 아래 6줄을 보여 주고 동의를 받은 뒤 코드를 보냄: 모으는 것 · 지도 신고 내용 · 답변 제보 내용 · 목적 · 보관 기간 · 검색창 질문 저장 안 함(직접 제보한 질문은 예외). 11/19 적용: 로그인 창 1단계에 4줄(한/영, 문구는 `src/state.js` `loginPrivacy*`) + "위 내용을 확인했고 동의해요" 체크박스, 체크해야 "인증 코드 받기"가 켜짐. 창을 닫으면 동의도 다시 받음. 12/3: "지도 신고를 보내면 그 내용(설명 · 근거 주소)" 줄 추가(`loginPrivacyReport`, 5줄). 12/4: "답변 제보를 보내면 그 질문 · 답변도 저장해요" 줄 추가(`loginPrivacyAnswerReport`, 6줄), 마지막 줄 `loginPrivacyNoQuestions`를 "검색창 질문은 저장하지 않아요(직접 제보한 질문은 예외)."로 바꿈. 이 표를 바꾸면 그 문구도 같이 고침 |
 | 남용 방지용 IP · 계정 | 검색창 사용량은 로그인 학생은 계정(user id), 게스트는 IP 기준으로 셈(11/19~). 원본 IP · user id를 저장하지 않고 해시 값만(소금 + 한국 날짜를 섞어 날짜가 바뀌면 다른 값). 한국 날짜로 오늘 · 어제 것만 남기고 그 전은 지움(`ask_usage_ip` · `ask_usage_global`). 로그에는 `who`(student · guest)만 남고 계정 · IP · 토큰은 남지 않음 |
 | "실제와 달라요" 신고 | **11/26부터 게임 안 신고 창**(`src/ui/mapReportOverlay.js` → `api/map-report.js`, 로그인 학생만). Supabase `map_reports`(`supabase/010_map_reports.sql`)에 **계정(user id)과 함께** 건물 · 분류 · 설명(200자) · 근거 주소(https, 선택) · 처리 상태 · 시각을 저장. 전화번호 · 이메일 · 카카오 링크가 들어간 신고는 서버가 거절. 계정당 하루 5건(하루 신고 수 `map_report_usage`는 오늘 · 어제만 남김). 브라우저에서는 본인 것도 읽을 수 없고(RLS) 팀만 Supabase 대시보드에서 봄. 반영(accepted)되면 경험치 20. 로그에는 결과 · 처리 시간만 남고 신고 내용 · 이메일 · user id는 남지 않음. 예전 구글 폼(개인정보 받지 않음)은 화면에서 쓰지 않음(`src/data/buildingInfo.js` 주석) |
+| 답변 제보 | **12/4부터** 검색 답변 창의 [틀린 내용 제보하기](`src/scenes/DialogScene.js` → `api/answer-report.js`, 로그인 학생만, 확인 후 전송). Supabase `answer_reports`(`supabase/016_answer_reports.sql`)에 **계정(user id)과 함께** 질문(200자) · 답변(3000자) · 출처 주소(https, 최대 5개) · 언어 · 답 표시(flags) · 처리 상태 · 시각을 저장. **이메일 · 이름은 저장하지 않음.** 질문에 전화번호 · 이메일 · 카카오 링크가 있으면 서버가 거절. 계정당 하루 10건(`answer_report_usage`는 오늘 · 어제만). 브라우저에서는 본인 것도 읽을 수 없고(RLS, 정책 없음) 팀만 대시보드에서 봄. AI에 보내지 않고, 로그에는 결과 · 처리 시간만. 경험치 보상 없음. **12/31 일괄 삭제**(Auth 사용자 삭제로 같이 지워짐, 아래 1번) |
 | 옛 행사 제보 | 11/28 기능 삭제(`docs/STATUS.md`). `event_reports` 등 표(`supabase/008` · `009`)와 데이터는 남아 있어 12/31에 같이 지움 |
 | 답변 캐시 | 검색창 AI 답 문장과 출처(제목 · 주소)를 **24시간** 저장(`answer_cache`, `supabase/006_answer_cache.sql`). 키는 질문을 정리한 뒤 만든 해시(질문 원문은 저장하지 않음)이고 계정 · IP와 연결하지 않음. 답 문장에 질문의 표현이 섞일 수 있음. 만료된 줄은 다음 저장 때 지움 |
 | AI로 보내는 것 | 질문 문장과 학교 공개 문서만. 이메일·진행 기록은 AI에 보내지 않음 |
@@ -194,7 +198,7 @@
 
 실행: 팀이 정한 사람. 실행한 날짜와 각 단계 결과(줄 수)는 9장 체크박스 옆에 적습니다. 그 전에 베타테스트 통계는 이메일 없이 숫자만 따로 남깁니다.
 
-1. **Auth 사용자 삭제** — Supabase 대시보드 → Authentication → Users에서 사용자를 모두 지웁니다. 아래 표는 `auth.users`에 `ON DELETE CASCADE`로 묶여 있어 같이 지워집니다: `profiles` · `quiz_log` · `quest_log` · `reward_log`(001) · `daily_state` · `rally_booth_state`(013) · `map_reports` · `map_report_usage`(010) · `event_reports` · `event_report_usage`(008) · `event_reward_notices`(009)
+1. **Auth 사용자 삭제** — Supabase 대시보드 → Authentication → Users에서 사용자를 모두 지웁니다. 아래 표는 `auth.users`에 `ON DELETE CASCADE`로 묶여 있어 같이 지워집니다: `profiles` · `quiz_log` · `quest_log` · `reward_log`(001) · `daily_state` · `rally_booth_state`(013) · `map_reports` · `map_report_usage`(010) · `answer_reports` · `answer_report_usage`(016) · `event_reports` · `event_report_usage`(008) · `event_reward_notices`(009)
 2. **따로 비울 표** — 계정과 연결되지 않아 1번으로 지워지지 않는 표를 SQL Editor에서 비웁니다.
    - `answer_cache`(AI 답 문장, 006)
    - `ask_usage_ip` · `ask_usage_global`(검색창 사용량 해시 · 횟수, 003)
