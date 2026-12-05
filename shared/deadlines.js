@@ -426,4 +426,16 @@ export const DEADLINES = [
     url: "https://student.hufs.ac.kr/bbs/student/2431/275479/artclView.do",
     checked: { on: "2026-12-04", by: "임현규" },
   },
+  {
+    id: "notice-275545",
+    title: {
+      ko: "[공통][교외]DB김준기문화재단 x IDH 제 4차 북한배경 대학생 어학교육지원사업 장학생 모집",
+      en: "",
+    },
+    dept: { ko: "", en: "" },
+    category: "external",
+    deadline: "2026-12-15T23:59:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2182/275545/artclView.do",
+    // AI 초안(notice:draft). 원문 대조 뒤 아래 줄을 채우세요: checked: { on: "YYYY-MM-DD", by: "임현규" },
+  },
 ];
