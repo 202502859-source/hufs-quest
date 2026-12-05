@@ -26,6 +26,7 @@
 
 - 원문 주소: https://www.hufs.ac.kr/sites/hufs/download/studentlifeguide2026.pdf (학교 홈페이지 공개 파일, 11/19 이종헌 확인). 검색창 답변의 출처 링크는 `url`이 있어야 보입니다.
 - 일부러 뺀 것: 이 문서의 서울캠퍼스 이중 · 부전공 학과 목록은 **글로벌캠퍼스 학생이 서울캠퍼스 전공을 이수하는 규정**이라 서울 학생 질문에 잘못 쓰일 수 있어 넣지 않았습니다. 학사일정은 공식 학사일정 페이지(11360)로 대신 모읍니다.
+- 2026-12-05: `guide2026-03`에서 "서울캠퍼스 정보지원팀 위치: 교수학습개발원 301호" 줄을 지웠습니다(머리글 · 주요 업무 줄은 그대로). 11/30 PM 결정(정보처 사이트 · S/W 이용안내 11338 · 시설대관 11321 기준 본관 443호, `src/data/buildingInfo.js` 주석)과 다른 옛 줄입니다. `data/chunks.json`의 같은 조각에서도 지웠고, DB는 이 조각만 지우고 다시 넣었습니다(PM 결정: 이종헌).
 - 2026-11-24: `guide2026-01`의 마지막 두 줄(제1·제2 자유열람실 24시간 / 제3·제4 자유열람실 06:00~23:00)을 지웠습니다. 실제 운영(제1·5 24시간, 제2~4 06:00~23:00)과 달라 이종헌이 확인했고, 맞는 시간은 `lifeguide2026-14`에 있습니다. id · title · url · 나머지 줄은 그대로입니다.
 - `lifeguide2026-seoul.json` 원문 주소: https://www.hufs.ac.kr/hufs/11415/subview.do (학교 홈페이지 '대학생활 길라잡이' 게시판, 2026판 전자책 링크). PDF 파일은 저장소에 넣지 않습니다(`.local/`). 두 캠퍼스가 한 쪽에 같이 실린 문서라, 서울 표기 · 서울 번호 · 서울 칸으로 확인한 내용과 서울에 위치가 적힌 부서의 공통 설명만 옮겼습니다.
 
@@ -34,10 +35,10 @@
 - 12/5 PM 결정(이종헌)으로 오늘 넣은 조각을 실서비스 · 시험 DB에서 모두 뺐습니다(585 → 514).
   뺀 것: `sugang2026-2-seoul.json` 15 · `hufsflec2026-seoul.json` 9 · `iei2026-seoul.json` 2 · 웹 수집 8(국제교류 11291 등, `.local/new-web-chunks-1205.json`) · `buildings2026-seoul.json` 37.
 - 다음 수집(`npm run collect`)에서 다시 들어가지 않게 `data/manual-hold/`로 옮겼습니다(collect는 `data/manual/`만 읽음): `sugang2026-2-seoul-b.json` · `hufsflec2026-seoul.json` · `iei2026-seoul.json` · `buildings2026-seoul.json` · `courses2026-seoul.json`. `scripts/urls.txt`의 11291 줄은 주석 처리.
-- **주의:** `sugang2026-2-seoul.json`(11/26)은 DB에서는 뺐지만 이 폴더에 남아 있습니다(PM 옮김 목록에 없음, 테스트 `scripts/lib/ragMetadata.test.mjs` 등이 읽음). 다음 collect · ingest 때 다시 들어가므로 그 전에 PM이 정합니다.
+- `sugang2026-2-seoul.json`(11/26)도 12/5 PM 결정으로 `data/manual-hold/`로 옮겼습니다(`fix/small-1205`). 이 파일을 읽는 `scripts/prepare-rag-data.mjs` · `scripts/lib/ragMetadata.test.mjs` · `scripts/lib/evalAdvancedEvidence.test.mjs`의 경로도 새 위치로 고쳤습니다.
 - 보류 파일을 다시 넣을 때는 `data/manual/`로 옮기고 시험 DB에서 평가부터 합니다.
 
-## 2026학년도 제2학기 서울캠퍼스 수강편람 보강
+## 2026학년도 제2학기 서울캠퍼스 수강편람 보강 (12/5 `data/manual-hold/`로 옮김, DB에서 뺌 · 보류)
 
 - 파일: `sugang2026-2-seoul.json` (15조각)
 - 확인일: 2026-11-26

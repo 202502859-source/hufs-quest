@@ -172,7 +172,7 @@ test("개선 평가 근거 ID가 실제 생성 데이터에 존재", () => {
 
   const manual = JSON.parse(readFileSync(
     new URL(
-      "../../data/manual/sugang2026-2-seoul.json",
+      "../../data/manual-hold/sugang2026-2-seoul.json",
       import.meta.url
     ),
     "utf8"

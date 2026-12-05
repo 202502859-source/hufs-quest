@@ -16,7 +16,7 @@ const chunks = JSON.parse(readFileSync(
 ));
 
 const manual = JSON.parse(readFileSync(
-  new URL("../../data/manual/sugang2026-2-seoul.json", import.meta.url),
+  new URL("../../data/manual-hold/sugang2026-2-seoul.json", import.meta.url),
   "utf8"
 ));
 

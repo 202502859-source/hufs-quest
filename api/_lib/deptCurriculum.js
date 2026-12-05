@@ -114,8 +114,57 @@ export function isCurriculumQuestion(question) {
   return CURRICULUM.test(String(question ?? ""));
 }
 
-// 질문이 지목한 학과 · 학부 · 대학 · 전공 이름(첫 번째). 없으면 null.
+// 질문이 지목한 학과 · 학부 · 대학 · 전공 이름: 목록에 있으면 학교 표기 이름(knownUnit), 없으면 접미사로 찾은 첫 번째 이름. 없으면 null.
+// ── 학과 이름 목록 인식(12/5, PM 결정: 이종헌) ──
+// "ellt 1학년 전공과목"처럼 학과 · 전공 접미사가 없는 이름은 아래 UNIT 정규식이 못 잡아 거르기가 안 됐습니다(다른 전공 과목으로 답함).
+// 목록 = DEPT_HOMEPAGES 이름 + 학교 공식 표기에서 확인한 줄임말(SHORT_NAMES). 대소문자 무시, 접미사 없이도 인식합니다.
+// 정외 · 미컴 · 행정 · 랭에이 같은 학생 줄임말은 학교 표기 근거가 없어 넣지 않습니다(12/5 PM 승인).
+export const SHORT_NAMES = [
+  ["eicc", "영어통번역학과"], // 학과 홈페이지 eicc.hufs.ac.kr, 학교 표기 '영어통번역학과(EICC)'
+  ["영통", "영어통번역학과"], // PM 지시(12/5)
+  ["ld", "Language & Diplomacy학부"], // ld.hufs.ac.kr
+  ["lt", "Language & Trade학부"], // lt.hufs.ac.kr
+  ["lai", "Language & AI융합학부"], // langai.hufs.ac.kr, PM 지시(12/5)
+];
+// 비교용: 소문자, 띄어쓰기 · & · · · . 지움
+const compact = (s) => String(s ?? "").toLowerCase().replace(/[\s&·.]/g, "");
+const LETTER = /[a-z]/;
+const HANGUL = /[가-힣]/;
+// [찾을 말, 학교 표기 이름]. 찾을 말 = 학교 표기 그대로 + 접미사(학부/학과/전공/과)를 뗀 이름 + 줄임말.
+// 접미사를 뗀 한글 이름은 세 글자 이상만 씁니다(행정 · 노어처럼 두 글자는 줄임말과 같아져서 넣지 않음).
+const KNOWN_WORDS = [
+  ...DEPT_HOMEPAGES.flatMap(([name]) => {
+    const full = compact(name);
+    const key = unitKey(name);
+    const words = [full];
+    if (key !== full && (LETTER.test(key[0]) ? key.length >= 2 : key.length >= 3)) words.push(key);
+    return words.map((w) => [w, name]);
+  }),
+  ...SHORT_NAMES,
+];
+
+// 질문에서 목록의 학과 · 대학 이름을 찾습니다. 여러 개면 가장 긴 말, 같으면 앞쪽. 없으면 null.
+// 영문으로 시작 · 끝나는 말은 앞 · 뒤가 영문이 아니어야 하고(ellt 안의 lt 제외), 세 글자 이하 한글 말은 앞 글자가 한글이 아니어야 합니다.
+function knownUnit(question) {
+  const c = compact(question);
+  let best = null;
+  for (const [word, name] of KNOWN_WORDS) {
+    for (let at = c.indexOf(word); at >= 0; at = c.indexOf(word, at + 1)) {
+      const before = c[at - 1] ?? "";
+      const after = c[at + word.length] ?? "";
+      if (LETTER.test(word[0]) && LETTER.test(before)) continue;
+      if (LETTER.test(word.at(-1)) && LETTER.test(after)) continue;
+      if (HANGUL.test(word[0]) && word.length <= 3 && HANGUL.test(before)) continue;
+      if (!best || word.length > best.len || (word.length === best.len && at < best.at)) best = { name, len: word.length, at };
+      break;
+    }
+  }
+  return best?.name ?? null;
+}
+
 export function targetUnit(question) {
+  const known = knownUnit(question);
+  if (known) return known;
   for (const m of String(question ?? "").matchAll(UNIT)) {
     const name = m[1].trim();
     if (NOT_UNIT.test(name)) continue;
