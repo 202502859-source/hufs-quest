@@ -10,6 +10,7 @@ import {
   isCurriculumQuestion,
   targetUnit,
   unitKey,
+  SHORT_NAMES,
 } from "../api/_lib/deptCurriculum.js";
 
 // 실제 조각 모양(data/chunks.json · data/manual-hold/courses2026-seoul.json, 12/5)
@@ -182,6 +183,60 @@ test("ask.js: 이중전공 언제 신청해 → 영향 없음(답 · 출처 그�
   const refused = await ask("이중전공 언제 신청해?", { docs: [DOUBLE_APPLY], answer: "공개된 학사 안내에서 찾지 못했어요. 담당 부서에 확인해 주세요." });
   assert.equal(refused.body.mode, "none");
   assert.deepEqual(refused.body.sources, []);
+});
+
+// ───── 학과 이름 목록 인식(12/5: "ellt 1학년 전공과목"에 융복합소프트웨어전공 과목으로 답한 버그) ─────
+
+const SW_CURRI = {
+  id: "15033-02",
+  title: "융복합소프트웨어전공",
+  page: "융복합소프트웨어전공",
+  section: "교과과정",
+  url: "https://www.hufs.ac.kr/hufs/15033/subview.do",
+  text: "[융복합소프트웨어전공 > 교과과정]\n학년 | 학기 | 교과과정\n1 | 1,2 | 컴퓨팅사고(교양), 컴퓨터프로그래밍(교양)\n2 | 2 | 확률과통계, 자료구조, 컴퓨터구조",
+};
+
+test("학과 이름 목록: 접미사 없는 이름 · 대소문자 · 학교 표기 줄임말, 학생 줄임말은 인식 안 함", () => {
+  assert.equal(targetUnit("ellt 1학년 전공과목 알려줘"), "ELLT학과");
+  assert.equal(targetUnit("ELLT 전공필수 과목"), "ELLT학과");
+  assert.equal(targetUnit("영통 1학년 전공필수"), "영어통번역학과");
+  assert.equal(targetUnit("EICC 2학년 과목"), "영어통번역학과");
+  assert.equal(targetUnit("LD 2학년 전공필수"), "Language & Diplomacy학부");
+  assert.equal(targetUnit("lt 1학년 전공과목"), "Language & Trade학부");
+  assert.equal(targetUnit("LAI 1학년 전공필수"), "Language & AI융합학부");
+  assert.equal(targetUnit("kfl 1학년 과목"), "KFL학부");
+  assert.equal(targetUnit("정치외교 2학년 과목"), "정치외교학과");
+  // 학생 줄임말(정외 · 미컴 · 행정 · 랭에이)은 넣지 않음 → 학과 못 알아봄(기존 동작)
+  for (const q of ["정외 2학년 전공필수", "미컴 1학년 과목", "행정 2학년 전공필수", "랭에이 1학년 과목"]) assert.equal(targetUnit(q), null, q);
+  assert.deepEqual(SHORT_NAMES.map(([w]) => w), ["eicc", "영통", "ld", "lt", "lai"]);
+  // 기존 이름은 그대로
+  assert.equal(targetUnit("AI융합전공 1학년 과목 알려줘"), "AI융합전공");
+  assert.equal(targetUnit("AI융합대학의 전공기초과목 알려줘"), "AI융합대학");
+  assert.equal(targetUnit("경영대학의 전공기초과목 알려줘"), "경영대학");
+  assert.equal(targetUnit("이중전공 교육과정 알려줘"), null);
+  assert.equal(targetUnit("1학년 전공과목 알려줘"), null);
+});
+
+test("ask.js: ellt 1학년 전공과목 → 융복합소프트웨어 조각을 빼서 guide + ELLT학과 홈페이지, AI 답 없음", async () => {
+  const { body, calls } = await ask("ellt 1학년 전공과목 알려줘", { docs: [SW_CURRI, AIMAJOR_CURRI], answer: "컴퓨터프로그래밍입니다. [1]" });
+  assert.equal(body.mode, "guide");
+  assert.equal(body.answer, GUIDE_KO);
+  assert.deepEqual(body.sources, [{ title: "ELLT학과 홈페이지", url: "http://ellt.hufs.ac.kr/", guide: true }]);
+  assert.equal(calls.chat, 0);
+  assert.equal(JSON.stringify(body).includes("컴퓨터프로그래밍"), false);
+});
+
+test("ask.js: 영통 1학년 전공필수 → guide + 영어통번역학과 홈페이지", async () => {
+  const { body } = await ask("영통 1학년 전공필수", { docs: [SW_CURRI], answer: "x [1]" });
+  assert.equal(body.mode, "guide");
+  assert.deepEqual(body.sources, [{ title: "영어통번역학과 홈페이지", url: "http://eicc.hufs.ac.kr/", guide: true }]);
+});
+
+test("ask.js: 학과를 못 알아보는 교육과정 질문은 기존 동작 그대로(거르기 없음)", async () => {
+  const answer = "융복합소프트웨어전공 1학년 과목은 컴퓨팅사고입니다. [1]";
+  const { body, calls } = await ask("1학년 전공과목 알려줘", { docs: [SW_CURRI], answer });
+  assert.equal(body.mode, "ai");
+  assert.equal(calls.chat, 1);
 });
 
 // ───── ask.js 호출 도우미(tests/campusNotice.test.js와 같은 방식) ─────

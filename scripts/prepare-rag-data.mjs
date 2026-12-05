@@ -14,7 +14,7 @@ const target = new URL(
 );
 
 const manualSource = new URL(
-  "../data/manual/sugang2026-2-seoul.json",
+  "../data/manual-hold/sugang2026-2-seoul.json",
   import.meta.url
 );
 
