@@ -426,4 +426,40 @@ export const DEADLINES = [
     url: "https://student.hufs.ac.kr/bbs/student/2431/275479/artclView.do",
     checked: { on: "2026-12-04", by: "임현규" },
   },
+  {
+    id: "notice-275674",
+    title: {
+      ko: "「K-피지컬 AI 반도체 활용 경진대회」 사전 참여 신청 안내",
+      en: "K-Physical AI Semiconductor Competition: Pre-Registration",
+    },
+    dept: { ko: "시스템반도체교육단", en: "System Semiconductor Education Center" },
+    category: "campus",
+    deadline: "2026-12-08T23:59:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2180/275674/artclView.do",
+    checked: { on: "2026-12-05", by: "임현규" },
+  },
+  {
+    id: "notice-275716",
+    title: {
+      ko: "[공통][교외]2026년 하반기 사랑나눔장학생 모집 안내",
+      en: "[Common][External] 2026 Second-Half Love Sharing Scholarship Recruitment",
+    },
+    dept: { ko: "장학팀", en: "Scholarship Team" },
+    category: "scholarship",
+    deadline: "2026-12-12T23:59:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2182/275716/artclView.do",
+    checked: { on: "2026-12-05", by: "임현규" },
+  },
+  {
+    id: "notice-275545",
+    title: {
+      ko: "[공통][교외]DB김준기문화재단 x IDH 「제 4차 북한배경 대학생 어학교육지원사업」 장학생 모집",
+      en: "[Common][External] DB Kim Jun-ki Foundation x IDH 4th Language Education Support Program for North Korean-Background University Students",
+    },
+    dept: { ko: "장학팀", en: "Scholarship Team" },
+    category: "scholarship",
+    deadline: "2026-12-15T23:59:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2182/275545/artclView.do",
+    checked: { on: "2026-12-05", by: "임현규" },
+  },
 ];
