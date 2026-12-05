@@ -111,7 +111,7 @@ export const SOURCES = {
   // 12/1 추가(도서관 기말고사 기간 운영시간 2단계: 12/1~12/6 · 12/21은 평소와 같고 자유열람실만 24시간, 12/7~12/20은 스마트플라자 · 휴플레이스 · 로비도 24시간).
   // 원본 이미지 2장은 PR #160 댓글에 종헌이 올렸고, 글자로 옮긴 표와 시설별 대조표는 docs/booth-facilities-check.md 1장에 있습니다.
   // libExamNotice2026의 주소는 도서관 공지 게시판(/bbs/)입니다. 출처 링크로 보여 주기만 하고, 스크립트 · 테스트 · 수집에서 이 주소를 자동으로 열지 않습니다(CLAUDE.md 규칙).
-  libExamNotice2026: { title: "서울도서관 공지 > 2026-2학기 기말시험기간 도서관 운영시간 확대 안내(2026-12-01 확인)", url: "https://lib.hufs.ac.kr/library/bbs/notice/26387" },
+  libExamNotice2026: { title: "서울도서관 공지 > 2026-2학기 기말시험기간 도서관 운영시간 확대 안내(2026-12-05 확인)", url: "https://lib.hufs.ac.kr/library/bbs/notice/1goih5n2zgqu6ybo" },
   libExamBanner2026: { title: "서울도서관 홈페이지 첫 화면 > 2026년 2학기 기말고사기간 열람실 운영시간 확대 안내(이미지, 2026-12-01 확인)", url: "https://lib.hufs.ac.kr/" },
   // 11/25 추가(#71 피드백)
   team1125: { title: "개발팀 확인(2026-11-25)", url: null },
