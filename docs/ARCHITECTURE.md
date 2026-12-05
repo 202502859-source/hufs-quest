@@ -29,7 +29,8 @@ flowchart LR
         ask["ask.js<br/>질문 쪼개기 · 하위 질문별 동시 검색 · 답변 생성 · 날짜 근거 검사"]
         sourceDates["sourceDates.js<br/>조각 수집일 조회 · 한국 날짜 변환"]
         campusNotice["campusNotice.js<br/>글로벌캠퍼스 질문 · 근거 없는 글로벌 문장 · [서울] 근거 답 → 서울캠퍼스 기준 안내 + 학교 페이지 링크"]
-        deptCurriculum["deptCurriculum.js<br/>학과 교육과정 질문 → 이름 안 맞는 근거 빼기 · 못 찾으면 학과 홈페이지 안내"]
+        deptCurriculum["deptCurriculum.js<br/>학과 교육과정 질문 → 이름 안 맞는 근거 빼기 · 못 찾으면 학과 홈페이지 안내<br/>SEARCH_ROUTES=courses: 개설 강좌 표(shared/courses2026-seoul.json) 바로 찾기"]
+        placeRoute["placeRoute.js<br/>SEARCH_ROUTES=places: 사무실 · 공간 위치 바로 찾기(buildingInfo.js 그대로 읽음, 벡터 검색 안 씀)"]
         deadlines["deadlines.js<br/>공지 D-day 계산"]
         rewardNotice["reward-notices.js<br/>지도 신고 반영 보상 알림 가져가기"]
         mapReport["map-report.js<br/>게임 안 지도 신고 · 하루 5건"]
@@ -79,6 +80,8 @@ flowchart LR
     ask --> sourceDates
     ask --> campusNotice
     ask --> deptCurriculum
+    ask -->|"SEARCH_ROUTES=places"| placeRoute
+    placeRoute -->|"부서 · 공간 줄 읽기"| mapInfo
     sourceDates -->|"collected_at 조회"| vector
     sourceDates -->|"시험 DB 사용 시"| vectorNext
     newApi --> userDb
@@ -90,7 +93,7 @@ flowchart LR
     classDef todo fill:#FAECE7,stroke:#993C1D,color:#712B13,stroke-dasharray:5 3
 
     class search,ask,deadlines,clova,vector,collect,supaAuth done
-    class explore,quiz,notice,progress,rules,userDb,login,limiter,mapInfo,newApi,vectorNext,sourceDates,rewardNotice,mapReport,answerReport,daily,rallyBank,calRoute,campusNotice,deptCurriculum partial
+    class explore,quiz,notice,progress,rules,userDb,login,limiter,mapInfo,newApi,vectorNext,sourceDates,rewardNotice,mapReport,answerReport,daily,rallyBank,calRoute,campusNotice,deptCurriculum,placeRoute partial
 ```
 
 | 색 | 상태 |
@@ -162,6 +165,9 @@ class explore,quiz,notice,progress,rules,userDb,login,limiter,mapInfo,newApi,vec
 6. AI 답변 또는 공식 원문 반환 시 `api/_lib/sourceDates.js`가 검색 조각의 수집일을 일괄 조회합니다. 기존 출처 선정 규칙을 유지하면서 `collectedAt`을 추가하고, 검색창에 한국어 `11/24 수집` 또는 영어 `collected Nov 24` 형식으로 표시합니다. 조회 실패 시 날짜만 생략하며 답변과 기존 출처는 그대로 반환합니다. 캐시 적중 시 저장된 수집일을 그대로 사용합니다.
 7. 글로벌캠퍼스(12/2, `api/_lib/campusNotice.js`, 검색 DB에 글로벌 전용 조각 없음): 질문에 글로벌캠퍼스(글로벌 · 글캠 · Global Campus, 글로벌홀 · 교양 '글로벌 의사소통' 같은 이름은 제외)만 있고 서울이 없으면 검색까지만 하고 답변 AI를 부르지 않은 채 "이 안내는 서울캠퍼스 기준이에요. 글로벌캠퍼스 기준은 학교 홈페이지 [페이지] 페이지에서 확인하세요."만 돌려줍니다(mode `campus`, 캐시 · 검색 경험치 없음, 로그 `reason: global_only`). 그 밖의 질문은 근거 검사(4 · 5번)를 AI 원래 답으로 끝낸 뒤, 근거 조각에 글로벌 내용이 없는데 답에 글로벌캠퍼스 문장(쉼표로 이어진 절)이 있으면 지우고 같은 안내를 끝에 붙입니다(질문에 서울 · 글로벌이 둘 다 있으면 서울 답 + 안내, 로그 `campusNotice`). 근거에 글로벌 내용이 있으면 그대로. 안내 링크 페이지는 쓴 근거 중 [서울] 표시 조각의 페이지, 없으면 가장 관련 높은 근거 페이지이고, 출처 목록 맨 위 한 줄(`campus: true`)로 갑니다. 12/3부터는 AI 답에 글로벌 문장이 없어도, 질문에 캠퍼스(서울 · 글로벌)가 없고 쓴 근거에 [서울] 표시 조각이 있으면(= 그 페이지에 캠퍼스별 기준이 따로 있음) 같은 안내 · 링크를 항상 붙입니다(로그 `campusNotice: "seoul_basis"`). [서울] 표시가 없는 근거, 페이지 이름이 서울 전용인 근거(GLOBAL HALL(서울) · 국제학사 GlobeeDorm(서울) · 교내전화 '서울'), 서울만 물은 질문은 그대로이고, 이미 붙은 안내는 빼고 한 번만 다시 붙입니다.
 8. 학과 교육과정(12/5, `api/_lib/deptCurriculum.js`): 질문이 교육과정 질문(교육과정 · 커리큘럼 · 전공기초 · 기초과목 · 전공필수 · 전공선택 · 학년별/N학년 과목)이고 학과 · 학부 · 대학 · 전공 이름을 지목하면, 검색 근거 중 그 이름과 맞지 않는 조각(제목 · section · 본문 머리글의 section 첫 부분으로 비교, 띄어쓰기 · & · 학부/학과/전공 접미사 차이는 같은 단위, '대학'은 다른 단위)을 답변 AI에 넘기기 전에 뺍니다(로그 `curriculumFilter` · `curriculumRemoved`). 남는 근거가 없거나 AI가 못 찾았다고 하면 "학과별 교육과정은 학과 홈페이지에서 확인하세요" 안내와 학과 홈페이지 링크(학교 공식 대학 · 학과 안내 페이지에서 12/5 옮긴 정적 표, 모르면 대학 · 학과 안내 페이지)를 돌려줍니다(mode `guide`, 출처 맨 위 `guide: true` 줄, 캐시 · 검색 경험치 없음). 다른 질문(졸업학점 등)은 그대로.
+   12/5 2차(바로 찾기, #219 → 12/6 `fix/search-routes-1205`에서 스위치 뒤로): Vercel 환경 변수 `SEARCH_ROUTES`에 `courses`가 있을 때만, 학과를 알아보면(개설학과 69개 · 학과 홈페이지 표 이름, 대소문자 · 접미사 무시, 학교 표기 줄임말 ELLT · EICC/영통 · LD · LT · LAI · KFL) 검색어 정리 · 벡터 검색 · 답변 캐시 없이 `shared/courses2026-seoul.json`(`scripts/courses-from-xlsx.mjs`로 강의시간표 엑셀에서 만듦)의 그 학과(학년) 조각만 근거로 AI에 넘깁니다(로그 `curriculumRoute`). "LAI 1학년 수업에 ○○ 있어?"처럼 교육과정 말이 없어도 표에 있는 학과 + 수업 · 과목을 물으면 대상. 그 학년이 없으면 "강의시간표에는 {학과} {N}학년 전공 과목이 없어요 …", 학과를 모르면 "어느 학과(전공)인지 같이 알려 주세요 …"(둘 다 mode `guide`). 단과대학 · 표에 없는 전공 이름(AI융합전공 등)은 위 거르기 그대로. 개설 강좌 조각은 DB에 넣지 않습니다.
+9. 사무실 · 공간 위치(12/6, `api/_lib/placeRoute.js`, `SEARCH_ROUTES`에 `places`가 있을 때만): 질문에 위치 말(어디 · 위치 · 몇 호 · 몇 층 · 호실 · 어느 건물 · where · room · floor · location)과 서울 건물의 부서 · 공간 이름(`src/data/buildingInfo.js` `allOffices`, 영어 공식 표기 포함, 일반 이름 · 두 글자 이하 제외)이 있으면 검색어 정리 · 벡터 검색 · 답변 캐시 없이 그 줄(건물 · 층 · 호실 · 하는 일 · 운영시간, 전화번호 없음)만 AI에 넘기고 출처는 그 줄의 근거 주소(로그 `placeRoute`). 같은 이름이 여러 곳이면 모두(최대 6줄), 긴 이름이 이김. 못 찾으면 지금처럼 검색. `buildingInfo.js`를 그대로 읽으므로 시설 안내문과 늘 같습니다(12/5 건물 조각을 DB에 넣었다가 옛 호실과 충돌해 뺀 문제).
+   스위치(`api/_lib/searchRoutes.js`): `SEARCH_ROUTES`가 없거나 비면 8번 바로 찾기 · 9번 모두 꺼짐 = 12/5 22:00 main과 같은 경로(`tests/searchRoutes.test.js`). 되돌리기 `docs/ROLLBACK-1205.md`.
 
 
 **재학생 퀴즈 답 하나가 저장되기까지**
@@ -295,3 +301,5 @@ class explore,quiz,notice,progress,rules,userDb,login,limiter,mapInfo,newApi,vec
 | 2026-12-05 | 검색창 DB 12/3 상태로 되돌림(PM 결정: 이종헌, `chore/rag-rollback-1205`): 실서비스 · 시험 DB 585 → 514(오늘 넣은 수강편람 · 외국어교육센터 · 교육혁신원 · 국제교류 웹 · 건물 안내 조각 제거). 보류 파일은 `data/manual-hold/`로(collect가 읽지 않음), `scripts/urls.txt` 11291 주석. 코드(#218 교육과정 거르기 · #214 campusNotice)는 그대로, 새 연결 없음 | 이종헌(Claude 작성) |
 | 2026-12-05 | 작은 수정(`fix/small-1205`, PM 결정: 이종헌, 새 연결 없음): `api/_lib/deptCurriculum.js` `targetUnit`에 학과 이름 목록 인식(DEPT_HOMEPAGES 이름 + 학교 표기 줄임말 ELLT · EICC/영통 · LD · LT · LAI · KFL, 대소문자 · 접미사 무시) — "ellt 1학년 전공과목"도 이름 거르기 → 못 찾으면 그 학과 홈페이지 안내. `guide2026-03`의 옛 정보지원팀 위치 줄(301호) 삭제. `sugang2026-2-seoul.json`을 `data/manual-hold/`로 | 이종헌(Claude 작성) |
 | 2026-12-05 | 도서관 조각만 검색창 DB에 다시 넣음(`data/library-1205`, PM 결정: 이종헌, 새 연결 없음): `data/manual/library2026-seoul.json`(보류 파일 `buildings2026-seoul.json`의 `bldg-library-*` 12조각), DB 514 → 526. `buildingInfo.js` 도서관 기말고사 공지 출처 주소 갱신(12/5 확인) | 이종헌(Claude 작성) |
+| 2026-12-05 | 학과 교육과정 바로 찾기 · 일괄 점검(`fix/systematic-1205`, PM 결정: 이종헌, **PR #219 닫힘 — 12/6 `fix/search-routes-1205`가 커밋 4ce2edd를 cherry-pick해서 이어받음**): 개설 강좌 236조각을 DB에서 빼고(실서비스 · 시험 DB 585) `api/_lib/deptCurriculum.js` `routeCourses`가 표로 직접 읽음(표는 배포에 들어가도록 `shared/courses2026-seoul.json`으로 옮김). `api/ask.js`는 바로 찾기면 검색어 정리 · 벡터 검색을 건너뜀. 새 점검 도구 `scripts/audit-locations.mjs`(buildingInfo 확정 호실 ↔ DB 조각 호실 충돌 표) · `scripts/gen-eval-auto.mjs`(학과 · 위치 자동 평가 문항). 상자 글 · 주요 흐름 8번 고침, 새 연결 없음(파일 읽기) | 이종헌(Claude 작성) |
+| 2026-12-06 | 바로 찾기 2종 + 스위치(`fix/search-routes-1205`, 동결 뒤 PM 예외 작업: 이종헌): #219 커밋 cherry-pick(강좌 표는 `shared/`, `data/manual-hold/courses2026-seoul.json` 삭제, eval 결과 파일 제외) + 강좌 표를 엑셀로 다시 만듦(새 `scripts/courses-from-xlsx.mjs` · `scripts/lib/xlsxRead.mjs`, 패키지 없음, 236조각 그대로 · 영문명 공백 정리 35조각) + 새 `api/_lib/placeRoute.js`(사무실 위치, `buildingInfo.js` 그대로 읽음) + 새 `api/_lib/searchRoutes.js`(환경 변수 `SEARCH_ROUTES` = courses · places, 없으면 12/5 22:00과 같음). `deptCurriculum.js`는 1 · 2번 함수 그대로 두고 3번(`routeCourses` · `routeGuide` · `routeKey`)만 덧붙임. 새 상자 `placeRoute` · 연결선 2개, 주요 흐름 8번 덧붙임 · 9번. 자동 문항 채점 `scripts/eval-auto.mjs`(`--route` 바로 찾기 근거 검사 · `--base` 답 채점). 되돌리기 기준점 · 스크립트 `docs/ROLLBACK-1205.md` · `scripts/snapshot-chunks.mjs` · `scripts/restore-chunks.mjs` · `scripts/check-questions-1205.mjs`. DB 변경 없음 | 임현규(Claude 작성) |

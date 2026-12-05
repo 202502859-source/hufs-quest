@@ -15,6 +15,17 @@
  *    학과 홈페이지 링크를 돌려줍니다(curriculumGuide). 학과를 못 알아보면 학교 공식 대학 · 학과 안내 페이지 링크.
  *    링크는 출처 목록 맨 위 한 줄({ title, url, guide: true }), 화면은 src/scenes/DialogScene.js가 campus 링크처럼 그립니다.
  *
+ * 3. 학과 × 학년 바로 찾기(12/5 2차 → 12/6 스위치, PM 결정: 이종헌). 환경 변수 SEARCH_ROUTES에 courses가 있을 때만 api/ask.js가 부릅니다.
+ *    ("ellt 1학년 전공과목"에 여러 학과 1학년 과목을 섞어 답한 버그. 개설 강좌 조각은 검색 DB에 넣지 않습니다.)
+ *    - 표: shared/courses2026-seoul.json(scripts/courses-from-xlsx.mjs로 강의시간표 엑셀에서 만듦, 학과 × 학년 조각).
+ *    - 학과 인식: 표의 개설학과 + DEPT_HOMEPAGES 이름 + SHORT_NAMES. 열쇠는 routeKey(unitKey + 끝 '학' 정리, 경영학부 = 경영학전공 = 경영학과).
+ *      접미사 없는 한글 이름은 세 글자 이상만(행정 · 노어 같은 두 글자는 1번 목록 규칙처럼 넣지 않음). 목록에 없으면 접미사 있는 이름(targetUnit)의 열쇠로 다시 찾음.
+ *    - 개설 강좌가 있는 학과면 벡터 검색 없이 그 학과 조각(학년을 물었으면 그 학년만)만 근거로 AI에 넘깁니다(routeCourses).
+ *    - 그 학년 조각이 없으면 "강의시간표에 {학과} {N}학년 전공 과목이 없어요 …" 안내(routeGuide, mode guide).
+ *    - 단과대학 · 표에 없는 전공 이름(AI융합전공 등)은 바로 찾기 대상이 아니라 1번(검색 + 거르기) 그대로.
+ *    - 과목을 묻는 교육과정 질문인데 학과를 못 알아보면 "어느 학과(전공)인지 같이 알려 주세요 …" 안내.
+ *    스위치가 꺼져 있으면(SEARCH_ROUTES 없음 · 빈 값) 이 3번은 쓰이지 않고 1 · 2번만 12/5 22:00 main과 똑같이 동작합니다.
+ *
  * 학과 → 홈페이지 표(DEPT_HOMEPAGES) 출처: 학교 공식 대학 · 학과 안내 페이지(서울캠퍼스 학부만), 2026-12-05 확인.
  *   https://www.hufs.ac.kr/hufs/11224/subview.do (영어대학) · 11225 (서양어대학) · 11226 (아시아언어문화대학) · 11227 (중국학대학)
  *   · 11228 (일본학대학) · 11229 (사회과학대학) · 11230 (상경대학) · 11231 (경영대학) · 11232 (사범대학) · 11233 (AI융합대학)
@@ -22,6 +33,8 @@
  *   각 페이지의 "홈페이지 바로가기" 주소를 그대로 옮겼습니다. 학과 홈페이지가 따로 없는 대학은 그 대학 안내 페이지 주소입니다.
  *   글로벌캠퍼스 · 전화번호 · 이메일은 넣지 않습니다. 학과가 바뀌면 위 페이지를 다시 보고 고칩니다.
  */
+
+import COURSES from "../../shared/courses2026-seoul.json" with { type: "json" };
 
 const CURRICULUM = /교육\s*과정|커리큘럼|curriculum|전공\s*기초|기초\s*과목|전공\s*필수|전공\s*선택|학년별\s*과목|몇\s*학년\s*(?:때\s*)?(?:과목|듣)|\d\s*학년\s*(?:\d\s*학기\s*)?(?:때\s*)?(?:(?:듣는|들어야\s*하는|전공)\s*)?(?:과목|전공\s*과목)/i;
 
@@ -222,4 +235,141 @@ export function curriculumGuide(question, lang = "ko") {
     answer: lang === "en" ? GUIDE_TEXT.en : GUIDE_TEXT.ko,
     sources: [{ title: page.title, url: page.url, guide: true }],
   };
+}
+
+
+// ───── 3번: 학과 × 학년 바로 찾기(SEARCH_ROUTES=courses일 때만, api/ask.js) ─────
+
+// 개설 강좌 조각: section "{개설학과} > {n}학년"(학년이 없으면 "학년 표시 없음"). "외국어교육학부(독일어교육전공)"는 괄호 안 전공이 단위입니다.
+const baseDeptName = (dept) => (String(dept).match(/\(([^)]+)\)\s*$/)?.[1] ?? String(dept)).trim();
+const chunkDept = (chunk) => String(chunk.section ?? "").split(" > ")[0];
+export const chunkGrade = (chunk) => Number(String(chunk.section ?? "").split(" > ")[1]?.match(/^(\d)\s*학년/)?.[1]) || null;
+const gradeList = (chunks) => [...new Set(chunks.map(chunkGrade).filter(Boolean))].sort((a, b) => a - b);
+
+// 바로 찾기 열쇠: unitKey를 조금 더 맞춘 것(1 · 2번 unitKey는 바꾸지 않음 → 스위치가 꺼지면 22:00과 같음).
+// unitKey는 '경영학부'→'경영' · '경영학전공'→'경영학'처럼 학부/전공 표기에 따라 열쇠가 달라져, 남은 끝 '학'도 지웁니다(세 글자 이상만).
+// '사학과' · '철학과'는 unitKey가 한 글자('사')만 남겨 '과'만 뗍니다(사학 · 철학).
+export function routeKey(name) {
+  let s = String(name ?? "").toLowerCase().replace(/\s+/g, "");
+  for (const [re, to] of ALIASES) s = s.replace(re, to);
+  s = s.replace(/[&·.]/g, "").replace(/and/g, "");
+  if (/대학$/.test(s)) return s;
+  const cut = s.replace(/(?:학부|학과|전공|과)$/, "");
+  s = cut.length >= 2 ? cut : s.replace(/과$/, "");
+  return s.length >= 3 ? s.replace(/학$/, "") : s;
+}
+
+// 열쇠(routeKey) → { key, name(안내에 쓸 이름 = 처음 본 학교 표기), chunks(파일 순서), names(질문에서 찾을 말) }
+const ROUTE_UNITS = new Map();
+function routeUnit(name) {
+  const key = routeKey(name);
+  if (!ROUTE_UNITS.has(key)) ROUTE_UNITS.set(key, { key, name, chunks: [], names: new Set() });
+  const entry = ROUTE_UNITS.get(key);
+  const full = compact(name);
+  if (full.length >= 2) entry.names.add(full);
+  // 접미사를 뗀 이름(routeKey · 1번 unitKey 둘 다, 경영학부 → 경영 · 경영학): 영문은 두 글자 이상, 한글은 세 글자 이상만
+  // (1번 KNOWN_WORDS와 같은 규칙: 행정 · 노어 · 경제처럼 두 글자는 학생 줄임말과 같아져서 넣지 않음)
+  for (const stem of new Set([key, unitKey(name)])) {
+    if (stem && stem !== full && (LETTER.test(stem[0]) ? stem.length >= 2 : stem.length >= 3)) entry.names.add(stem);
+  }
+  return entry;
+}
+for (const chunk of COURSES) routeUnit(baseDeptName(chunkDept(chunk))).chunks.push(chunk);
+for (const [name] of DEPT_HOMEPAGES) routeUnit(name);
+for (const [alias, name] of SHORT_NAMES) routeUnit(name).names.add(alias);
+
+// 개설 강좌가 있는 학과(테스트 · 자동 문항 생성용): [{ key, name, grades, chunks, names }]
+export function courseDepts() {
+  return [...ROUTE_UNITS.values()].filter((e) => e.chunks.length).map((e) => ({ key: e.key, name: e.name, grades: gradeList(e.chunks), chunks: e.chunks, names: [...e.names] }));
+}
+
+// 질문에서 아는 학과 · 대학을 찾습니다. 여러 개면 가장 긴 말(한국어교육 < 외국어로서의한국어교육), 같으면 앞쪽.
+// 경계 규칙은 1번 knownUnit과 같습니다(ellt 안의 lt 제외, 세 글자 이하 한글 말은 앞 글자가 한글이 아니어야 함).
+function findRouteUnit(question) {
+  const c = compact(question);
+  let best = null;
+  for (const entry of ROUTE_UNITS.values()) {
+    for (const word of entry.names) {
+      for (let at = c.indexOf(word); at >= 0; at = c.indexOf(word, at + 1)) {
+        const before = c[at - 1] ?? "";
+        const after = c[at + word.length] ?? "";
+        if (LETTER.test(word[0]) && LETTER.test(before)) continue;
+        if (LETTER.test(word.at(-1)) && LETTER.test(after)) continue;
+        if (HANGUL.test(word[0]) && word.length <= 3 && HANGUL.test(before)) continue;
+        if (!best || word.length > best.len || (word.length === best.len && at < best.at)) best = { entry, len: word.length, at };
+        break;
+      }
+    }
+  }
+  return best?.entry ?? null;
+}
+
+// 질문이 지목한 단위: 아는 학과 · 대학이면 { key, name, chunks }, 모르는 이름이면 chunks: [], 없으면 null.
+export function resolveUnit(question) {
+  const hit = findRouteUnit(question);
+  if (hit) return { key: hit.key, name: hit.name, chunks: hit.chunks };
+  const name = targetUnit(question);
+  if (!name) return null;
+  const byKey = ROUTE_UNITS.get(routeKey(name));
+  return byKey ? { key: byKey.key, name: byKey.name, chunks: byKey.chunks } : { key: routeKey(name), name, chunks: [] };
+}
+
+// 질문의 학년(1~4). "몇 학년"이나 학년이 없으면 null.
+export function questionGrade(question) {
+  const m = String(question ?? "").match(/([1-4])\s*학년/);
+  return m ? Number(m[1]) : null;
+}
+
+// 과목 목록을 묻는 질문(학과를 몰라 되묻는 대상). 다른 제도(이중전공 · 교직 · 교양 …)나 학점 · 졸업 · 재수강 질문은 빼서 기존 답을 그대로 둡니다.
+const COURSE_LIST = /과목|커리큘럼|교육\s*과정|curriculum/i;
+const OTHER_TOPIC = /(?:이중|부|복수|연계|융합|마이크로|후기\s*이중)\s*전공|교직|교양|학점|졸업|재수강|계절\s*학기|수강\s*신청/;
+
+/**
+ * 교육과정 바로 찾기(벡터 검색 안 씀). api/ask.js가 SEARCH_ROUTES=courses일 때 검색 전에 부릅니다.
+ *  - null: 대상 아님(교육과정 질문이 아니거나, 단과대학 · 표에 없는 이름 → 기존 검색 + filterCurriculumDocs)
+ *  - { unit, grade, docs }: 그 학과(학년) 표 조각만 근거로
+ *  - { unit, grade, guide: "no_grade" }: 학과는 있는데 그 학년 개설 강좌 없음
+ *  - { unit: null, grade, guide: "no_dept" }: 과목을 묻는데 학과를 모름
+ */
+// 교육과정 질문 말(CURRICULUM)이 없어도 "LAI 1학년 수업에 컴퓨터프로그래밍기초 있어?"처럼 표에 있는 학과 + 수업 · 과목을 물으면 대상으로 봅니다.
+// 위치 질문("ELLT 강의실 어디야")과 다른 제도 · 학점 질문은 빼서 기존 답을 그대로 둡니다.
+const COURSE_ASK = /수업|강의(?!\s*실)|과목|전필|개설/;
+const PLACE_ASK = /어디|위치|몇\s*호|몇\s*층|강의\s*실|사무실|where|room/i;
+const isCourseAsk = (question) =>
+  COURSE_ASK.test(question) && !PLACE_ASK.test(question) && !OTHER_TOPIC.test(question) && Boolean(findRouteUnit(question)?.chunks.length);
+
+export function routeCourses(question) {
+  question = String(question ?? "");
+  if (!isCurriculumQuestion(question) && !isCourseAsk(question)) return null;
+  const unit = resolveUnit(question);
+  const grade = questionGrade(question);
+  if (!unit) return COURSE_LIST.test(question) && !OTHER_TOPIC.test(question) ? { unit: null, grade, guide: "no_dept" } : null;
+  if (!unit.chunks.length) return null;
+  const picked = grade ? unit.chunks.filter((ch) => chunkGrade(ch) === grade) : unit.chunks;
+  if (!picked.length) return { unit: unit.name, grade, guide: "no_grade" };
+  return {
+    unit: unit.name,
+    grade,
+    docs: picked.map((ch) => ({ id: ch.id, title: ch.title, page: ch.title, url: ch.url, text: ch.text, similarity: 1, method: "course" })),
+  };
+}
+
+const NO_DEPT_TEXT = {
+  ko: "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+  en: "Please tell me which department (major) you mean. Each department's curriculum is on its homepage.",
+};
+
+// 바로 찾기 안내(routeCourses의 guide "no_grade" · "no_dept"): { answer, sources: [안내 링크] }
+export function routeGuide(question, lang = "ko", reason) {
+  const en = lang === "en";
+  const unit = reason === "no_dept" ? null : resolveUnit(question);
+  if (!unit) return { answer: NO_DEPT_TEXT[en ? "en" : "ko"], sources: [{ ...DEPT_LIST_PAGE, guide: true }] };
+  const home = DEPT_HOMEPAGES.find(([name]) => routeKey(name) === unit.key);
+  const page = home ? { title: `${home[0]} 홈페이지`, url: home[1] } : deptHomepage(unit.name);
+  const grade = questionGrade(question);
+  const have = gradeList(unit.chunks);
+  const answer = en
+    ? `The 2026 course timetable has no ${unit.name} year-${grade} major courses. It lists year ${have.join(", ")} major courses. Check the full curriculum on the department homepage.`
+    : `2026학년도 강의시간표에는 ${unit.name} ${grade}학년 전공 과목이 없어요. ${have.map((g) => `${g}학년`).join(" · ")} 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.`;
+  return { answer, sources: [{ title: page.title, url: page.url, guide: true }] };
 }
