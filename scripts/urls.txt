@@ -114,4 +114,4 @@ https://www.hufs.ac.kr/hufs/11314/subview.do  # 시설이용 > 기숙사 > GLOBA
 https://www.hufs.ac.kr/hufs/11302/subview.do  # 학생지원 > 진로 취업
 
 # 12/5 추가
-https://www.hufs.ac.kr/hufs/11291/subview.do  # 대학 생활 > 국제교류
+# https://www.hufs.ac.kr/hufs/11291/subview.do  # 대학 생활 > 국제교류 — 12/5 PM 결정으로 DB에서 뺌, 보류(검색창 12/3 상태로 되돌림)
