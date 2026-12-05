@@ -12,7 +12,7 @@ import {
   unitKey,
 } from "../api/_lib/deptCurriculum.js";
 
-// 실제 조각 모양(data/chunks.json · data/manual/courses2026-seoul.json, 12/5)
+// 실제 조각 모양(data/chunks.json · data/manual-hold/courses2026-seoul.json, 12/5)
 const COURSE_TITLE = "2026학년도 서울캠퍼스 학부 전공 개설 강좌(강의시간표)";
 const COURSE_URL = "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp";
 const LAI_1 = {
