@@ -426,4 +426,16 @@ export const DEADLINES = [
     url: "https://student.hufs.ac.kr/bbs/student/2431/275479/artclView.do",
     checked: { on: "2026-12-04", by: "임현규" },
   },
+  {
+    id: "notice-275674",
+    title: {
+      ko: "K-피지컬 AI 반도체 활용 경진대회 사전 참여 신청 안내",
+      en: "",
+    },
+    dept: { ko: "시스템반도체교육단", en: "" },
+    category: "campus",
+    deadline: "2026-12-08T23:59:00+09:00",
+    url: "https://www.hufs.ac.kr/bbs/hufs/2180/275674/artclView.do",
+    // AI 초안(notice:draft). 원문 대조 뒤 아래 줄을 채우세요: checked: { on: "YYYY-MM-DD", by: "임현규" },
+  },
 ];
