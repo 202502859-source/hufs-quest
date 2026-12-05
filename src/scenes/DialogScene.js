@@ -414,8 +414,9 @@ export class DialogScene extends Phaser.Scene {
 
     // 글로벌캠퍼스 안내 링크(api/_lib/campusNotice.js, 12/2)는 출처 목록 맨 위 한 줄로 따로 그립니다.
     // 같은 페이지가 일반 출처에 또 있어도 두 줄 다 보여 주고, 일반 출처 3줄(MAX_SOURCES) 몫을 차지하지 않습니다.
-    const campusLink = (result.sources || []).find((s) => s?.campus && s.url && s.title);
-    const sources = dedupe((result.sources || []).filter((s) => !s?.campus)).slice(0, MAX_SOURCES);
+    // 학과 교육과정 안내 링크(api/_lib/deptCurriculum.js, 12/5, mode "guide")도 같은 자리에 그립니다.
+    const campusLink = (result.sources || []).find((s) => (s?.campus || s?.guide) && s.url && s.title);
+    const sources = dedupe((result.sources || []).filter((s) => !s?.campus && !s?.guide)).slice(0, MAX_SOURCES);
     const rows = campusLink ? [campusLink, ...sources] : sources;
 
     this.sourceObjects = [];
@@ -535,9 +536,12 @@ export class DialogScene extends Phaser.Scene {
     const collected = formatCollectedAt(source.collectedAt, getLang());
     const suffix = collected ? ` · ${collected}` : "";
     // 글로벌캠퍼스 안내 줄은 인용 번호 · 수집일 없이 "글로벌캠퍼스 기준: 페이지 이름"(같은 글씨 · 색 · 새 탭)
+    // 학과 홈페이지 안내 줄은 인용 번호 · 수집일 없이 페이지 이름만("Language & AI융합학부 홈페이지")
     const label = source.campus
       ? t("aiCampusLink", { title })
-      : `${(source.refs || [index + 1]).map((n) => `[${n}]`).join("")} ${title}${suffix}`;
+      : source.guide
+        ? title
+        : `${(source.refs || [index + 1]).map((n) => `[${n}]`).join("")} ${title}${suffix}`;
     const link = this.add
       .text(TEXT_LEFT, y, `↗ ${label}`, { fontFamily: FONT, fontSize: "14px", color: "#9fd0ff" })
       .setInteractive({ useHandCursor: true });

@@ -50,6 +50,7 @@ import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated,
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm, semesterLabel } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
 import { globalOnlyNotice, applyCampusNotice } from "./_lib/campusNotice.js";
+import { filterCurriculumDocs, curriculumGuide } from "./_lib/deptCurriculum.js";
 
 const CLOVA_BASE = "https://clovastudio.stream.ntruss.com";
 const CHAT_URL = `${CLOVA_BASE}/v3/chat-completions/HCX-005`;
@@ -114,7 +115,7 @@ const SYSTEM = {
     "질문에 답할 자료가 없으면 추측하지 말고 '공개된 학사 안내에서 찾지 못했어요. 담당 부서에 확인해 주세요.'라고만 답한다.",
     "[하위 질문]이 둘이면 각각 따로 답하고, 근거가 없는 하위 질문은 그 부분만 '그 내용은 공개된 학사 안내에서 찾지 못했어요.'라고 답한다.",
     "질문한 일정 이름(개강, 중간시험, 기말시험, 수강신청 등)이 자료에 같은 이름으로 있을 때만 그 날짜로 답하고, 다른 일정의 날짜로 대신하지 않는다.",
-    "질문한 제도(이중전공, 부전공, 융합전공, 전과, 복수학위 등)와 이름이 같은 자료만 근거로 답하고, 이름이 다른 제도의 규칙을 질문한 제도의 규칙처럼 말하지 않는다.",
+    "질문한 제도(이중전공, 부전공, 융합전공, 전과, 복수학위 등)와 이름이 같은 자료만 근거로 답하고, 이름이 다른 제도의 규칙을 질문한 제도의 규칙처럼 말하지 않는다. 예: AI융합대학 · 학부(Language & AI융합학부 등)와 AI융합전공(일반융합전공)은 다른 제도다.",
     "자료에 [글로벌]이 붙은 내용이 있고 질문에 캠퍼스가 없으면 서울캠퍼스 기준으로 답하고, 글로벌캠퍼스 기준은 '글로벌캠퍼스는'처럼 따로 구분해 말한다.",
     "자료 원문을 따옴표로 통째로 옮기지 말고 풀어서 설명하며, 조건이 여러 개면 빠짐없이 모두 말하되 번호를 붙이지 않고 문장 안에서 이어 말한다.",
     "굵은 글씨(**), 목록 기호(-, *), 제목(#) 같은 마크다운 없이 평범한 문장으로 쓴다. 링크나 URL은 쓰지 않는다(출처 링크는 화면이 따로 보여 준다).",
@@ -146,7 +147,7 @@ const SYSTEM = {
     "If no source answers the question, do not guess; reply only: 'I couldn't find this in the public academic guides. Please check with the responsible office.'",
     "If [Sub-questions] lists two, answer each one separately; for a sub-question with no supporting source, say only for that part: 'I couldn't find that part in the public academic guides.'",
     "Give a date for a named schedule item (start of semester, midterm exams, final exams, course registration, etc.) only when a source lists that same item by name; never substitute the date of a different item.",
-    "Use only sources whose program name matches the program asked about (이중전공 double major, 부전공 minor, 융합전공 interdisciplinary major, 전과 change of major, 복수학위 dual degree, etc.); never present the rules of a differently named program as the rules of the program asked about.",
+    "Use only sources whose program name matches the program asked about (이중전공 double major, 부전공 minor, 융합전공 interdisciplinary major, 전과 change of major, 복수학위 dual degree, etc.); never present the rules of a differently named program as the rules of the program asked about. For example, the AI Convergence College and its divisions (AI융합대학 · 학부, e.g. Language & AI융합학부) and the AI Convergence Major (AI융합전공, an interdisciplinary major 일반융합전공) are different programs.",
     "If a source is marked [글로벌] (Global Campus) and the question names no campus, answer for the Seoul Campus and mention the Global Campus rule separately.",
     "Do not quote the sources verbatim in quotation marks; explain them in your own words, and mention every condition when there are several, joined in sentences without numbering.",
     "Write plain sentences without Markdown such as **bold**, bullet points or headings. Do not write links or URLs; the app shows the source links.",
@@ -494,6 +495,19 @@ export default async function handler(req, res) {
   }
   // 학사일정 바로 찾기로 찾은 일정 줄을 근거 1순위로 넣습니다. 나머지 검색 결과는 그 뒤에 그대로 둡니다.
   if (calendarRoute) docs = [calendarRoute.doc, ...docs];
+  // 학과 교육과정 질문이 학과 · 학부 · 대학 · 전공을 지목하면 이름이 안 맞는 근거를 AI에 넘기기 전에 뺍니다(api/_lib/deptCurriculum.js, 12/5).
+  // "AI융합대학 전공기초" 질문에 AI융합전공(다른 제도) 조각으로 답하던 문제. 다른 질문은 그대로입니다.
+  const curriculum = filterCurriculumDocs(question, docs);
+  docs = curriculum.docs;
+  const curriculumLog = curriculum.applied ? { curriculumFilter: true, curriculumRemoved: curriculum.removed } : {};
+  // 교육과정 질문이 못 찾음이면 "학과 홈페이지에서 확인" 안내 + 학과 홈페이지 링크(출처 맨 위)로 답합니다. 아니면 null.
+  const guideResponse = (reason) => {
+    const guide = curriculumGuide(question, lang);
+    if (!guide) return null;
+    if (evalMode) evalDebug.debug.fallbackReason = `curriculum_guide:${reason}`;
+    console.log(JSON.stringify({ mode: "guide", reason, cacheHit: false, retrieval, docs: docs.length, ...searchLog, ...curriculumLog, lang, ...limitLog, ...rewriteLog, ms: Date.now() - started }));
+    return res.status(200).json({ mode: "guide", ...guide, ...evalDebug });
+  };
   // 하위 질문 개수 · 하위 질문별 근거 수 · RPC 이름만 남깁니다. 질문 · 검색어 내용은 로그에 남기지 않습니다.
   // subQueryIds: 하위 질문마다, 최종 근거(docs)에 들어간 그 하위 질문 검색 결과의 조각 id(어떤 근거가 잘렸는지 진단용).
   const finalDocs = new Set(docs);
@@ -530,6 +544,8 @@ export default async function handler(req, res) {
     if (evalMode) {
       evalDebug.debug.fallbackReason = "no_documents";
     }
+    const guided = guideResponse("no_documents");
+    if (guided) return guided;
     console.log(JSON.stringify({ mode: "none", cacheHit: false, retrieval, rewritten, ...searchLog, ...limitLog, ...calendarLog, ...rewriteLog, ms: Date.now() - started }));
     return res.status(200).json({ mode: "none", answer: null, sources: [], ...calendarExtra, ...evalDebug });
   }
@@ -570,6 +586,8 @@ export default async function handler(req, res) {
       if (evalMode) {
         evalDebug.debug.fallbackReason = "refusal";
       }
+      const guided = guideResponse("refusal");
+      if (guided) return guided;
       console.log(JSON.stringify({ mode: "none", reason: "refusal", cacheHit: false, retrieval, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ms: Date.now() - started }));
       return res.status(200).json({ mode: "none", answer: null, sources: [], ...calendarExtra, ...evalDebug });
     }
@@ -598,7 +616,7 @@ export default async function handler(req, res) {
     answer = campus.answer;
     const collectedDates = await fetchCollectedDates(docs, rpc);
     const sources = [...campus.links, ...(campus.noticeOnly ? [] : citedSources(answer, docs, collectedDates))];
-    console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ...campus.log, ms: Date.now() - started }));
+    console.log(JSON.stringify({ mode: "ai", cacheHit: false, retrieval, rewritten, docs: docs.length, ...searchLog, lang, ...limitLog, ...calendarLog, ...rewriteLog, ...usage, ...campus.log, ...curriculumLog, ms: Date.now() - started }));
     if (useCache && shouldCacheAnswer({ mode: "ai", truncated: result.truncated })) {
       await setAnswerCache({ cacheKey, lang, answer, sources });
     }
