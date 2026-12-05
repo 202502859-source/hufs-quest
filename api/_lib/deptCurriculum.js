@@ -1,0 +1,176 @@
+/*
+ * 학과 교육과정 질문 근거 거르기 + 학과 홈페이지 안내(12/5, PM 결정: 이종헌)
+ *
+ * 버그: "AI융합대학의 전공기초과목 알려줘"에 AI융합전공(11262, 일반융합전공 — 다른 제도) 과목을,
+ *       "경영대학의 전공기초과목 알려줘"에 Business & AI 전공(15032) · EU전공 과목을 그 대학 과목처럼 답함.
+ * 지시문(api/ask.js)에도 "이름이 다른 제도의 규칙을 가져오지 마라"가 있지만 지시문만으로는 안 막혀서, 코드로 한 번 더 막습니다.
+ *
+ * 1. 교육과정 질문(교육과정 · 커리큘럼 · 전공기초 · 기초과목 · 전공필수 · 전공선택 · 학년별 과목 · 몇 학년 과목 · N학년 과목)이고
+ *    질문이 학과 · 학부 · 대학 · 전공 이름을 지목하면, 근거 중 그 이름과 맞지 않는 조각은 AI에 넘기기 전에 뺍니다(filterCurriculumDocs).
+ *    - 비교 대상: 조각의 title과 section 첫 부분(개설 강좌 조각은 section이 "{개설학과} > {n}학년").
+ *    - 띄어쓰기 · '&' · '·' 표기와 학부/학과/전공/과 접미사 차이는 같은 단위로 봅니다(Language & AI융합학부 = Language & AI융합전공).
+ *    - '대학'은 접미사로 지우지 않습니다: 'AI융합대학' ≠ 'AI융합전공', '경영대학' ≠ 'Business & AI 전공' · '경영학전공'.
+ *    - 다른 질문(졸업학점의 'AI융합대학' 줄 등)은 거르지 않습니다.
+ * 2. 그 교육과정 질문이 못 찾음(남은 근거 없음 · mode none · 거절 문장)이면 "학과별 교육과정은 학과 홈페이지에서 확인하세요" 안내와
+ *    학과 홈페이지 링크를 돌려줍니다(curriculumGuide). 학과를 못 알아보면 학교 공식 대학 · 학과 안내 페이지 링크.
+ *    링크는 출처 목록 맨 위 한 줄({ title, url, guide: true }), 화면은 src/scenes/DialogScene.js가 campus 링크처럼 그립니다.
+ *
+ * 학과 → 홈페이지 표(DEPT_HOMEPAGES) 출처: 학교 공식 대학 · 학과 안내 페이지(서울캠퍼스 학부만), 2026-12-05 확인.
+ *   https://www.hufs.ac.kr/hufs/11224/subview.do (영어대학) · 11225 (서양어대학) · 11226 (아시아언어문화대학) · 11227 (중국학대학)
+ *   · 11228 (일본학대학) · 11229 (사회과학대학) · 11230 (상경대학) · 11231 (경영대학) · 11232 (사범대학) · 11233 (AI융합대학)
+ *   · 11234 (국제학부) · 11235 (Language & Diplomacy학부) · 11236 (Language & Trade학부) · 11237 (KFL학부) · 14110 (자유전공학부-서울)
+ *   각 페이지의 "홈페이지 바로가기" 주소를 그대로 옮겼습니다. 학과 홈페이지가 따로 없는 대학은 그 대학 안내 페이지 주소입니다.
+ *   글로벌캠퍼스 · 전화번호 · 이메일은 넣지 않습니다. 학과가 바뀌면 위 페이지를 다시 보고 고칩니다.
+ */
+
+const CURRICULUM = /교육\s*과정|커리큘럼|curriculum|전공\s*기초|기초\s*과목|전공\s*필수|전공\s*선택|학년별\s*과목|몇\s*학년\s*(?:때\s*)?(?:과목|듣)|\d\s*학년\s*(?:\d\s*학기\s*)?(?:때\s*)?(?:(?:듣는|들어야\s*하는|전공)\s*)?(?:과목|전공\s*과목)/i;
+
+// 단위 이름: "Language & AI융합학부", "AI융합대학", "경영대학", "독일어과", "Business & AI 전공", "외국어교육학부(독일어교육전공)"
+const UNIT = /((?:[A-Za-z]+(?:\s+[A-Za-z]+)*\s*&\s*)?[A-Za-z0-9가-힣·.]*[A-Za-z0-9가-힣]\s?(?:대학|학부|학과|전공|어과))(?=$|[\s?,.!()]|의|은|는|이|가|에서|에|을|를|도|랑|와)/g;
+// 단위 이름처럼 보이지만 제도 · 영역 이름인 것(이 말만으로는 학과를 지목하지 않음)
+const NOT_UNIT = /^(?:이중|부|제1|제2|단일|복수|후기\s*이중|융합|본|타|다른|해당|소속|우리|이|그|같은|각)\s?(?:전공|학과|학부|대학)$/;
+
+const GUIDE_TEXT = {
+  ko: "공개된 학사 안내에서 찾지 못했어요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+  en: "I couldn't find this in the public academic guides. Please check each department's curriculum on its homepage.",
+};
+
+// 학과를 못 알아볼 때: 학교 공식 대학 · 학과 안내(서울캠퍼스 대학 메뉴 첫 페이지)
+const DEPT_LIST_PAGE = { title: "서울캠퍼스 대학 · 학과 안내", url: "https://www.hufs.ac.kr/hufs/11222/subview.do" };
+
+// [이름(학교 페이지 표기), 홈페이지 주소]. 2026-12-05 확인(출처는 맨 위 주석).
+const DEPT_HOMEPAGES = [
+  ["영어대학", "https://www.hufs.ac.kr/hufs/11224/subview.do"],
+  ["ELLT학과", "http://ellt.hufs.ac.kr/"],
+  ["영미문학·문화학과", "https://elc.hufs.ac.kr/"],
+  ["영어통번역학과", "http://eicc.hufs.ac.kr/"],
+  ["서양어대학", "https://www.hufs.ac.kr/hufs/11225/subview.do"],
+  ["프랑스어학부", "http://hufsfr.hufs.ac.kr/"],
+  ["독일어과", "https://deutsch.hufs.ac.kr/"],
+  ["노어과", "http://hufsrussia.hufs.ac.kr/"],
+  ["스페인어과", "http://hufspain.hufs.ac.kr/"],
+  ["이탈리아어과", "https://italiano.hufs.ac.kr"],
+  ["포르투갈어과", "https://portuguese.hufs.ac.kr/"],
+  ["네덜란드어과", "http://neds.hufs.ac.kr/"],
+  ["스칸디나비아어과", "https://scan.hufs.ac.kr"],
+  ["아시아언어문화대학", "https://www.hufs.ac.kr/hufs/11226/subview.do"],
+  ["말레이·인도네시아어과", "http://hufsmain.hufs.ac.kr/"],
+  ["아랍어과", "http://arab.hufs.ac.kr/"],
+  ["태국학과", "http://thai.hufs.ac.kr/"],
+  ["베트남어과", "https://vietnamese.hufs.ac.kr/"],
+  ["인도어과", "https://india.hufs.ac.kr"],
+  ["튀르키예·아제르바이잔학과", "http://turkazeri.hufs.ac.kr/"],
+  ["페르시아어·이란학과", "https://iran.hufs.ac.kr/"],
+  ["몽골어과", "http://mongolian.hufs.ac.kr/"],
+  ["중국학대학", "https://www.hufs.ac.kr/hufs/11227/subview.do"],
+  ["중국언어문화학부", "http://chufs1.hufs.ac.kr/"],
+  ["중국외교통상학부", "http://chufs2.hufs.ac.kr/"],
+  ["일본학대학", "https://www.hufs.ac.kr/hufs/11228/subview.do"],
+  ["일본언어문화학부", "http://hufsjp1.hufs.ac.kr/"],
+  ["융합일본지역학부", "https://hufsjp.hufs.ac.kr/"],
+  ["사회과학대학", "https://www.hufs.ac.kr/hufs/11229/subview.do"],
+  ["정치외교학과", "http://hufspol.hufs.ac.kr/"],
+  ["행정학과", "http://hufspa.hufs.ac.kr/"],
+  ["미디어커뮤니케이션학부", "http://commu.hufs.ac.kr/"],
+  ["상경대학", "https://www.hufs.ac.kr/hufs/11230/subview.do"],
+  ["국제통상학과", "http://iel.hufs.ac.kr/"],
+  ["경제학부", "http://econ.hufs.ac.kr/"],
+  ["경영대학", "http://biz.hufs.ac.kr/"],
+  ["경영학부", "http://biz.hufs.ac.kr/"],
+  ["사범대학", "http://eduhufs.hufs.ac.kr/"],
+  ["영어교육과", "http://hufsee.hufs.ac.kr/"],
+  ["한국어교육과", "https://hufskle.hufs.ac.kr/"],
+  ["프랑스어교육전공", "http://fe.hufs.ac.kr/"],
+  ["독일어교육전공", "http://germanedu.hufs.ac.kr/"],
+  ["중국어교육전공", "http://cle.hufs.ac.kr/"],
+  ["교육학전공", "http://eduhufs.hufs.ac.kr/"],
+  ["체육학전공", "http://eduhufs.hufs.ac.kr/"],
+  ["AI융합대학", "https://www.hufs.ac.kr/hufs/11233/subview.do"],
+  ["Language & AI융합학부", "https://langai.hufs.ac.kr/"],
+  ["Social Science & AI융합학부", "https://ssai.hufs.ac.kr/ssai/index.do"],
+  ["국제학부", "http://hufsdis.hufs.ac.kr/"],
+  ["Language & Diplomacy학부", "http://ld.hufs.ac.kr/"],
+  ["Language & Trade학부", "https://lt.hufs.ac.kr/"],
+  ["KFL학부", "https://hufskfl.hufs.ac.kr/"],
+  ["자유전공학부", "https://somd.hufs.ac.kr"],
+];
+
+// 같은 단위 비교용 열쇠: 소문자, 띄어쓰기 · & · · · . 지우고, 끝의 학부/학과/전공/과를 지움('대학'은 남김).
+// 학교 표기의 줄임말(EICC = 영어통번역, LD = Language & Diplomacy, LT = Language & Trade)도 같은 열쇠로.
+const ALIASES = [
+  [/^영어통번역\(?eicc\)?/, "영어통번역"],
+  [/^ld(?=학부|전공|$)/, "language&diplomacy"],
+  [/^lt(?=학부|전공|$)/, "language&trade"],
+];
+export function unitKey(name) {
+  let s = String(name ?? "").toLowerCase().replace(/\s+/g, "");
+  for (const [re, to] of ALIASES) s = s.replace(re, to);
+  s = s.replace(/[&·.]/g, "").replace(/and/g, "");
+  if (/대학$/.test(s)) return s;
+  return s.replace(/(?:학부|학과|전공|과)$/, "");
+}
+
+export function isCurriculumQuestion(question) {
+  return CURRICULUM.test(String(question ?? ""));
+}
+
+// 질문이 지목한 학과 · 학부 · 대학 · 전공 이름(첫 번째). 없으면 null.
+export function targetUnit(question) {
+  for (const m of String(question ?? "").matchAll(UNIT)) {
+    const name = m[1].trim();
+    if (NOT_UNIT.test(name)) continue;
+    // "1학년 전공", "전공기초"처럼 앞말이 학년 · 숫자뿐이면 단위 이름이 아님
+    if (/^\d+\s*학년/.test(name)) continue;
+    return name;
+  }
+  return null;
+}
+
+// 조각이 말하는 단위 이름들: title, section 첫 부분(" > " 앞), 괄호 안 이름.
+// 검색 결과(api/ask.js vectorSearch)에는 section 칸이 없어서, 본문 첫 줄 머리글 "[title > section > …]"의 section 첫 부분도 봅니다.
+function headerSection(text) {
+  const head = String(text ?? "").match(/^\s*\[([^\]\n]+)\]/);
+  return head ? head[1].split(" > ")[1] ?? "" : "";
+}
+
+function docUnitNames(doc) {
+  const names = [doc?.title, doc?.page, String(doc?.section ?? "").split(" > ")[0], headerSection(doc?.text)].filter(Boolean).map(String);
+  return names.flatMap((n) => [n, ...n.split(/[()]/).map((x) => x.trim()).filter(Boolean)]);
+}
+
+// 교내전화 페이지(11159, 제목 '서울', section이 대학 이름)는 이름이 맞아도 교육과정 근거가 아니라 남기지 않습니다(내선번호만 있음).
+const PHONE_PAGE = /^서울$/;
+
+export function docMatchesUnit(doc, unit) {
+  const key = unitKey(unit);
+  if (!key || PHONE_PAGE.test(String(doc?.title ?? "").trim())) return false;
+  return docUnitNames(doc).some((n) => unitKey(n) === key);
+}
+
+// 1번: 교육과정 질문 + 단위 지목이면 이름이 맞는 근거만 남깁니다. 아니면 그대로.
+// 돌려주는 값: { docs, unit(지목한 이름 또는 null), applied(거르기 했는지), removed(뺀 조각 수) }
+export function filterCurriculumDocs(question, docs = []) {
+  if (!isCurriculumQuestion(question)) return { docs, unit: null, applied: false, removed: 0 };
+  const unit = targetUnit(question);
+  if (!unit) return { docs, unit: null, applied: false, removed: 0 };
+  const kept = docs.filter((d) => docMatchesUnit(d, unit));
+  return { docs: kept, unit, applied: true, removed: docs.length - kept.length };
+}
+
+// 학과 홈페이지 찾기. 못 찾으면 공식 대학 · 학과 안내 페이지.
+export function deptHomepage(unit) {
+  const key = unitKey(unit);
+  const hit = key && DEPT_HOMEPAGES.find(([name]) => unitKey(name) === key);
+  return hit ? { title: `${hit[0]} 홈페이지`, url: hit[1] } : DEPT_LIST_PAGE;
+}
+
+// 2번: 교육과정 질문이 못 찾음일 때 돌려줄 { answer, sources: [안내 링크] }. 교육과정 질문이 아니면 null.
+export function curriculumGuide(question, lang = "ko") {
+  if (!isCurriculumQuestion(question)) return null;
+  const unit = targetUnit(question);
+  const page = unit ? deptHomepage(unit) : DEPT_LIST_PAGE;
+  return {
+    answer: lang === "en" ? GUIDE_TEXT.en : GUIDE_TEXT.ko,
+    sources: [{ title: page.title, url: page.url, guide: true }],
+  };
+}
