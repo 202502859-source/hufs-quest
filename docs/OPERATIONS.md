@@ -131,9 +131,12 @@
 
 ## 6. 데이터 현행화 (매 학기 시작 전 + 신고가 들어올 때)
 
+- **PM 지시 없이 실서비스 ingest 금지(12/6, PM 결정: 이종헌).** `npm run ingest`(대상 지정 없음)는 PM(이종헌)이 지시한 경우에만 실행합니다. 시험 DB(`--target next`)도 PM에게 먼저 알립니다. 12/5 시험 DB에 강좌 조각 20행이 실수로 들어간 일이 있어(같은 날 지움) 다시 적습니다. 되돌리기는 `docs/ROLLBACK-1205.md` ③.
+
 | 무엇 | 방법 | 대회 기간 담당 | 대회 후 담당 |
 | --- | --- | --- | --- |
 | 검색창 문서 | `scripts/urls.txt` 확인 → `npm run collect` → `data/table-check.md` 검수 → `npm run ingest` → `npm run eval` | 신중혁 | (채우기) |
+| 바로 찾기 표(12/6) | 개설 강좌: 강의시간표 엑셀(1 · 2학기, `.local/`)을 `node scripts/courses-from-xlsx.mjs --sem1 … --sem2 … --compare shared/courses2026-seoul.json`으로 다시 만들어 차이 확인. 사무실 위치: `src/data/buildingInfo.js`만 고침(`api/_lib/placeRoute.js`가 그대로 읽음). 둘 다 검색 DB에 넣지 않음. 켜고 끄기는 Vercel 환경 변수 `SEARCH_ROUTES`(courses · places, `docs/ROLLBACK-1205.md`) | 이종헌 · 임현규 | (채우기) |
 | 문서 기준 표시 | 조각마다 수집일·적용 기준(몇 학기·몇 학번부터)을 저장, 답변에 "○○ 수집 기준" 표시 | 신중혁 | (채우기) |
 | 캠퍼스 맵 | 공식 캠퍼스 지도 · 신축/이전 공지와 대조. 이름·용도·사무실 변경은 건물 정보 데이터만, 증축·신축만 그림 수정. 맵 기준일 갱신 | 이종헌 | (채우기) |
 | 퀴즈 · NPC 대사 | 출처 링크가 깨지지 않았는지, 기준이 바뀌지 않았는지 확인 | 신중혁(문항) · 이종헌(검수) | (채우기) |
@@ -219,6 +222,7 @@
 
 | 날짜 | 변경 내용 | 작성 |
 | --- | --- | --- |
+| 2026-12-06 | 6장: PM 지시 없이 실서비스 ingest 금지 한 줄, 바로 찾기 표(개설 강좌 엑셀 · buildingInfo.js, `SEARCH_ROUTES`) 현행화 줄 추가(`fix/search-routes-1205`) | 임현규(Claude 작성) |
 | 2026-12-03 | 8장을 실제 저장 방식으로: 지도 신고(게임 안 창, 계정과 함께 `map_reports`), 옛 행사 제보 표, 답변 캐시(24시간), 로그인 안내 5줄. 「12/31 삭제 순서」(Auth 사용자 삭제 → 따로 비울 표 → 확인 → Vercel 로그 보존 기간) 추가. 3장 밤 점검 테스트 질문 직접 호출에 `Content-Type: application/json` 필수(빠지면 415)와 PowerShell · curl 예시 | 이종헌(Claude 작성) |
 | 2026-11-20 | 3장 점검표에 검색 흐름 로그(`rpc` · `subQueries` · `rewriteFormat` · `unsupportedNumbers`) 추가 | 이종헌 |
 | 2026-11-20 | 7장 학교 협의 기록: 11/19 진로취업지원센터 답신(공개 정보 활용 가능, 개인정보 제외·시스템 부담 유의)과 그에 따른 운영 규칙 | 이종헌 |
