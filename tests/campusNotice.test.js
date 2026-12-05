@@ -220,6 +220,36 @@ test("4번: 페이지 이름이 서울 전용(GLOBAL HALL(서울) · 교내전�
   assert.deepEqual(out.links, [{ title: "주차시설", url: PARKING_SEOUL.url, campus: true }]);
 });
 
+// 12/5: 제목에 '서울캠퍼스'가 들어간 서울 전용 문서(data/manual 수강편람 · 건물 안내)는 머리글에 서울캠퍼스가 있어 [서울] 조각으로
+// 잡히지만, 같은 문서에 글로벌 기준이 없으므로 안내를 붙이지 않습니다("글로벌캠퍼스 기준은 … [… 서울캠퍼스 수강편람] 페이지" 방지).
+const SUGANG_TITLE = "2026학년도 제2학기 서울캠퍼스 수강편람";
+const SUGANG_URL = "https://e-book.hufs.ac.kr/src/viewer/main.php?host=main&site=20260727_sugang_h1";
+const SUGANG = { id: "sugang2026-2-16", title: SUGANG_TITLE, page: SUGANG_TITLE, url: SUGANG_URL, text: `[${SUGANG_TITLE} > 학점포기 (91p)]\n학점포기는 재학 중 최대 12학점까지 할 수 있다.` };
+const BLDG = { id: "bldg-cyber-01", title: "서울캠퍼스 건물 안내", page: "서울캠퍼스 건물 안내", url: "https://www.hufs.ac.kr/hufs/11301/subview.do", text: "[서울캠퍼스 건물 안내 > 사이버관] 사이버관 대강당이 있습니다." };
+
+test("4번(12/5): 제목에 '서울캠퍼스'가 있는 서울 전용 문서(수강편람 · 건물 안내)만 근거면 안내 · 링크를 붙이지 않음", () => {
+  const answer = "학점포기는 재학 중 최대 12학점까지 할 수 있습니다. [1]";
+  assert.deepEqual(applyCampusNotice({ question: "학점포기 몇 학점까지 돼?", answer, docs: [SUGANG] }), { answer, links: [], noticeOnly: false, log: {} });
+  const bldg = "사이버관에 대강당이 있습니다. [1]";
+  assert.deepEqual(applyCampusNotice({ question: "사이버관 대강당 있어?", answer: bldg, docs: [BLDG] }), { answer: bldg, links: [], noticeOnly: false, log: {} });
+});
+
+test("4번(12/5): 수강편람과 [서울] 표시 웹 페이지를 같이 쓰면 지금처럼 웹 페이지로 안내 + 링크", () => {
+  const answer = "학점포기는 12학점까지 [1], 졸업학점은 126학점입니다. [2]";
+  const out = applyCampusNotice({ question: "학점포기랑 졸업학점", answer, docs: [SUGANG, GRAD_SEOUL] });
+  assert.equal(out.answer, `${answer}\n${GRAD_NOTICE}`);
+  assert.deepEqual(out.links, [{ title: "졸업이수학점", url: GRAD_URL, campus: true }]);
+  assert.deepEqual(out.log, { campusNotice: "seoul_basis" });
+});
+
+test("ask.js 4번(12/5): 수강편람 근거만 쓴 답은 안내 없이 그대로, 출처에 안내 링크 없음", async () => {
+  const answer = "학점포기는 재학 중 최대 12학점까지 할 수 있습니다. [1]";
+  const { body } = await ask("학점포기 몇 학점까지 돼?", { docs: [SUGANG], answer });
+  assert.equal(body.mode, "ai");
+  assert.equal(body.answer, answer);
+  assert.equal(body.sources.some((s) => s.campus), false);
+});
+
 test("4번: 안내가 이미 붙어 있으면 링크만 두고 문장은 한 번만", () => {
   const answer = `졸업학점은 126학점입니다. [1]\n${GRAD_NOTICE}`;
   const out = applyCampusNotice({ question: "졸업학점", answer, docs: [GRAD_SEOUL] });
