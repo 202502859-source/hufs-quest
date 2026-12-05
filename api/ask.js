@@ -50,7 +50,7 @@ import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated,
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm, semesterLabel } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
 import { globalOnlyNotice, applyCampusNotice } from "./_lib/campusNotice.js";
-import { filterCurriculumDocs, curriculumGuide } from "./_lib/deptCurriculum.js";
+import { filterCurriculumDocs, curriculumGuide, routeCourses } from "./_lib/deptCurriculum.js";
 
 const CLOVA_BASE = "https://clovastudio.stream.ntruss.com";
 const CHAT_URL = `${CLOVA_BASE}/v3/chat-completions/HCX-005`;
@@ -394,7 +394,9 @@ export default async function handler(req, res) {
   const calendarRoute = routeCalendar(question, { today });
   const unavailableCalendarTerm = !calendarRoute &&
     isUnavailableCalendarTerm(question, { today });
-  const useCache = !calendarRoute && !unavailableCalendarTerm &&
+  // 학과 교육과정 바로 찾기(12/5 2차, api/_lib/deptCurriculum.js 3번): 학과를 알아보면 벡터 검색 없이 개설 강좌 표 조각만 근거로 씁니다.
+  const courseRoute = routeCourses(question);
+  const useCache = !calendarRoute && !unavailableCalendarTerm && !courseRoute &&
     canUseAnswerCache({ evalMode, question });
   const cacheKey = useCache ? buildCacheKey(question, lang) : null;
 
@@ -459,8 +461,17 @@ export default async function handler(req, res) {
       }
     : {};
   const calendarLog = calendarRoute ? { calendar: "route", calendarTopic: calendarRoute.topic, calendarSemester: calendarRoute.semester } : {};
-  // 검색에는 정리한 검색어를 쓰고, 답변 생성에는 학생의 원래 질문을 씁니다.
-  const { queries, format: rewriteFormat, usage: rewriteUsage } = await rewriteQuery(question);
+  // 교육과정 질문인데 그 학년 개설 강좌가 없거나(no_grade) 학과를 모르면(no_dept) 검색 · AI 없이 안내만 돌려줍니다.
+  if (courseRoute?.guide) {
+    const guide = curriculumGuide(question, lang, courseRoute.guide);
+    console.log(JSON.stringify({ mode: "guide", reason: courseRoute.guide, cacheHit: false, lang, ...limitLog, ms: Date.now() - started }));
+    const debug = evalMode ? { debug: { retrievalMethod: "course", generationStatus: "skipped", fallbackReason: `curriculum_guide:${courseRoute.guide}`, retrieved: [] } } : {};
+    return res.status(200).json({ mode: "guide", ...guide, ...debug });
+  }
+  // 검색에는 정리한 검색어를 쓰고, 답변 생성에는 학생의 원래 질문을 씁니다(바로 찾기면 검색어 정리 · 검색을 하지 않음).
+  const { queries, format: rewriteFormat, usage: rewriteUsage } = courseRoute
+    ? { queries: null, format: "course", usage: null }
+    : await rewriteQuery(question);
   // 검색어 정리 호출의 토큰 수 · 종료 이유. 질문과 검색어 내용은 로그에 남기지 않습니다.
   const rewriteLog = {
     rewriteFormat,
@@ -475,7 +486,7 @@ export default async function handler(req, res) {
   // 하위 질문마다 동시에 벡터 검색합니다. 한 하위 질문만 실패하면 그 질문만 키워드 검색으로 대신합니다.
   // 키워드 검색은 원래 질문과 검색어를 함께 넣어 놓치는 말을 줄이되, 하위 질문이 둘이면 그 하위 질문만 씁니다(다른 주제가 섞이지 않게).
   const keywordText = (text) => (!rewritten ? question : searchTexts.length > 1 ? text : `${question} ${text}`);
-  const perQuery = await Promise.all(
+  const perQuery = courseRoute ? [{ docs: courseRoute.docs, retrieval: "course" }] : await Promise.all(
     searchTexts.map(async (text) => {
       try {
         return { docs: await vectorSearch(text, rpc), retrieval: "vector" };
@@ -485,7 +496,8 @@ export default async function handler(req, res) {
       }
     }),
   );
-  let docs = mergeDocs(perQuery.map((r) => r.docs));
+  // 바로 찾기 조각은 자르지 않고 모두 넘깁니다(학과 하나 최대 7조각).
+  let docs = courseRoute ? courseRoute.docs : mergeDocs(perQuery.map((r) => r.docs));
   const kinds = new Set(perQuery.map((r) => r.retrieval));
   let retrieval = kinds.size > 1 ? "mixed" : [...kinds][0];
   if (!docs.length) {
@@ -497,9 +509,11 @@ export default async function handler(req, res) {
   if (calendarRoute) docs = [calendarRoute.doc, ...docs];
   // 학과 교육과정 질문이 학과 · 학부 · 대학 · 전공을 지목하면 이름이 안 맞는 근거를 AI에 넘기기 전에 뺍니다(api/_lib/deptCurriculum.js, 12/5).
   // "AI융합대학 전공기초" 질문에 AI융합전공(다른 제도) 조각으로 답하던 문제. 다른 질문은 그대로입니다.
-  const curriculum = filterCurriculumDocs(question, docs);
+  const curriculum = courseRoute ? { docs, applied: false, removed: 0 } : filterCurriculumDocs(question, docs);
   docs = curriculum.docs;
-  const curriculumLog = curriculum.applied ? { curriculumFilter: true, curriculumRemoved: curriculum.removed } : {};
+  const curriculumLog = courseRoute
+    ? { curriculumRoute: true, curriculumDocs: docs.length }
+    : curriculum.applied ? { curriculumFilter: true, curriculumRemoved: curriculum.removed } : {};
   // 교육과정 질문이 못 찾음이면 "학과 홈페이지에서 확인" 안내 + 학과 홈페이지 링크(출처 맨 위)로 답합니다. 아니면 null.
   const guideResponse = (reason) => {
     const guide = curriculumGuide(question, lang);

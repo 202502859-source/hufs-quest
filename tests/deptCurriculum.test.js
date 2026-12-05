@@ -10,9 +10,14 @@ import {
   isCurriculumQuestion,
   targetUnit,
   unitKey,
+  routeCourses,
+  resolveUnit,
+  courseDepts,
+  chunkGrade,
 } from "../api/_lib/deptCurriculum.js";
+import COURSES from "../shared/courses2026-seoul.json" with { type: "json" };
 
-// 실제 조각 모양(data/chunks.json · data/manual/courses2026-seoul.json, 12/5)
+// 실제 조각 모양(data/chunks.json · shared/courses2026-seoul.json, 12/5)
 const COURSE_TITLE = "2026학년도 서울캠퍼스 학부 전공 개설 강좌(강의시간표)";
 const COURSE_URL = "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp";
 const LAI_1 = {
@@ -184,6 +189,83 @@ test("ask.js: 이중전공 언제 신청해 → 영향 없음(답 · 출처 그�
   assert.deepEqual(refused.body.sources, []);
 });
 
+// ───── 학과 × 학년 바로 찾기(12/5 2차) ─────
+
+const deptOf = (chunk) => chunk.section.split(" > ")[0];
+const idsOf = (dept, grade) => COURSES.filter((c) => deptOf(c) === dept && (!grade || chunkGrade(c) === grade)).map((c) => c.id);
+
+test("바로 찾기: 개설학과 69개 모두 자기 이름으로 인식되고, 학년마다 그 학과 · 그 학년 조각만", () => {
+  const depts = [...new Set(COURSES.map(deptOf))];
+  assert.equal(depts.length, 69);
+  for (const dept of depts) {
+    const unit = resolveUnit(`${dept} 전공필수 과목`);
+    assert.ok(unit && unit.chunks.some((c) => deptOf(c) === dept), dept);
+    for (const grade of [1, 2, 3, 4]) {
+      const r = routeCourses(`${dept} ${grade}학년 전공필수 과목 알려줘`);
+      const own = unit.chunks.filter((c) => chunkGrade(c) === grade).map((c) => c.id);
+      if (own.length) assert.deepEqual(r.docs.map((d) => d.id), own, `${dept} ${grade}`);
+      else assert.equal(r.guide, "no_grade", `${dept} ${grade}`);
+    }
+  }
+  // 같은 단위(학부 1학년 + 전공 2~4학년)는 한 학과로 묶음
+  assert.equal(courseDepts().find((d) => d.key === unitKey("경제학부")).grades.join(), "1,2,3,4");
+});
+
+test("바로 찾기: 줄임말 · 소문자 · '○○학과'식 표기, 다른 학과 조각 없음", () => {
+  assert.deepEqual(routeCourses("ellt 1학년 전공과목 알려줘").docs.map((d) => d.id), idsOf("ELLT학과", 1));
+  assert.deepEqual(routeCourses("ELLT 전공필수 과목 알려줘").docs.map((d) => d.id), idsOf("ELLT학과"));
+  assert.deepEqual(routeCourses("경영학과 2학년 전공필수").docs.map((d) => d.id), idsOf("경영학전공", 2));
+  assert.deepEqual(routeCourses("정치외교학과 2학년 전공필수").docs.map((d) => d.id), idsOf("정치외교학과", 2));
+  assert.deepEqual(routeCourses("영통 1학년 전공필수").docs.map((d) => d.id), idsOf("영어통번역학과", 1));
+  assert.deepEqual(routeCourses("eicc 1학년 전공필수").docs.map((d) => d.id), idsOf("영어통번역학과", 1));
+  assert.deepEqual(routeCourses("LD 2학년 전공필수").docs.map((d) => d.id), idsOf("Language & Diplomacy전공", 2));
+  assert.deepEqual(routeCourses("lt 1학년 전공필수").docs.map((d) => d.id), idsOf("Language & Trade학부", 1));
+  assert.deepEqual(routeCourses("LAI 1학년 전공필수").docs.map((d) => d.id), idsOf("Language & AI융합전공", 1));
+  assert.deepEqual(routeCourses("kfl 1학년 전공필수").docs.map((d) => d.id), idsOf("KFL학부", 1));
+  // 긴 이름이 이김: 외국어로서의한국어교육 ⊃ 한국어교육
+  assert.deepEqual(routeCourses("외국어로서의한국어교육전공 2학년 과목").docs.map((d) => d.id), idsOf("외국어로서의한국어교육전공", 2));
+});
+
+test("바로 찾기: 그 학년이 없으면 no_grade, 학과를 모르면 no_dept, 단과대학 · 표에 없는 전공 · 다른 질문은 대상 아님", () => {
+  assert.equal(routeCourses("경영학과 1학년 전공과목").guide, "no_grade");
+  assert.equal(
+    curriculumGuide("경영학과 1학년 전공과목", "ko", "no_grade").answer,
+    "2026학년도 강의시간표에는 경영학전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+  );
+  assert.equal(curriculumGuide("경영학과 1학년 전공과목", "ko", "no_grade").sources[0].url, "http://biz.hufs.ac.kr/");
+  assert.equal(routeCourses("1학년 전공과목 알려줘").guide, "no_dept");
+  assert.equal(routeCourses("xyz 1학년 전공필수 과목").guide, "no_dept");
+  assert.equal(curriculumGuide("1학년 전공과목 알려줘", "ko", "no_dept").answer, "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.");
+  assert.equal(curriculumGuide("1학년 전공과목 알려줘", "ko", "no_dept").sources[0].url, "https://www.hufs.ac.kr/hufs/11222/subview.do");
+  for (const q of ["AI융합대학의 전공기초과목 알려줘", "경영대학의 전공기초과목 알려줘", "AI융합전공 1학년 과목 알려줘", "AI융합대학 졸업학점 몇 학점이야?", "이중전공 언제 신청해?", "이중전공 교육과정 알려줘"]) {
+    assert.equal(routeCourses(q), null, q);
+  }
+});
+
+test("ask.js 바로 찾기: ellt 1학년 → 검색 없이 ELLT학과 1학년 표 조각만 AI에", async () => {
+  const answer = "ELLT학과 1학년 전공필수 과목은 다음과 같습니다. [1]";
+  const { body, calls } = await ask("ellt 1학년 전공과목 알려줘", { docs: [LAI_1, AIMAJOR_CURRI], answer });
+  assert.equal(body.mode, "ai");
+  assert.equal(calls.embed, 0);
+  assert.equal(calls.rewrite, 0);
+  const ellt1 = COURSES.find((c) => c.id === idsOf("ELLT학과", 1)[0]);
+  assert.ok(calls.chatBodies[0].includes(ellt1.text.split("\n")[1].slice(0, 30)));
+  assert.equal(calls.chatBodies[0].includes("Language&AI수학"), false);
+  assert.equal(body.sources[0].url, COURSE_URL);
+});
+
+test("ask.js 바로 찾기: 경영학과 1학년 → 3번 안내(검색 · AI 없음), 1학년 전공과목 → 4번 안내", async () => {
+  const a = await ask("경영학과 1학년 전공과목", { docs: [BAI_CURRI], answer: "x" });
+  assert.equal(a.body.mode, "guide");
+  assert.match(a.body.answer, /^2026학년도 강의시간표에는 경영학전공 1학년 전공 과목이 없어요\./);
+  assert.deepEqual(a.body.sources, [{ title: "경영학부 홈페이지", url: "http://biz.hufs.ac.kr/", guide: true }]);
+  assert.equal(a.calls.chat + a.calls.embed + a.calls.rewrite, 0);
+  const b = await ask("1학년 전공과목 알려줘", { docs: [LAI_1, BAI_CURRI], answer: "x" });
+  assert.equal(b.body.mode, "guide");
+  assert.match(b.body.answer, /^어느 학과\(전공\)인지 같이 알려 주세요\./);
+  assert.equal(b.calls.chat + b.calls.embed, 0);
+});
+
 // ───── ask.js 호출 도우미(tests/campusNotice.test.js와 같은 방식) ─────
 
 const ENV = {
@@ -200,7 +282,7 @@ async function ask(question, { docs, answer, lang = "ko" }) {
   const originalFetch = globalThis.fetch;
   const originalLog = console.log;
   const originalError = console.error;
-  const calls = { chat: 0, chatBodies: [], cacheSet: [], logs: [] };
+  const calls = { chat: 0, chatBodies: [], cacheSet: [], logs: [], embed: 0, rewrite: 0 };
   Object.assign(process.env, ENV);
   delete process.env.ASK_EVAL_TOKEN;
   resetMemoryLimit();
@@ -215,6 +297,8 @@ async function ask(question, { docs, answer, lang = "ko" }) {
       return json(null);
     }
     if (u.endsWith("/rpc/ask_hit")) return json([{ allowed: true, reason: null, retry_after: 0 }]);
+    if (u.includes("HCX-DASH-002")) calls.rewrite += 1;
+    if (u.includes("/embedding/v2")) calls.embed += 1;
     if (u.includes("HCX-DASH-002")) return json({ result: { message: { content: JSON.stringify({ queries: [question] }) } } });
     if (u.includes("/embedding/v2")) return json({ result: { embedding: [0.1, 0.2] } });
     if (u.endsWith("/rpc/match_chunks")) return json(docs.map((d, i) => ({ ...d, similarity: 0.9 - i * 0.01 })));
