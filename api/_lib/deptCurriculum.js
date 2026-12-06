@@ -26,6 +26,9 @@
  *    - 과목을 묻는 교육과정 질문인데 학과를 못 알아보면 "어느 학과(전공)인지 같이 알려 주세요 …" 안내.
  *    스위치가 꺼져 있으면(SEARCH_ROUTES 없음 · 빈 값) 이 3번은 쓰이지 않고 1 · 2번만 12/5 22:00 main과 똑같이 동작합니다.
  *
+ * 4. 전공필수 바로 답(12/6, PM 결정: 이종헌). 3번이 학과(학년) 조각을 찾았고 질문이 전공필수를 물으면 AI 없이 표의 "· 전공필수" 과목만 답합니다
+ *    (requiredAnswer, 파일 맨 아래). 3번과 같은 스위치(courses)가 켜져 있을 때만 api/ask.js가 부릅니다.
+ *
  * 학과 → 홈페이지 표(DEPT_HOMEPAGES) 출처: 학교 공식 대학 · 학과 안내 페이지(서울캠퍼스 학부만), 2026-12-05 확인.
  *   https://www.hufs.ac.kr/hufs/11224/subview.do (영어대학) · 11225 (서양어대학) · 11226 (아시아언어문화대학) · 11227 (중국학대학)
  *   · 11228 (일본학대학) · 11229 (사회과학대학) · 11230 (상경대학) · 11231 (경영대학) · 11232 (사범대학) · 11233 (AI융합대학)
@@ -285,14 +288,22 @@ export function courseDepts() {
 
 // 질문에서 아는 학과 · 대학을 찾습니다. 여러 개면 가장 긴 말(한국어교육 < 외국어로서의한국어교육), 같으면 앞쪽.
 // 경계 규칙은 1번 knownUnit과 같습니다(ellt 안의 lt 제외, 세 글자 이하 한글 말은 앞 글자가 한글이 아니어야 함).
+// 12/6: 영어 문장("the ELLT curriculum")은 띄어쓰기를 지우면 앞 · 뒤가 영문으로 붙어 못 찾았습니다. 원래 띄어쓰기가 있던 자리는 경계로 봅니다.
 function findRouteUnit(question) {
   const c = compact(question);
+  // gap[i]: 띄어쓰기를 지운 문자열의 i번째 글자 앞에 원래 공백이 있었는지
+  const gap = [];
+  let spaced = false;
+  for (const ch of String(question ?? "").toLowerCase()) {
+    if (/\s/.test(ch)) spaced = true;
+    else if (!/[&·.]/.test(ch)) { gap.push(spaced); spaced = false; }
+  }
   let best = null;
   for (const entry of ROUTE_UNITS.values()) {
     for (const word of entry.names) {
       for (let at = c.indexOf(word); at >= 0; at = c.indexOf(word, at + 1)) {
-        const before = c[at - 1] ?? "";
-        const after = c[at + word.length] ?? "";
+        const before = gap[at] ? "" : c[at - 1] ?? "";
+        const after = gap[at + word.length] ? "" : c[at + word.length] ?? "";
         if (LETTER.test(word[0]) && LETTER.test(before)) continue;
         if (LETTER.test(word.at(-1)) && LETTER.test(after)) continue;
         if (HANGUL.test(word[0]) && word.length <= 3 && HANGUL.test(before)) continue;
@@ -372,4 +383,107 @@ export function routeGuide(question, lang = "ko", reason) {
     ? `The 2026 course timetable has no ${unit.name} year-${grade} major courses. It lists year ${have.join(", ")} major courses. Check the full curriculum on the department homepage.`
     : `2026학년도 강의시간표에는 ${unit.name} ${grade}학년 전공 과목이 없어요. ${have.map((g) => `${g}학년`).join(" · ")} 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.`;
   return { answer, sources: [{ title: page.title, url: page.url, guide: true }] };
+}
+
+
+// ───── 4번: 전공필수 질문은 AI 없이 표에서 바로 답하기(12/6, PM 결정: 이종헌) ─────
+// 버그: SEARCH_ROUTES=courses를 Production에서 켰더니 "○○ N학년 전공필수" 질문에서 AI가 "· 전공필수" 표시를 다른 과목에 붙여 답함
+//       (자동 문항 D001 · D031 · D095 · D150 · D181 · D215 · D227 · D260). 근거는 맞는데 표시를 옮겨 적다가 틀린 것이라 코드로 만듭니다.
+// routeCourses가 학과(학년) 조각을 찾았고 질문이 전공필수를 물으면, 그 조각에서 "· 전공필수"가 붙은 과목만 뽑아 답 문장을 만듭니다.
+// 목록 질문("전공과목 뭐 있어")이나 전공선택 · 졸업학점처럼 다른 것을 묻는 질문은 null → 지금처럼 AI가 답합니다.
+
+const REQUIRED_ASK = /전공\s*필수|필수|전필|required|mandatory|compulsory/i;
+// 전공필수 말이 있어도 과목 목록이 아닌 것을 묻는 질문(전공선택 · 제외 · 학점 수 · 졸업 · 다른 제도)
+const REQUIRED_OTHER = /전공\s*선택|선택\s*과목|말고|제외|아닌|교직|교양|졸업|재수강|계절\s*학기|수강\s*신청|몇\s*학점|이수\s*학점|이중\s*전공|복수\s*전공|elective|credits?\s+(?:do|are|needed|required)/i;
+const TIMETABLE_NOTE = { ko: "2026학년도 서울캠퍼스 강의시간표 기준", en: "Based on the 2026 Seoul Campus course timetable" };
+
+// 조각 본문 머리글 "[제목 > 학과 > N학년]"의 학년(없으면 null)
+const docGrade = (doc) => Number(String(doc.text ?? "").match(/^\s*\[[^\]\n]* > (\d)\s*학년\]/)?.[1]) || null;
+// 영어 질문의 학년("year 2", "2nd year", "second-year", "sophomore")
+const EN_GRADES = [[/year\s*1|1st[\s-]*year|first[\s-]*year|freshm[ae]n/i, 1], [/year\s*2|2nd[\s-]*year|second[\s-]*year|sophomore/i, 2], [/year\s*3|3rd[\s-]*year|third[\s-]*year|junior/i, 3], [/year\s*4|4th[\s-]*year|fourth[\s-]*year|senior/i, 4]];
+const englishGrade = (question) => EN_GRADES.find(([re]) => re.test(question))?.[1] ?? null;
+
+// 조각 본문 → 전공필수 표시 과목 [{ name, en, credits, semesters: [1, 2] }]. 같은 과목(이름 · 학점)이 두 학기에 있으면 한 줄로 합칩니다.
+// 표 형식(scripts/courses-from-xlsx.mjs): "2026학년도 1학기 개설: 과목 (영문) 3학점 · 전공필수 / …"
+export function requiredCourses(texts) {
+  const byKey = new Map();
+  for (const text of texts) {
+    for (const line of String(text ?? "").split("\n")) {
+      const head = line.match(/^\d{4}학년도\s*(\d)학기\s*개설:\s*(.*)$/);
+      if (!head) continue;
+      for (const item of head[2].split(" / ")) {
+        const m = item.match(/^(.*?)\s+(\d+(?:\.\d+)?)학점\s*·\s*전공필수\s*$/);
+        if (!m) continue;
+        const both = m[1].match(/^(.*?)\s\(([A-Za-z].*)\)$/);
+        const name = (both ? both[1] : m[1]).trim();
+        const key = `${name}|${m[2]}`;
+        if (!byKey.has(key)) byKey.set(key, { name, en: both ? both[2].trim() : name, credits: m[2], semesters: new Set() });
+        byKey.get(key).semesters.add(Number(head[1]));
+      }
+    }
+  }
+  return [...byKey.values()].map((c) => ({ ...c, semesters: [...c.semesters].sort() }));
+}
+
+const courseLabel = (c, en) =>
+  en
+    ? `${c.en} (semester ${c.semesters.join(" & ")}, ${c.credits} credit${c.credits === "1" ? "" : "s"})`
+    : `${c.name} (${c.semesters.join(" · ")}학기, ${c.credits}학점)`;
+
+// 학과 홈페이지(바로 찾기 열쇠로). 없으면 공식 대학 · 학과 안내 페이지.
+function routeHomepage(unitName) {
+  const home = DEPT_HOMEPAGES.find(([name]) => routeKey(name) === routeKey(unitName));
+  return home ? { title: `${home[0]} 홈페이지`, url: home[1] } : deptHomepage(unitName);
+}
+
+/**
+ * 전공필수 바로 답하기. api/ask.js가 SEARCH_ROUTES=courses이고 routeCourses가 조각을 찾았을 때 부릅니다.
+ *  - null: 대상 아님(전공필수를 묻지 않음 · 다른 것을 물음 · 학과(학년) 조각 없음) → 기존 경로 그대로
+ *  - { answer, sources, found, unit, grade, count }: found가 false면 "전공필수 표시 과목이 없어요" 안내(sources 맨 위가 학과 홈페이지 링크)
+ * 답에는 표의 "· 전공필수" 표시 과목만 들어갑니다(과목명 · 학기 · 학점은 표 그대로, 지어내는 값 없음).
+ */
+export function requiredAnswer(question, lang = "ko") {
+  question = String(question ?? "");
+  if (!REQUIRED_ASK.test(question) || REQUIRED_OTHER.test(question)) return null;
+  const route = routeCourses(question);
+  if (!route?.docs?.length) return null;
+  const en = lang === "en";
+  const grade = route.grade ?? englishGrade(question);
+  const docs = grade && !route.grade ? route.docs.filter((d) => docGrade(d) === grade) : route.docs;
+  if (!docs.length) return null; // 영어 질문의 학년에 조각이 없으면 기존 경로(AI)가 답합니다
+  const timetable = { title: docs[0].title, url: docs[0].url };
+  const note = TIMETABLE_NOTE[en ? "en" : "ko"];
+  const base = { unit: route.unit, grade };
+
+  // 학년 → 전공필수 과목(파일 순서: 학년 오름차순, 학년 표시 없음은 맨 뒤)
+  const groups = new Map();
+  for (const d of docs) {
+    const g = docGrade(d) ?? 0;
+    groups.set(g, [...(groups.get(g) ?? []), d.text]);
+  }
+  const rows = [...groups.entries()].sort((a, b) => (a[0] || 9) - (b[0] || 9)).map(([g, texts]) => ({ g, courses: requiredCourses(texts) }));
+  const count = rows.reduce((n, r) => n + r.courses.length, 0);
+
+  if (!count) {
+    const page = routeHomepage(route.unit);
+    const answer = en
+      ? `The 2026 course timetable marks no required major courses for ${route.unit}${grade ? ` year ${grade}` : ""}. Please check the department homepage.\n${note}`
+      : `2026학년도 강의시간표에 ${route.unit}${grade ? ` ${grade}학년` : ""} 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n${note}`;
+    return { ...base, found: false, count, answer, sources: [{ title: page.title, url: page.url, guide: true }, timetable] };
+  }
+
+  const lines = [];
+  if (grade) {
+    lines.push(en ? `${route.unit} year-${grade} required major courses (${count}):` : `${route.unit} ${grade}학년 전공필수 과목은 ${count}개예요.`);
+    for (const c of rows[0].courses) lines.push(`- ${courseLabel(c, en)}`);
+  } else {
+    lines.push(en ? `${route.unit} required major courses by year:` : `${route.unit} 전공필수 과목을 학년별로 알려 드릴게요.`);
+    for (const { g, courses } of rows) {
+      const label = en ? (g ? `Year ${g}` : "No year listed") : g ? `${g}학년` : "학년 표시 없음";
+      const body = courses.length ? courses.map((c) => courseLabel(c, en)).join(", ") : en ? "none marked as required" : "전공필수 표시 과목 없음";
+      lines.push(`${label}: ${body}`);
+    }
+  }
+  lines.push(note);
+  return { ...base, found: true, count, answer: lines.join("\n"), sources: [timetable] };
 }

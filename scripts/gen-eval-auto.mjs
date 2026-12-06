@@ -7,6 +7,9 @@
  *    - 학년마다 변형 하나(정식 이름 / 줄임말 · 소문자 / "○○학과"식을 돌아가며), 학과마다 "학년 없이 전공필수" 하나,
  *      없는 학년이 있는 학과는 그 학년 문항 하나(must "없어요").
  *    - 정답: any = 그 학과(학년)의 전공필수 과목명(없으면 개설 과목명), mustNot = 다른 학과에만 있는 과목명 3개.
+ *    - 전공필수 문항(질문에 "전공필수", 12/6 보강): requiredAsk: true. 그 학과(학년)의 전공필수가 아닌 과목명(notRequired)을 mustNot에 더합니다
+ *      (AI가 "· 전공필수" 표시를 다른 과목에 붙여 답하던 오답을 잡으려고). 전공필수 표시가 하나도 없으면 must "없어요"(any 없음).
+ *      전공필수 과목명 · 학과 이름에 글자가 들어 있는 과목명(초급○○(1) 필수 · (2) 선택처럼 같은 이름)은 notRequired에서 뺍니다.
  * 2. 위치(--place): src/data/buildingInfo.js 서울 부서 · 공간 중 호실이 있고 이름이 하나뿐인 곳 × "어디야 / 몇 호야 / 위치 알려줘".
  *    - 정답: must = 확정 호실 번호, mustNot = 충돌 표(.local/audit-locations-*.md, scripts/audit-locations.mjs 결과)의 옛 호실.
  *    - 전화번호 문항은 만들지 않습니다.
@@ -39,7 +42,9 @@ function parseCourses(text) {
       let name = item.replace(/\s+\d+학점.*$/, "").trim();
       // 한글 과목의 " (영문 이름)" 꼬리 · 끝 괄호 번호를 떼어 짧은 이름으로(답에서 찾기 쉽게)
       name = name.replace(/\s\([A-Za-z].*\)$/, "").replace(/\s*\((?:\d|[A-Za-z ]+\d)\)$/, "").replace(/\((?:General|Honors)\s*\d\)$/, "").trim();
-      if (name.length >= 2) out.push({ name, required });
+      // full: 영문 꼬리만 뗀 표 그대로의 이름(끝 번호 유지) — 전공필수 이름과 겹치는지 볼 때 씁니다
+      const full = item.replace(/\s+\d+(?:\.\d+)?학점.*$/, "").replace(/\s\([A-Za-z].*\)$/, "").trim();
+      if (name.length >= 2) out.push({ name, full, required });
     }
   }
   return out;
@@ -49,6 +54,15 @@ const answerNames = (courses) => {
   const req = uniq(courses.filter((c) => c.required).map((c) => c.name));
   return req.length ? req : uniq(courses.map((c) => c.name));
 };
+// 전공필수 문항의 기대 답: 전공필수가 있으면 any = 그 과목명, 없으면 must "없어요". notRequired = 전공필수가 아닌 과목명(겹치는 이름 제외).
+const flat = (s) => String(s).replace(/\s+/g, "");
+function requiredExpect(courses, unitNames) {
+  const req = courses.filter((c) => c.required);
+  const reqNames = uniq(req.map((c) => c.name));
+  const taken = flat([...req.flatMap((c) => [c.name, c.full]), ...unitNames].join("\n"));
+  const notRequired = uniq(courses.filter((c) => !c.required).map((c) => c.name)).filter((n) => !taken.includes(flat(n)));
+  return { ...(reqNames.length ? { any: reqNames } : { must: ["없어요"] }), notRequired };
+}
 const deptOfChunk = (ch) => ch.section.split(" > ")[0].replace(/^.*\(([^)]+)\)$/, "$1");
 const gradeOfChunk = (ch) => Number(ch.section.split(" > ")[1]?.match(/^(\d)/)?.[1]) || null;
 // 접미사를 뗀 이름. 사학과 · 철학과처럼 한 글자만 남으면 '과'만 뗌(사학 · 철학)
@@ -87,15 +101,23 @@ function genDept() {
         `${short} ${g}학년 전공과목 뭐 있어?`,
         `${asDept(formal)} ${g}학년 전공필수 과목은?`,
       ][variant];
-      push({ type: ["정식", "줄임말", "학과식"][variant], q, unit: u.name, grade: g, any: answerNames(chunks.flatMap((ch) => parseCourses(ch.text))), mustNot: mustNotFor(g) });
+      const courses = chunks.flatMap((ch) => parseCourses(ch.text));
+      if (variant === 1) push({ type: "줄임말", q, unit: u.name, grade: g, any: answerNames(courses), mustNot: mustNotFor(g) });
+      else {
+        const { notRequired, ...expect } = requiredExpect(courses, [u.name, formal]);
+        push({ type: ["정식", "줄임말", "학과식"][variant], q, unit: u.name, grade: g, requiredAsk: true, ...expect, mustNot: [...mustNotFor(g), ...notRequired], notRequired });
+      }
     });
-    push({ type: "학년없음", q: `${u.name} 전공필수 과목 뭐야?`, unit: u.name, grade: null, any: answerNames(u.chunks.flatMap((ch) => parseCourses(ch.text))), mustNot: mustNotFor(null) });
+    {
+      const { notRequired, ...expect } = requiredExpect(u.chunks.flatMap((ch) => parseCourses(ch.text)), [u.name]);
+      push({ type: "학년없음", q: `${u.name} 전공필수 과목 뭐야?`, unit: u.name, grade: null, requiredAsk: true, ...expect, mustNot: [...mustNotFor(null), ...notRequired], notRequired });
+    }
     const missing = [1, 2, 3, 4].find((g) => !u.grades.includes(g));
     if (missing) push({ type: "없는학년", q: `${u.name} ${missing}학년 전공과목 알려줘`, unit: u.name, grade: missing, must: ["없어요"], mustNot: mustNotFor(null) });
   });
   return {
     name: "auto-dept-1205",
-    note: "scripts/gen-eval-auto.mjs가 shared/courses2026-seoul.json에서 만든 자동 문항. any = 그 학과(학년) 전공필수 과목명(없으면 개설 과목명), mustNot = 다른 학과에만 있는 과목명. 과목명 띄어쓰기 · 표기를 AI가 바꾸면 틀림으로 나올 수 있음(기타로 분류).",
+    note: "scripts/gen-eval-auto.mjs가 shared/courses2026-seoul.json에서 만든 자동 문항. any = 그 학과(학년) 전공필수 과목명(없으면 개설 과목명), mustNot = 다른 학과에만 있는 과목명. 전공필수 문항(requiredAsk)은 mustNot에 그 학과(학년)의 전공필수가 아닌 과목명(notRequired)을 더하고, 전공필수 표시가 없으면 must '없어요'. 과목명 띄어쓰기 · 표기를 AI가 바꾸면 틀림으로 나올 수 있음(기타로 분류).",
     cases,
   };
 }
