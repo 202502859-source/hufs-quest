@@ -53,7 +53,7 @@ import { stripAnswerUrls, stripListNumbers, dropInvalidCitations, trimTruncated,
 import { routeCalendar, calendarNote, answerHasRouteDate, isUnavailableCalendarTerm, semesterLabel } from "../shared/calendarRoute.js";
 import { kstToday } from "../shared/progressRules.js";
 import { globalOnlyNotice, applyCampusNotice } from "./_lib/campusNotice.js";
-import { filterCurriculumDocs, curriculumGuide, routeCourses, routeGuide } from "./_lib/deptCurriculum.js";
+import { filterCurriculumDocs, curriculumGuide, routeCourses, routeGuide, requiredAnswer } from "./_lib/deptCurriculum.js";
 import { routePlace } from "./_lib/placeRoute.js";
 import { searchRoutes } from "./_lib/searchRoutes.js";
 
@@ -476,6 +476,19 @@ export default async function handler(req, res) {
     console.log(JSON.stringify({ mode: "guide", reason: courseRoute.guide, cacheHit: false, lang, ...limitLog, ms: Date.now() - started }));
     const debug = evalMode ? { debug: { retrievalMethod: "course", generationStatus: "skipped", fallbackReason: `curriculum_guide:${courseRoute.guide}`, retrieved: [] } } : {};
     return res.status(200).json({ mode: "guide", ...guide, ...debug });
+  }
+  // 전공필수 질문은 AI 없이 강좌 표의 "· 전공필수" 표시 과목만 뽑아 바로 답합니다(api/_lib/deptCurriculum.js 4번, 12/6).
+  // AI가 전공필수 표시를 다른 과목에 붙여 답하던 문제. 검색어 정리 · 검색 · AI 호출 · 캐시가 없고, 사용량 제한은 위에서 이미 확인했습니다.
+  // mode: 과목이 있으면 "ai"(화면이 일반 답 + 출처 목록으로 그림, 로그인 학생 검색 경험치도 일반 답과 같음),
+  //       전공필수 표시가 없으면 "guide"(위 no_grade 안내와 같은 모양: 학과 홈페이지 링크가 출처 맨 위).
+  const required = courseRoute?.docs ? requiredAnswer(question, lang) : null;
+  if (required) {
+    const mode = required.found ? "ai" : "guide";
+    console.log(JSON.stringify({ mode, cacheHit: false, retrieval: "course-required", found: required.found, courses: required.count, curriculumRoute: true, curriculumDocs: courseRoute.docs.length, chars: required.answer.length, lang, ...limitLog, ms: Date.now() - started }));
+    const debug = evalMode
+      ? { debug: { retrievalMethod: "course-required", generationStatus: "skipped", fallbackReason: required.found ? null : "curriculum_guide:no_required", retrieved: courseRoute.docs.map((d) => ({ id: d.id ?? null, score: 1, method: "course" })) } }
+      : {};
+    return res.status(200).json({ mode, answer: required.answer, sources: required.sources, ...debug, ...(required.found ? rewardReceipt("ai") : {}) });
   }
   // 검색에는 정리한 검색어를 쓰고, 답변 생성에는 학생의 원래 질문을 씁니다(바로 찾기면 검색어 정리 · 검색을 하지 않음).
   const { queries, format: rewriteFormat, usage: rewriteUsage } = directRoute

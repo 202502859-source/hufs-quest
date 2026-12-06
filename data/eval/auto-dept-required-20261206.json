@@ -1,0 +1,5906 @@
+{
+  "base": "https://hufs-quest-qo42e7dsf-new-era20.vercel.app",
+  "at": "2026-12-06T06:41:51.503Z",
+  "files": [
+    ".local/eval-auto-dept.json"
+  ],
+  "requiredWrong": [
+    "D077",
+    "D079",
+    "D080",
+    "D083"
+  ],
+  "summary": {
+    "학과교육과정 · 정식": {
+      "n": 69,
+      "pass": 68,
+      "bad": 0
+    },
+    "학과교육과정 · 줄임말": {
+      "n": 73,
+      "pass": 61,
+      "bad": 0
+    },
+    "학과교육과정 · 학과식": {
+      "n": 66,
+      "pass": 64,
+      "bad": 0
+    },
+    "학과교육과정 · 학년없음": {
+      "n": 61,
+      "pass": 60,
+      "bad": 0
+    },
+    "학과교육과정 · 없는학년": {
+      "n": 26,
+      "pass": 26,
+      "bad": 0
+    }
+  },
+  "rows": [
+    {
+      "id": "D001",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "Business & AI 전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 191,
+      "answer": "Business & AI 전공 2학년 전공필수 과목은 1개예요.\n- Business AI 개론 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D002",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "business & ai 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 1979,
+      "answer": "Business & AI 전공 3학년 과목으로는 'AI 마케팅(AI Marketing)', '고급비즈니스애널리틱스실습(Advanced Business Analytics Practice)', Business AI 사례연구(Business AI Case Studies) 가 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D003",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "Business & AI학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 117,
+      "answer": "2026학년도 강의시간표에 Business & AI 전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D004",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "Business & AI 전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 148,
+      "answer": "Business & AI 전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: Business AI 개론 (1학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D005",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "Business & AI 전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 134,
+      "answer": "2026학년도 강의시간표에는 Business & AI 전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D006",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "ellt 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2410,
+      "answer": "ELLT학과 1학년 전공 과목으로는 Critical Writing(General 1), Critical Writing(Honors 1), Intensive Reading (1), Interacting in Spoken English (1), 그리고 영어학개론(1)(Introduction to English Linguistics (1))이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D007",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "ELLT학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 93,
+      "answer": "ELLT학과 2학년 전공필수 과목은 4개예요.\n- Critical Writing(General 1) (1학기, 2학점)\n- 고급영어문법 (1학기, 3학점)\n- 영어학개론(1) (1학기, 3학점)\n- Critical Writing(General 2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D008",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "ELLT학과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 111,
+      "answer": "ELLT학과 3학년 전공필수 과목은 1개예요.\n- 고급영어문법 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D009",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "ellt 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2340,
+      "answer": "ELLT학과 4학년 전공 과목으로는 Debating in English (2), Journalism Reading and Writing (2), Research Writing (2), 세계영어, 실용음성처리, 영어의미론, 응용언어학, 응용자연어처리 과목이 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D010",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "ELLT학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 97,
+      "answer": "ELLT학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: Critical Writing(General 1) (1학기, 2학점), Critical Writing(Honors 1) (1학기, 2학점), 영어학개론(1) (1학기, 3학점), Critical Writing(General 2) (2학기, 2학점), Critical Writing(Honors 2) (2학기, 2학점), 언어공학개론 (2학기, 3학점)\n2학년: Critical Writing(General 1) (1학기, 2학점), 고급영어문법 (1학기, 3학점), 영어학개론(1) (1학기, 3학점), Critical Writing(General 2) (2학기, 2학점)\n3학년: 고급영어문법 (1학기, 3학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D011",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "EU학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 98,
+      "answer": "EU전공 2학년 전공필수 과목은 1개예요.\n- 유럽학입문 (1 · 2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D012",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "EU전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 85,
+      "answer": "2026학년도 강의시간표에 EU전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D013",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "eu 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3238,
+      "answer": "2026학년도 2학기 EU 전공 4학년 과목으로는 'EU와 북한 관계' 및 '유럽의 사회 문화 세미나'가 개설됩니다. 두 과목 모두 2학점이며 세부 사항은 다음과 같습니다.\nEU와 북한 관계: 유럽연합(EU)과 북한의 정치적, 경제적 관계를 분석하는 과목입니다.\n유럽의 사회 문화 세미나: 유럽 지역의 다양한 사회 문화적 측면을 탐구합니다.\n\n각 강의에 대한 자세한 정보는 강의계획서를 통해 확인할 수 있습니다. 구체적인 일정은 매 학기 학사 공지를 참고하시기 바랍니다.",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D014",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "EU전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 99,
+      "answer": "EU전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: 유럽학입문 (1 · 2학기, 2학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D015",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "EU전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 119,
+      "answer": "2026학년도 강의시간표에는 EU전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D016",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "FATI전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 168,
+      "answer": "2026학년도 강의시간표에 FATI전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D017",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "fati 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2019,
+      "answer": "FATI 전공 4학년 과목으로는 '프랑스 문화 콘텐츠 번역 실습', '프랑스 정치 경제 번역 실습', '프랑스어 통역 실습', '한불 번역 캡스톤 디자인'이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D018",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "FATI전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 96,
+      "answer": "2026학년도 강의시간표에 FATI전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D019",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "FATI전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 113,
+      "answer": "2026학년도 강의시간표에는 FATI전공 1학년 전공 과목이 없어요. 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D020",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "kfl 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2253,
+      "answer": "KFL학부 1학년 전공 과목으로는 한국어독해와작문, 한국어발음, 한국어의사소통, 한국어통번역입문, 한국어학의 이해 과목이 있습니다. 두 학기 모두 전공필수로 3학점씩 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D021",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "KFL학부 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 109,
+      "answer": "KFL학부 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 한국어독해와작문 (1 · 2학기, 3학점), 한국어의사소통 (1 · 2학기, 3학점), 한국어통번역입문 (1 · 2학기, 3학점), 한국어학의이해 (1 · 2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D022",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "KFL학부 2학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 102,
+      "answer": "2026학년도 강의시간표에는 KFL학부 2학년 전공 과목이 없어요. 1학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://hufskfl.hufs.ac.kr/"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D023",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "Language & AI융합학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 92,
+      "answer": "Language & AI융합전공 1학년 전공필수 과목은 3개예요.\n- Language&AI수학 (1학기, 3학점)\n- 컴퓨터프로그래밍기초 (1학기, 3학점)\n- Language&AI개론 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D024",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "Language & AI융합전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 179,
+      "answer": "Language & AI융합전공 2학년 전공필수 과목은 5개예요.\n- 고급인공지능수학 (1학기, 3학점)\n- 언어처리를위한자료구조 (1학기, 3학점)\n- 언어학개론 (1학기, 3학점)\n- 음성신호처리 (2학기, 3학점)\n- 자연어처리 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D025",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "lai 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4000,
+      "answer": "Language & AI 융합전공 3학년 전공 과목은 다음과 같습니다.\n2026학년도 1학기 개설: 딥러닝(Deep Learning), 멀티모달개론(Introduction to Multimodal AI), 언어모델개론(Introduction to Language Models), 정보검색및추천시스템(Information Retrieval and Recommender System), 컴퓨터구조및설계(Computer Architecture and Design)[1]\n2026학년도 2학기 개설: 생성형AI이론(Generative AI Theory), 실용음성처리(Practical Speech Processing), 실용자연어처리(Practical Natural Language Processing), 운영체제(Operating Systems), 인공지능소프트웨어공학(AI & Software Engineering)[1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D026",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "Language & AI융합전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 110,
+      "answer": "Language & AI융합전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: Language&AI수학 (1학기, 3학점), 컴퓨터프로그래밍기초 (1학기, 3학점), Language&AI개론 (2학기, 3학점)\n2학년: 고급인공지능수학 (1학기, 3학점), 언어처리를위한자료구조 (1학기, 3학점), 언어학개론 (1학기, 3학점), 음성신호처리 (2학기, 3학점), 자연어처리 (2학기, 3학점)\n3학년: 딥러닝 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D027",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "Language & AI융합전공 4학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 96,
+      "answer": "2026학년도 강의시간표에는 Language & AI융합전공 4학년 전공 과목이 없어요. 1학년 · 2학년 · 3학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://langai.hufs.ac.kr/"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D028",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "Language & Diplomacy학부 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 153,
+      "answer": "Language & Diplomacy전공 1학년 전공필수 과목은 3개예요.\n- 경제학개론 (1학기, 3학점)\n- 국제관계개론 (1학기, 3학점)\n- 국제법개론 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D029",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "ld 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4976,
+      "answer": "Language & Diplomacy 전공 2학년 과목은 다음과 같습니다.\n2026학년도 1학기 개설: 21세기국제정치의시각과쟁점(2학점), 국제관계이론(3학점), 국제법심화(3학점), 제2외국어(스페인어)Ⅲ(2학점), 제2외국어(프랑스어)Ⅲ(2학점)\n2026학년도 2학기 개설: 국제개발협력(2학점), 국제정치경제학(3학점), 외교사(3학점), 외교정책론(3학점), 제2외국어(스페인어)Ⅳ(2학점), 제2외국어(프랑스어)Ⅳ(2학점)[1]\n\n구체적인 강의 시간 및 기타 정보는 매 학기 강의시간표에서 확인해 주시기 바랍니다.",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D030",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "Language & Diplomacy학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 199,
+      "answer": "Language & Diplomacy전공 3학년 전공필수 과목은 1개예요.\n- 국제관계세미나 (1 · 2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D031",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "Language & Diplomacy전공 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 120,
+      "answer": "2026학년도 강의시간표에 Language & Diplomacy전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://ld.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D032",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "Language & Diplomacy전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 93,
+      "answer": "Language & Diplomacy전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 경제학개론 (1학기, 3학점), 국제관계개론 (1학기, 3학점), 국제법개론 (2학기, 3학점)\n2학년: 국제관계이론 (1학기, 3학점)\n3학년: 국제관계세미나 (1 · 2학기, 2학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D033",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "lt 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3324,
+      "answer": "Language & Trade학부 1학년 전공 과목으로는 경제학원론, 국제경영, 국제관계와 국제법 그리고 제2외국어(중국어) 가 있습니다. 2026학년도 1학기에 개설되는 과목은 경제학원론(1), 국제경영, 국제관계와 국제법, 제2외국어(중국어)이며, 2학기에 개설되는 과목은 경제학원론(2), 국제통상법, 제2외국어(중국어), 회계원리입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D034",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "Language & Trade학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 168,
+      "answer": "Language & Trade전공 2학년 전공필수 과목은 2개예요.\n- 제2외국어(3):중국어 (1학기, 2학점)\n- 제2외국어(4): 중국어 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D035",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "Language & Trade전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 141,
+      "answer": "Language & Trade전공 3학년 전공필수 과목은 2개예요.\n- 제2외국어(5):중국어 (1학기, 2학점)\n- 제2외국어(6): 중국어 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D036",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "lt 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3561,
+      "answer": "Language & Trade 전공 4학년 과목은 다음과 같습니다.\n국제금융과통상을위한데이터분석: 3학점, 2026학년도 1학기에 개설됩니다.\n금융연구세미나: 3학점, 2026학년도 1학기에 개설됩니다.\n국제무역과실무: 3학점, 2026학년도 2학기에 개설됩니다.\n신흥시장과투자: 3학점, 2026학년도 2학기에 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D037",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "Language & Trade전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 108,
+      "answer": "Language & Trade전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 경제학원론(1) (1학기, 3학점), 제2외국어(1):중국어 (1학기, 2학점), 경제학원론(2) (2학기, 3학점), 제2외국어(2): 중국어 (2학기, 2학점)\n2학년: 제2외국어(3):중국어 (1학기, 2학점), 제2외국어(4): 중국어 (2학기, 2학점)\n3학년: 제2외국어(5):중국어 (1학기, 2학점), 제2외국어(6): 중국어 (2학기, 2학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D038",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "Social Science & AI융합학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 218,
+      "answer": "Social Science & AI융합전공 1학년 전공필수 과목은 2개예요.\n- 프로그래밍과사회과학 (1학기, 3학점)\n- 소셜데이터프로그래밍기초 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D039",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "Social Science & AI융합전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 165,
+      "answer": "Social Science & AI융합전공 2학년 전공필수 과목은 4개예요.\n- 객체지향형프로그래밍 (1학기, 3학점)\n- 기계학습 (1학기, 3학점)\n- 사회과학연구방법론 (1학기, 3학점)\n- 자료구조 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D040",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "social science & ai융합 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2064,
+      "answer": "Social Science & AI 융합전공 3학년 전공 과목으로는 '딥러닝및응용, 딥러닝응용수학, 알고리즘, AI 안전성 및 신뢰성, 기술 개발 연구 프로젝트, 데이터베이스' 과목이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D041",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "Social Science & AI융합전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 77,
+      "answer": "Social Science & AI융합전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 프로그래밍과사회과학 (1학기, 3학점), 소셜데이터프로그래밍기초 (2학기, 3학점)\n2학년: 객체지향형프로그래밍 (1학기, 3학점), 기계학습 (1학기, 3학점), 사회과학연구방법론 (1학기, 3학점), 자료구조 (2학기, 3학점)\n3학년: 딥러닝및응용 (1학기, 3학점), 알고리즘 (1학기, 3학점), 데이터베이스 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D042",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "Social Science & AI융합전공 4학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 87,
+      "answer": "2026학년도 강의시간표에는 Social Science & AI융합전공 4학년 전공 과목이 없어요. 1학년 · 2학년 · 3학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://ssai.hufs.ac.kr/ssai/index.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D043",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "경영학전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 108,
+      "answer": "경영학전공 2학년 전공필수 과목은 7개예요.\n- 경영정보학개론 (1 · 2학기, 3학점)\n- 국제경영론 (1 · 2학기, 3학점)\n- 기초재무회계 (1 · 2학기, 3학점)\n- 마케팅관리 (1 · 2학기, 3학점)\n- 운영관리 (1 · 2학기, 3학점)\n- 재무관리 (1 · 2학기, 3학점)\n- 조직행동 (1 · 2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D044",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "경영학 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 6484,
+      "answer": "경영학 3학년 전공 과목으로는 AI와 비즈니스, E비즈니스와 전자상거래, 고급 재무 회계, 글로벌 공급 사슬 전략, 금융 기관론, 기술 경영 및 운영 전략, 기업 인수 합병과 전략적 제휴, 데이터베이스, 디지털 마케팅, 마케팅 프랙티컴, 머신 러닝, 미래 경영학, 브랜드 전략, 비즈니스 프로그래밍Ⅱ, 세무 회계(1), 소셜 미디어 애널리틱스, 운영 계획 및 통제, 증권 분석론, 채권론, AI 전략과 제품 혁신, 경영 시뮬레이션, 공급 사슬 및 물류 관리, 국제 금융론, 금융 데이터 프로그래밍, 다국적 기업론, 데이터 사이언스, 디지털 전환과 비즈니스 모델링, 마케팅 리서치, 마케팅 애널리틱스, 마케팅 채널, 보험론, 비즈니스 시스템 분석 및 설계, 서비스 운영 관리, 세무 회계(2), 파생 금융 상품론, 회계 감사론 등이 있습니다. [1][2][3]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D045",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "경영학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 149,
+      "answer": "2026학년도 강의시간표에 경영학전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://biz.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D046",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "경영학전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 171,
+      "answer": "경영학전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: 경영정보학개론 (1 · 2학기, 3학점), 국제경영론 (1 · 2학기, 3학점), 기초재무회계 (1 · 2학기, 3학점), 마케팅관리 (1 · 2학기, 3학점), 운영관리 (1 · 2학기, 3학점), 재무관리 (1 · 2학기, 3학점), 조직행동 (1 · 2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D047",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "경영학전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 128,
+      "answer": "2026학년도 강의시간표에는 경영학전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "http://biz.hufs.ac.kr/"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D048",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "경제 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "guide",
+      "ms": 256,
+      "answer": "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D049",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "경제학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 150,
+      "answer": "경제학부 2학년 전공필수 과목은 4개예요.\n- 거시경제학 (1학기, 3학점)\n- 경제학원론(1) (1 · 2학기, 3학점)\n- 경제학원론(2) (1 · 2학기, 3학점)\n- 미시경제학 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D050",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "경제학전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 226,
+      "answer": "경제학부 3학년 전공필수 과목은 2개예요.\n- 거시경제학 (1 · 2학기, 3학점)\n- 미시경제학 (1 · 2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D051",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "경제 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "guide",
+      "ms": 209,
+      "answer": "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D052",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "경제학부 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 83,
+      "answer": "경제학부 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 경제학원론(1) (1학기, 3학점), 경제학원론(2) (2학기, 3학점)\n2학년: 거시경제학 (1학기, 3학점), 경제학원론(1) (1 · 2학기, 3학점), 경제학원론(2) (1 · 2학기, 3학점), 미시경제학 (1학기, 3학점)\n3학년: 거시경제학 (1 · 2학기, 3학점), 미시경제학 (1 · 2학기, 3학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D053",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "광고·PR·브랜딩학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 176,
+      "answer": "광고·PR·브랜딩전공 2학년 전공필수 과목은 2개예요.\n- 광고의이해 (1학기, 3학점)\n- P.R의이해 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D054",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "광고·PR·브랜딩전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 125,
+      "answer": "2026학년도 강의시간표에 광고·PR·브랜딩전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D055",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "광고·pr·브랜딩 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2631,
+      "answer": "광고·PR·브랜딩전공 4학년 전공 과목으로는 ESG커뮤니케이션, 공공브랜딩, 쟁점·위기커뮤니케이션이 2026학년도 1학기에 개설되고, 국가브랜드·국가이미지, 디지털마케팅트렌드, 전략적브랜드관리 과목이 2학기에 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D056",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "광고·PR·브랜딩전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 148,
+      "answer": "광고·PR·브랜딩전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: 광고의이해 (1학기, 3학점), P.R의이해 (2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D057",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "광고·PR·브랜딩전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 120,
+      "answer": "2026학년도 강의시간표에는 광고·PR·브랜딩전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D058",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "국가리더전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 111,
+      "answer": "2026학년도 강의시간표에 국가리더전공 2학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D059",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "국가리더 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 11704,
+      "answer": "2026학년도 2학기 국가리더전공 3학년 과목은 '국가조직과 법질서, 국제관계의 규율, 기업지배구조와 법, 법률영어, 이익의 침해 및 책임, 채권의 발생과 실현' 총 여섯 과목이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D060",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "국가리더학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 1622,
+      "answer": "2026학년도 강의시간표에 국가리더전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D061",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "국가리더전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 1367,
+      "answer": "2026학년도 강의시간표에 국가리더전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D062",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "국가리더전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 266,
+      "answer": "2026학년도 강의시간표에는 국가리더전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D063",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "국제통상 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3186,
+      "answer": "국제통상학과 1학년 전공 과목으로는 2026학년도 1학기에 'Business Law(기업법)', 'Mathematics for Economics', 'Principles of Economics (1)'이 개설되고, 2026학년도 2학기에는 'Introduction to International Law', 'Principles of Economics (2)', 'Statistics' 과목이 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D064",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "국제통상학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 306,
+      "answer": "국제통상학과 2학년 전공필수 과목은 6개예요.\n- International Commerce Law (1학기, 3학점)\n- Macroeconomic Analysis (1학기, 3학점)\n- Microeconomics Analysis (1학기, 3학점)\n- International Balance of Payments (2학기, 3학점)\n- International Contract Law (2학기, 3학점)\n- International Trade Theory (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D065",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "국제통상학과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 1231,
+      "answer": "국제통상학과 3학년 전공필수 과목은 7개예요.\n- Econometrics and Data Analysis (1학기, 3학점)\n- International Commerce Law (1학기, 3학점)\n- Macroeconomic Analysis (1학기, 3학점)\n- Microeconomics Analysis (1학기, 3학점)\n- International Balance of Payments (2학기, 3학점)\n- International Contract Law (2학기, 3학점)\n- International Trade Theory (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D066",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "국제통상 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3307,
+      "answer": "국제통상학과 4학년 전공 과목으로는 'Human Capital and Labor Market Analyses, Law & Practice in International Finance, Practice in International Business, Theory of Financial Decision Making'(1학기 순서대로), 그리고 'International Investment Law, Legal Aspects of International Business, Public Finance and International Taxation'(2학기 순서대로)이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D067",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "국제통상학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 949,
+      "answer": "국제통상학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 전공필수 표시 과목 없음\n2학년: International Commerce Law (1학기, 3학점), Macroeconomic Analysis (1학기, 3학점), Microeconomics Analysis (1학기, 3학점), International Balance of Payments (2학기, 3학점), International Contract Law (2학기, 3학점), International Trade Theory (2학기, 3학점)\n3학년: Econometrics and Data Analysis (1학기, 3학점), International Commerce Law (1학기, 3학점), Macroeconomic Analysis (1학기, 3학점), Microeconomics Analysis (1학기, 3학점), International Balance of Payments (2학기, 3학점), International Contract Law (2학기, 3학점), International Trade Theory (2학기, 3학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D068",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "국제학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 2525,
+      "answer": "국제학부 1학년 전공필수 과목은 2개예요.\n- Principles of EconomicsⅠ (1 · 2학기, 3학점)\n- Principles of EconomicsⅡ (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D069",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "국제학전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 867,
+      "answer": "국제학부 2학년 전공필수 과목은 2개예요.\n- International Relations Theory (1 · 2학기, 3학점)\n- Understanding Culture (1 · 2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D070",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "국제 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "guide",
+      "ms": 769,
+      "answer": "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D071",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "국제학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 522,
+      "answer": "2026학년도 강의시간표에 국제학부 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://hufsdis.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D072",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "국제학부 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 444,
+      "answer": "국제학부 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: Principles of EconomicsⅠ (1 · 2학기, 3학점), Principles of EconomicsⅡ (2학기, 3학점)\n2학년: International Relations Theory (1 · 2학기, 3학점), Understanding Culture (1 · 2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n학년 표시 없음: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D073",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "네덜란드어과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 2325,
+      "answer": "네덜란드어과 1학년 전공필수 과목은 6개예요.\n- 네덜란드어회화작문I(1) (1학기, 3학점)\n- 멀티미디어네덜란드어I(1) (1학기, 2학점)\n- 초급네덜란드어강독문법(1) (1학기, 3학점)\n- 네덜란드어회화작문I(2) (2학기, 3학점)\n- 멀티미디어네덜란드어I(2) (2학기, 2학점)\n- 초급네덜란드어강독문법(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D074",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "네덜란드어 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4035,
+      "answer": "네덜란드어과 2학년 전공 과목으로는 네덜란드국제관계(International relations of the Netherlands), 네덜란드문화읽기 (Reading Dutch Culture), 네덜란드어회화작문Ⅱ(Dutch Conversation & Composition Ⅱ), 멀티미디어네덜란드어Ⅱ(Multimedia Dutch Ⅱ), 중급네덜란드어강독문법(Intermediate Dutch Reading & Grammar)이 있습니다. 이 과목들은 모두 전공필수로, 2026학년도 2학기에 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D075",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "네덜란드어학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 282,
+      "answer": "네덜란드어과 3학년 전공필수 과목은 1개예요.\n- FLEX네덜란드어 (1 · 2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D076",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "네덜란드어과 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 509,
+      "answer": "2026학년도 강의시간표에 네덜란드어과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://neds.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D077",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "네덜란드어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 0,
+      "mode": null,
+      "ms": 10578,
+      "answer": "",
+      "sources": [],
+      "pass": false,
+      "mustOk": false,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D078",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "노어 1학년 전공과목 뭐 있어?",
+      "status": 0,
+      "mode": null,
+      "ms": 10626,
+      "answer": "",
+      "sources": [],
+      "pass": false,
+      "mustOk": false,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D079",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "노어학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 0,
+      "mode": null,
+      "ms": 10,
+      "answer": "",
+      "sources": [],
+      "pass": false,
+      "mustOk": false,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D080",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "노어과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 0,
+      "mode": null,
+      "ms": 5,
+      "answer": "",
+      "sources": [],
+      "pass": false,
+      "mustOk": false,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D081",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "노어 4학년 전공과목 뭐 있어?",
+      "status": 0,
+      "mode": null,
+      "ms": 5,
+      "answer": "",
+      "sources": [],
+      "pass": false,
+      "mustOk": false,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D082",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "노어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 1381,
+      "answer": "노어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 러시아어말하기(1) (1학기, 2학점), 초급러시아어(1) (1학기, 2학점), 러시아어말하기(2) (2학기, 2학점), 초급러시아어(2) (2학기, 2학점)\n2학년: 러시아어말하기심화(1) (1학기, 2학점), 러시아어말하기심화(2) (2학기, 2학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D083",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "독일어학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 0,
+      "mode": null,
+      "ms": 4034,
+      "answer": "",
+      "sources": [],
+      "pass": false,
+      "mustOk": false,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D084",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "독일어과 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 380,
+      "answer": "독일어과 2학년 전공필수 과목은 5개예요.\n- 독일예술문화기초세미나 (1학기, 2학점)\n- 독일지역사정(역사) (1학기, 2학점)\n- 독일어말하기B2 (2학기, 2학점)\n- 독일어발표와토론 (2학기, 2학점)\n- 독일어읽기B2 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D085",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "독일어 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 5482,
+      "answer": "2026학년도 1학기에 독일어과 3학년 전공 과목으로는 '독일EU정책, 독일문학입문1, 독일어 에세이1, 독일어학 입문1, 독일 통일과 법, 독일 현대문학, 시사독일어1, 실용독어학, 전공FLEX독일어1'이 개설됩니다. 2학기에는 '독일 사회와 법, 독일 환경과 정책, 독일 문학사, 독일 문학 입문2, 독일 어 에세이2, 독일 어학 입문2, 독일 외교 정책, 시사독일어2, 전공FLEX독일어2' 과목이 열립니다. 2학기 과목 중 '시사독일어2'는 전공필수로 지정되어 있습니다. [1][2]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D086",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "독일어학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 218,
+      "answer": "2026학년도 강의시간표에 독일어과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://deutsch.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D087",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "독일어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 199,
+      "answer": "독일어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 독일문학기초세미나 (1학기, 2학점), 독일언어학기초세미나 (2학기, 2학점)\n2학년: 독일예술문화기초세미나 (1학기, 2학점), 독일지역사정(역사) (1학기, 2학점), 독일어말하기B2 (2학기, 2학점), 독일어발표와토론 (2학기, 2학점), 독일어읽기B2 (2학기, 2학점)\n3학년: 시사독일어2 (2학기, 2학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D088",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "동북아외교통상전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 215,
+      "answer": "동북아외교통상전공 2학년 전공필수 과목은 2개예요.\n- 동북아지역사정입문1 (1학기, 3학점)\n- 동북아지역사정입문2 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D089",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "동북아외교통상 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3267,
+      "answer": "동북아 외교통상 전공 3학년 과목으로는 '동북아 강대국 정치의 이해, 동북아 국제 관계론, 동북아 국제무역의 이해, 동북아 외교 안보론', '동북아 국제 금융의 이해, 동북아 국제 정세와 한중 관계, 동북아 분쟁 사례 연구, 동북아 지역 안보의 이해' 과목이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D090",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "동북아외교통상학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 216,
+      "answer": "2026학년도 강의시간표에 동북아외교통상전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D091",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "동북아외교통상전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 269,
+      "answer": "동북아외교통상전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: 동북아지역사정입문1 (1학기, 3학점), 동북아지역사정입문2 (2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D092",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "동북아외교통상전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 262,
+      "answer": "2026학년도 강의시간표에는 동북아외교통상전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D093",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "말레이.인도네시아어 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2526,
+      "answer": "말레이·인도네시아어과 1학년 전공과목은 '인도네시아세계역사·문화: 인도네시아, 동티모르, 필리핀', '지역과 지역학', '초급 마·인어(1)', '초급 마·인어 회화 작문(1)'입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D094",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "말레이.인도네시아어학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 264,
+      "answer": "말레이.인도네시아어과 2학년 전공필수 과목은 2개예요.\n- 중급마.인어회화작문(1) (1학기, 2학점)\n- 중급마.인어회화작문(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D095",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "말레이.인도네시아어과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 250,
+      "answer": "말레이.인도네시아어과 3학년 전공필수 과목은 2개예요.\n- 영상마.인어(1) (1학기, 2학점)\n- 영상마.인어회화실습(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D096",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "말레이.인도네시아어 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3192,
+      "answer": "2026학년도 2학기 말레이·인도네시아어과 4학년 전공 과목은 다음과 같습니다.\n고급마·인어회화작문(2): 2학점\n마·인비교문학: 2학점\n마·인환경과자원: 2학점\n인도네시아의 종족 문화와 지방사: 2학점\n\n각 과목은 위와 같이 학점이 부여됩니다. 구체적인 강의 시간 및 기타 정보는 강의 시간표에서 확인해 주시기 바랍니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D097",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "말레이.인도네시아어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 188,
+      "answer": "말레이.인도네시아어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 인도네시아세계역사.문화:인도네시아,동티모르,필리핀 (1학기, 3학점), 지역과지역학 (1 · 2학기, 3학점), 초급마.인어(1) (1학기, 3학점), 초급마.인어회화작문(1) (1학기, 2학점), 말레이세계역사와문화:말레이시아,싱가포르,브루나이 (2학기, 3학점), 초급마.인어(2) (2학기, 3학점), 초급마.인어회화작문(2) (2학기, 2학점)\n2학년: 중급마.인어회화작문(1) (1학기, 2학점), 중급마.인어회화작문(2) (2학기, 2학점)\n3학년: 영상마.인어(1) (1학기, 2학점), 영상마.인어회화실습(2) (2학기, 2학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D098",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "몽골어학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 232,
+      "answer": "몽골어과 1학년 전공필수 과목은 3개예요.\n- 기초몽골어언어실습(1) (1학기, 2학점)\n- 기초몽골어언어실습(2) (2학기, 2학점)\n- 초급몽골어회화(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D099",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "몽골어과 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 192,
+      "answer": "몽골어과 2학년 전공필수 과목은 6개예요.\n- 고전몽골어(1) (1학기, 2학점)\n- 실용몽골어문법(1) (1학기, 2학점)\n- 중급몽골어회화(1) (1학기, 2학점)\n- 고전몽골어(2) (2학기, 2학점)\n- 실용몽골어문법(2) (2학기, 2학점)\n- 중급몽골어회화(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D100",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "몽골어 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4850,
+      "answer": "2026학년도 3학년 몽골어 전공 과목으로는 '고급몽골어회화', '몽골구비문학, 몽골어통번역연습, 시사몽골어, 활용몽골어작문' 과목이 있습니다. 1학기에 개설되는 과목은 '고급몽골어회화(1), 몽골어통번역연습(1), 시사몽골어(1), 활용몽골어작문(1)'이며, 2학기에 개설되는 과목은 '고급몽골어회화(2), 몽골역사, 몽골지역학세미나, 비즈니스몽골어, 시사몽골어(2), 활용몽골어작문(2)'입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D101",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "몽골어학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 214,
+      "answer": "2026학년도 강의시간표에 몽골어과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://mongolian.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D102",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "몽골어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 172,
+      "answer": "몽골어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 기초몽골어언어실습(1) (1학기, 2학점), 기초몽골어언어실습(2) (2학기, 2학점), 초급몽골어회화(2) (2학기, 2학점)\n2학년: 고전몽골어(1) (1학기, 2학점), 실용몽골어문법(1) (1학기, 2학점), 중급몽골어회화(1) (1학기, 2학점), 고전몽골어(2) (2학기, 2학점), 실용몽골어문법(2) (2학기, 2학점), 중급몽골어회화(2) (2학기, 2학점)\n3학년: 고급몽골어회화(1) (1학기, 2학점), 고급몽골어회화(2) (2학기, 2학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D103",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "문화콘텐츠학전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 375,
+      "answer": "2026학년도 강의시간표에 문화콘텐츠학전공 2학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D104",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "문화콘텐츠학 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3436,
+      "answer": "문화콘텐츠학전공 3학년 전공 과목으로는 공연예술의 이해, 대중문화 콘텐츠 분석 I, 문화 공간과 문화 콘텐츠, 문화 콘텐츠 기획, 문화 콘텐츠와 스토리텔링, 영상 콘텐츠 제작 입문, 축제와 문화 콘텐츠I이 2026학년도 1학기에 개설되고, 문화 콘텐츠 창업 개발, 의식주 문화 콘텐츠 분석과 개발, 축제와 문화 콘텐츠 II, 출판 콘텐츠 분석과 개발 과목이 2학기에 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D105",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "문화콘텐츠학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 289,
+      "answer": "2026학년도 강의시간표에 문화콘텐츠학전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D106",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "문화콘텐츠학전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 207,
+      "answer": "2026학년도 강의시간표에 문화콘텐츠학전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D107",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "문화콘텐츠학전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 382,
+      "answer": "2026학년도 강의시간표에는 문화콘텐츠학전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D108",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "미디어커뮤니케이션 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 1915,
+      "answer": "미디어커뮤니케이션학과 1학년 전공 과목으로는 '미디어커뮤니케이션의 이해', '미디어 커뮤니케이션 탐구와 이론적 지식 활용, '연구 방법론'이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D109",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "미디어커뮤니케이션학부 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 201,
+      "answer": "미디어커뮤니케이션학부 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 미디어커뮤니케이션연구방법론 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D110",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "미디어커뮤니케이션학부 2학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 284,
+      "answer": "2026학년도 강의시간표에는 미디어커뮤니케이션학부 2학년 전공 과목이 없어요. 1학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "http://commu.hufs.ac.kr/"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D111",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "방송·영상·뉴미디어학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 215,
+      "answer": "방송·영상·뉴미디어전공 2학년 전공필수 과목은 3개예요.\n- 뉴미디어테크놀로지 (1학기, 3학점)\n- 방송의이해 (1학기, 3학점)\n- 대중문화의이해 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D112",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "방송·영상·뉴미디어전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 257,
+      "answer": "2026학년도 강의시간표에 방송·영상·뉴미디어전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D113",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "방송·영상·뉴미디어 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 1826,
+      "answer": "2026학년도 2학기 방송·영상·뉴미디어전공 4학년 과목은 '소셜미디어, 공유와 협력', '휴먼 컴퓨터 인터랙션'입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D114",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "방송·영상·뉴미디어전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 197,
+      "answer": "방송·영상·뉴미디어전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: 뉴미디어테크놀로지 (1학기, 3학점), 방송의이해 (1학기, 3학점), 대중문화의이해 (2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D115",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "방송·영상·뉴미디어전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 198,
+      "answer": "2026학년도 강의시간표에는 방송·영상·뉴미디어전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D116",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "베트남어과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 216,
+      "answer": "2026학년도 강의시간표에 베트남어과 1학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://vietnamese.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D117",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "베트남어 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4770,
+      "answer": "2026학년도 서울캠퍼스 베트남어과의 2학년 전공 과목은 다음과 같습니다.\n1학기에 개설되는 과목 : 베트남사회문화(1), 베트남역사1, 중급베트남어(1), 중급베트남어연습(1), 중급베트남어회화(1)(모두 2학점)\n2학기에 개설되는 과목 : 베트남사회문화(2), 중급베트남어(2), 중급베트남어연습(2), 중급베트남어회화(2)(모두 2학점)[1]\n\n각 과목은 2학점이며, 위 과목을 모두 수강하여야 다음 학기의 전공 과목들을 수강할 수 있습니다. 구체적인 일정은 매 학기 학사 공지를 통해 확인하시기 바랍니다.",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D118",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "베트남어학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 191,
+      "answer": "2026학년도 강의시간표에 베트남어과 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://vietnamese.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D119",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "베트남어과 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 231,
+      "answer": "2026학년도 강의시간표에 베트남어과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://vietnamese.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D120",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "베트남어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 207,
+      "answer": "2026학년도 강의시간표에 베트남어과 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://vietnamese.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D121",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "브릭스 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3766,
+      "answer": "2026학년도 2학기 서울캠퍼스 브릭스 전공 2학년 과목은 다음과 같습니다.\nBRICs지역문화연구 (3학점): 전공필수 과목입니다.\nBRICs지역입문 (3학점): 전공필수 과목입니다.\nBRICs지역현안세미나2 (2학점)\n\n이는 2026학년도 1학기에 개설되는 과목들과 동일합니다. 단, 1학기의 세미나 과목명은 'BRICs지역현안세미나1'이며, 2학기는 'BRICs지역현안세미나2'입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D122",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "브릭스학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 212,
+      "answer": "2026학년도 강의시간표에 브릭스전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D123",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "브릭스전공 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 223,
+      "answer": "2026학년도 강의시간표에 브릭스전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D124",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "브릭스전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 279,
+      "answer": "브릭스전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: BRICs지역입문 (1 · 2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D125",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "브릭스전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 212,
+      "answer": "2026학년도 강의시간표에는 브릭스전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D126",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "사학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 258,
+      "answer": "2026학년도 강의시간표에 사학과 2학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D127",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "사학과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 205,
+      "answer": "2026학년도 강의시간표에 사학과 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D128",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "사학 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "guide",
+      "ms": 216,
+      "answer": "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D129",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "사학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 281,
+      "answer": "2026학년도 강의시간표에 사학과 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D130",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "사학과 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 198,
+      "answer": "2026학년도 강의시간표에는 사학과 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D131",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "상담·UX심리전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 226,
+      "answer": "상담·UX심리전공 2학년 전공필수 과목은 2개예요.\n- UX리서치입문 (1학기, 3학점)\n- 심리학개론 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D132",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "상담·ux심리 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3916,
+      "answer": "상담·UX심리전공 3학년 전공 과목으로는 '사용성 테스트(UT: Usability Test) 설계와 실습, 상담 기법 실습, 상담 심리 이론과 실제, 생리 심리학, 심리 검사, 집단 상담', 그리고 'UX 질적 연구, 노인 상담 이론 및 실습, 디지털 리터러시 교육, 사회 심리학, 연구 방법론, 유저의 심리적 안전 및 실습, 이상 심리학, 인지 심리학' 등이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D133",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "상담·UX심리학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 291,
+      "answer": "2026학년도 강의시간표에 상담·UX심리전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D134",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "상담·UX심리전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 449,
+      "answer": "상담·UX심리전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: UX리서치입문 (1학기, 3학점), 심리학개론 (1학기, 3학점)\n3학년: 상담심리이론과실제 (1학기, 3학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D135",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "상담·UX심리전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 516,
+      "answer": "2026학년도 강의시간표에는 상담·UX심리전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D136",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "세계문화예술경영 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 1722,
+      "answer": "2026학년도 2학기 세계문화예술경영전공 2학년 과목은 '세계문화예술정책, 애니메이션과 다큐멘터리, 연출론'입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D137",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "세계문화예술경영학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 377,
+      "answer": "2026학년도 강의시간표에 세계문화예술경영전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D138",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "세계문화예술경영전공 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 225,
+      "answer": "2026학년도 강의시간표에 세계문화예술경영전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D139",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "세계문화예술경영전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 294,
+      "answer": "2026학년도 강의시간표에 세계문화예술경영전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D140",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "세계문화예술경영전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 199,
+      "answer": "2026학년도 강의시간표에는 세계문화예술경영전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D141",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "스칸디나비아어학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 199,
+      "answer": "스칸디나비아어과 1학년 전공필수 과목은 2개예요.\n- 초급스웨덴어회화(1) (1학기, 3학점)\n- 초급스웨덴어회화(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D142",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "스칸디나비아어과 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 194,
+      "answer": "스칸디나비아어과 2학년 전공필수 과목은 6개예요.\n- 스웨덴어쓰기(1) (1학기, 2학점)\n- 중급스웨덴어회화(1) (1학기, 2학점)\n- 초급덴마크어(1) (1학기, 2학점)\n- 스웨덴어쓰기(2) (2학기, 2학점)\n- 중급스웨덴어회화(2) (2학기, 2학점)\n- 초급덴마크어(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D143",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "스칸디나비아어 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 5671,
+      "answer": "스칸디나비아어과의 3학년 전공 과목으로는 노르딕역사(1)(2), 노르웨이어(1)(2), 스웨덴어조어론, 스칸디나비아문학(1), 중급덴마크어(1)(2), FLEX 스웨덴어(2), 덴마크노르웨이문학, 덴마크노르웨이 영화와 드라마, 스웨덴어통사론** 등이 있습니다. 2026학년도 1학기에 개설되는 과목은 노르딕 역사(1), 노르웨이어(1), 스웨덴 어 조어론, 스칸디나비아 문학(1), 중급 덴마크어(1)이며, 2학기에 개설되는 과목은 FLEX 스웨덴어(2), 노르딕 역사(2), 노르웨이어(2), 덴마크와 노르웨이 문학, 덴마크와 노르웨이 영화 및 드라마, 스웨덴 어 통사론, 중급 덴마크어(2)입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D144",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "스칸디나비아어학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 244,
+      "answer": "2026학년도 강의시간표에 스칸디나비아어과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://scan.hufs.ac.kr",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D145",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "스칸디나비아어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 427,
+      "answer": "스칸디나비아어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 초급스웨덴어회화(1) (1학기, 3학점), 초급스웨덴어회화(2) (2학기, 3학점)\n2학년: 스웨덴어쓰기(1) (1학기, 2학점), 중급스웨덴어회화(1) (1학기, 2학점), 초급덴마크어(1) (1학기, 2학점), 스웨덴어쓰기(2) (2학기, 2학점), 중급스웨덴어회화(2) (2학기, 2학점), 초급덴마크어(2) (2학기, 2학점)\n3학년: 노르웨이어(1) (1학기, 2학점), 노르웨이어(2) (2학기, 2학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D146",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "스페인어과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 195,
+      "answer": "스페인어과 1학년 전공필수 과목은 2개예요.\n- 스페인어회화I(1) (1학기, 3학점)\n- 스페인어회화I(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D147",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "스페인어 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3168,
+      "answer": "2026학년도 2학기에 스페인어과 2학년 전공 과목으로는 '스페인어교육콘텐츠제작, 스페인어회화Ⅱ(2), 중급 스페인어 문법(2), 중급 스페인어 쓰기(2), 중급 스페인어 읽기(2), 중남미 경제(2), 중남미 문화사(2)가 개설됩니다**. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D148",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "스페인어학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 184,
+      "answer": "2026학년도 강의시간표에 스페인어과 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://hufspain.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D149",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "스페인어과 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 200,
+      "answer": "2026학년도 강의시간표에 스페인어과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://hufspain.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D150",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "스페인어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 195,
+      "answer": "스페인어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 스페인어회화I(1) (1학기, 3학점), 스페인어회화I(2) (2학기, 3학점)\n2학년: 스페인어회화II(1) (1학기, 2학점), 스페인어회화II(2) (2학기, 2학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D151",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "아랍어 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2381,
+      "answer": "아랍어과 1학년 전공 과목으로는 아랍학입문, 초급시청각아랍어(1), 초급아랍어강독(1), 초급아랍어문법(1) 그리고 초급아랍어회화(1) 가 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D152",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "아랍어학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 189,
+      "answer": "아랍어과 2학년 전공필수 과목은 5개예요.\n- 중급아랍어(1) (1학기, 2학점)\n- 중급아랍어회화(1) (1학기, 2학점)\n- 이슬람문화사 (2학기, 2학점)\n- 중급아랍어(2) (2학기, 2학점)\n- 중급아랍어회화(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D153",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "아랍어과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 204,
+      "answer": "아랍어과 3학년 전공필수 과목은 3개예요.\n- 아랍어학사 (1학기, 2학점)\n- 아랍어번역연습 (2학기, 2학점)\n- 아랍역사 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D154",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "아랍어 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "evidence",
+      "ms": 3876,
+      "answer": "[2026학년도 서울캠퍼스 학부 전공 개설 강좌(강의시간표) > 아랍어과 > 4학년]\n2026학년도 1학기 개설: 아랍문학사 (History of Arabic Literature) 2학점 · 전공필수 / 아랍세미나 (Seminar on Arab) 2학점 / 아랍어구문어체비교론 (Comparative Studies of Written & Collquial Arabic) 2학점 / 아랍외교정책연구 (Foreign Policy of Arab) 2학점 / 아랍의문화예술 (Culture and Arts in the Arab World) 2학점 / 이슬람경제와금융 (Islamic Economy & Finance) 2학점 / 코란연구 (Studies of Holy Koran) 2학점\n2026학년도 2학기 개설: MENA시장론 (MENA Market Studies) 2학점 / 아랍비교정치론 (Comparative Studies of Arabic Politics) 2학점 / 아랍사회와문화 (Arab Society and Culture) 2학점 / 아랍어구어체연구 (Studies of Colloquial Arabic) 2학점 / 할랄비즈니스의이해 (Understanding Halal Buisness) 2학점",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D155",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "아랍어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 223,
+      "answer": "아랍어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 아랍학입문 (1학기, 2학점), 초급아랍어문법(1) (1학기, 3학점), 초급아랍어회화(1) (1학기, 2학점), 아랍사회의이해 (2학기, 2학점), 초급아랍어문법(2) (2학기, 3학점), 초급아랍어회화(2) (2학기, 2학점)\n2학년: 중급아랍어(1) (1학기, 2학점), 중급아랍어회화(1) (1학기, 2학점), 이슬람문화사 (2학기, 2학점), 중급아랍어(2) (2학기, 2학점), 중급아랍어회화(2) (2학기, 2학점)\n3학년: 아랍어학사 (1학기, 2학점), 아랍어번역연습 (2학기, 2학점), 아랍역사 (2학기, 2학점)\n4학년: 아랍문학사 (1학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D156",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "언론·정보학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 188,
+      "answer": "언론·정보전공 2학년 전공필수 과목은 2개예요.\n- 글로벌커뮤니케이션 (1학기, 3학점)\n- 저널리즘의이해 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D157",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "언론·정보전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 224,
+      "answer": "언론·정보전공 3학년 전공필수 과목은 1개예요.\n- 언론정보통계분석I (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D158",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "언론·정보 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 1955,
+      "answer": "언론·정보전공 4학년 전공 과목으로는 '디지털 미디어와 저작권, 탐사 저널리즘', '언론 정보 윤리와 법(전공필수), 언론 정보 읽기와 쓰기, 인공지능 시대의 미디어 심리학' 과목이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D159",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "언론·정보전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 204,
+      "answer": "언론·정보전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: 글로벌커뮤니케이션 (1학기, 3학점), 저널리즘의이해 (1학기, 3학점)\n3학년: 언론정보통계분석I (1학기, 3학점)\n4학년: 언론정보윤리와법 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D160",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "언론·정보전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 231,
+      "answer": "2026학년도 강의시간표에는 언론·정보전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D161",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "언어인지과학과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 187,
+      "answer": "2026학년도 강의시간표에 언어인지과학과 1학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D162",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "언어인지과 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 1924,
+      "answer": "2026학년도 1학기에 서울캠퍼스 언어인지과학과 3학년 전공 과목으로는 '인지과학입문(Introduction to Cognitive Science)' 과목이 개설되며, 해당 과목은 3학점입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D163",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "언어인지과학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 253,
+      "answer": "2026학년도 강의시간표에 언어인지과학과 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D164",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "언어인지과학과 2학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 214,
+      "answer": "2026학년도 강의시간표에는 언어인지과학과 2학년 전공 과목이 없어요. 1학년 · 3학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D165",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "영미문학·문화 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3382,
+      "answer": "2026학년도 1학기에 서울캠퍼스 영미문학·문화학과 1학년 전공 과목으로는 '드라마읽기(1)', '문화와 텍스트(1)', '영·미 시 읽기(1)', 그리고 '영어권 소설 읽기(1)' 과목이 개설됩니다. 한편 2학기에는 '드라마읽기(2)', '문화와 텍스트(2)', '영·미 시 읽기(2)', '영어권 소설 읽기(2)' 가 개설될 예정입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D166",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "영미문학·문화학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 217,
+      "answer": "2026학년도 강의시간표에 영미문학·문화학과 2학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://elc.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D167",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "영미문학·문화학과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 198,
+      "answer": "2026학년도 강의시간표에 영미문학·문화학과 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://elc.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D168",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "영미문학·문화 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2068,
+      "answer": "2026학년도 2학기 영미문학·문화학과의 4학년 전공 과목으로는 '비평적글쓰기와토론, 셰익스피어, 영·미문학문화특강(2), 영·미소설주제연구'가 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D169",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "영미문학·문화학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 185,
+      "answer": "2026학년도 강의시간표에 영미문학·문화학과 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://elc.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D170",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "영어교육학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 323,
+      "answer": "영어교육과 1학년 전공필수 과목은 5개예요.\n- 영어학개론(1) (1학기, 3학점)\n- 전공영어1 (1학기, 3학점)\n- 영어학개론(2) (2학기, 3학점)\n- 전공영어2 (2학기, 3학점)\n- 제2언어습득론 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D171",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "영어교육과 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 324,
+      "answer": "영어교육과 2학년 전공필수 과목은 7개예요.\n- 영어교수법 (1학기, 3학점)\n- 영어교수학습이론 (1학기, 3학점)\n- 영어학개론(1) (1학기, 3학점)\n- 영어논리및논술 (2학기, 2학점)\n- 영어듣기및말하기지도법 (2학기, 3학점)\n- 영어읽기및쓰기지도법 (2학기, 3학점)\n- 영어학개론(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D172",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "영어교육 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 8930,
+      "answer": "영어교육과 3학년 전공 과목으로는 2026학년도 1학기에 개설되는 과목은 다음과 같습니다.\nAI․디지털기술활용영어교육 (AI-Digital Technology Assisted Language Learning) 3학점ㆍ전공필수\n영어교과교육론 (Theory and Practice in ELT) 3학점ㆍ전공필수\n영어교수법 (English Teaching Methods) 3학점ㆍ전공필수\n영어교수학습이론 (Theories of English Language Learning and Teaching) 3학점ㆍ전공필수\n영어학습평가 (Testing in ELT) 2학점\n영어학특강1 (Special Lecture in English Linguistics Ⅰ) 2학점\n\n또한 2026학년도 2학기에 개설되는 과목은 다음과 같습니다.\n고급영어읽기및쓰기 (Advanced English Reading and Writing) 2학점\n빅데이터․AI활용영어교수 및 학습 (Big Data-AI for ELT & Learning) 3학점\n영어교재연구및지도법 (Materials Development and Teaching Methods in ELT) 3학점ㆍ전공필수\n영어논리및논술 (Logical Thinking and Writing in English) 2학점ㆍ전공필수\n영어읽기및쓰기지도법 (Teaching of English Reading & Writing in EFL) 3학점ㆍ전공필수\n영어학특강2 (Special Lecture in English Linguistics Ⅱ) 2학점\n현장영어교사지도및교사교육실습(캡스톤디자인) (Guide of English Teacher & Practice of Teacher Education) 3학점 [1][2].",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D173",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "영어교육학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 222,
+      "answer": "영어교육과 4학년 전공필수 과목은 2개예요.\n- 영어교과교육론 (1학기, 3학점)\n- 영어교재연구및지도법 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D174",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "영어교육과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 214,
+      "answer": "영어교육과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 영어학개론(1) (1학기, 3학점), 전공영어1 (1학기, 3학점), 영어학개론(2) (2학기, 3학점), 전공영어2 (2학기, 3학점), 제2언어습득론 (2학기, 3학점)\n2학년: 영어교수법 (1학기, 3학점), 영어교수학습이론 (1학기, 3학점), 영어학개론(1) (1학기, 3학점), 영어논리및논술 (2학기, 2학점), 영어듣기및말하기지도법 (2학기, 3학점), 영어읽기및쓰기지도법 (2학기, 3학점), 영어학개론(2) (2학기, 3학점)\n3학년: AI.디지털기술활용영어교육 (1학기, 3학점), 영어교과교육론 (1학기, 3학점), 영어교수법 (1학기, 3학점), 영어교수학습이론 (1학기, 3학점), 영어교재연구및지도법 (2학기, 3학점), 영어논리및논술 (2학기, 2학점), 영어읽기및쓰기지도법 (2학기, 3학점)\n4학년: 영어교과교육론 (1학기, 3학점), 영어교재연구및지도법 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D175",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "영어통번역학과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 225,
+      "answer": "영어통번역학과 1학년 전공필수 과목은 2개예요.\n- 통번역기초실습(1) (1학기, 3학점)\n- 통번역기초실습(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D176",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "영통 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 5655,
+      "answer": "영어통번역학과 2학년 전공 과목은 다음과 같습니다.\n2026학년도 1학기: AI보조번역(AI-assisted Translation), Essential WritingⅠ, K-영상콘텐츠번역의 강독과 실습, Media Literacy and Global PerspectivesⅠ, 번역강독과 실습Ⅰ, 영어통번역실습Ⅰ, 통번역기초실습Ⅰ, 한국고전/현대문학과 번역실습\n2026학년도 2학기: Essential WritingⅡ, K-문학번역실습, K-웹툰 게임번역의 강독과 실습, Media Literacy and Global PerspectivesⅡ, 번역강독과 실습Ⅱ, 영어통번역실습Ⅱ, 컴퓨터보조번역, 통번역기초실습Ⅱ\n\n각 과목은 3학점으로, 전공필수 과목은 굵은 글씨로 표시했습니다. 구체적인 강의 시간 및 기타 정보는 강의시간표에서 확인해 주시기 바랍니다. [1][2]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D177",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "영어통번역학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 218,
+      "answer": "영어통번역학과 3학년 전공필수 과목은 4개예요.\n- 번역강독과실습(1) (1학기, 3학점)\n- 한영통역(1) (1학기, 3학점)\n- 번역강독과실습(2) (2학기, 3학점)\n- 한영통역(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D178",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "영어통번역학과 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 220,
+      "answer": "영어통번역학과 4학년 전공필수 과목은 2개예요.\n- 한영통역(1) (1학기, 3학점)\n- 한영통역(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D179",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "영어통번역학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 278,
+      "answer": "영어통번역학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 통번역기초실습(1) (1학기, 3학점), 통번역기초실습(2) (2학기, 3학점)\n2학년: 번역강독과실습(1) (1학기, 3학점), 통번역기초실습(1) (1학기, 3학점), 번역강독과실습(2) (2학기, 3학점), 통번역기초실습(2) (2학기, 3학점)\n3학년: 번역강독과실습(1) (1학기, 3학점), 한영통역(1) (1학기, 3학점), 번역강독과실습(2) (2학기, 3학점), 한영통역(2) (2학기, 3학점)\n4학년: 한영통역(1) (1학기, 3학점), 한영통역(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D180",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "독일어교육 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4230,
+      "answer": "2026학년도 독일어교육전공 1학년 전공 과목은 다음과 같습니다.\n1학기: 독문법1(German Grammar 1)(3학점), 초급독일어작문1(Basic German Writing1)(2학점), 초급독일어회화1(Basic German Conversation 1)(4학점)[1]\n2학기: 독문법2(German Grammar 2)(3학점), 초급독일어작문2(Basic German Writing2)(2학점), 초급독일어회화2(Basic German Conversation 2)(4학점)[1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D181",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "독일어교육학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 493,
+      "answer": "2026학년도 강의시간표에 독일어교육전공 2학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://germanedu.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D182",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "독일어교육전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 668,
+      "answer": "2026학년도 강의시간표에 독일어교육전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://germanedu.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D183",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "독일어교육 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4186,
+      "answer": "2026학년도 2학기 독일어교육전공 4학년 전공 과목은 다음과 같습니다.\n고급독일어강독2 (Advanced German Reading Comprehension 2): 2학점\n고급독일어작문2 (Advanced German Composition2): 2학점\n독일어교육현장연구 (German Education Theory into Practice): 2학점\n독일어논리및논술 (Logical Thinking and Writing in German): 2학점\n독일어원어수업연구 (Theory and Practice into German Education in Original Language): 2학점\n\n위 과목들은 모두 2학기에 개설되며, 각 과목은 2~3학점의 학점을 부여합니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D184",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "독일어교육전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 298,
+      "answer": "2026학년도 강의시간표에 독일어교육전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://germanedu.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D185",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "중국어교육학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 231,
+      "answer": "중국어교육전공 1학년 전공필수 과목은 2개예요.\n- 중국어강독(1) (1학기, 3학점)\n- 중국어강독(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D186",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "중국어교육전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 193,
+      "answer": "중국어교육전공 2학년 전공필수 과목은 2개예요.\n- 중국문학개론 (1학기, 3학점)\n- 중국어학개론 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D187",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "중국어교육 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3976,
+      "answer": "2026학년도 2학기 외국어교육학부 중국어교육전공 3학년 과목은 다음과 같습니다.\n중국어교육사상사 (Study on the History of Chinese Education Ideology): 2학점\n중국어교재연구및지도법 (Chinese Textbook Studies & Teaching Methods): 3학점\n중국어논리및논술 (Logical Thinking and Writing in Chinese): 2학점\n중국어듣기및말하기지도법 (Chinese Listening & Speaking Teaching Methods): 2학점\n\n각 과목은 전공필수로 지정되어 있으며, 위 과목들은 이번 학기에 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D188",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "중국어교육학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 193,
+      "answer": "2026학년도 강의시간표에 중국어교육전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://cle.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D189",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "중국어교육전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 208,
+      "answer": "중국어교육전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 중국어강독(1) (1학기, 3학점), 중국어강독(2) (2학기, 3학점)\n2학년: 중국문학개론 (1학기, 3학점), 중국어학개론 (2학기, 3학점)\n3학년: 중국어교과교육론 (1학기, 3학점), 중국어교재연구및지도법 (2학기, 3학점), 중국어논리및논술 (2학기, 2학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D190",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "프랑스어교육전공 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 319,
+      "answer": "프랑스어교육전공 1학년 전공필수 과목은 1개예요.\n- 프랑스어듣기와발음연습 (1학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D191",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "프랑스어교육 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3785,
+      "answer": "2026학년도 2학기 외국어교육학부 프랑스어교육전공 2학년 전공 과목은 다음과 같습니다.\n중급프랑스어강독(2): Readings in Intermediate French (2), 4학점, 전공필수\n중급프랑스어회화(2): Intermediate French Conversation (2), 4학점, 전공필수\n프랑스미디어읽기: Reading French Media, 2학점, 전공선택\n프랑스어문법연습(2): French grammar in context(2), 3학점, 전공필수\n\n위 과목들은 모두 이번 학기에 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D192",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "프랑스어교육학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 195,
+      "answer": "프랑스어교육전공 3학년 전공필수 과목은 3개예요.\n- 프랑스문학개론(1) (1학기, 3학점)\n- 프랑스어작문교육(1) (1학기, 2학점)\n- 프랑스어작문교육(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D193",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "프랑스어교육전공 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 198,
+      "answer": "프랑스어교육전공 4학년 전공필수 과목은 1개예요.\n- 프랑스언어학의이해(1) (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D194",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "프랑스어교육전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 204,
+      "answer": "프랑스어교육전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 프랑스어듣기와발음연습 (1학기, 2학점)\n2학년: 중급프랑스어강독(1) (1학기, 4학점), 중급프랑스어회화(1) (1학기, 4학점), 프랑스어문법연습(1) (1학기, 3학점), 중급프랑스어강독(2) (2학기, 4학점), 중급프랑스어회화(2) (2학기, 4학점), 프랑스어문법연습(2) (2학기, 3학점)\n3학년: 프랑스문학개론(1) (1학기, 3학점), 프랑스어작문교육(1) (1학기, 2학점), 프랑스어작문교육(2) (2학기, 2학점)\n4학년: 프랑스언어학의이해(1) (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D195",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "외국어로서의한국어교육 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2005,
+      "answer": "외국어로서의 한국어 교육전공 2학년 과목으로는 '대조언어학', '외국어로서의 한국어교육론, 한국어문법교육론, 한국어발음교육론, 한국의 사회' 과목이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D196",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "외국어로서의한국어교육학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 237,
+      "answer": "2026학년도 강의시간표에 외국어로서의한국어교육전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D197",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "외국어로서의한국어교육전공 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 372,
+      "answer": "2026학년도 강의시간표에 외국어로서의한국어교육전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D198",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "외국어로서의한국어교육전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 274,
+      "answer": "2026학년도 강의시간표에 외국어로서의한국어교육전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D199",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "외국어로서의한국어교육전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 610,
+      "answer": "2026학년도 강의시간표에는 외국어로서의한국어교육전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D200",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "외국어로서의한국어통번역학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 222,
+      "answer": "2026학년도 강의시간표에 외국어로서의한국어통번역전공 2학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D201",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "외국어로서의한국어통번역전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 213,
+      "answer": "2026학년도 강의시간표에 외국어로서의한국어통번역전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D202",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "외국어로서의한국어통번역 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2653,
+      "answer": "외국어로서의한국어통번역전공 4학년 전공 과목으로는 '뉴스통번역', '법률과한국어통번역', '영화한국어자막번역, 의료한국어통번역' 과목이 개설됩니다. 두 학기에 걸쳐 동일한 과목이 개설되며, 모든 과목은 3학점으로 운영됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D203",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "외국어로서의한국어통번역전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 335,
+      "answer": "2026학년도 강의시간표에 외국어로서의한국어통번역전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D204",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "외국어로서의한국어통번역전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 180,
+      "answer": "2026학년도 강의시간표에는 외국어로서의한국어통번역전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D205",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "융복합소프트웨어전공 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 189,
+      "answer": "2026학년도 강의시간표에 융복합소프트웨어전공 2학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D206",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "융복합소프트웨어 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2861,
+      "answer": "융복합소프트웨어전공 3학년 전공 과목은 다음과 같습니다.\n2026학년도 1학기: 데이터사이언스(Data Science), 알고리즘(Algorithm), 운영체제(Operating System)\n2026학년도 2학기: 기계학습(Machine Learning), 데이터베이스(Database), 컴퓨터네트워크(Computer Networks)\n\n각 과목은 3학점씩 개설됩니다. 구체적인 일정은 매 학기 학사 공지를 통해 확인해 주시기 바랍니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D207",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "융복합소프트웨어학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 191,
+      "answer": "2026학년도 강의시간표에 융복합소프트웨어전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D208",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "융복합소프트웨어전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 294,
+      "answer": "2026학년도 강의시간표에 융복합소프트웨어전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D209",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "융복합소프트웨어전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 302,
+      "answer": "2026학년도 강의시간표에는 융복합소프트웨어전공 1학년 전공 과목이 없어요. 2학년 · 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D210",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "융합일본지역 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2201,
+      "answer": "융합일본지역학부의 1학년 전공 과목으로는 시청각일본어(1)(Japanese Language Lab.(1)), 일본지역학입문1(Introduction to Japanese Area Studies 1), 초급일본어회화(1)(Elementary Japanese Conversation (1)) 과목이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D211",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "융합일본지역학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 217,
+      "answer": "융합일본지역전공 2학년 전공필수 과목은 4개예요.\n- 융합일본지역학의이해1 (1학기, 2학점)\n- 일본지역학입문1 (1학기, 2학점)\n- 융합일본지역학의이해2 (2학기, 2학점)\n- 일본지역학입문2 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D212",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "융합일본지역전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 200,
+      "answer": "2026학년도 강의시간표에 융합일본지역전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://hufsjp.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D213",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "융합일본지역 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2424,
+      "answer": "융합일본지역전공 4학년 전공 과목으로는 '근.현대일본정치사', '일본의 기업과 경영, '프레젠테이션 일본어, 한.일 이문화 커뮤니케이션, '인터뷰 일본어, 한.일 관계론, 한일 경제관계의 이해' 과목이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D214",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "융합일본지역전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 214,
+      "answer": "융합일본지역전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 일본지역학입문1 (1학기, 2학점), 초급일본어회화(1) (1학기, 2학점), 일본지역학입문2 (2학기, 2학점), 초급일본어회화(2) (2학기, 2학점)\n2학년: 융합일본지역학의이해1 (1학기, 2학점), 일본지역학입문1 (1학기, 2학점), 융합일본지역학의이해2 (2학기, 2학점), 일본지역학입문2 (2학기, 2학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D215",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "이탈리아어학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 208,
+      "answer": "이탈리아어과 1학년 전공필수 과목은 2개예요.\n- IFL이탈리아어A1 (1학기, 4학점)\n- IFL이탈리아어A2 (2학기, 4학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D216",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "이탈리아어과 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 208,
+      "answer": "이탈리아어과 2학년 전공필수 과목은 4개예요.\n- IFL이탈리아어B1 (1학기, 4학점)\n- 이탈리아어로보는문화와컨텍스트 (1학기, 2학점)\n- IFL이탈리아어(B1-B2) (2학기, 4학점)\n- 이탈리아어로보는사회와컨텍스트 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D217",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "이탈리아어 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3394,
+      "answer": "2026학년도 2학기 기준 이탈리아어과 3학년 전공 과목은 다음과 같습니다.\nAI기반이탈리아어 학습 3학점\n이탈리아디자인과산업 3학점\n이탈리아문학사2 3학점\n이탈리아어로 인문 읽기 2학점 (전공 필수)\n이탈리아어문법 2학점\n이탈리아어 커뮤니케이션 3학점\n이탈리아 지역 연구 3학점\n\n구체적인 일정은 매 학기 학사 공지에서 확인해 주세요. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D218",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "이탈리아어학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 323,
+      "answer": "2026학년도 강의시간표에 이탈리아어과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://italiano.hufs.ac.kr",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D219",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "이탈리아어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 241,
+      "answer": "이탈리아어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: IFL이탈리아어A1 (1학기, 4학점), IFL이탈리아어A2 (2학기, 4학점)\n2학년: IFL이탈리아어B1 (1학기, 4학점), 이탈리아어로보는문화와컨텍스트 (1학기, 2학점), IFL이탈리아어(B1-B2) (2학기, 4학점), 이탈리아어로보는사회와컨텍스트 (2학기, 2학점)\n3학년: 이탈리아어로인문읽기 (2학기, 2학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D220",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "인도어과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 206,
+      "answer": "인도어과 1학년 전공필수 과목은 6개예요.\n- 인도와힌디어A1 (1학기, 4학점)\n- 초급힌디어문법A1 (1학기, 2학점)\n- 초급힌디어회화A1 (1학기, 2학점)\n- 인도와힌디어A2 (2학기, 4학점)\n- 초급힌디어문법A2 (2학기, 2학점)\n- 초급힌디어회화A2 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D221",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "인도어 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3587,
+      "answer": "2026학년도 2학기 인도어과의 전공 과목은 다음과 같습니다.\n멀티미디어힌디어실습 2학점\n인도-남아시아의 대중문화 2학점\n인도와 명상 2학점\n중급힌디어B2 2학점\n중급힌디어문법B2 2학점\n중급힌디어회화B2 2학점\n\n모두 전공필수로 지정된 과목들입니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D222",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "인도어학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 193,
+      "answer": "2026학년도 강의시간표에 인도어과 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://india.hufs.ac.kr",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D223",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "인도어과 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 227,
+      "answer": "2026학년도 강의시간표에 인도어과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://india.hufs.ac.kr",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D224",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "인도어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 179,
+      "answer": "인도어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 인도와힌디어A1 (1학기, 4학점), 초급힌디어문법A1 (1학기, 2학점), 초급힌디어회화A1 (1학기, 2학점), 인도와힌디어A2 (2학기, 4학점), 초급힌디어문법A2 (2학기, 2학점), 초급힌디어회화A2 (2학기, 2학점)\n2학년: 중급힌디어B1 (1학기, 2학점), 중급힌디어문법B1 (1학기, 2학점), 중급힌디어회화B1 (1학기, 2학점), 중급힌디어B2 (2학기, 2학점), 중급힌디어문법B2 (2학기, 2학점), 중급힌디어회화B2 (2학기, 2학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D225",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "일본언어문화 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "evidence",
+      "ms": 3332,
+      "answer": "[2026학년도 서울캠퍼스 학부 전공 개설 강좌(강의시간표) > 일본언어문화학부 > 1학년]\n2026학년도 1학기 개설: 일본어음성·발음실습(1) (Japanese Phonetics and Pronunciation Practice(1)) 2학점 / 초급일본어회화(1) (Elementary Japanese Conversation (1)) 2학점 · 전공필수\n2026학년도 2학기 개설: 일본어음성·발음실습(2) (Japanese Phonetics and Pronunciation Practice(2)) 2학점 / 초급일본어회화(2) (Elementary Japanese Conversation (2)) 2학점 · 전공필수",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D226",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "일본언어문화학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 188,
+      "answer": "일본언어문화전공 2학년 전공필수 과목은 4개예요.\n- 일본문예연구세미나 (1학기, 3학점)\n- 초급일본어회화(1) (1학기, 2학점)\n- 일본언어연구세미나 (2학기, 3학점)\n- 초급일본어회화(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D227",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "일본언어문화전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 243,
+      "answer": "일본언어문화전공 3학년 전공필수 과목은 2개예요.\n- 일본문예연구세미나 (1학기, 3학점)\n- 일본언어연구세미나 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D228",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "일본언어문화 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 6721,
+      "answer": "일본언어문화전공 4학년 전공 과목은 다음과 같습니다.\n2026학년도 1학기: 매스미디어일본어 (Mass-media Japanese), 일·한 문학번역실습 (Translation of Japanese Literary Works into Korean), 일본문학과 이데올로기 연구 (Japanese Literature and Ideological Research), 일본문화와 일본어 (Japanese Culture & Japanese language), 텍스트 마이닝과 일본 사회 (Text Mining and Japanese Social Society), 프레젠테이션 일본어 (Japanese Presentation), 현장 실무 일본어 (Business Japanese for the Workplace)[1].\n2026학년도 2학기: 아카데믹 재패니즈 (Academic Japanese), 인터뷰 일본어 (Japanese Interview), 일본 무대 예술 연구 (Studies in Japanese Performing Arts), 일본 사회와 문학 (Japanese Society and Literature), 일본 시사와 일본어 (Japanese Current Affairs and Japanese Language), 일본어 고전문법의 이해 (Studies of Japanese Classical Grammar), 일본어와 빅데이터 분석 (Analysis of Big Data in Japanese), 일본어학 특수 주제 연구 (Special Topics in Japanese Linguistics), 일본 현대 서브컬처 연구 (Study of Contemporary Japanese Subculture), 일본 회화 미술사 (History of Japanese Painting), 한·일 언어 문화 비교 특강 (Special Lecture on Korean-Japanese Language and Culture Comparison)[2].",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D229",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "일본언어문화전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 224,
+      "answer": "일본언어문화전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 초급일본어회화(1) (1학기, 2학점), 초급일본어회화(2) (2학기, 2학점)\n2학년: 일본문예연구세미나 (1학기, 3학점), 초급일본어회화(1) (1학기, 2학점), 일본언어연구세미나 (2학기, 3학점), 초급일본어회화(2) (2학기, 2학점)\n3학년: 일본문예연구세미나 (1학기, 3학점), 일본언어연구세미나 (2학기, 3학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D230",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "정치외교학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 204,
+      "answer": "정치외교학과 1학년 전공필수 과목은 3개예요.\n- 국제관계개론 (1학기, 3학점)\n- 정치학개론 (1학기, 3학점)\n- 비교정치 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D231",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "정치외교학과 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 197,
+      "answer": "정치외교학과 2학년 전공필수 과목은 1개예요.\n- 한국정치 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D232",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "정치외교 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2119,
+      "answer": "정치외교학과 3학년 전공 과목으로는 국제정치이론, 글로벌이주와 난민, 남북한 관계론, 선거와 투표 행태, 시민 사회론, 아프리카 정치, 정치 변동 과목이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D233",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "정치외교학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 224,
+      "answer": "2026학년도 강의시간표에 정치외교학과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://hufspol.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D234",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "정치외교학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 188,
+      "answer": "정치외교학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 국제관계개론 (1학기, 3학점), 정치학개론 (1학기, 3학점), 비교정치 (2학기, 3학점)\n2학년: 한국정치 (2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D235",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "중국언어문화학부 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 361,
+      "answer": "중국언어문화전공 1학년 전공필수 과목은 3개예요.\n- 텍스트데이터디자인 (1학기, 2학점)\n- AI프롬프팅 (2학기, 2학점)\n- 데이터큐레이팅 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D236",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "중국언어문화 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4363,
+      "answer": "2026학년도 2학기 중국언어문화전공 2학년 과목은 다음과 같습니다.\n1학기 개설 과목: AI영화중국어, 기초고문텍스트리딩(2), 제가백가서텍스트리딩, 중국대중문화, 중국문학개론\n2학기 신규 개설 과목: 중국문학과스토리텔링, 중국어문법작문(2), 중급중국어(2), 중급중국어회화(2), 한자와문화\n\n각 과목은 2학점이며, 기초고문텍스트리딩(2)와 중국문학개론은 전공필수입니다. [1][2]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D237",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "중국언어문화학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 231,
+      "answer": "2026학년도 강의시간표에 중국언어문화전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://chufs1.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D238",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "중국언어문화전공 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 228,
+      "answer": "2026학년도 강의시간표에 중국언어문화전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://chufs1.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D239",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "중국언어문화전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 212,
+      "answer": "중국언어문화전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 텍스트데이터디자인 (1학기, 2학점), AI프롬프팅 (2학기, 2학점), 데이터큐레이팅 (2학기, 2학점)\n2학년: 기초고문텍스트리딩(1) (1학기, 2학점), 중국어학개론 (1학기, 2학점), 기초고문텍스트리딩(2) (2학기, 2학점), 중국문학개론 (2학기, 2학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D240",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "중국외교통상 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2651,
+      "answer": "중국외교통상학부 1학년 전공 과목으로는 중국경제이슈분석, 중국어회화(1), 중국학개론(1), 한·중교류입문 과목이 있습니다. 2026학년도 1학기에 개설되며, 모든 과목은 전공필수로 2학점씩 인정됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D241",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "중국외교통상학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 251,
+      "answer": "중국외교통상전공 2학년 전공필수 과목은 2개예요.\n- 실용중국어(1) (1학기, 3학점)\n- 실용중국어(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D242",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "중국외교통상전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 220,
+      "answer": "2026학년도 강의시간표에 중국외교통상전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://chufs2.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D243",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "중국외교통상 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3613,
+      "answer": "2026학년도 2학기 중국외교통상전공 4학년 전공 과목은 다음과 같습니다.\n중국경제세미나: 2학점\n중국금융경제: 2학점\n중국기업및시장연구: 2학점\n중국대중매체연구: 2학점\n중국어프리젠테이션기법: 2학점\n한·중·미 대외관계: 2학점\n혁신과 중국경제: 2학점\n\n구체적인 강의 시간 및 기타 정보는 강의시간표를 참고하시기 바랍니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D244",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "중국외교통상전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 206,
+      "answer": "중국외교통상전공 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 중국어회화(1) (1학기, 2학점), 중국학개론(1) (1학기, 2학점), 중국어회화(2) (2학기, 2학점), 중국학개론(2) (2학기, 2학점)\n2학년: 실용중국어(1) (1학기, 3학점), 실용중국어(2) (2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D245",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "차이나데이터큐레이션학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 201,
+      "answer": "차이나데이터큐레이션전공 2학년 전공필수 과목은 2개예요.\n- 데이터시각화 (1학기, 2학점)\n- AI데이터자동화 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D246",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "차이나데이터큐레이션전공 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 237,
+      "answer": "차이나데이터큐레이션전공 3학년 전공필수 과목은 1개예요.\n- 큐레이션플랫폼 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D247",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "차이나데이터큐레이션전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 185,
+      "answer": "차이나데이터큐레이션전공 전공필수 과목을 학년별로 알려 드릴게요.\n2학년: 데이터시각화 (1학기, 2학점), AI데이터자동화 (2학기, 2학점)\n3학년: 큐레이션플랫폼 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D248",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "차이나데이터큐레이션전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 192,
+      "answer": "2026학년도 강의시간표에는 차이나데이터큐레이션전공 1학년 전공 과목이 없어요. 2학년 · 3학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D249",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "철학과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 206,
+      "answer": "철학과 1학년 전공필수 과목은 1개예요.\n- 중국고.중세철학사 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D250",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "철학 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "guide",
+      "ms": 186,
+      "answer": "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D251",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "철학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 166,
+      "answer": "2026학년도 강의시간표에 철학과 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D252",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "철학과 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 209,
+      "answer": "2026학년도 강의시간표에 철학과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D253",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "철학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 201,
+      "answer": "철학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 중국고.중세철학사 (2학기, 3학점)\n2학년: 서양현대철학사 (1학기, 3학점), 논리학 (2학기, 3학점), 윤리학 (2학기, 3학점), 한국철학사 (2학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D254",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "태국 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "guide",
+      "ms": 181,
+      "answer": "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D255",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "태국학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 218,
+      "answer": "2026학년도 강의시간표에 태국학과 2학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://thai.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D256",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "태국학과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 200,
+      "answer": "2026학년도 강의시간표에 태국학과 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://thai.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D257",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "태국 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "guide",
+      "ms": 251,
+      "answer": "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D258",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "태국학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 223,
+      "answer": "태국학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 태국어연습A1(1) (1학기, 2학점), 태국어회화A1(1) (1학기, 2학점), 태국역사문화탐방(1) (1학기, 2학점), 태국어연습A1(2) (2학기, 2학점), 태국어회화A1(2) (2학기, 2학점), 태국역사문화탐방(2) (2학기, 2학점)\n2학년: 전공필수 표시 과목 없음\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D259",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "튀르키예·아제르바이잔학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 210,
+      "answer": "튀르키예·아제르바이잔학과 1학년 전공필수 과목은 9개예요.\n- 초급터키어강독(1) (1학기, 2학점)\n- 초급터키어문법(1) (1학기, 2학점)\n- 초급터키어회화(1) (1학기, 2학점)\n- 터키문학과사회 (1학기, 2학점)\n- 터키학입문 (1학기, 2학점)\n- 초급터키어강독(2) (2학기, 2학점)\n- 초급터키어문법(2) (2학기, 2학점)\n- 초급터키어회화(2) (2학기, 2학점)\n- 터키문화사개론 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D260",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "튀르키예·아제르바이잔학과 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 196,
+      "answer": "튀르키예·아제르바이잔학과 2학년 전공필수 과목은 2개예요.\n- 터키어문장연습(1) (1학기, 2학점)\n- 터키어문장연습(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D261",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "튀르키예·아제르바이잔 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2971,
+      "answer": "튀르키예·아제르바이잔학과의 3학년 전공 과목으로는 FLEX터키어(2), 비즈니스터키어, 아제르바이잔과 중앙아시아 연구, 중급 터키어 작문(2), 터키어 통·번역 연습, 한터 경제 특강이 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D262",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "튀르키예·아제르바이잔학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 209,
+      "answer": "2026학년도 강의시간표에 튀르키예·아제르바이잔학과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://turkazeri.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D263",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "튀르키예·아제르바이잔학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 229,
+      "answer": "튀르키예·아제르바이잔학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 초급터키어강독(1) (1학기, 2학점), 초급터키어문법(1) (1학기, 2학점), 초급터키어회화(1) (1학기, 2학점), 터키문학과사회 (1학기, 2학점), 터키학입문 (1학기, 2학점), 초급터키어강독(2) (2학기, 2학점), 초급터키어문법(2) (2학기, 2학점), 초급터키어회화(2) (2학기, 2학점), 터키문화사개론 (2학기, 2학점)\n2학년: 터키어문장연습(1) (1학기, 2학점), 터키어문장연습(2) (2학기, 2학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D264",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "페르시아어·이란학과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 245,
+      "answer": "페르시아어·이란학과 1학년 전공필수 과목은 6개예요.\n- 이란학입문(1) (1학기, 3학점)\n- 페르시아어문법과읽기A1 (1학기, 2학점)\n- 페르시아어회화A1 (1학기, 2학점)\n- 이란학입문(2) (2학기, 3학점)\n- 페르시아어문법과읽기A2 (2학기, 2학점)\n- 페르시아어회화A2 (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D265",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "페르시아어·이란 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2582,
+      "answer": "2026학년도 2학기 서울캠퍼스 페르시아어·이란학과 2학년 전공 과목으로는 '멀티미디어페르시아어(2)', '페르시아문화연구, '페르시아어문법(2)', '페르시아어읽기B2, 페르시아어회화B2' 가 있습니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D266",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "페르시아어·이란학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 235,
+      "answer": "2026학년도 강의시간표에 페르시아어·이란학과 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://iran.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D267",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "페르시아어·이란학과 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 195,
+      "answer": "2026학년도 강의시간표에 페르시아어·이란학과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://iran.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D268",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "페르시아어·이란학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 180,
+      "answer": "페르시아어·이란학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 이란학입문(1) (1학기, 3학점), 페르시아어문법과읽기A1 (1학기, 2학점), 페르시아어회화A1 (1학기, 2학점), 이란학입문(2) (2학기, 3학점), 페르시아어문법과읽기A2 (2학기, 2학점), 페르시아어회화A2 (2학기, 2학점)\n2학년: 페르시아어문법(1) (1학기, 3학점), 페르시아어회화B1 (1학기, 2학점), 페르시아어문법(2) (2학기, 3학점), 페르시아어회화B2 (2학기, 2학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D269",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "포르투갈어 1학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 4203,
+      "answer": "2026학년도 1학기에 개설되는 포르투갈어 1학년 전공 과목으로는 '포.브라질지역입문', '포르투갈어듣기와말하기Ⅰ, 포르투갈어읽기와쓰기Ⅰ'이 있습니다. 2학기에는 '루소폰아프리카지역입문, 포르투갈어듣기와말하기Ⅱ, 포르투갈어읽기와쓰기Ⅱ' 과목이 열립니다. 이 중 '포르투갈어듣기와말하기Ⅰ/Ⅱ' 와 '포르투갈어읽기와쓰기Ⅰ/Ⅱ' 는 전공필수로 지정되어 있으므로 반드시 수강하여야 합니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D270",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "포르투갈어학과 2학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 248,
+      "answer": "포르투갈어과 2학년 전공필수 과목은 4개예요.\n- 포르투갈어듣기와말하기Ⅲ (1학기, 3학점)\n- 포르투갈어문법I (1학기, 2학점)\n- 포르투갈어듣기와말하기Ⅳ (2학기, 3학점)\n- 포르투갈어문법II (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D271",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "포르투갈어과 3학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 222,
+      "answer": "포르투갈어과 3학년 전공필수 과목은 2개예요.\n- 포르투갈어듣기와말하기Ⅴ (1학기, 3학점)\n- 포르투갈어듣기와말하기Ⅵ (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D272",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "포르투갈어 4학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 2050,
+      "answer": "2026학년도 2학기 서울캠퍼스 포르투갈어과의 4학년 전공 과목으로는 '루소폰지역개발협력, 브라질사회학, 비즈니스포르투갈어통역' 총 세 과목이 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D273",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "포르투갈어과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 207,
+      "answer": "포르투갈어과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 포.브라질지역입문 (1학기, 2학점), 포르투갈어듣기와말하기Ⅰ (1학기, 3학점), 포르투갈어듣기와말하기Ⅱ (2학기, 3학점)\n2학년: 포르투갈어듣기와말하기Ⅲ (1학기, 3학점), 포르투갈어문법I (1학기, 2학점), 포르투갈어듣기와말하기Ⅳ (2학기, 3학점), 포르투갈어문법II (2학기, 2학점)\n3학년: 포르투갈어듣기와말하기Ⅴ (1학기, 3학점), 포르투갈어듣기와말하기Ⅵ (2학기, 3학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D274",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "프랑스·EU학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 258,
+      "answer": "2026학년도 강의시간표에 프랑스·EU전공 3학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D275",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "프랑스·EU전공 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 208,
+      "answer": "2026학년도 강의시간표에 프랑스·EU전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D276",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "프랑스·EU전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 219,
+      "answer": "2026학년도 강의시간표에 프랑스·EU전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D277",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "프랑스·EU전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 203,
+      "answer": "2026학년도 강의시간표에는 프랑스·EU전공 1학년 전공 과목이 없어요. 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D278",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "프랑스어학부 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 190,
+      "answer": "프랑스어학부 1학년 전공필수 과목은 5개예요.\n- 초급프랑스어(1) (1학기, 3학점)\n- 초급프랑스어회화(1) (1학기, 4학점)\n- 초급프랑스어(2) (2학기, 3학점)\n- 초급프랑스어회화(2) (2학기, 4학점)\n- 프랑스학교양토론(2) (2학기, 2학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D279",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "프랑스어 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3689,
+      "answer": "2026학년도 2학기 프랑스어학부 2학년 전공 과목은 다음과 같습니다.\n중급프랑스어강독(2): Readings in Intermediate French (2), 3학점, 전공필수\n중급프랑스어회화(2): Intermediate French Conversation (2), 3학점, 전공필수\n프랑스사: History of France, 2학점\n프랑스어작문(2): French Composition (2), 2학점\n\n위 과목들은 모두 이번 학기에 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D280",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "프랑스어학부 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 229,
+      "answer": "프랑스어학부 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 초급프랑스어(1) (1학기, 3학점), 초급프랑스어회화(1) (1학기, 4학점), 초급프랑스어(2) (2학기, 3학점), 초급프랑스어회화(2) (2학기, 4학점), 프랑스학교양토론(2) (2학기, 2학점)\n2학년: 중급프랑스어강독(1) (1학기, 3학점), 중급프랑스어회화(1) (1학기, 3학점), 중급프랑스어강독(2) (2학기, 3학점), 중급프랑스어회화(2) (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D281",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "프랑스어학부 3학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 195,
+      "answer": "2026학년도 강의시간표에는 프랑스어학부 3학년 전공 과목이 없어요. 1학년 · 2학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "http://hufsfr.hufs.ac.kr/"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D282",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "프랑스응용어문학 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3773,
+      "answer": "2026학년도 3학년 1학기에는 '프랑스문학과공연예술, 프랑스문학과사회, 프랑스문학사, 프랑스어문법과 텍스트 분석, 프랑스어학의 이해, 현대 프랑스 문학' 과목이, 2학기에는 '19세기 프랑스 문학, 프랑스 문학 예술과 상상력, 프랑스 문화 콘텐츠의 이해, 프랑스 의미와 활용, 프랑스 언론 담화 분석, 현대 프랑스 문학 비평' 과목이 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D283",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "프랑스응용어문학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 203,
+      "answer": "2026학년도 강의시간표에 프랑스응용어문학전공 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D284",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "프랑스응용어문학전공 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 209,
+      "answer": "2026학년도 강의시간표에 프랑스응용어문학전공 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D285",
+      "cat": "학과교육과정",
+      "type": "없는학년",
+      "q": "프랑스응용어문학전공 1학년 전공과목 알려줘",
+      "status": 200,
+      "mode": "guide",
+      "ms": 188,
+      "answer": "2026학년도 강의시간표에는 프랑스응용어문학전공 1학년 전공 과목이 없어요. 3학년 · 4학년 전공 과목은 있어요. 학과 교육과정 전체는 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D286",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "한국어교육학과 1학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 189,
+      "answer": "한국어교육과 1학년 전공필수 과목은 2개예요.\n- 국문학개론 (1학기, 3학점)\n- 국어학개론 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D287",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "한국어교육과 2학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 321,
+      "answer": "한국어교육과 2학년 전공필수 과목은 1개예요.\n- 국어교육론 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D288",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "한국어교육 3학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "ai",
+      "ms": 3239,
+      "answer": "2026학년도 1학기에 개설되는 한국어교육과의 3학년 전공 과목으로는 '고전소설교육론', '국어문법론', '국어사', '외국어로서의한국어교육과정및교재론, 외국어로서의한국어표현교육론'이 있습니다. 또한 2학기에는 '국어논리및논술교육, 외국어로서의한국어이해교육론, 이해교육론' 과목이 개설됩니다. [1]",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D289",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "한국어교육학과 4학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 207,
+      "answer": "2026학년도 강의시간표에 한국어교육과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://hufskle.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D290",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "한국어교육과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 240,
+      "answer": "한국어교육과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 국문학개론 (1학기, 3학점), 국어학개론 (1학기, 3학점)\n2학년: 국어교육론 (1학기, 3학점)\n3학년: 전공필수 표시 과목 없음\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D291",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "행정학과 1학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 221,
+      "answer": "행정학과 1학년 전공필수 과목은 2개예요.\n- 행정학개론 (1학기, 3학점)\n- 정책학개론 (2학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D292",
+      "cat": "학과교육과정",
+      "type": "줄임말",
+      "q": "행정 2학년 전공과목 뭐 있어?",
+      "status": 200,
+      "mode": "guide",
+      "ms": 354,
+      "answer": "어느 학과(전공)인지 같이 알려 주세요. 학과별 교육과정은 학과 홈페이지에서 확인하세요.",
+      "sources": [
+        "https://www.hufs.ac.kr/hufs/11222/subview.do"
+      ],
+      "pass": false,
+      "mustOk": true,
+      "anyOk": false,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D293",
+      "cat": "학과교육과정",
+      "type": "학과식",
+      "q": "행정학과 3학년 전공필수 과목은?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 198,
+      "answer": "행정학과 3학년 전공필수 과목은 2개예요.\n- 정책사례연구(캡스톤디자인) (1 · 2학기, 3학점)\n- 행정계량분석 (1학기, 3학점)\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D294",
+      "cat": "학과교육과정",
+      "type": "정식",
+      "q": "행정학과 4학년 전공필수 과목 알려줘",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "guide",
+      "ms": 200,
+      "answer": "2026학년도 강의시간표에 행정학과 4학년 전공필수 표시 과목이 없어요. 학과 홈페이지에서 확인하세요.\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "http://hufspa.hufs.ac.kr/",
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    },
+    {
+      "id": "D295",
+      "cat": "학과교육과정",
+      "type": "학년없음",
+      "q": "행정학과 전공필수 과목 뭐야?",
+      "requiredAsk": true,
+      "status": 200,
+      "mode": "ai",
+      "ms": 196,
+      "answer": "행정학과 전공필수 과목을 학년별로 알려 드릴게요.\n1학년: 행정학개론 (1학기, 3학점), 정책학개론 (2학기, 3학점)\n2학년: 조사방법론 (2학기, 3학점)\n3학년: 정책사례연구(캡스톤디자인) (1 · 2학기, 3학점), 행정계량분석 (1학기, 3학점)\n4학년: 전공필수 표시 과목 없음\n2026학년도 서울캠퍼스 강의시간표 기준",
+      "sources": [
+        "https://wis.hufs.ac.kr/src08/jsp/lecture/LECTURE2020L.jsp"
+      ],
+      "pass": true,
+      "mustOk": true,
+      "anyOk": true,
+      "bad": [],
+      "wrongRequired": [],
+      "mixed": []
+    }
+  ]
+}
